@@ -11,8 +11,8 @@
 <text x="48" y="56" font-size="33" fill="#F7FBFC" font-weight="700">Edge Agent ROS · 基于 DSH 范式的具身智能核心架构</text>
 <text x="48" y="92" font-size="14.6" fill="#D5E8EC">以 DeepSeek Harness（Plugin / Service / Tool · Context / Fiber · 事实与控制权正交）为骨架，连接大模型推理与 ROS 2 C++20 物理安全权威</text>
 <rect x="1366" y="24" width="406" height="66" rx="12" fill="#1B4354" stroke="#2F6376" stroke-width="1.2"/>
-<text x="1386" y="49" font-size="13.8" fill="#EAF5F7" font-weight="700">main · SDD-001 ~ SDD-063（源码实装态）</text>
-<text x="1386" y="72" font-size="11.5" fill="#B2CED4">Cordis 双轨 Harness · 43 层 Compose 叠加 · deploy/robot 纯净投影</text>
+<text x="1386" y="49" font-size="13.8" fill="#EAF5F7" font-weight="700">main · SDD-001 ~ SDD-066（源码实装态）</text>
+<text x="1386" y="72" font-size="11.5" fill="#B2CED4">Cordis 双轨 Harness · 46 层 Compose 叠加 · deploy/robot 纯净投影</text>
 <path d="M48 131 h34" stroke="#24B39E" stroke-width="2.6" stroke-linecap="round" marker-end="url(#a-cmd)"/>
 <text x="90" y="135" font-size="12" fill="#D8E9EB">受控命令 / 冻结绑定调用</text>
 <path d="M254 131 h34" stroke="#E0A158" stroke-width="2.6" stroke-dasharray="9 3 2 3" stroke-linecap="round" marker-end="url(#a-sense)"/>
@@ -179,20 +179,20 @@
 <rect x="347" y="1128" width="276" height="116" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
 <rect x="348" y="1129" width="274" height="5" rx="2.5" fill="#354E6B"/>
 <text x="361" y="1157" font-size="14.6" fill="#132E37" font-weight="700">navigation &amp; exploration</text>
-<text x="361" y="1178.0" font-size="11.6" fill="#486168">route_planner · 前沿探索 · 区域巡测</text>
-<text x="361" y="1195.5" font-size="11.6" fill="#486168">门牌双视角核验 + 异常人工/自主复查</text>
-<text x="361" y="1213.0" font-size="11.6" fill="#486168">连续路径跟踪准入与动态让行复查</text>
+<text x="361" y="1178.0" font-size="11.6" fill="#486168">LLM 拓扑环路/遍历推理 + DSH 环绕门禁</text>
+<text x="361" y="1195.5" font-size="11.6" fill="#486168">多站/经纬度解析 · 滚动子走廊分段接力</text>
+<text x="361" y="1213.0" font-size="11.6" fill="#486168">连续路径跟踪准入与动态让行驻车复查</text>
 <rect x="638" y="1128" width="276" height="116" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
 <rect x="639" y="1129" width="274" height="5" rx="2.5" fill="#354E6B"/>
-<text x="652" y="1157" font-size="14.6" fill="#132E37" font-weight="700">perception 多模态感知</text>
-<text x="652" y="1178.0" font-size="11.6" fill="#486168">轮速+IMU 融合位姿与局部占据栅格</text>
-<text x="652" y="1195.5" font-size="11.6" fill="#486168">Camera / RGB-D 测距 / Map3D 点云</text>
-<text x="652" y="1213.0" font-size="11.6" fill="#486168">spatial_facts 与 target_detection</text>
+<text x="652" y="1157" font-size="14.6" fill="#132E37" font-weight="700">perception 多模态与定位融合</text>
+<text x="652" y="1178.0" font-size="11.6" fill="#486168">FAST-LIVO2 + 单天线 RTK 双帧消漂</text>
+<text x="652" y="1195.5" font-size="11.6" fill="#486168">滚动局部栅格 · 非对称双 MID-360 分工</text>
+<text x="652" y="1213.0" font-size="11.6" fill="#486168">Camera / D435 RGB-D / Map3D 点云</text>
 <rect x="928" y="1128" width="276" height="116" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
 <rect x="929" y="1129" width="274" height="5" rx="2.5" fill="#354E6B"/>
-<text x="942" y="1157" font-size="14.6" fill="#132E37" font-weight="700">ROAM 语义代价层 · SDD-061</text>
-<text x="942" y="1178.0" font-size="11.6" fill="#486168">risk / traversable / preferred 三通道</text>
-<text x="942" y="1195.5" font-size="11.6" fill="#486168">3 帧滑动记忆 + TTL 超时回退纯几何</text>
+<text x="942" y="1157" font-size="14.6" fill="#132E37" font-weight="700">ROAM 四通道语义层 · SDD-064</text>
+<text x="942" y="1178.0" font-size="11.6" fill="#486168">risk / traversable / preferred / steppable</text>
+<text x="942" y="1195.5" font-size="11.6" fill="#486168">LingAo 轮式与四足 Go1 越障门限解耦</text>
 <text x="942" y="1213.0" font-size="11.6" fill="#486168">单调安全铁律：几何障碍一票否决</text>
 <text x="58" y="1262" font-size="11.6" fill="#354E6B" font-weight="700">ROS 2 C++20 运动执行权威与机体（谁能让底盘动，谁独立证明它已停稳）</text>
 <rect x="56" y="1270" width="276" height="110" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
@@ -261,14 +261,14 @@
 <text x="1352" y="1097.2" font-size="11.8" fill="#486168">同 trace_id 仅用于取证关联，不自动混入模型上下文</text>
 <rect x="1338" y="1168" width="424" height="206" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
 <rect x="1339" y="1169" width="422" height="5" rx="2.5" fill="#0E7165"/>
-<text x="1352" y="1197" font-size="15.6" fill="#132E37" font-weight="700">实时语义地图工作台 · SDD-063</text>
+<text x="1352" y="1197" font-size="15.6" fill="#132E37" font-weight="700">实时语义工作台与导播录制 · SDD-063~066</text>
 <rect x="1676.5" y="1181" width="73.5" height="19" rx="9.5" fill="#DCF0EC"/>
 <text x="1713.2" y="1194" font-size="10.2" fill="#0E7165" font-weight="700" text-anchor="middle">Live UI</text>
 <text x="1352" y="1218.0" font-size="11.6" fill="#486168">标定工位：6 阶段步进条 + 8 扇区净空与 ROAM 走廊画布</text>
-<text x="1352" y="1237.2" font-size="11.6" fill="#486168">标定覆盖：RGB 九宫格矩阵 + 横向视差基线 + guards 拓扑</text>
-<text x="1352" y="1256.4" font-size="11.6" fill="#486168">探索观测台：2D/3D 切换「占据 / 风险 / 偏好 / 单调准入」</text>
-<text x="1352" y="1275.6" font-size="11.6" fill="#486168">实时感知 TTL 过期降级回纯几何 + 游标拾取三通道倍率</text>
-<text x="1352" y="1294.8" font-size="11.6" fill="#486168">主监控台：障碍净空热力层 + 多传感器实时新鲜度药丸</text>
+<text x="1352" y="1237.2" font-size="11.6" fill="#486168">探索长程台：2D/3D 四通道语义图 + 实时跟车 + 拓扑环核验</text>
+<text x="1352" y="1256.4" font-size="11.6" fill="#486168">定位与边界：LIVO2/RTK 在线消漂面板 + 零误动作边界诊断</text>
+<text x="1352" y="1275.6" font-size="11.6" fill="#486168">实时感知 TTL 过期降级回纯几何 + 游标拾取四通道倍率</text>
+<text x="1352" y="1294.8" font-size="11.6" fill="#486168">PromoStudio：零控制权多视角导播切镜与倍速成片插件</text>
 <text x="1352" y="1314.0" font-size="11.6" fill="#486168">纯只读渲染 + 任务反向代理，浏览器零直接设备写请求</text>
 <rect x="40" y="1416" width="1740" height="128" rx="16" fill="#F6EEF0" stroke="#DCC2C8" stroke-width="1.4"/>
 <path d="M56,1417 H1764 A15,15 0 0 1 1779,1432 V1454 H41 V1432 A15,15 0 0 1 56,1417Z" fill="#8F4B5C" opacity="0.11"/>
@@ -326,7 +326,7 @@
 <text x="1564" y="1408" font-size="11.3" fill="#2B53A1" font-weight="600">游标订阅受阻事实</text>
 <path d="M52 1495 H20 V932 H54" fill="none" stroke="#8F4B5C" stroke-width="2.4" stroke-dasharray="4 4" marker-end="url(#a-rose)"/>
 <path d="M48 1564 H1772" stroke="#D8E0E0" stroke-width="1"/>
-<text x="48" y="1586" font-size="11.7" fill="#486168">关键里程碑：SDD-006 后置独立验收 · SDD-008/014 受管演进 · SDD-045 Cordis 双轨宿主 · SDD-049 零依赖契约包分层 · SDD-050 机体控制权 · SDD-058/059 连续导航与移动自标定 · SDD-060/061/063 ROAM 语义走廊与实时地图工作台</text>
-<text x="48" y="1608" font-size="11.7" fill="#486168">分层部署（compose/*.yaml）：默认 compose.yaml / compose.hardware.yaml 双主栈 + 43 个按需叠加层（soft-runtime · calibration-* · campus-* · camera/rgbd · model-provider · task-recorder · watchdog）</text>
+<text x="48" y="1586" font-size="11.5" fill="#486168">关键里程碑：SDD-006 后置验收 · SDD-008/014 受管演进 · SDD-045 Cordis 双轨宿主 · SDD-050 机体控制权 · SDD-058/059 连续导航与移动自标定 · SDD-061/064 四通道 ROAM 长程接力 · SDD-065 FAST-LIVO2+RTK 双帧融合 · SDD-066 LLM 拓扑巡圈闭环</text>
+<text x="48" y="1608" font-size="11.5" fill="#486168">分层部署（compose/*.yaml）：默认 compose.yaml / compose.hardware.yaml 双主栈 + 46 个按需叠加层（campus-long-horizon · campus-fastlivo2-rtk · campus-llm-patrol · calibration-* · soft-runtime · model-provider · task-recorder-promo）</text>
 <text x="48" y="1630" font-size="11.6" fill="#687C82">诚实能力边界：当前实现为 Python / C++20 对 DSH 架构原语的具身工程落地（非上游 TS SDK 兼容层）；跨机器人 Brain/Edge 派工、6Hz 开放词汇分割 sidecar 与通用有状态插件热迁移属后续规格</text>
 </svg>

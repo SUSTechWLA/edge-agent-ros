@@ -1,6 +1,6 @@
 # 参与 Edge Agent ROS 开发
 
-仓库用 Git 留存每次实现，用 SDD（Specification-Driven Development，规格驱动开发）描述行为、契约和验收证据。以“导航失败时保留可查询原因”为例，改动的交付物是具体错误事件、兼容的读取接口、能复现失败的测试，以及关联它们的一份规格。
+仓库用 Git 留存每次实现，用 SDD（Specification-Driven Development，规格驱动开发）描述行为、契约和验收证据。以“导航失败时保留可查询原因”为例，改动的交付物是具体错误事件、兼容的读取接口、能复现失败的测试，以及关联它们的一份规格。团队成员及其使用的各类 AI 编码助手（Antigravity、Claude Code、Cursor、Codex、GitHub Copilot 等）均须遵守 **[代码仓工程规范（代码分层·分支治理·版本 Tag·多 AI 准则）](docs/engineering-governance.md)** 与 [AGENTS.md](AGENTS.md)。
 
 ## 从问题到 PR
 
@@ -84,16 +84,28 @@ gh api 'repos/{owner}/{repo}/rules/branches/main'
 
 主代码仓位于 `ChaosOrderAI/dsh-edge-agent-ros`（保留 `main` 与纯净边缘端分支 `deploy/robot`）。若所在组织或私有仓套餐暂不支持规则集 API 或云端账单运行器受限，维护者应在本地及镜像验证仓完成 `SDD and contracts` 与 `ROS and Gazebo` 两项检查后再合并；拥有受支持套餐时，可应用上面两份配置启用服务器强制约束。
 
-## 发布一个版本
+## 版本号与 Git Tag 里程碑治理（Major / Minor / Patch）
 
-在开发分支对齐 `src/**/package.xml` 里的版本、发行说明和兼容性。切换到已推送并验收的开发提交，创建附注标签。以下命令以版本 0.1.1 为例。
+自系统具备全栈自主闭环与实车就绪能力（`v1.0.0`）起，仓库采用 **SemVer 2.0 附注标签（`vMAJOR.MINOR.PATCH`）+ 纯净车端配套标签（`robot/vMAJOR.MINOR.PATCH`）** 管理每次迭代：
+
+| 标签级别 | 命名格式 | 适用范围 | 示例 |
+|---|---|---|---|
+| **大版本里程碑（Major Tag）** | `vMAJOR.0.0` | **重大阶段性跨越（大更新必用大 Tag）**：全新系统级自主闭环落地、跨形态物理控制代际演进或公共契约不兼容升级 | `v1.0.0`（轮式全栈自主闭环、异构 `ros_adapter`/`slam_adapter` 与实车就绪）、`v2.0.0`（规划：多形态真机闭环或跨机协同） |
+| **次版本特性包（Minor Tag）** | `vMAJOR.MINOR.0` | 向下兼容的完整 `SDD-NNN` 特性包、新增传感器/SLAM 后端或一整轮实车外场调优沉淀 | `v1.1.0`、`v1.2.0` |
+| **补丁修正版（Patch Tag）** | `vMAJOR.MINOR.PATCH` | 实车联调缺陷修复、时间偏斜/安全阈值微调、构建与文档修正（不引入新破坏性契约） | `v1.0.1`、`v1.0.2` |
+| **辅助运维命名空间** | `robot/v*` · `field/*` · `archive/*` | 车端 `deploy/robot` 对应锚点、外场实车试验快照与历史归档（不触发正式 Release 构建） | `robot/v1.0.0`、`field/lingao-01/20261201-first-run`、`baseline/v0.1.0` |
+
+发版前在开发分支对齐全部 `src/**/package.xml` 的 `<version>`、`CHANGELOG.md` 发行说明和 SDD 变更记录。PR 合并入 `main` 后切换到精确提交创建附注标签，并同步投影 `deploy/robot`（以下以大版本 `v1.0.0` 为例）：
 
 ```sh
 git fetch origin --tags
 git switch --detach origin/main
-git tag -a v0.1.1 -m "Edge Agent ROS 0.1.1"
-python3 scripts/check_release.py v0.1.1
-git push origin refs/tags/v0.1.1
+git tag -a v1.0.0 -m "Edge Agent ROS v1.0.0: Full-stack embodied autonomy & real-robot readiness"
+python3 scripts/check_release.py v1.0.0
+python3 scripts/release_robot.py v1.0.0
+git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime projection for v1.0.0"
+git push origin refs/tags/v1.0.0
+git push origin deploy/robot refs/tags/robot/v1.0.0
 ```
 
-该标签触发同一套 CI。两个检查通过后，发布任务再次验证标签、包版本和开发线归属，创建 **Draft Release** 并关联 Git SHA 和本次 CI run。维护者核对变更清单、验收和发布范围后在 GitHub 发布草稿。回退部署时选择之前验证过的部署提交及相应数据备份，修复按新的补丁版本发布。[GitHub CLI 发布行为](https://cli.github.com/manual/gh_release_create)
+推送 `refs/tags/v*.*.*` 会自动触发 GitHub Actions。两个检查通过后，发布任务再次运行 `scripts/check_release.py` 验证附注标签格式、`src/**/package.xml` 版本一致性和 `origin/main` 归属，自动创建 **Draft Release** 并关联 Git SHA 与本次 CI run。已推送的 `v*.*.*` 标签受 `.github/rulesets/tags.json` 保护，严禁删除或强推覆盖；回退部署时选择先前验证过的 `robot/v*` 标签提交及配套镜像，后续修复按新的补丁版本（如 `v1.0.1`）发布。GitHub Wiki 页面源稿统一维护在 [`docs/wiki/`](docs/wiki/Home.md)，可通过 `python3 scripts/publish_wiki.py --wiki-repo <本地.wiki克隆目录>` 一键转换并同步至 GitHub Wiki。[完整版本与分支规范](docs/engineering-governance.md) · [GitHub CLI 发布行为](https://cli.github.com/manual/gh_release_create)

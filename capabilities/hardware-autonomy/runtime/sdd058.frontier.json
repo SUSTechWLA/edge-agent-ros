@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "hardware.frontier",
+  "version": "1.0.0",
+  "endpoint": "http://127.0.0.1:8138/frontier",
+  "provides": ["exploration.frontier"],
+  "requires": []
+}

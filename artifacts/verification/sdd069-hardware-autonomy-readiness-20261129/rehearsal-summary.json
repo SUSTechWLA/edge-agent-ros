@@ -1,0 +1,50 @@
+{
+  "spec": "SDD-069",
+  "milestone": "v1.0.0",
+  "verified_at": "2026-11-29T04:20:00Z",
+  "environment": "Docker Linux container (edge-agent-ros/hardware:rehearsal-sdd069, ROS 2 DDS localhost-only domain 161)",
+  "target_embodiment": "lingao_orin_nx_wheeled",
+  "slam_backend": "fast_livo2 (via BaseSlamAdapter + slam_gnss_bridge)",
+  "nodes_verified": [
+    "edge_core",
+    "edge_gateway",
+    "edge_adapter_wheeled",
+    "edge_perception",
+    "edge_slam_gnss_bridge",
+    "lingao_hardware_mock_driver"
+  ],
+  "checks": {
+    "pointcloud2_to_scan_slice": {
+      "input_topic": "/livox/lidar_192_168_123_210",
+      "output_topic": "/scan",
+      "rays": 360,
+      "passed": true
+    },
+    "ros_graph_preflight": {
+      "inspector": "ros_adapter.graph_inspector",
+      "graph_ready": true,
+      "odom_child_frame_id": "base_foot",
+      "map_qos_durability": "TRANSIENT_LOCAL"
+    },
+    "beyond_legacy_bounds_mission": {
+      "mission_id": "hw-rehearsal-beyond-4m",
+      "start_xy_m": [6.0, 0.0],
+      "goal_xy_m": [6.45, 0.0],
+      "final_xy_m": [6.398, 0.0],
+      "cmd_vel_topic": "/cmd_vel",
+      "cmd_vel_frames_received": 41,
+      "mission_state": "SUCCEEDED",
+      "mission_detail": "verified waypoint 1"
+    },
+    "unit_and_contract_gates": {
+      "test_hardware_autonomy_readiness": "8/8 passed",
+      "test_fastlivo2_rtk_fusion": "4/4 passed",
+      "test_ros_control_adapter": "5/5 passed",
+      "map_semantic_workbench_mjs": "5/5 passed",
+      "board_navigation_contract": "passed (arrival, stale-arrival, cancel, unknown-stop, core_restart)"
+    }
+  },
+  "remaining_field_scope": [
+    "Physical LingAo 4WD + Jetson Orin NX on-site braking distance and outdoor/indoor transition field run"
+  ]
+}

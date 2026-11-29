@@ -1,7 +1,8 @@
 ## 关联规格与目标
 
 <!-- 功能改动填写新增或更新的 SDD 编号/路径、关联 issue、可复现问题与本次收益。
-     单纯文档改动说明范围。遵循 AGENTS.md 与 docs/plugin-development.md。 -->
+     单纯文档改动说明范围。所有人工与 AI 提交均须遵循 AGENTS.md、docs/engineering-governance.md 与 docs/plugin-development.md。
+     PR 标题须采用 Conventional Commit，并在正文显式写出 Spec: SDD-NNN。 -->
 
 ## 变更与兼容性
 

@@ -1,0 +1,77 @@
+{
+  "sdd": "SDD-064",
+  "verified_utc": "2026-11-27T08:28:00Z",
+  "chassis_profile": "lingao.laugv50c.4wd_diff_drive",
+  "extensible_profiles": [
+    "lingao_wheeled",
+    "quadruped_legged"
+  ],
+  "gazebo_single_boot": {
+    "sim_duration_s": 3206.904,
+    "sim_duration_min": 53.45,
+    "truth_distance_m": 414.612,
+    "truth_samples": 94320,
+    "non_ground_contacts": [],
+    "rolling_grid_shifts": 52,
+    "gateway_operations_count": 74
+  },
+  "boundary_interceptions": [
+    {
+      "task_id": "sdd064-boundary-ambig",
+      "status": "BLOCKED",
+      "distance_traveled_m": 0,
+      "boundary_kind": "ambiguous_place"
+    },
+    {
+      "task_id": "sdd064-boundary-unknown",
+      "status": "BLOCKED",
+      "distance_traveled_m": 0,
+      "boundary_kind": "unknown_place"
+    }
+  ],
+  "long_horizon_tours": [
+    {
+      "task_id": "sdd064-grand-tour-01",
+      "distance_traveled_m": 264.96,
+      "completed_legs": 50,
+      "arrived_stops": [
+        "校园前广场",
+        "校园前广场南侧露台",
+        "院系南侧步道",
+        "球场西向步道",
+        "运动区林荫道",
+        "运动场南绿地"
+      ],
+      "terminal_note": "Exposed corridor_review.py hardcoded FOOTPRINT_ID at (-215.50, 11.62) with zero contacts; hot-fixed in v1.5.0"
+    },
+    {
+      "task_id": "sdd064-west-gravel-tour-03",
+      "status": "SUCCEEDED",
+      "distance_traveled_m": 138.84,
+      "completed_legs": 22,
+      "arrived_stops": [
+        "西侧草坪入口",
+        "西侧大草坪",
+        "林带西侧砾石口"
+      ],
+      "terminal_xy": [
+        -244.98358059338986,
+        -109.95700372279082
+      ],
+      "target_xy": [
+        -245.0,
+        -110.0
+      ],
+      "terminal_error_m": 0.046
+    }
+  ],
+  "frontend_qa": {
+    "total_recorded_frames": 3340,
+    "page_errors": []
+  },
+  "showcase_video": {
+    "file": "campus-long-horizon-showcase.mp4",
+    "bytes": 12724329,
+    "sha256": "724bf4064f37aa25e3f2b440a58a04b918c95d86f19535f08097c26bfaccc626"
+  }
+}

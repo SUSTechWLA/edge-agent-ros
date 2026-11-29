@@ -1,14 +1,18 @@
-# Edge Agent ROS
+# Edge Agent ROS (`v1.0.0`)
 
 **让机器人通过自然语言接受任务，通过插件扩展能力，通过证据解释执行结果。**
 
-项目面向部署在机器人计算单元上的单机 Agent。用户目标转成工具调用，由 ROS 2 执行和验收，遇到故障保留原因、执行状态与恢复依据。默认 Docker 场景提供单台轮式机器人，另有大型校园可复测轮式车、无人机、四足和双足的机载观测及各自支持的动作。
+> **[ROAM 风格项目主页](docs/project-page/index.html)** · **[GitHub Wiki 全景百科](docs/wiki/Home.md)** · **[代码仓工程规范（代码·分支·Tag·多 AI 准则）](docs/engineering-governance.md)** · **[实车自主部署手册](deploy/robot/README.md)** · **[版本变更记录 (`v1.0.0`)](CHANGELOG.md)**
 
-不同于多数将大模型 Prompt 直连 ROS 话题或把所有职责塞进单一 Tool 列表的 Agentic Robot，本系统以 **dsh（DeepSeek Harness）与 Cordis 的工程范式**为骨架，针对物理机器人安全约束落地了**三元能力解耦（`Plugin / Service / Tool`）、软硬件双轨宿主（`Context/Fiber` vs `Physical Lease`）、后置独立见证（`Post-Execute Witness`）以及事实流与运动控制权正交分离**，并保留未来与 **SuperAgent 的 `Router / Worker` 角色**跨机协作的演进空间（当前实现为 Python 与 C++20/ROS 2 原生工程落地，并非上游 TypeScript SDK 兼容层，也尚未实现跨机器人调度）。
+项目面向部署在机器人计算单元上的单机具身智能 Agent。用户目标转成受契约约束的工具调用，由 ROS 2 执行与后置见证核验，遇到故障保留原因、执行状态与恢复依据。当前 `v1.0.0` 大版本已完成**传感器移动自动标定、零预置空白地图探索与六层交互语义图谱、ROAM 四通道长程/拓扑自然语言导航、异构底盘与 SLAM 无关适配层（`ros_adapter/`），以及面向 `LingAo 4WD + NVIDIA Jetson Orin NX`（ROS 2 Humble）的实车闭环就绪验证**。
 
-[系统核心架构与 DSH 优势](#系统核心架构) · [快速运行](#快速运行) · [插件双轨与装卸边界](#插件升级的两条轨道) · [开发一个插件](docs/plugin-development.md) · [Coding Agent 入口](AGENTS.md) · [部署与平台](docs/deployment.md) · [Compose 分层索引](compose/README.md)
+不同于多数将大模型 Prompt 直连 ROS 话题或把所有职责塞进单一 Tool 列表的 Agentic Robot，本系统融合了 **ROAM（*Science Robotics*）的“语义-空间解耦委托”思想**与 **dsh（DeepSeek Harness）/ Cordis 的工程范式**，针对物理机器人安全约束落地了**三元能力解耦（`Plugin / Service / Tool`）、软硬件双轨宿主（`Context/Fiber` vs `Physical Lease`）、后置独立见证（`Post-Execute Witness`）以及事实流与运动控制权正交分离**，并保留未来与 **SuperAgent 的 `Router / Worker` 角色**跨机协作的演进空间（当前实现为 Python 与 C++20/ROS 2 原生工程落地，并非上游 TypeScript SDK 兼容层，也尚未实现跨机器人调度）。
+
+[ROAM 项目展示页](docs/project-page/index.html) · [GitHub Wiki](docs/wiki/Home.md) · [系统核心架构与 DSH 优势](#系统核心架构) · [全系统精读与排障定位手册](docs/architecture/system-study-and-troubleshooting.md) · [五层具身导航架构](docs/architecture/navigation-core.md) · [异构 ROS 与 SLAM 适配层](ros_adapter/README.md) · [三阶段自主闭环报告](docs/testing/end-to-end-autocal-explore-nav.md) · [快速运行](#快速运行) · [插件双轨与装卸边界](#插件升级的两条轨道) · [代码仓工程规范](docs/engineering-governance.md) · [Coding Agent 入口](AGENTS.md) · [Compose 分层索引](compose/README.md)
 
 ## 现在可以做什么
+
+在大型校园、室内外园区或首次进场的实车环境下发高层空间关系、无预建图局部/GPS 坐标或连续多站指令——例如 **「从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅」**、**「逆时针绕着八道运动场跑一圈」**、**「依次前往校园前广场、西侧大草坪、林带西侧砾石口…」** 或 **「前往 GPS(52.00201, 4.37195)」**。云端 `deepseek-flash` 或本地 `Qwen3` 模型在统一室内外拓扑场景图（`walk_graph + structures`）上推理节点序列，经 DSH 有向环绕核验（`|ΣΔθ| ≥ 315°`、防生造坐标与断环零误动作拦截）后，交由四通道 **ROAM 语义走廊**（`risk / traversable / preferred / steppable`，解耦 `LingAo` 轮式硬否决与 `Unitree Go1` 四足台阶准入）与 **SLAM 无关双帧在线消漂**（`BaseSlamAdapter` 兼容 `FAST-LIVO2 / LIO-SAM / RTAB-Map / slam_toolbox` + 单天线 RTK `map ↔ odom` 平滑纠偏，室内无 GPS 自动切换 `INDOOR_ODOM_HOLD`）分段自主执行：Gazebo 实测单次不重启完成 **414.61 米**跨区巡航、**185.82 米**绕教学楼整圈重返无 GPS 室内门厅（消除 `4.22 m` 注入漂移，终点世界真值误差 **0.111 米**）以及 **435.83 米**八道运动场跑圈（消除 `8.89 m` 漂移，消漂率 **97.5%**），全程可在 **`#six-map-deck` 六层交互式地图图谱**实时联动拾取，并由零控制权 `PromoStudio` 插件自动多视角导播成片。[五层导航核心架构](docs/architecture/navigation-core.md) · [绕教学楼宣传片](artifacts/verification/sdd066-llm-topological-patrol-20261127/teaching-loop-showcase.mp4) · [运动场跑圈宣传片](artifacts/verification/sdd066-llm-topological-patrol-20261127/stadium-loop-showcase.mp4) · [长程巡航实录](artifacts/verification/sdd064-campus-long-horizon-20261127/campus-long-horizon-showcase.mp4) · [SLAM+RTK 融合报告](docs/testing/fastlivo2-rtk-semantic-fusion.md) · [SDD-069 实车就绪规格](docs/specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md)
 
 在移动四孔板标定工位输入「请帮我标定当前传感器」。本地 Qwen3 模型基于有来源的语义场景子图（`semantic_scene`）与 ROAM 语义空间代价走廊（`plan_capture_views` v6），驱动灵遨差速车围绕固定靶板自主换位、采样、去重、求解并完成留出孔心核验（Gazebo 实测 8 次换位全部停稳，留出孔心 RMS 5.80 mm，相对 SDF 安装真值误差 5.25 mm / 0.132°）。静止工位同样支持棋盘与四孔板人工出示标定及软件时间偏移估计。[移动自标定工位](docs/testing/fixed-rover-calibration.md) · [ROAM 标定实测回执](artifacts/verification/sdd061-roam-autocal-20261127/summary.json) · [静止工位与实车方法](docs/testing/guided-calibration.md)
 
@@ -28,9 +32,9 @@
 
 | 能力 | 可以亲自验证的行为 | 入口 |
 |---|---|---|
-| 自然语言执行 | “去庭院巡检”解析地点、经过门口、到达并核实停稳；“去维修区巡检”返回限制通行原因 | [任务与观测台](docs/console.md) |
-| 闭环反馈规划 | 传感器自标定与语义探索按步消费有界观测摘要与 `semantic_scene`，在受限目标授权下闭环推进 | [标定规格](docs/specs/SDD-059-guided-sensor-calibration.md) · [语义空间代价](docs/specs/SDD-061-semantic-costmap-corridor.md) |
-| 观测与复盘 | 实时渲染标定 6 阶段空间走廊、探索二维/三维四模式语义代价地图（占据/风险/偏好/单调准入）及净空热力；以可读 Session 按引用追查原始事件 | [Session 与取证](docs/sessions.md) · [实时地图工作台](docs/specs/SDD-063-semantic-map-live-workbench.md) |
+| 自然语言与拓扑巡检 | 单点/多站巡访、WGS84 经纬度路网吸附、“顺时针绕教学楼转一圈回门厅”闭环巡检；断头路建筑、偏离路网 GPS 或轮式遇台阶均 `0.00 m` 零误动作上报 | [导航核心架构](docs/architecture/navigation-core.md) · [LLM 拓扑巡检报告](docs/testing/llm-topological-patrol.md) |
+| 室内外双帧定位与闭环规划 | SLAM 无关双帧融合（`FAST-LIVO2 / LIO-SAM / RTAB-Map` + 单天线 RTK）在线消除数米漂移、室内无 GPS 切换 `INDOOR_ODOM_HOLD`，无预建图下支持 `live-rolling-window` 在线坐标/GPS 导航；传感器自标定与四通道 ROAM 语义走廊按步闭环推进 | [实车就绪与 SLAM 适配](docs/specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md) · [RTK+SLAM 规格](docs/specs/SDD-065-fastlivo2-rtk-semantic-map-fusion.md) · [标定规格](docs/specs/SDD-059-guided-sensor-calibration.md) |
+| 六层交互地图、边界诊断与多视角录制 | 实时渲染 `#six-map-deck` 六层多模态交互图谱、车体跟随、`#boundary-panel` 零误动作诊断面板；`PromoStudio` 自动多视角切镜与倍速生成宣传视频 | [六层地图规格](docs/specs/SDD-068-six-layer-interactive-map-workbench.md) · [实时工作台](docs/specs/SDD-063-semantic-map-live-workbench.md) · [录制插件](task_recorder/README.md) |
 | 插件扩展 | 注册 HTTP Tool；添加不暴露 Tool 的共享 Service，例如独立结果验收器或 Session 提供者 | [插件开发规范](docs/plugin-development.md) |
 | 有界恢复 | 暂态错误退避重试；候选结果已保存时可续办验收；对未知物理结果保留待核查状态 | [任务账本与恢复](agent/README.md) |
 | 模型与能力演进 | 管理器可从里程计或用户数列任务的缺口自动发布受限只读工具并续办。需要新算法时，设计插件生成草案，编码 Agent 或本地 Ollama 可为纯文本 Tool 生成受限表达式，经独立样本验收与部署者批准后热装。 | [插件作者](docs/plugin-authoring.md) · [插件管理](docs/plugin-manager.md) · [源码候选的验收和发布](docs/specs/SDD-014-authored-software-provider.md) |
@@ -54,7 +58,8 @@ cd dsh-edge-agent-ros
 | Windows PowerShell | `.\scripts\start.ps1` |
 | Linux / Ubuntu / macOS，启动仿真 | `sh scripts/deploy.sh sim up` |
 | 移动四孔板自标定仿真工位 | `python3 scripts/calibration_station.py up --mode sim-mobile` |
-| Linux 实机，已安装板端镜像及 ROS 驱动 | 按[首次上板](docs/board-first-boot.md)设置机体身份与话题，运行 `sh scripts/deploy.sh hardware observe`、`sh scripts/deploy.sh hardware preflight` |
+| Linux 实机，只读上板预检 | 按[首次上板](docs/board-first-boot.md)设置机体身份与话题，运行 `sh scripts/deploy.sh hardware observe`、`sh scripts/deploy.sh hardware preflight` |
+| Linux 实车全栈自主闭环（LingAo + Orin NX，ROS 2 Humble） | 按[板端实车手册](deploy/robot/README.md#启动完整-agent-与实车自主闭环lingao--jetson-orin-nx)启用 `EDGE_ROS_DISTRO=humble` 与 `compose/hardware-autonomy.yaml`，执行 `ros_adapter.graph_inspector` 预检 |
 
 启动脚本检查服务和仿真观测是否就绪。首次构建需要访问 Docker Hub、Ubuntu 和 ROS 软件源；使用 Docker Desktop 配置的 VPN / 代理。可通过 `EDGE_BASE_IMAGE` 选择含相同 SDK 的预装[基础镜像](docker/Dockerfile.base)。服务器访问、ARM64 与板卡验收条件见[部署矩阵](docs/deployment.md)；以上命令不表示所有平台都完成了实机验证。
 
@@ -63,7 +68,7 @@ cd dsh-edge-agent-ros
 3. 下发 `回到工位`，再试 `去维修区巡检`。后者应为 `BLOCKED`，原因是 `scene.place_inaccessible`。
 4. 在[运行复盘](http://127.0.0.1:8765/#review)或事件页按任务 ID 查看原始证据，区分规划失败、工具失败和结果尚未证实。
 
-场景的区域、地标与通行连接目前由人工或站点构建器标注，激光负责前方障碍检测，Gazebo 世界位姿用于独立核验。自动建图和语义区域发现仍需扩展。[场景设计与验证](docs/semantic-scene.md)
+以上默认 `:8765` 入门场景采用预标注庭院语义图快速验证最小闭环；若需验证**零预置空白地图自主探索（`survey_area` v2）、多视角语义地标确认、ROAM 四通道轮/足越障及六种交互式地图工作台**，请使用 `:8910` 探索与园区任务台（详见 [三阶段全自然语言闭环验收](docs/testing/end-to-end-autocal-explore-nav.md) 与 [场景设计](docs/semantic-scene.md)）。
 
 <details>
 <summary>直接使用 ROS 委托、取消任务与停止容器</summary>
@@ -121,18 +126,18 @@ flowchart TB
     subgraph S3["3. Cordis 风格双轨插件 Harness (SDD-045 · edge_contracts/ 零依赖契约)"]
         SH["Soft 轨 (SoftRuntime · Context 六原语 + Fiber 逆序清理) · 预约排空热换版"]
         PH["Physical 轨 (physical_controller · PhysicalLedger) · 独占租约 / epoch 围栏 / 停稳交接"]
-        SV["三元供给面 · Tool (模型动作) / Service (session.read・verify.*・route) / 0-Tool Consumer"]
+        SV["三元供给面 · Tool / Service (session.read・verify.*・route・topological_patrol) / 0-Tool Consumer"]
     end
 
-    subgraph S4["4. C++20 物理运动权威与多模态感知层 (ROS 2 Jazzy)"]
-        EC["edge_core + edge_gateway (C++20) · 单一底盘控制权 / TTC 制动 / 0.12m + 3帧停稳证明"]
-        PC["感知与 ROAM 语义代价层 (SDD-060/061) · 位姿栅格 / semantic_scene / 几何障碍单调否决"]
-        RB["Gazebo 多机体仿真 (差速・四足・双足・无人机) / Jetson・RK3588 实机驱动"]
+    subgraph S4["4. C++20 物理运动权威、双帧融合与四通道 ROAM 层 (ROS 2 Jazzy)"]
+        EC["edge_core + edge_gateway (C++20) · 单一底盘控制权 / 包络扫掠 / TTC 制动 / 0.12m + 3帧停稳证明"]
+        PC["FAST-LIVO2+RTK 双帧融合与四通道 ROAM (SDD-061~066) · 滚动栅格 / steppable 轮足解耦 / 几何障碍单调否决"]
+        RB["Gazebo 多机体仿真 (LingAo 差速・四足・双足・无人机) / Jetson Orin NX・RK3588 实机驱动"]
     end
 
-    subgraph S5["5. DSH 持久事实脊柱、实时语义工作台与受管演进闭环"]
+    subgraph S5["5. DSH 持久事实脊柱、长程工作台、导播录制与受管演进闭环"]
         EB["ModuleJournal + Console history.db · 源端先落盘后投递 / 逐源游标去重"]
-        WB["实时工作台 (:8765 / :8910 · SDD-063) · 标定走廊画布 / 2D・3D 四模式语义地图 / Session"]
+        WB["实时工作台与 PromoStudio (:8765 / :8910 · SDD-063~066) · 2D/3D 四通道语义地图 / 边界诊断 / 多视角录制"]
         EV["受管能力演进 (0-Tool Consumers) · 受阻事实 → 草案与受限代码 → 独立样本核验 → CAS 批准"]
     end
 
@@ -212,17 +217,17 @@ P1 的三个试点可用一个实验理解。给 Agent 下发“求输入数列�
 
 | 目录 | 职责 / 阅读后应能回答的问题 |
 |---|---|
-| [edge_contracts/](edge_contracts/) | 零外部依赖的公共契约层：事件信封、v2 描述符、空间事实、语义场景子图、语义空间代价图与一致性工具。 |
+| [edge_contracts/](edge_contracts/) | 零外部依赖的公共契约层：事件信封、v2 描述符、WGS84 ENU 与单天线 RTK 对齐、空间事实、语义场景子图、四通道语义空间代价图。 |
 | [agent/](agent/README.md)（含 `agent/kernel/`） | 自然语言如何成为计划或闭环步骤？任务账本、授权、独立验收与软物理宿主如何分层？ |
 | [plugins/](plugins/README.md)、[capabilities/](capabilities/)、[profiles/](profiles/)、[contracts/](contracts/)、[policies/](policies/) | 能力清单、v2 站点包与锁、提示/诊断目录及现场恢复策略在哪里配置？ |
-| [src/](src/)、[navigation/](navigation/README.md)、[exploration/](exploration/)、[calibration/](calibration/README.md)、[perception/](perception/)、[scene/](scene/)、[sim/](sim/) | C++20 运动内核与网关、走廊与语义代价规划、前沿探索、多传感器标定、相机/RGB-D/3D 地图与 Gazebo 仿真如何协作？ |
-| [model_provider/](model_provider/README.md)、[sessions_plugin/](sessions_plugin/README.md)、[evidence/](evidence/README.md)、[task_recorder/](task_recorder/README.md)、[console/](console/)、[analysis/](analysis/README.md) | 本地 Qwen3 / 云端 DeepSeek 模型路由、可读 Session、按需取证、按任务录制回放、工作台与离线分析各自承担什么？ |
+| [src/](src/)、[ros_adapter/](ros_adapter/README.md)、[navigation/](navigation/README.md)、[exploration/](exploration/README.md)、[calibration/](calibration/README.md)、[perception/](perception/README.md)、[scene/](scene/)、[sim/](sim/) | C++20 运动内核与网关、标准化异构 ROS 控制适配层（`edge_adapter_wheeled` 及五类机体清单）、LLM 拓扑环路与四通道 ROAM 走廊规划、长程子走廊接力与空白地图探索、多传感器标定、`FAST-LIVO2 + RTK` 融合与 Gazebo 仿真如何协作？（详见 [五层导航核心架构](docs/architecture/navigation-core.md) 与 [三阶段闭环验收](docs/testing/end-to-end-autocal-explore-nav.md)） |
+| [model_provider/](model_provider/README.md)、[sessions_plugin/](sessions_plugin/README.md)、[evidence/](evidence/README.md)、[task_recorder/](task_recorder/README.md)、[console/](console/)、[analysis/](analysis/README.md) | 本地 Qwen3 / 云端 DeepSeek 模型路由、可读 Session、按需取证、按任务录制与 `PromoStudio` 多视角宣传片导播、工作台与离线分析各自承担什么？ |
 | [observations/](observations/README.md)、[examples/](examples/)、[client/](client/) | 如何接入额外 ROS 观测、独立 HTTP 提供者、插件管理器与 Watchdog 消费者？ |
-| [scripts/](scripts/)、[docker/](docker/)、[compose.yaml](compose.yaml)、[compose.hardware.yaml](compose.hardware.yaml)、[compose/](compose/README.md) | 仿真主栈、板端主栈、43 个分层 Compose overlay、`deploy/robot` 纯净投影与运维脚本如何组织？ |
-| [文档总目录](docs/README.md) | 按任务查部署、使用、架构、规格（`SDD-001`–`SDD-063`）、验收报告及精选证据。 |
+| [scripts/](scripts/)、[docker/](docker/)、[compose.yaml](compose.yaml)、[compose.hardware.yaml](compose.hardware.yaml)、[compose/](compose/README.md) | 仿真主栈、板端主栈、48 个分层 Compose overlay、`deploy/robot` 纯净投影与运维脚本如何组织？ |
+| [文档总目录](docs/README.md)、[GitHub Wiki](docs/wiki/Home.md)、[项目主页](docs/project-page/index.html) | 按任务查部署、代码与版本治理规范、架构、规格（`SDD-001`–`SDD-069`）、验收报告、Wiki 百科及精选证据。 |
 | [tests/](tests/) | 复跑契约、包边界与隔离仿真。系统套件写入 `.ci-results/system/runs/`；独立验收原件按运行号保存在 [artifacts/verification/](artifacts/verification/README.md)。 |
 
-[贡献与发布流程](CONTRIBUTING.md)说明分支、提交、SDD 和发布；[目标架构教材](docs/architecture/index.html)用于学习后续方向。判断当前能力时，以实现、相应 SDD 的验收记录及其版本为准，不能把目标图当作已交付能力。
+[代码仓工程规范（代码·分支·Tag·AI 准则）](docs/engineering-governance.md) 与 [贡献流程](CONTRIBUTING.md) 说明代码分层、双分支模型、语义化大版本 Tag（`v1.0.0`）和发布规范；[目标架构教材](docs/architecture/index.html) 用于学习后续方向。判断当前能力时，以实现、相应 SDD 的验收记录及其版本为准，不能把目标图当作已交付能力。
 
 ## 验证与能力边界
 

@@ -1,0 +1,599 @@
+{
+  "passed": true,
+  "scope": "production edge_core, ROS NavigateTo fixture and synthetic odometry",
+  "clock": "Linux monotonic nanoseconds for fixture events and synthetic odometry stamps",
+  "roles": {
+    "adapter_fixture": "Evaluates continuous fresh stationary odometry and returns stop or UNKNOWN.",
+    "core": "Owns dispatch, active heartbeat, cancel, result routing and post-result position verification.",
+    "feedback_observer": "Independently subscribes to the action feedback topic and checks the goal UUID."
+  },
+  "stop_window": {
+    "minimum_ns": 300000000,
+    "maximum_gap_ns": 250000000,
+    "frame": "odom"
+  },
+  "goals": [
+    {
+      "operation_id": "nav-contract-arrival/waypoint/1",
+      "uuid": "ef6ad98579fc72060b14fe78a0341220",
+      "x": 0.35,
+      "y": 0.1,
+      "accepted_ns": 107878446819
+    },
+    {
+      "operation_id": "nav-contract-stale-arrival/waypoint/1",
+      "uuid": "993580f7f3533e0aed65026e5e5823fc",
+      "x": 0.35,
+      "y": 0.1,
+      "accepted_ns": 108578281370
+    },
+    {
+      "operation_id": "nav-contract-cancel/waypoint/1",
+      "uuid": "3ad8ffbca5355db605f9a0591f8cc686",
+      "x": 0.35,
+      "y": 0.1,
+      "accepted_ns": 112378704063
+    },
+    {
+      "operation_id": "nav-contract-unknown-stop/waypoint/1",
+      "uuid": "02e1c2630c88d48768affb8cc1917fc4",
+      "x": 0.35,
+      "y": 0.1,
+      "accepted_ns": 113478447250
+    }
+  ],
+  "cases": {
+    "arrival": {
+      "mission_id": "nav-contract-arrival",
+      "operation_id": "nav-contract-arrival/waypoint/1",
+      "accepted": "RUNNING",
+      "feedback": [
+        0.3,
+        0.0
+      ],
+      "active_heartbeat_count": 3,
+      "active_heartbeat_ns": [
+        107878722663,
+        107977298972,
+        108077321386
+      ],
+      "heartbeat_span_s": 0.1986,
+      "stop_witness": {
+        "confirmed": true,
+        "anchor_stamp_ns": 107848314755,
+        "start_ns": 108077967669,
+        "decision_ns": 108559124797,
+        "continuous_samples": 5,
+        "source_span_ns": 480632702,
+        "receipt_span_ns": 480770504,
+        "samples": [
+          {
+            "stamp_ns": 108077970805,
+            "received_ns": 108078330378,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 108197778936,
+            "received_ns": 108198249460,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 108317874120,
+            "received_ns": 108318505740,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 108438349854,
+            "received_ns": 108439018605,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 108558603507,
+            "received_ns": 108559100882,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          }
+        ]
+      },
+      "core_arrival_check": {
+        "verifying_observed_ns": 108560564927,
+        "sample": {
+          "stamp_ns": 108560566390,
+          "received_ns": 108560842044,
+          "x": 0.37,
+          "y": 0.1,
+          "speed": 0.0,
+          "yaw_rate": 0.0,
+          "frame": "odom"
+        }
+      },
+      "arrival_stamp_ns": 108560566390,
+      "terminal": {
+        "state": "SUCCEEDED",
+        "detail": "verified waypoint 1",
+        "verified_count": 1,
+        "evidence": [
+          [
+            0.37,
+            0.1
+          ]
+        ]
+      },
+      "terminal_observed_ns": 108561251437,
+      "fixture_action_result": {
+        "status": "succeeded",
+        "reached": true,
+        "final_x": 0.35,
+        "final_y": 0.1,
+        "detail": "fixture: stationary samples",
+        "returned_ns": 108559417403
+      },
+      "reconciliation": {
+        "state": "SUCCEEDED",
+        "operation_id": "nav-contract-arrival/waypoint/1",
+        "dispatch_count": 1,
+        "action_result": "fixture: stationary samples",
+        "odom_stamp_ns": 108560566390,
+        "events": [
+          "mission.created",
+          "step.dispatch",
+          "mission.detail",
+          "request.duplicate",
+          "request.rejected",
+          "step.result",
+          "mission.detail",
+          "step.verified",
+          "mission.transition",
+          "request.duplicate"
+        ]
+      }
+    },
+    "stale-arrival": {
+      "mission_id": "nav-contract-stale-arrival",
+      "operation_id": "nav-contract-stale-arrival/waypoint/1",
+      "accepted": "RUNNING",
+      "feedback": [
+        0.3,
+        0.0
+      ],
+      "active_heartbeat_count": 3,
+      "active_heartbeat_ns": [
+        108578566471,
+        108677353043,
+        108777380383
+      ],
+      "heartbeat_span_s": 0.1988,
+      "stop_witness": {
+        "confirmed": true,
+        "anchor_stamp_ns": 108562245189,
+        "start_ns": 108777977971,
+        "decision_ns": 109258635675,
+        "continuous_samples": 5,
+        "source_span_ns": 480257013,
+        "receipt_span_ns": 480238348,
+        "samples": [
+          {
+            "stamp_ns": 108777981207,
+            "received_ns": 108778377299,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 108897694553,
+            "received_ns": 108898325782,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 109017891438,
+            "received_ns": 109018335211,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 109138139631,
+            "received_ns": 109138547966,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 109258238220,
+            "received_ns": 109258615647,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          }
+        ]
+      },
+      "core_arrival_check": {
+        "verifying_observed_ns": 109260134291,
+        "sample": {
+          "stamp_ns": 109258238220,
+          "received_ns": 109260616517,
+          "x": 0.37,
+          "y": 0.1,
+          "speed": 0.0,
+          "yaw_rate": 0.0,
+          "frame": "odom"
+        }
+      },
+      "terminal": {
+        "state": "FAILED",
+        "detail": "nav-contract-stale-arrival/waypoint/1 verification: fresh odometry timeout [code:core.verification_timeout]",
+        "verified_count": 0,
+        "evidence": []
+      },
+      "terminal_observed_ns": 112277742791,
+      "fixture_action_result": {
+        "status": "succeeded",
+        "reached": true,
+        "final_x": 0.35,
+        "final_y": 0.1,
+        "detail": "fixture: stationary samples",
+        "returned_ns": 109258909725
+      },
+      "reconciliation": {
+        "state": "FAILED",
+        "operation_id": "nav-contract-stale-arrival/waypoint/1",
+        "dispatch_count": 1,
+        "action_result": "fixture: stationary samples",
+        "odom_stamp_ns": null,
+        "events": [
+          "mission.created",
+          "step.dispatch",
+          "mission.detail",
+          "request.duplicate",
+          "request.rejected",
+          "step.result",
+          "mission.detail",
+          "mission.transition",
+          "request.duplicate"
+        ]
+      }
+    },
+    "cancel": {
+      "mission_id": "nav-contract-cancel",
+      "operation_id": "nav-contract-cancel/waypoint/1",
+      "accepted": "RUNNING",
+      "feedback": [
+        0.3,
+        0.0
+      ],
+      "active_heartbeat_count": 3,
+      "active_heartbeat_ns": [
+        112378973585,
+        112477145774,
+        112577238148
+      ],
+      "heartbeat_span_s": 0.1983,
+      "moving_before_cancel": {
+        "stamp_ns": 112577794378,
+        "received_ns": 112578205541,
+        "x": 0.34,
+        "y": 0.1,
+        "speed": 0.08,
+        "yaw_rate": 0.0,
+        "frame": "odom"
+      },
+      "cancel": {
+        "operation_id": "nav-contract-cancel/waypoint/1",
+        "uuid": "3ad8ffbca5355db605f9a0591f8cc686",
+        "requested_ns": 112578229677,
+        "action_cancel_received_ns": 112579302020,
+        "lease_withdrawn_ns": 112578913590,
+        "state": "CANCELING"
+      },
+      "interrupted_window": {
+        "confirmed": false,
+        "anchor_stamp_ns": 112577794378,
+        "start_ns": 112579597883,
+        "decision_ns": 113058866900,
+        "continuous_samples": 2,
+        "source_span_ns": 120267056,
+        "receipt_span_ns": 120480392,
+        "samples_checked": 5
+      },
+      "stop_witness": {
+        "confirmed": true,
+        "anchor_stamp_ns": 112577794378,
+        "start_ns": 112579597883,
+        "decision_ns": 113418666037,
+        "continuous_samples": 5,
+        "source_span_ns": 480072726,
+        "receipt_span_ns": 480277616,
+        "samples": [
+          {
+            "stamp_ns": 112579599687,
+            "received_ns": 112579857588,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 112697720524,
+            "received_ns": 112698087794,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 112817921854,
+            "received_ns": 112818282741,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.08,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 112937982267,
+            "received_ns": 112938366199,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113058249323,
+            "received_ns": 113058846591,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113177568584,
+            "received_ns": 113178188745,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113297616922,
+            "received_ns": 113298020751,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113418054993,
+            "received_ns": 113418643815,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          }
+        ]
+      },
+      "before_cancel_result": {
+        "state": "CANCELING",
+        "detail": "user cancel: awaiting stop",
+        "verified_count": 0,
+        "evidence": []
+      },
+      "terminal": {
+        "state": "CANCELED",
+        "detail": "nav-contract-cancel/waypoint/1 stop confirmed: fixture: stationary samples",
+        "verified_count": 0,
+        "evidence": []
+      },
+      "terminal_observed_ns": 113420903234,
+      "fixture_action_result": {
+        "status": "canceled",
+        "reached": false,
+        "final_x": 0.35,
+        "final_y": 0.1,
+        "detail": "fixture: stationary samples",
+        "returned_ns": 113419755653
+      },
+      "reconciliation": {
+        "state": "CANCELED",
+        "operation_id": "nav-contract-cancel/waypoint/1",
+        "dispatch_count": 1,
+        "action_result": "fixture: stationary samples",
+        "odom_stamp_ns": null,
+        "events": [
+          "mission.created",
+          "step.dispatch",
+          "mission.detail",
+          "request.duplicate",
+          "request.rejected",
+          "request.cancel",
+          "mission.transition",
+          "step.result",
+          "mission.transition",
+          "request.duplicate"
+        ]
+      }
+    },
+    "unknown-stop": {
+      "mission_id": "nav-contract-unknown-stop",
+      "operation_id": "nav-contract-unknown-stop/waypoint/1",
+      "accepted": "RUNNING",
+      "feedback": [
+        0.3,
+        0.0
+      ],
+      "active_heartbeat_count": 3,
+      "active_heartbeat_ns": [
+        113478658452,
+        113577427535,
+        113677543679
+      ],
+      "heartbeat_span_s": 0.1989,
+      "moving_before_cancel": {
+        "stamp_ns": 113678247099,
+        "received_ns": 113678628215,
+        "x": 0.34,
+        "y": 0.1,
+        "speed": 0.08,
+        "yaw_rate": 0.0,
+        "frame": "odom"
+      },
+      "cancel": {
+        "operation_id": "nav-contract-unknown-stop/waypoint/1",
+        "uuid": "02e1c2630c88d48768affb8cc1917fc4",
+        "requested_ns": 113678645438,
+        "action_cancel_received_ns": 113679647878,
+        "lease_withdrawn_ns": 113679283584,
+        "state": "CANCELING"
+      },
+      "stop_witness": {
+        "confirmed": false,
+        "anchor_stamp_ns": 113678247099,
+        "start_ns": 113679928783,
+        "decision_ns": 114159209409,
+        "continuous_samples": 0,
+        "source_span_ns": 0,
+        "receipt_span_ns": 0,
+        "samples": [
+          {
+            "stamp_ns": 113678247099,
+            "received_ns": 113680266205,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113678247099,
+            "received_ns": 113798499131,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113678247099,
+            "received_ns": 113918967250,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113678247099,
+            "received_ns": 114038840334,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          },
+          {
+            "stamp_ns": 113678247099,
+            "received_ns": 114159137765,
+            "x": 0.35,
+            "y": 0.1,
+            "speed": 0.0,
+            "yaw_rate": 0.0,
+            "frame": "odom"
+          }
+        ]
+      },
+      "before_cancel_result": {
+        "state": "CANCELING",
+        "detail": "user cancel: awaiting stop",
+        "verified_count": 0,
+        "evidence": []
+      },
+      "terminal": {
+        "state": "RECOVERY_REQUIRED",
+        "detail": "nav-contract-unknown-stop/waypoint/1 gateway: UNKNOWN: no fresh stop samples",
+        "verified_count": 0,
+        "evidence": []
+      },
+      "terminal_observed_ns": 114161506064,
+      "fixture_action_result": {
+        "status": "canceled",
+        "reached": false,
+        "final_x": 0.35,
+        "final_y": 0.1,
+        "detail": "UNKNOWN: no fresh stop samples",
+        "returned_ns": 114160210381
+      },
+      "next_admission": "base occupied by nav-contract-unknown-stop [code:core.base_occupied]",
+      "reconciliation": {
+        "state": "RECOVERY_REQUIRED",
+        "operation_id": "nav-contract-unknown-stop/waypoint/1",
+        "dispatch_count": 1,
+        "action_result": "UNKNOWN: no fresh stop samples",
+        "odom_stamp_ns": null,
+        "events": [
+          "mission.created",
+          "step.dispatch",
+          "mission.detail",
+          "request.duplicate",
+          "request.rejected",
+          "request.cancel",
+          "mission.transition",
+          "step.result",
+          "mission.transition",
+          "request.duplicate"
+        ]
+      }
+    }
+  },
+  "domain": 184,
+  "core": "/opt/edge/install/lib/edge_core/edge_core_node",
+  "core_sha256": "7c191d8814b54f1e1d31a58c11e2c30c08329a3b605706d0770d5bbfecf542e1",
+  "core_restart": {
+    "original_pid": 37,
+    "restarted_pid": 51,
+    "same_private_db": "/tmp/tmpa238se4t/edge.db",
+    "next_admission": "base occupied by nav-contract-unknown-stop [code:core.base_occupied]"
+  },
+  "action_goals_per_operation": {
+    "nav-contract-arrival/waypoint/1": 1,
+    "nav-contract-stale-arrival/waypoint/1": 1,
+    "nav-contract-cancel/waypoint/1": 1,
+    "nav-contract-unknown-stop/waypoint/1": 1
+  }
+}

@@ -1,0 +1,10 @@
+# Valid odom-frame waypoint envelope and deadlines for attended LingAo + Orin NX hardware autonomy (SDD-069).
+/**:
+  ros__parameters:
+    site_bounds_xyxy_m: [-60.0, -60.0, 60.0, 60.0]
+/edge_core:
+  ros__parameters:
+    motion_deadline_s: 255
+/edge_gateway:
+  ros__parameters:
+    motion_deadline_s: 240

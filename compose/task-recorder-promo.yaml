@@ -1,0 +1,24 @@
+# Optional promotional & multi-view showcase recorder service (SDD-064 AC-6).
+# Zero physical motion authority; captures read-only workbench views and task transitions on demand.
+services:
+  promo-recorder:
+    profiles: ["recording"]
+    image: ${EDGE_RECORDER_IMAGE:-${EDGE_IMAGE:-edge-agent-ros:v0.1}}
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["python3", "-B", "-m", "task_recorder.promo_studio", "serve", "--bind", "0.0.0.0", "--port", "8189", "--state", "/promo-recordings"]
+    ports: ["127.0.0.1:${EDGE_PROMO_PORT:-8189}:8189"]
+    volumes:
+      - ./task_recorder:/opt/edge/task_recorder:ro
+      - promo-recording-data:/promo-recordings
+
+volumes:
+  promo-recording-data:

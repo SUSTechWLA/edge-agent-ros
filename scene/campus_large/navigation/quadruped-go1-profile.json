@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "profile_id": "unitree.go1.quadruped_legged",
+  "kinematics": "quadruped_legged",
+  "locomotion_profile": "quadruped_legged",
+  "reference_frame": "base_link",
+  "reference_point": "body_center",
+  "front_m": 0.323,
+  "rear_m": 0.322,
+  "left_m": 0.14,
+  "right_m": 0.14,
+  "track_m": 0.22,
+  "wheelbase_m": 0.376,
+  "ground_clearance_m": 0.28,
+  "max_speed_mps": 1.50,
+  "min_steppable": 0.35,
+  "steppable_weight": 0.8,
+  "notes": "Extensible quadruped locomotion profile consuming the same /edge/navigate_to, /edge/submit_path and ROAM 4-channel semantic costmap contracts."
+}

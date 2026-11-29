@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "slam_id": "wheel_imu_local",
+  "label": "Edge Built-in Wheel + Gyro Odometry & Rolling Occupancy Grid",
+  "family": "wheel_imu_local",
+  "frames": {
+    "global_frame": "map",
+    "odom_frame": "odom",
+    "base_frame": "base_link"
+  },
+  "ros_endpoints": {
+    "odometry": "/edge/perception/pose",
+    "occupancy_grid": "/edge/perception/map",
+    "map_reset_service": "/edge/survey/reset_mapping",
+    "localization_status": "/edge/localization/status"
+  },
+  "watchdog": {
+    "odometry_timeout_ms": 1200
+  },
+  "node_signatures": ["edge_perception"]
+}

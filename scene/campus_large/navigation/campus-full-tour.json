@@ -1,0 +1,188 @@
+{
+  "navigation_map_id": "campus-full-walk",
+  "corridor_graph": true,
+  "allow_live_window": true,
+  "locomotion_profile": "lingao_wheeled",
+  "enu_origin": [52.002120, 4.371850, 2.40],
+  "max_gnss_snap_m": 12.0,
+  "leg_timeout_s": 240,
+  "timeout_s": 7200,
+  "max_goals": 600,
+  "area": {
+    "aliases": ["代尔夫特校园全景", "校园全域步道", "校园前广场", "校园教学区", "教学楼", "八道运动场"],
+    "bounds": [-335.0, -120.0, 75.0, 128.0]
+  },
+  "grid": {
+    "width": 205,
+    "height": 124,
+    "cells": 205,
+    "resolution_m": 2.0,
+    "origin": [-335.0, -120.0]
+  },
+  "perception_grid": {
+    "cells": 240,
+    "resolution_m": 0.10,
+    "origin": [-12.0, -12.0],
+    "rolling": true
+  },
+  "walk": {
+    "route_id": "campus_walk",
+    "all_edges": true,
+    "surfaces": ["paved", "gravel", "survey_footpath"],
+    "extra_nodes": {
+      "plaza_west_join": [8.2, 0.0],
+      "teaching_sw": [-44.0, -11.0],
+      "teaching_nw": [-44.0, 17.5],
+      "teaching_north": [-15.0, 17.5],
+      "plaza_north_west": [8.2, 16.5],
+      "track_south": [-219.85, 22.12],
+      "track_se": [-180.19, 36.55],
+      "track_east_s": [-156.84, 57.95],
+      "track_east": [-155.46, 89.59],
+      "track_east_n": [-176.86, 112.94],
+      "track_ne": [-208.50, 114.32],
+      "track_north": [-248.15, 99.88],
+      "track_nw": [-287.81, 85.45],
+      "track_west_n": [-311.16, 64.05],
+      "track_west": [-312.54, 32.41],
+      "track_west_s": [-291.14, 9.06],
+      "track_sw": [-259.50, 7.68]
+    },
+    "extra_links": [
+      {"from": "teaching_exit", "to": "plaza_west_join", "width_m": 3.6, "surface": "paved"},
+      {"from": "plaza_west_join", "to": "plaza", "width_m": 3.8, "surface": "paved"},
+      {"from": "faculty_walk", "to": "teaching_sw", "width_m": 3.8, "surface": "paved"},
+      {"from": "teaching_sw", "to": "teaching_nw", "width_m": 3.8, "surface": "paved"},
+      {"from": "teaching_nw", "to": "teaching_north", "width_m": 3.8, "surface": "paved"},
+      {"from": "teaching_north", "to": "plaza_north_west", "width_m": 3.8, "surface": "paved"},
+      {"from": "plaza_north_west", "to": "plaza_west_join", "width_m": 3.6, "surface": "paved"},
+      {"from": "terrace", "to": "east_plaza", "width_m": 3.4, "surface": "paved"},
+      {"from": "faculty_walk", "to": "east_green", "width_m": 3.4, "surface": "paved"},
+      {"from": "track_gate", "to": "track_south", "width_m": 5.0, "surface": "paved"},
+      {"from": "track_south", "to": "track_se", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_se", "to": "track_east_s", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_east_s", "to": "track_east", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_east", "to": "track_east_n", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_east_n", "to": "track_ne", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_ne", "to": "track_north", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_north", "to": "track_nw", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_nw", "to": "track_west_n", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_west_n", "to": "track_west", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_west", "to": "track_west_s", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_west_s", "to": "track_sw", "width_m": 6.4, "surface": "paved"},
+      {"from": "track_sw", "to": "track_south", "width_m": 6.4, "surface": "paved"}
+    ]
+  },
+  "node_labels": {
+    "plaza_west_join": "教学楼东门前导步道",
+    "teaching_sw": "教学楼西南转角",
+    "teaching_nw": "教学楼西北转角",
+    "teaching_north": "教学楼北侧步道",
+    "plaza_north_west": "教学楼东北连廊口",
+    "east_plaza": "前广场东侧平台",
+    "east_green": "东南绿地步道",
+    "track_south": "运动场南直道中点",
+    "track_se": "运动场东南入弯点",
+    "track_east_s": "运动场东弯道南段",
+    "track_east": "运动场东弯道顶点",
+    "track_east_n": "运动场东弯道北段",
+    "track_ne": "运动场东北出弯点",
+    "track_north": "运动场北直道中点",
+    "track_nw": "运动场西北入弯点",
+    "track_west_n": "运动场西弯道北段",
+    "track_west": "运动场西弯道顶点",
+    "track_west_s": "运动场西弯道南段",
+    "track_sw": "运动场西南出弯点"
+  },
+  "structures": [
+    {
+      "id": "building.teaching",
+      "name": "教学楼",
+      "aliases": ["主教学楼", "一号教学楼", "教学大楼", "公司大楼"],
+      "kind": "building",
+      "center": [-19.2, 0.0],
+      "bounds": [-40.0, -9.0, 1.6, 9.0],
+      "origin_node": "teaching_lobby",
+      "perimeter_nodes": [
+        "plaza_west_join",
+        "plaza",
+        "terrace",
+        "faculty_walk",
+        "teaching_sw",
+        "teaching_nw",
+        "teaching_north",
+        "plaza_north_west"
+      ]
+    },
+    {
+      "id": "facility.stadium",
+      "name": "八道运动场",
+      "aliases": ["运动场", "田径场", "八道田径场", "400米运动场", "体育场跑道"],
+      "kind": "stadium",
+      "center": [-234.0, 61.0],
+      "bounds": [-318.0, 4.0, -150.0, 118.0],
+      "origin_node": "track_gate",
+      "perimeter_nodes": [
+        "track_south",
+        "track_se",
+        "track_east_s",
+        "track_east",
+        "track_east_n",
+        "track_ne",
+        "track_north",
+        "track_nw",
+        "track_west_n",
+        "track_west",
+        "track_west_s",
+        "track_sw"
+      ]
+    },
+    {
+      "id": "zone.forecourt",
+      "name": "前广场园区",
+      "aliases": ["校园前广场园区", "前广场片区", "东侧花园前广场"],
+      "kind": "zone",
+      "center": [8.0, -10.0],
+      "bounds": [-20.0, -28.0, 38.0, 14.0],
+      "coverage_nodes": [
+        "plaza",
+        "terrace",
+        "east_plaza",
+        "garden_walk",
+        "faculty_walk"
+      ]
+    },
+    {
+      "id": "building.ewi_tower",
+      "name": "东门街区塔楼",
+      "aliases": ["街口塔楼", "EWI塔楼", "梅克尔街口高楼"],
+      "kind": "building",
+      "center": [62.0, 34.0],
+      "bounds": [52.0, 24.0, 72.0, 44.0],
+      "perimeter_nodes": []
+    }
+  ],
+  "zone": {
+    "id": "campus_walk_network",
+    "label": "校园全域步行道网",
+    "kind": "outdoor",
+    "bounds": [-335.0, -120.0, 75.0, 128.0]
+  },
+  "annotations": [
+    {"entity_id": "campus-forecourt-plaza", "name": "校园前广场", "aliases": ["前广场", "前广场步道交汇点"], "walk_node": "plaza"},
+    {"entity_id": "campus-forecourt-terrace", "name": "校园前广场南侧露台", "aliases": ["前广场南侧露台", "广场南侧露台", "南侧露台"], "walk_node": "terrace"},
+    {"entity_id": "campus-faculty-walk", "name": "院系南侧步道", "aliases": ["院系步道", "教学南步道"], "walk_node": "faculty_walk"},
+    {"entity_id": "campus-court-walk", "name": "球场西向步道", "aliases": ["球场步道", "球场走廊"], "walk_node": "court_walk"},
+    {"entity_id": "campus-sports-walk", "name": "运动区林荫道", "aliases": ["运动林荫道", "体育林荫道"], "walk_node": "sports_walk"},
+    {"entity_id": "campus-sports-green", "name": "运动场南绿地", "aliases": ["运动南绿地", "南绿地步道"], "walk_node": "sports_green"},
+    {"entity_id": "campus-gallery-walk", "name": "体育长廊步道", "aliases": ["长廊步道", "看台长廊"], "walk_node": "gallery_walk"},
+    {"entity_id": "campus-south-concourse", "name": "体育场南集散广场", "aliases": ["南集散广场", "看台南广场"], "walk_node": "south_concourse"},
+    {"entity_id": "campus-track-gate", "name": "八道运动场入口", "aliases": ["田径场入口", "运动场入口"], "walk_node": "track_gate"},
+    {"entity_id": "campus-meadow-entry", "name": "西侧草坪入口", "aliases": ["草坪北口"], "walk_node": "meadow_entry"},
+    {"entity_id": "campus-west-lawn", "name": "西侧大草坪", "aliases": ["大草坪", "西草坪"], "walk_node": "lawn"},
+    {"entity_id": "campus-grove-west", "name": "林带西侧砾石口", "aliases": ["西林砾石道", "砾石林道西口"], "walk_node": "grove_west"},
+    {"entity_id": "campus-garden-walk", "name": "东侧花园步道", "aliases": ["花园步道"], "walk_node": "garden_walk"},
+    {"entity_id": "campus-east-gate", "name": "校园东大门", "aliases": ["东校门", "东大门"], "walk_node": "campus_gate"},
+    {"entity_id": "campus-mekelweg", "name": "梅克尔大道街口", "aliases": ["Mekelweg街口", "街口终点"], "walk_node": "mekelweg"}
+  ]
+}

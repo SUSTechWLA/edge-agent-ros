@@ -1,0 +1,11 @@
+# Valid odom-frame waypoint envelope for full-campus long-horizon navigation (SDD-064).
+# Core and Gateway retain exclusive physical motion authority, swept footprint clearance, TTC braking, and stop verification.
+/**:
+  ros__parameters:
+    site_bounds_xyxy_m: [-350.0, -135.0, 85.0, 140.0]
+/edge_core:
+  ros__parameters:
+    motion_deadline_s: 600
+/edge_gateway:
+  ros__parameters:
+    motion_deadline_s: 580

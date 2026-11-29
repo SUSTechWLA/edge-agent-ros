@@ -1,0 +1,61 @@
+{
+  "teaching_clockwise_loop": {
+    "sample_count": 2244,
+    "world_path_length_m": 185.973,
+    "world_bbox_xyxy_m": [
+      -44.508,
+      -16.055,
+      11.573,
+      17.707
+    ],
+    "initial_gt_xy": [
+      0.0,
+      0.0
+    ],
+    "final_gt_xy": [
+      -0.074,
+      0.0826
+    ],
+    "target_gt_xy": [
+      0.0,
+      0.0
+    ],
+    "terminal_world_error_m": 0.1109,
+    "max_compensated_odom_drift_m": 4.221,
+    "observed_localization_modes": [
+      "INDOOR_LIVO_HOLD",
+      "RTK_ALIGNING_YAW",
+      "RTK_FIXED",
+      "RTK_FLOAT_HOLD",
+      "UNALIGNED"
+    ]
+  },
+  "stadium_ccw_loop": {
+    "sample_count": 4659,
+    "world_path_length_m": 435.84,
+    "world_bbox_xyxy_m": [
+      -312.467,
+      7.671,
+      -155.455,
+      114.391
+    ],
+    "initial_gt_xy": [
+      -218.06,
+      17.21
+    ],
+    "final_gt_xy": [
+      -218.2586,
+      17.3121
+    ],
+    "target_gt_xy": [
+      -218.06,
+      17.21
+    ],
+    "terminal_world_error_m": 0.2233,
+    "max_compensated_odom_drift_m": 14.199,
+    "observed_localization_modes": [
+      "RTK_ALIGNING_YAW",
+      "RTK_FIXED"
+    ]
+  }
+}

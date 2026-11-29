@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "sdd058.corridor",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "endpoint": "http://survey-corridor:8138/corridor-review",
   "provides": ["planning.corridor_review"],
   "requires": []

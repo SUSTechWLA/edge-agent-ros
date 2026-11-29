@@ -1,0 +1,1 @@
+**Edge Agent ROS `v1.0.0`** · DSH Embodied Harness × ROAM Semantic-Spatial Delegation · [ChaosOrderAI/dsh-edge-agent-ros](https://github.com/ChaosOrderAI/dsh-edge-agent-ros) · [Engineering & AI Governance](../engineering-governance.md) · [Release Changelog](../../CHANGELOG.md)

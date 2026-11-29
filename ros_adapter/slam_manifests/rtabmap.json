@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "slam_id": "rtabmap",
+  "label": "RTAB-Map RGB-D / LiDAR Loop-Closure SLAM",
+  "family": "rgbd_visual_slam",
+  "frames": {
+    "global_frame": "map",
+    "odom_frame": "odom",
+    "base_frame": "base_link"
+  },
+  "ros_endpoints": {
+    "odometry": "/odom",
+    "occupancy_grid": "/map",
+    "pointcloud": "/rtabmap/cloud_map",
+    "map_reset_service": "/rtabmap/reset",
+    "localization_status": "/edge/localization/status"
+  },
+  "watchdog": {
+    "odometry_timeout_ms": 1500
+  },
+  "node_signatures": ["rtabmap", "rgbd_odometry", "icp_odometry"]
+}

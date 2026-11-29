@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "slam_id": "lio_sam",
+  "label": "LIO-SAM Factor-Graph LiDAR-Inertial Odometry & Mapping",
+  "family": "lidar_inertial_tight",
+  "frames": {
+    "global_frame": "map",
+    "odom_frame": "odom",
+    "base_frame": "base_link"
+  },
+  "ros_endpoints": {
+    "odometry": "/lio_sam/mapping/odometry",
+    "pointcloud": "/lio_sam/mapping/cloud_registered",
+    "occupancy_grid": "/edge/perception/map",
+    "map_save_service": "/lio_sam/save_map",
+    "localization_status": "/edge/localization/status"
+  },
+  "watchdog": {
+    "odometry_timeout_ms": 1200
+  },
+  "node_signatures": ["lio_sam_imuPreintegration", "lio_sam_mapOptimization", "lio_sam_imageProjection"]
+}

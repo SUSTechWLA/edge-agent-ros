@@ -1,0 +1,69 @@
+{
+  "sdd": "SDD-065",
+  "verified_utc": "2026-11-27T09:40:00Z",
+  "onboard_hardware_audit": {
+    "compute": "NVIDIA Jetson Orin NX Engineering Reference Developer Kit Super (16GB, L4T R36.5.2, Ubuntu 22.04, ROS 2 Humble)",
+    "chassis_profile": "lingao.vehicle1.mid360_4wd",
+    "front_mid360": {
+      "ip": "192.168.123.210",
+      "pitch_deg": 40.0,
+      "slam_eligible": true
+    },
+    "d435_rgbd": {
+      "profile": "640x480@30",
+      "slam_eligible": true
+    },
+    "rear_mid360": {
+      "ip": "192.168.123.211",
+      "yaw_deg": 180.0,
+      "slam_eligible": false,
+      "obstacle_only": true
+    },
+    "rtk_gnss": {
+      "antenna_mode": "single_antenna",
+      "topic": "/rtk/gngga",
+      "datum": "WGS84"
+    }
+  },
+  "gazebo_closed_loop": {
+    "truth_distance_m": 51.3731,
+    "truth_samples": 7499,
+    "non_ground_contacts": [],
+    "rtk_qualities_seen": [
+      0,
+      5,
+      4
+    ],
+    "localization_modes_seen": [
+      "UNALIGNED",
+      "RTK_ALIGNING_YAW",
+      "RTK_FIXED"
+    ],
+    "injected_odom_drift_m": 1.205,
+    "procrustes_rms_m": 0.006,
+    "latest_drifted_odom_xy": [
+      -14.1682,
+      -16.8938
+    ],
+    "latest_map_pose_xy": [
+      -14.9398,
+      -15.9665
+    ],
+    "latest_gazebo_truth_xy": [
+      -14.9391,
+      -15.9687
+    ],
+    "map_pose_vs_truth_error_m": 0.0023,
+    "snapped_gnss_goal_xy": [
+      -14.824,
+      -15.98
+    ],
+    "terminal_truth_goal_error_m": 0.1157,
+    "page_errors": []
+  },
+  "showcase_video": {
+    "file": "fastlivo2-rtk-showcase.mp4",
+    "bytes": 7190051,
+    "sha256": "49288d9361b499bd6f6d540b8dda653006cfb0df66da808fe5167330da5b1540"
+  }
+}

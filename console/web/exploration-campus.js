@@ -161,6 +161,10 @@ function drawCampusAtlas(ctx, width, height, pack, mission, transform) {
   const extentX=east-west, extentY=north-south;
   const baseScale=Math.min((width-48)/(horizontal?extentY:extentX),(height-48)/(horizontal?extentX:extentY));
   cameras.global.yaw=horizontal ? Math.PI/2 : 0;
+  if (typeof followGlobal !== 'undefined' && followGlobal && mission?.pose?.frame===pack.frame && point(xy(mission.pose))) {
+    cameras.global.center=[clampCamera(mission.pose.x,west,east),clampCamera(mission.pose.y,south,north)];
+    if (cameras.global.zoom < 4.5) cameras.global.zoom = 5.5;
+  }
   const {project,scale}=setCameraView(ctx.canvas,'global',[(west+east)/2,(south+north)/2],baseScale,
     ([x,y])=>[clampCamera(x,west,east),clampCamera(y,south,north)]);
   cameraView.maxZoom=256;
@@ -179,8 +183,13 @@ function drawCampusAtlas(ctx, width, height, pack, mission, transform) {
   const taskSize=mission && validBounds(mission.bounds) ? Math.max(mission.bounds[2]-mission.bounds[0],mission.bounds[3]-mission.bounds[1])*scale : 0;
   if(mission && transform){
     drawRouteInset(pack,mission,transform,missionFocusBounds(mission),scale,width);
-    if(taskSize>36) paintTaskOverlay(ctx,mission,transform,project,scale,width,.68);
-    else{
+    const baseOpacity = typeof activeGridOpacity === 'function' ? activeGridOpacity(.68) : .68;
+    if(taskSize>36 || (typeof atlasMap !== 'undefined' && atlasMap === 'topology')) {
+      paintTaskOverlay(ctx,mission,transform,project,scale,width,baseOpacity);
+    } else {
+      if (typeof paintSixMapInteractiveLayers === 'function') {
+        paintSixMapInteractiveLayers(ctx, mission, transform, project, scale, width);
+      }
       paintReferenceLine(ctx,mission,project,true);
       pathLine(ctx,mission.trajectory,project,'#69d4e3',2);
       const pose=mission.pose?.frame===pack.frame ? xy(mission.pose) : null;

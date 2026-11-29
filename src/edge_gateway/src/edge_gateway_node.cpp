@@ -35,6 +35,24 @@ public:
     for (int i=0;i<4;++i) instance<<std::hex<<random()<<'-';
     identity_=instance.str();
     require_scan_=declare_parameter<bool>("require_scan",false);
+    odom_frame_id_=declare_parameter<std::string>("odom_frame_id","odom");
+    base_frame_id_=declare_parameter<std::string>("base_frame_id","base_link");
+    scan_frame_id_=declare_parameter<std::string>("scan_frame_id","laser_link");
+    max_linear_mps_=declare_parameter<double>("max_linear_mps",0.32);
+    max_angular_radps_=declare_parameter<double>("max_angular_radps",1.1);
+    if (!std::isfinite(max_linear_mps_) || max_linear_mps_ <= 0.0 || max_linear_mps_ > 2.0 ||
+        !std::isfinite(max_angular_radps_) || max_angular_radps_ <= 0.0 || max_angular_radps_ > 4.0) {
+      throw std::invalid_argument("invalid gateway kinematic parameters");
+    }
+    const auto bounds = declare_parameter<std::vector<double>>("site_bounds_xyxy_m", {-4.0, -4.0, 4.0, 4.0});
+    if (bounds.size() != 4 || !std::isfinite(bounds[0]) || !std::isfinite(bounds[1]) ||
+        !std::isfinite(bounds[2]) || !std::isfinite(bounds[3]) || bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) {
+      throw std::invalid_argument("invalid site_bounds_xyxy_m");
+    }
+    min_x_ = bounds[0]; min_y_ = bounds[1]; max_x_ = bounds[2]; max_y_ = bounds[3];
+    const auto deadline_s = declare_parameter<std::int64_t>("motion_deadline_s", 75);
+    if (deadline_s < 5 || deadline_s > 1800) throw std::invalid_argument("invalid motion_deadline_s");
+    motion_deadline_ = std::chrono::seconds(deadline_s);
     if (require_scan_) scan_=create_subscription<sensor_msgs::msg::LaserScan>("/scan",
         rclcpp::SensorDataQoS().keep_last(1),[this](const sensor_msgs::msg::LaserScan &s){observe_scan(s);});
     if (declare_parameter<bool>("body_runtime", false)) {
@@ -61,7 +79,7 @@ public:
           if (reserved_ || inhibited_ || !fresh(Clock::now()) ||
               goal->operation_id.empty() || seen_.contains(goal->operation_id) ||
               !std::isfinite(goal->x) || !std::isfinite(goal->y) ||
-              std::abs(goal->x) > 4.0 || std::abs(goal->y) > 4.0) {
+              goal->x < min_x_ || goal->x > max_x_ || goal->y < min_y_ || goal->y > max_y_) {
             RCLCPP_WARN(get_logger(), "Refused navigation goal %s", goal->operation_id.c_str());
             event(goal->operation_id,"navigation.goal_rejected","action.rejected","warn","gateway admission rejected");
             return rclcpp_action::GoalResponse::REJECT;
@@ -145,7 +163,7 @@ private:
   }
   void observe_scan(const sensor_msgs::msg::LaserScan &s) {
     const auto stamp=std::int64_t(s.header.stamp.sec)*1000000000LL+s.header.stamp.nanosec;
-    if (s.header.frame_id != "laser_link" || stamp <= scan_stamp_) return;
+    if (s.header.frame_id != scan_frame_id_ || stamp <= scan_stamp_) return;
     scan_stamp_ = stamp;
     scan_received_ = Clock::now();
     front_ = std::numeric_limits<double>::infinity();
@@ -198,7 +216,7 @@ private:
     const double yaw_rate = std::abs(twist.angular.z);
     const auto stamp = std::int64_t(sample.header.stamp.sec) * 1000000000LL +
                        sample.header.stamp.nanosec;
-    if (sample.header.frame_id != "odom" || sample.child_frame_id != "base_link" ||
+    if (sample.header.frame_id != odom_frame_id_ || sample.child_frame_id != base_frame_id_ ||
         !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(quaternion_norm) ||
         std::abs(quaternion_norm - 1.0) > 0.05 || !std::isfinite(speed) ||
         !std::isfinite(yaw_rate) || (pose_ && stamp <= pose_->stamp)) return;
@@ -304,7 +322,7 @@ private:
       begin_stop(Outcome::failed, "odometry timeout","navigation.odom_timeout");
       return;
     }
-    if (now - started_ > 75s) {
+    if (now - started_ > motion_deadline_) {
       begin_stop(Outcome::failed, "navigation deadline","navigation.deadline");
       return;
     }
@@ -341,8 +359,8 @@ private:
     const double desired = std::atan2(goal->y - pose_->y, goal->x - pose_->x);
     const double delta = desired - pose_->yaw;
     const double error = std::atan2(std::sin(delta), std::cos(delta));
-    const double angular = std::clamp(2.3 * error, -1.1, 1.1);
-    const double linear = std::abs(error) > 0.35 ? 0.0 : std::min(0.32, 1.1 * remaining);
+    const double angular = std::clamp(2.3 * error, -max_angular_radps_, max_angular_radps_);
+    const double linear = std::abs(error) > 0.35 ? 0.0 : std::min(max_linear_mps_, 1.1 * remaining);
     if(require_scan_ && (scan_stamp_<0 || now-scan_received_>1s)){
       begin_stop(Outcome::failed,"laser scan unavailable","navigation.scan_stale");return;
     }
@@ -363,6 +381,12 @@ private:
 
   bool reserved_ = false;
   bool require_scan_=false;
+  std::string odom_frame_id_ = "odom";
+  std::string base_frame_id_ = "base_link";
+  std::string scan_frame_id_ = "laser_link";
+  double min_x_ = -4.0, min_y_ = -4.0, max_x_ = 4.0, max_y_ = 4.0;
+  double max_linear_mps_ = 0.32, max_angular_radps_ = 1.1;
+  std::chrono::seconds motion_deadline_{75};
   std::optional<BodyAuthority> body_;
   std::uint64_t goal_sequence_ = 0;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr body_command_;

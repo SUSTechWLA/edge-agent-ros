@@ -36,14 +36,18 @@ DEPLOYMENT = {
     "blocked": ("189", "sdd058_campus_blocked"),
     "doorway": ("190", "sdd058_campus_doorway"),
     "phase1": ("191", "sdd058_campus_phase1"),
+    "teaching_clean": ("192", "sdd058_campus_survey"),
 }
 PEDESTRIANS = (
     Actor("pedestrian_1", .78, -1.35, 1.97, .35, .38, .62, 0.0),
     Actor("pedestrian_2", 1.22, 1.62, -1.97, .34, .36, .58, .50),
 )
 AT_DOOR = tuple(replace(person, speed=0.) for person in PEDESTRIANS)
-CASES = {"crossing": PEDESTRIANS, "doorway": AT_DOOR, "phase1": AT_DOOR,
+CASES = {"crossing": PEDESTRIANS, "doorway": AT_DOOR, "phase1": AT_DOOR, "stadium": (), "teaching_clean": (),
          "blocked": (Actor("lane_barrier", 1.02, -1.48, .12, .32, 1.14, .55, 0.0),)}
+SPAWN_POSES = {
+    "stadium": "-218.06 17.21 0.0 0 0 1.92",
+}
 
 
 def add(node, key, value=None, **attributes):
@@ -116,6 +120,13 @@ def build(campus, output, case):
                  size=(actor.width, actor.depth, .65), direction=actor.direction,
                  travel=abs(actor.end_y - actor.start_y), truth_topic=actor.truth,
                  contact_topic=actor.contacts, color=color)
+    if case in SPAWN_POSES:
+        rover_model = world.find("model[@name='edge_rover']")
+        pose_el = rover_model.find("pose")
+        if pose_el is None:
+            add(rover_model, "pose", SPAWN_POSES[case])
+        else:
+            pose_el.text = SPAWN_POSES[case]
     for link in world.findall("model[@name='edge_rover']/link"):
         collision = link.find("collision")
         if collision is not None:

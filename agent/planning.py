@@ -39,7 +39,15 @@ OUTCOME_TERMS = {
     "battery": r"电量|电池|剩余电|battery",
 }
 STATUS_TERMS = re.compile(r"状态|位姿|姿态|位置|坐标|朝向|方向|朝哪|停在哪|在哪里|在哪儿|速度|车速|航向|里程计|是否.{0,3}(?:移动|停|行驶)|status|position|pose|speed|heading|odometry|where", re.I)
-MOVE_TERMS = re.compile(r"巡检|巡查|巡视|前往|去|行驶|驶到|移动到|导航到|开到|挪到|到达|走到|inspect|visit|drive|navigate|move to|go to", re.I)
+MOVE_TERMS = re.compile(r"巡检|巡查|巡视|前往|去|行驶|驶到|移动到|导航到|开到|挪到|到达|走到|绕|环绕|转一圈|跑一圈|遍历|inspect|visit|drive|navigate|move to|go to", re.I)
+TOPOLOGY_PATROL_UTTERANCE_RE = re.compile(
+    r"(?:绕(?:着)?[^。；;]{1,36}(?:转|跑|走|巡检|巡航|绕行)?\s*(?:一圈|一周|1圈))"
+    r"|(?:(?:顺时针|逆时针)[^。；;]{0,20}(?:绕|环绕|跑|转))"
+    r"|(?:环绕[^。；;]{1,32}(?:巡检|一圈|一周|跑一圈|转一圈|绕行))"
+    r"|(?:(?:全区域|全域)?遍历(?:巡检|巡访|巡航)?[^。；;]{1,32})"
+    r"|(?:(?:把|将)?[^。；;]{1,32}(?:所有|全部)(?:站点|地标|节点|点位)[^。；;]{0,16}(?:遍历|巡检|走遍|跑遍|巡访))",
+    re.I,
+)
 KEEP_ALIVE = re.compile(r"-1|0|[1-9][0-9]{0,3}[smh]")
 HYBRID_THINKING_MODEL = re.compile(r"^(?:[a-z0-9_.-]+/)?qwen3(?:[:.-]|$)", re.I)
 
@@ -141,8 +149,15 @@ def normalized(text):
     return unicodedata.normalize("NFKC",text).strip().rstrip("。.!！")
 
 
+GNSS_SPAN_RE = re.compile(
+    r"(?:经纬度|gps|wgs84)\s*[:：]?\s*[\(\[（]\s*[+-]?\d+(?:\.\d+)?\s*[,，\s]\s*[+-]?\d+(?:\.\d+)?\s*[\)\]）]",
+    re.I,
+)
+
+
 def points_in(text):
-    return [[float(x),float(y)] for x,y in PAIR.findall(normalized(text))]
+    scrubbed = GNSS_SPAN_RE.sub(" ", normalized(text))
+    return [[float(x),float(y)] for x,y in PAIR.findall(scrubbed)]
 
 
 def verbatim_step(text, caps):
@@ -211,7 +226,8 @@ def local_plan(text, caps):
                       "planner.tool_ambiguous", "registry")
     if matches:
         return [{"tool":matches[0]["id"],"args":{}}]
-    coordinates = points_in(request)
+    is_gnss_utterance = bool(re.search(r"(?:北纬|南纬|东经|西经|经纬度|\bgps\b|\bwgs84\b)", request, re.I))
+    coordinates = [] if is_gnss_utterance else points_in(request)
     skeleton = PAIR.sub("@",request)
     match = re.fullmatch(
         r"(?:请)?(?:依次)?(?:巡检|巡视|前往|到达|去|移动到|导航到|inspect|visit)\s*"
@@ -223,7 +239,18 @@ def local_plan(text, caps):
         if match.group(1):
             steps.append({"tool":"status","args":{}})
         return steps
-    return match_utterances(request,caps, text)
+    if not coordinates and "navigate_survey_place" in caps and TOPOLOGY_PATROL_UTTERANCE_RE.search(request):
+        return [{"tool": "navigate_survey_place", "args": {"place": request}}]
+    matched = match_utterances(request,caps, text)
+    if matched is None and not coordinates and "survey_area" in caps:
+        trimmed_survey = re.sub(r"^(?:(?:请|麻烦|帮我|请你)\s*)+", "", request)
+        if trimmed_survey and trimmed_survey != request:
+            matched = match_utterances(trimmed_survey, {"survey_area": caps["survey_area"]}, trimmed_survey)
+    if matched is None and not coordinates and "navigate_survey_place" in caps:
+        trimmed = re.sub(r"^(?:(?:请|麻烦|帮我|带我)\s*)?(?:从[^，,。；;]{1,32}出发[，,\s]*)?(?:(?:请|麻烦|帮我|带我|先)\s*)?", "", request)
+        if trimmed and trimmed != request:
+            matched = match_utterances(trimmed, {"navigate_survey_place": caps["navigate_survey_place"]}, trimmed)
+    return matched
 
 
 def plan(text, caps, trace=None, *, model_profile=None, model_request=None, operator_task=None):

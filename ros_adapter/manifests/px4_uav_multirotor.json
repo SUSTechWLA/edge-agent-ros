@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "embodiment_id": "px4.x500.uav",
+  "label": "PX4 X500 Autonomous Quadrotor UAV",
+  "morphology": "uav_multirotor",
+  "hardware_platform": {
+    "compute": "NVIDIA Jetson Orin Nano + Pixhawk 6C (uXRCE-DDS)",
+    "chassis": "X500 Quadrotor Airframe",
+    "sensors": ["3D LiDAR / Livox MID-360", "RGB-D Camera", "Dual-Antenna RTK-GNSS", "Barometer"]
+  },
+  "safe_hold_policy": "HOVER_HOLD",
+  "locomotion_profile": "aerial_3d",
+  "footprint": {
+    "radius_m": 0.42,
+    "half_extents_xyz_m": [0.38, 0.38, 0.20],
+    "ground_clearance_m": 1.50,
+    "emergency_stop_distance_m": 0.80
+  },
+  "kinematic_limits": {
+    "max_linear_x_mps": 2.50,
+    "max_linear_y_mps": 2.50,
+    "max_linear_z_mps": 1.20,
+    "max_angular_z_radps": 1.20,
+    "max_altitude_agl_m": 35.0
+  },
+  "watchdog": {
+    "command_timeout_ms": 150,
+    "stationary_seconds": 1.0
+  },
+  "ros_endpoints": {
+    "command": "/edge/uav/trajectory_setpoint",
+    "safe_command": "/fmu/in/trajectory_setpoint",
+    "odometry": "/fmu/out/vehicle_odometry",
+    "stop": "/edge/uav/hover_hold",
+    "status": "/edge/adapter/status"
+  }
+}

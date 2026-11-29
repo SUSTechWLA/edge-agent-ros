@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "slam_id": "fast_livo2",
+  "label": "FAST-LIVO2 Tight-Coupled LiDAR-Inertial-Visual SLAM",
+  "family": "lidar_inertial_tight",
+  "frames": {
+    "global_frame": "map",
+    "odom_frame": "camera_init",
+    "base_frame": "aft_mapped"
+  },
+  "ros_endpoints": {
+    "odometry": "/aft_mapped_to_init",
+    "pointcloud": "/cloud_registered",
+    "occupancy_grid": "/edge/perception/map",
+    "localization_status": "/edge/localization/status"
+  },
+  "watchdog": {
+    "odometry_timeout_ms": 1200
+  },
+  "node_signatures": ["laserMapping", "fast_livo", "livo_mapping"]
+}

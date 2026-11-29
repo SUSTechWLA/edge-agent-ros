@@ -52,11 +52,19 @@ services:
   survey-readonly:
     extends: {file: compose/campus-dynamic.yaml, service: survey-route}
     restart: unless-stopped
+    volumes: !override
+      - ./exploration:/opt/edge/exploration:ro
+      - ./navigation:/opt/edge/navigation:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
     command: ["python3", "-m", "exploration.survey_providers", "--bind", "0.0.0.0",
               "--port", "8138", "--role", "readonly"]
     networks:
       default:
-        aliases: [survey-frontier, survey-semantics, survey-route, survey-corridor]
+        aliases: [survey-frontier, survey-semantics, survey-route, survey-corridor, survey-topology]
+
+  console:
+    volumes:
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
 
   # Keep split deployment available through the base campus launcher.
   witness: {profiles: [campus-split]}

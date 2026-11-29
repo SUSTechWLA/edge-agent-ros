@@ -1,6 +1,8 @@
-# 工厂标定插件
+# 传感器标定插件（移动自主四孔板工位 & 静止工厂工位）
 
-相机和双雷达的举板标定另有独立仿真工位，支持自然语言下发、原始观测自动录制和独立留出验证。[自主标定工位及实车接入条件](../docs/testing/guided-calibration.md)
+本目录覆盖两类传感器标定工位：
+1. **移动四孔板自主换位标定工位（`SDD-059` / `SDD-061` / `SDD-067`）**：通过 [`../scripts/calibration_station.py`](../scripts/calibration_station.py)（`--mode sim-mobile | hardware`）启动，下发一句自然语言（如 `请帮我自主标定当前传感器`），由模型闭环驱动 ROAM 取景走廊规划（`plan_capture_views` v6）与底盘受限微动换位（叠加 [`../compose/calibration-ros-adapter.yaml`](../compose/calibration-ros-adapter.yaml) 启用 `edge_adapter_wheeled` 监控），围绕固定四孔 ArUco 板自主采集多视角 RGB + 前向俯仰 `40°` Livox MID-360 样本，完成三维孔心外参拟合、独立留出姿态核验（`RMS ≤ 25 mm`）并签发 `cal.rev.<sha256>` 供探索建图溯源绑定。[移动自标定验收报告](../docs/testing/fixed-rover-calibration.md) · [三阶段闭环报告](../docs/testing/end-to-end-autocal-explore-nav.md)
+2. **静止举板与工厂台架验收工位（`SDD-038` / `SDD-059`）**：支持手持棋盘/四孔板多角度出示标定、双雷达相对相机软件时间偏移估计（[时间标定](../docs/testing/sensor-time-calibration.md)）及出厂静止窗口验收。[静止工位及实车接入条件](../docs/testing/guided-calibration.md)
 
 每台无人车在工厂固定台架上单独验收。工位为该车登记 MID-360、RealSense 和 IMU 的序列号及安装测量，采集一段静止窗口，再发布该装配的标定版本。现场换传感器、改变安装角度或变更 RealSense 视频模式后应重新核对。当前版本输出记录及参数，TF 发布器、IMU 驱动和 SLAM 消费者分别负责应用这些参数。
 

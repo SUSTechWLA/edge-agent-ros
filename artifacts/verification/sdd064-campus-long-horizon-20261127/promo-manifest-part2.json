@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "plugin_id": "recorder.promo-studio",
+  "recording_id": "campus-promo-02",
+  "preset": "campus-tour",
+  "source_url": "http://127.0.0.1:8912/exploration-mission.html",
+  "created_utc": "2026-11-27T08:20:12.979Z",
+  "frame_count": 1182,
+  "wall_duration_s": 611.3,
+  "promo_duration_s": 120.99,
+  "page_errors": [],
+  "chapters": [
+    {
+      "title": "01 · 站点就绪与全域语义地图加载",
+      "subtitle": "Edge Agent ROS · 西翼草坪至林带砾石道长程巡航实录（累计突破 400m）",
+      "start_ms": 1935
+    },
+    {
+      "title": "05 · 热修复续航：八道运动场入口 → 西侧大草坪 → 林带砾石道（约 136 m）",
+      "subtitle": "自然语言指令：依次前往西侧草坪入口、西侧大草坪、林带西侧砾石口",
+      "start_ms": 3876
+    },
+    {
+      "title": "室内门厅穿门 · 实时三维点云与激光包络避障",
+      "subtitle": "LingAo LAUGV-50C 差速包络净距核验 ≥ 0.55 m",
+      "start_ms": 14245
+    },
+    {
+      "title": "ROAM 四通道语义代价实时切换",
+      "subtitle": "占据几何图 → 语义风险图 → 通行偏好图 → 单调安全准入图",
+      "start_ms": 70891
+    },
+    {
+      "title": "站点核验 1/3 · 已到达「西侧草坪入口」",
+      "subtitle": "累计实走 43.1 m · 走廊接力继续前往下一目标",
+      "start_ms": 198221
+    },
+    {
+      "title": "代尔夫特校园全景三维数字孪生视角",
+      "subtitle": "3DBAG 建筑群、全域步道网与实时运动轨迹三维投影",
+      "start_ms": 249649
+    },
+    {
+      "title": "站点核验 2/3 · 已到达「西侧大草坪」",
+      "subtitle": "累计实走 71.9 m · 走廊接力继续前往下一目标",
+      "start_ms": 322630
+    },
+    {
+      "title": "超百米滚动感知窗口验证 · 局部三维切镜",
+      "subtitle": "Perception 局部栅格随车体平滑重锚，内存恒定无边界溢出",
+      "start_ms": 546199
+    },
+    {
+      "title": "站点核验 3/3 · 已到达「林带西侧砾石口」",
+      "subtitle": "累计实走 138.8 m · 走廊接力继续前往下一目标",
+      "start_ms": 604775
+    },
+    {
+      "title": "长程任务圆满完成 · 累计实走 138.84 m",
+      "subtitle": "全部 3 个目标站点停稳核验通过 · 全程轨迹完整保留",
+      "start_ms": 607596
+    }
+  ],
+  "keyframes": [
+    {
+      "file": "keyframes/01-ready-overview.png",
+      "label": "全域校园底图与 LingAo 底盘就绪",
+      "at_s": 3.88
+    },
+    {
+      "file": "keyframes/02-doorway-local-3d.png",
+      "label": "局部三维感知穿门避障",
+      "at_s": 15.52
+    },
+    {
+      "file": "keyframes/03-roam-admitted-follow.png",
+      "label": "ROAM 单调安全准入图与全局跟车",
+      "at_s": 75.87
+    },
+    {
+      "file": "keyframes/04-stop-1.png",
+      "label": "到达第 1 站：西侧草坪入口",
+      "at_s": 201.92
+    },
+    {
+      "file": "keyframes/05-campus-3d-twin.png",
+      "label": "校园三维数字孪生实时路线",
+      "at_s": 254.06
+    },
+    {
+      "file": "keyframes/06-stop-2.png",
+      "label": "到达第 2 站：西侧大草坪",
+      "at_s": 325.05
+    },
+    {
+      "file": "keyframes/07-far-corridor-local-3d.png",
+      "label": "超百米处滚动感知窗口局部三维",
+      "at_s": 550.48
+    },
+    {
+      "file": "keyframes/08-stop-3.png",
+      "label": "到达第 3 站：林带西侧砾石口",
+      "at_s": 607.18
+    },
+    {
+      "file": "keyframes/09-arrived-sdd064-west-gravel-tour-03.png",
+      "label": "长程导航完成（138.84 m）",
+      "at_s": 611.14
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sdd064-west-gravel-tour-03",
+      "text": "依次前往西侧草坪入口、西侧大草坪、林带西侧砾石口",
+      "status": "SUCCEEDED",
+      "distance_traveled_m": 138.84,
+      "completed_legs": 22,
+      "tour_stops": [
+        {
+          "name": "西侧草坪入口",
+          "status": "arrived",
+          "observed_xy": [
+            -237.95714252913072,
+            -16.969662634781088
+          ]
+        },
+        {
+          "name": "西侧大草坪",
+          "status": "arrived",
+          "observed_xy": [
+            -242.96678557177611,
+            -43.960935398859945
+          ]
+        },
+        {
+          "name": "林带西侧砾石口",
+          "status": "arrived",
+          "observed_xy": [
+            -244.98358059338986,
+            -109.95700372279082
+          ]
+        }
+      ],
+      "diagnosis": null
+    }
+  ],
+  "videos": {
+    "promo_cut": {
+      "file": "task-promo.mp4",
+      "bytes": 8215779,
+      "sha256": "e7b9ba8cbf5c5a772955c06dab18b23f987df33ffe50aa953f3f09cec6937e81"
+    },
+    "full_archive": {
+      "file": "task-full.mp4",
+      "bytes": 13588771,
+      "sha256": "b2057702dfa20ed46e73dccb423a63cfb5fc65fa963c2b6c09023789d015e4fc"
+    }
+  }
+}

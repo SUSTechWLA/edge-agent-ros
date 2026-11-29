@@ -6,6 +6,13 @@ from edge_contracts.occupancy import finite
 MARGIN_M = .55
 FOOTPRINT = (.155, .275, .28, .28)
 FOOTPRINT_ID = "office.fixture.gazebo.diff_drive"
+FOOTPRINT_PROFILES = {
+    "office.fixture.gazebo.diff_drive": (.155, .275, .28, .28),
+    "lingao.laugv50c.4wd_diff_drive": (.351, .351, .248, .248),
+    "lingao.vehicle1.mid360_4wd": (.234, .234, .165, .165),
+    "unitree.go1.quadruped_legged": (.323, .322, .14, .14),
+    "unitree.go2.mid360_quadruped": (.350, .350, .160, .160),
+}
 SENSOR_X_M = .08
 MIN_SAMPLES = 5
 MIN_SPAN_NS = 650_000_000
@@ -54,7 +61,7 @@ def polygon(scan):
     return [(SENSOR_X_M+d*math.cos(angle+i*step),d*math.sin(angle+i*step)) for i,d in enumerate(ranges)]
 
 
-def observed_gap(scan, bearing, length):
+def observed_gap(scan, bearing, length, footprint=FOOTPRINT):
     edges = polygon(scan)
     if not edges:
         return None
@@ -63,7 +70,7 @@ def observed_gap(scan, bearing, length):
                for a,b in pairs) % 2:
         return None
     co, si = math.cos(bearing),math.sin(bearing)
-    front, rear, left, right = FOOTPRINT
+    front, rear, left, right = footprint
     center_x, center_y = (front-rear+length)/2,(left-right)/2
     hx, hy = (front+rear+length)/2,(left+right)/2
     # A whole circumscribed disc covers all headings during the stationary pivot.
@@ -76,7 +83,7 @@ def observed_gap(scan, bearing, length):
                    box_gap(project(a),project(b),hx,hy)) for a,b in pairs)
 
 
-def predicted_conflict(track, position, ahead, left, length):
+def predicted_conflict(track, position, ahead, left, length, footprint=FOOTPRINT):
     center = [track.get("x_m"),track.get("y_m")]
     radius = track.get("visible_radius_m")
     if not all(finite(v) for v in (*center,radius)) or radius < 0:
@@ -91,7 +98,7 @@ def predicted_conflict(track, position, ahead, left, length):
         advance,lateral = dot((vx,vy),ahead)*2.5,dot((vx,vy),left)*2.5
     # The full predicted disc sweeps a capsule. Compute its distance to
     # the rover's swept rectangle using the same Euclidean margin as the scan.
-    front, rear, left_width, right_width = FOOTPRINT
+    front, rear, left_width, right_width = footprint
     cx = (length + front - rear) / 2
     cy = (left_width - right_width) / 2
     start = x - cx, y - cy
@@ -249,7 +256,7 @@ def review_receipt(plan):
     required, dwell = (3,240_000_000) if mode in {"tracked_exit","stationary_exterior"} else (8,875_000_000)
     scan,odom = proof.get("scan_stamp_ns"),proof.get("odom_stamp_ns")
     gap = plan.get("clearance_m")
-    clear = (plan.get("footprint_ref")==FOOTPRINT_ID and mode in {"tracked_exit","stationary_exterior","observed_corridor"}
+    clear = (plan.get("footprint_ref") in FOOTPRINT_PROFILES and mode in {"tracked_exit","stationary_exterior","observed_corridor"}
              and all(proof.get(field) is True for field in ("corridor_clear","stationary","tracks_clear"))
              and type(scan) is int and type(odom) is int and min(scan,odom)>0 and abs(scan-odom)<=MAX_PAIR_NS
              and type(count) is int and count>=required and finite(gap) and gap>=MARGIN_M

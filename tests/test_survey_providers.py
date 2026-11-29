@@ -88,7 +88,7 @@ class SurveyProvidersTest(unittest.TestCase):
             state = Path(temp)/"state"
             serve("127.0.0.1", 0, state, "readonly")
             server, = run.call_args.args
-            self.assertEqual(set(server.node), {"/frontier", "/semantic", "/resolve", "/route", "/corridor-review"})
+            self.assertEqual(set(server.node), {"/frontier", "/semantic", "/resolve", "/route", "/corridor-review", "/topological-patrol"})
             self.assertFalse(state.exists())
 
     def test_oblique_route_cannot_cut_an_occupied_or_low_clearance_corner(self):

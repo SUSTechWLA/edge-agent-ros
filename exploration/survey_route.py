@@ -10,15 +10,29 @@ from navigation.planner import _shortest_path
 from navigation.route_display import rounded_route
 
 
-def clearance_distances(grid, published, preferred):
+def clearance_distances(grid, published, preferred, live_grid=None):
     """Lower bound on cell-to-cell gap to known obstacles from either observation."""
     # A two-pass chessboard distance transform leaves unknown and ROI handling to route_admission.
     stride = grid.width + 2
     cap = min(max(grid.width,grid.height)+1, math.ceil(preferred/grid.resolution)+2)
     field = [cap] * (stride*(grid.height+2))
-    for i, (a,b) in enumerate(zip(grid.cells,published["cells"])):
-        if a > 0 or b > 0:
-            field[(i//grid.width+1)*stride+i%grid.width+1] = 0
+    same_len = len(grid.cells) == len(published["cells"]) and (live_grid is None or len(live_grid["cells"]) == len(grid.cells))
+    if same_len:
+        live_cells = live_grid["cells"] if live_grid is not None else grid.cells
+        for i, (a,b) in enumerate(zip(live_cells, published["cells"])):
+            if a > 0 or b > 0:
+                field[(i//grid.width+1)*stride+i%grid.width+1] = 0
+    else:
+        from edge_contracts.occupancy import Grid as _Grid
+        live_obj = _Grid(live_grid) if live_grid is not None else None
+        for i, b in enumerate(published["cells"]):
+            occ = b > 0
+            if not occ and live_obj is not None:
+                j = live_obj.index(grid.center(i))
+                if j >= 0 and live_obj.cells[j] > 0:
+                    occ = True
+            if occ:
+                field[(i//grid.width+1)*stride+i%grid.width+1] = 0
     for y in range(1,grid.height+1):
         for i in range(y*stride+1,(y+1)*stride-1):
             field[i] = min(field[i],1+min(field[i-1],field[i-stride-1],field[i-stride],field[i-stride+1]))
@@ -87,19 +101,20 @@ def through_points(full, grid, admitted, horizon, rejected, gaps=None, preferred
 
 
 def route(request):
+    allow_window = bool(request.get("allow_live_window", False))
     if request.get("observed_prefix") and request.get("execution_mode") == "continuous_path":
         live = request["live_grid"]
         # Unobserved live cells carry no evidence for a global route on the published
         # site. Only the independently checked, positively observed prefix is executable.
         reference_layer = {**live, "cells":[max(0,c) for c in live["cells"]]}
-        reference = plan_route({**request, "live_grid":reference_layer})
+        reference = plan_route({**request, "live_grid":reference_layer, "_outside_live_free": allow_window})
         if reference["state"] not in ("WAYPOINT","COMPLETE"):
             return reference
-        sem = (validate_semantic_layers(request["semantic_layers"], len(live["cells"]), now_ns=request.get("stamp_ns"))
+        sem = (validate_semantic_layers(request["semantic_layers"], len(request["published_grid"]["cells"]), now_ns=request.get("stamp_ns"))
                if "semantic_layers" in request and request["semantic_layers"] is not None else None)
         grid, safe = route_admission(request["published_grid"], live, request["bounds"],
                                      request["footprint_radius"], validate_avoid_regions(request.get("avoid", [])),
-                                     semantic=sem)
+                                     semantic=sem, allow_live_window=allow_window, outside_live_free=False)
         if reference["state"] == "COMPLETE":
             if safe(grid.index(request["pose"])) and safe(grid.index(request["goal"])):
                 return reference
@@ -123,6 +138,8 @@ def plan_route(request):
     mode = request.get("execution_mode", "waypoint")
     margin = request.get("clearance_margin_m", 0.)
     departure = request.get("departure_lookahead_m", 0.)
+    allow_window = bool(request.get("allow_live_window", False))
+    outside_free = bool(request.get("_outside_live_free", False))
     deferred = validate_avoid_regions(request.get("avoid", []))
     if (len(start) != 2 or len(goal) != 2 or len(bounds) != 4 or
             not all(finite(v) for v in (*start, *goal, *bounds, radius, horizon)) or
@@ -133,10 +150,10 @@ def plan_route(request):
         raise ValueError("exploration.route_input_invalid")
     sem = None
     if "semantic_layers" in request and request["semantic_layers"] is not None:
-        sem = validate_semantic_layers(request["semantic_layers"], len(request["live_grid"]["cells"]),
+        sem = validate_semantic_layers(request["semantic_layers"], len(request["published_grid"]["cells"]),
                                        now_ns=request.get("stamp_ns"))
     current, safe = route_admission(request["published_grid"], request["live_grid"], bounds, radius, deferred,
-                                    semantic=sem)
+                                    semantic=sem, allow_live_window=allow_window, outside_live_free=outside_free)
 
     def _with_semantic_meta(payload):
         if sem is None:
@@ -157,7 +174,8 @@ def plan_route(request):
     cost = None
     if margin or (sem is not None and not sem["stale"]):
         if margin:
-            gaps = clearance_distances(current, request["published_grid"], preferred)
+            gaps = clearance_distances(current, request["published_grid"], preferred,
+                                       live_grid=request["live_grid"])
         robot_pref = sem["preferred"][first] if sem is not None and not sem["stale"] else 0.0
         def cost(a,b,length):
             factor = 1.0
@@ -167,19 +185,22 @@ def plan_route(request):
             if sem is not None and not sem["stale"]:
                 cell_risk = 0.5 * (sem["risk"][a] + sem["risk"][b])
                 cell_pref = 0.5 * (sem["preferred"][a] + sem["preferred"][b])
+                cell_step = 0.5 * (sem["steppable"][a] + sem["steppable"][b]) if "steppable" in sem else 1.0
                 sem_mult = conditional_preference_cost(
                     risk=cell_risk,
                     preferred=cell_pref,
                     robot_preferred=robot_pref,
+                    steppable=cell_step,
                     risk_weight=sem["risk_weight"],
                     pref_weight=sem["pref_weight"],
+                    steppable_weight=sem.get("steppable_weight", 0.0),
                 )
                 factor *= sem_mult
             return length * factor
     def adjacent(i):
         return adjacent_cells(current,i,safe,gaps if mode=="continuous_path" else None,preferred)
     try:
-        cells = _shortest_path(first,last,adjacent,current.center,math.dist,edge_cost=cost)
+        cells = _shortest_path(first,last,adjacent,current.center,math.dist,edge_cost=cost,max_nodes=4096)
     except NavigationError as error:
         return _with_semantic_meta({"state": "PARTIAL", "reason": error.code})
     full = [start, *cells, goal]

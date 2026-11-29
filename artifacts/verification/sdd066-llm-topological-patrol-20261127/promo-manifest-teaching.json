@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "plugin_id": "recorder.promo-studio",
+  "recording_id": "sdd066-teaching-loop-promo",
+  "preset": "campus-tour",
+  "source_url": "http://127.0.0.1:8916/exploration-mission.html",
+  "created_utc": "2026-11-27T11:12:45.581Z",
+  "frame_count": 1829,
+  "wall_duration_s": 1063.38,
+  "promo_duration_s": 260.78,
+  "page_errors": [
+    "TypeError: Cannot read properties of undefined (reading 'color')"
+  ],
+  "chapters": [
+    {
+      "title": "01 · 站点就绪与全域语义地图加载",
+      "subtitle": "SDD-066 · LLM 拓扑图推理与 ROAM 绕楼巡检实录",
+      "start_ms": 2072
+    },
+    {
+      "title": "阶段一：断环建筑零误动作拦截 (DeepSeek-Flash + DSH 环绕门禁)",
+      "subtitle": "自然语言指令：绕着东门街区塔楼转一圈",
+      "start_ms": 4018
+    },
+    {
+      "title": "任务边界零误动作拦截 · 系统状态与处置建议上报",
+      "subtitle": "任务边界上报：拓扑环路不可闭合或越障受阻（零误动作拦截）",
+      "start_ms": 8002
+    },
+    {
+      "title": "阶段二：顺时针绕教学楼 360° 整圈巡检并返回室内门厅",
+      "subtitle": "自然语言指令：从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅",
+      "start_ms": 10824
+    },
+    {
+      "title": "室内门厅穿门 · 实时三维点云与激光包络避障",
+      "subtitle": "LingAo LAUGV-50C 差速包络净距核验 ≥ 0.55 m",
+      "start_ms": 17922
+    },
+    {
+      "title": "站点核验 1/10 · 已到达「教学楼东门前导步道」",
+      "subtitle": "累计实走 8.2 m · 走廊接力继续前往下一目标",
+      "start_ms": 60277
+    },
+    {
+      "title": "站点核验 2/10 · 已到达「校园前广场」",
+      "subtitle": "累计实走 11.4 m · 走廊接力继续前往下一目标",
+      "start_ms": 83580
+    },
+    {
+      "title": "ROAM 四通道语义代价实时切换",
+      "subtitle": "占据几何图 → 语义风险图 → 通行偏好图 → 单调安全准入图",
+      "start_ms": 95349
+    },
+    {
+      "title": "站点核验 3/10 · 已到达「校园前广场南侧露台」",
+      "subtitle": "累计实走 24.6 m · 走廊接力继续前往下一目标",
+      "start_ms": 155492
+    },
+    {
+      "title": "站点核验 4/10 · 已到达「院系南侧步道」",
+      "subtitle": "累计实走 51.3 m · 走廊接力继续前往下一目标",
+      "start_ms": 319212
+    },
+    {
+      "title": "代尔夫特校园全景三维数字孪生视角",
+      "subtitle": "3DBAG 建筑群、全域步道网与实时运动轨迹三维投影",
+      "start_ms": 340306
+    },
+    {
+      "title": "站点核验 5/10 · 已到达「教学楼西南转角」",
+      "subtitle": "累计实走 80.5 m · 走廊接力继续前往下一目标",
+      "start_ms": 473096
+    },
+    {
+      "title": "站点核验 6/10 · 已到达「教学楼西北转角」",
+      "subtitle": "累计实走 108.8 m · 走廊接力继续前往下一目标",
+      "start_ms": 621493
+    },
+    {
+      "title": "超百米滚动感知窗口验证 · 局部三维切镜",
+      "subtitle": "Perception 局部栅格随车体平滑重锚，内存恒定无边界溢出",
+      "start_ms": 705173
+    },
+    {
+      "title": "站点核验 7/10 · 已到达「教学楼北侧步道」",
+      "subtitle": "累计实走 137.9 m · 走廊接力继续前往下一目标",
+      "start_ms": 775735
+    },
+    {
+      "title": "站点核验 8/10 · 已到达「教学楼东北连廊口」",
+      "subtitle": "累计实走 161.6 m · 走廊接力继续前往下一目标",
+      "start_ms": 900712
+    },
+    {
+      "title": "站点核验 9/10 · 已到达「教学楼东门前导步道」",
+      "subtitle": "累计实走 178.1 m · 走廊接力继续前往下一目标",
+      "start_ms": 1003271
+    },
+    {
+      "title": "超两百米长程冲刺 · 连续走廊子图接力",
+      "subtitle": "当前实走 185.0 m · 全程零碰撞连续跟踪",
+      "start_ms": 1050660
+    },
+    {
+      "title": "站点核验 10/10 · 已到达「教学楼门厅（闭环终点）」",
+      "subtitle": "累计实走 185.8 m · 走廊接力继续前往下一目标",
+      "start_ms": 1057712
+    },
+    {
+      "title": "长程任务圆满完成 · 累计实走 185.82 m",
+      "subtitle": "全部 10 个目标站点停稳核验通过 · 全程轨迹完整保留",
+      "start_ms": 1059630
+    }
+  ],
+  "keyframes": [
+    {
+      "file": "keyframes/01-ready-overview.png",
+      "label": "全域校园底图与 LingAo 底盘就绪",
+      "at_s": 4.02
+    },
+    {
+      "file": "keyframes/02-boundary-sdd066-deadend-tower-check.png",
+      "label": "任务边界上报：绕着东门街区塔楼转一圈",
+      "at_s": 10.82
+    },
+    {
+      "file": "keyframes/03-doorway-local-3d.png",
+      "label": "局部三维感知穿门避障",
+      "at_s": 19.2
+    },
+    {
+      "file": "keyframes/04-stop-1.png",
+      "label": "到达第 1 站：教学楼东门前导步道",
+      "at_s": 61.06
+    },
+    {
+      "file": "keyframes/05-stop-2.png",
+      "label": "到达第 2 站：校园前广场",
+      "at_s": 84.38
+    },
+    {
+      "file": "keyframes/06-roam-admitted-follow.png",
+      "label": "ROAM 单调安全准入图与全局跟车",
+      "at_s": 100.64
+    },
+    {
+      "file": "keyframes/07-stop-3.png",
+      "label": "到达第 3 站：校园前广场南侧露台",
+      "at_s": 156.85
+    },
+    {
+      "file": "keyframes/08-stop-4.png",
+      "label": "到达第 4 站：院系南侧步道",
+      "at_s": 320.08
+    },
+    {
+      "file": "keyframes/09-campus-3d-twin.png",
+      "label": "校园三维数字孪生实时路线",
+      "at_s": 343.25
+    },
+    {
+      "file": "keyframes/10-stop-5.png",
+      "label": "到达第 5 站：教学楼西南转角",
+      "at_s": 474.97
+    },
+    {
+      "file": "keyframes/11-stop-6.png",
+      "label": "到达第 6 站：教学楼西北转角",
+      "at_s": 622.73
+    },
+    {
+      "file": "keyframes/12-far-corridor-local-3d.png",
+      "label": "超百米处滚动感知窗口局部三维",
+      "at_s": 711.23
+    },
+    {
+      "file": "keyframes/13-stop-7.png",
+      "label": "到达第 7 站：教学楼北侧步道",
+      "at_s": 776.59
+    },
+    {
+      "file": "keyframes/14-stop-8.png",
+      "label": "到达第 8 站：教学楼东北连廊口",
+      "at_s": 901.73
+    },
+    {
+      "file": "keyframes/15-stop-9.png",
+      "label": "到达第 9 站：教学楼东门前导步道",
+      "at_s": 1004.98
+    },
+    {
+      "file": "keyframes/16-stop-10.png",
+      "label": "到达第 10 站：教学楼门厅（闭环终点）",
+      "at_s": 1059.22
+    },
+    {
+      "file": "keyframes/17-arrived-sdd066-teaching-clockwise-loop.png",
+      "label": "长程导航完成（185.82 m）",
+      "at_s": 1063.3
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sdd066-deadend-tower-check",
+      "text": "绕着东门街区塔楼转一圈",
+      "status": "BLOCKED",
+      "distance_traveled_m": 0,
+      "completed_legs": 0,
+      "tour_stops": [],
+      "diagnosis": {
+        "severity": "warning",
+        "boundary_kind": "topology_loop_disconnected",
+        "title": "任务边界上报：拓扑环路不可闭合或越障受阻（零误动作拦截）",
+        "summary": "拓扑闭环不可达：围绕「东门街区塔楼」（中心 [62.0, 34.0]）不存在满足闭环包围角 ≥315° 的可通行步道环线，已零误动作拦截",
+        "suggestions": [
+          "未向底盘下发任何速度指令；「东门街区塔楼」周边仅存在单侧或断头步道，无法形成闭合绕行环",
+          "可改为单点抵近巡视，或对具备完整外围环道的建筑（如教学楼、八道运动场）下发环绕指令"
+        ],
+        "candidate_commands": [
+          "顺时针绕着教学楼转一圈",
+          "遍历巡检前广场园区"
+        ],
+        "system_state": {
+          "pose": "(0.00, -0.00) m",
+          "speed": "0.00 m/s",
+          "locomotion": "LingAo LAUGV-50C · 4WD 轮式差速",
+          "distance_traveled_m": 0,
+          "stops_progress": "—",
+          "map_revision": "a842bc7c1f50"
+        }
+      }
+    },
+    {
+      "id": "sdd066-teaching-clockwise-loop",
+      "text": "从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅",
+      "status": "SUCCEEDED",
+      "distance_traveled_m": 185.82,
+      "completed_legs": 34,
+      "tour_stops": [
+        {
+          "name": "教学楼东门前导步道",
+          "status": "arrived",
+          "observed_xy": [
+            8.150946094393444,
+            -0.013228901485171604
+          ]
+        },
+        {
+          "name": "校园前广场",
+          "status": "arrived",
+          "observed_xy": [
+            11.448609091305391,
+            -0.013268054315753333
+          ]
+        },
+        {
+          "name": "校园前广场南侧露台",
+          "status": "arrived",
+          "observed_xy": [
+            11.935762725293312,
+            -13.164579907491303
+          ]
+        },
+        {
+          "name": "院系南侧步道",
+          "status": "arrived",
+          "observed_xy": [
+            -14.34958181533796,
+            -16.943504003732286
+          ]
+        },
+        {
+          "name": "教学楼西南转角",
+          "status": "arrived",
+          "observed_xy": [
+            -42.99786003913281,
+            -12.43597799384181
+          ]
+        },
+        {
+          "name": "教学楼西北转角",
+          "status": "arrived",
+          "observed_xy": [
+            -42.341823115838636,
+            15.714283084325455
+          ]
+        },
+        {
+          "name": "教学楼北侧步道",
+          "status": "arrived",
+          "observed_xy": [
+            -13.158715693778415,
+            14.996566668987443
+          ]
+        },
+        {
+          "name": "教学楼东北连廊口",
+          "status": "arrived",
+          "observed_xy": [
+            10.39267596248227,
+            13.600737680223109
+          ]
+        },
+        {
+          "name": "教学楼东门前导步道",
+          "status": "arrived",
+          "observed_xy": [
+            10.360183576824882,
+            -2.8737204148006197
+          ]
+        },
+        {
+          "name": "教学楼门厅（闭环终点）",
+          "status": "arrived",
+          "observed_xy": [
+            2.7184963303904555,
+            -3.2708089872803487
+          ]
+        }
+      ],
+      "diagnosis": null
+    }
+  ],
+  "videos": {
+    "promo_cut": {
+      "file": "task-promo.mp4",
+      "bytes": 13531987,
+      "sha256": "f29590b9838643f0b997db4399e4016ce1697f8f1d16c98e114939e3df17292e"
+    },
+    "full_archive": {
+      "file": "task-full.mp4",
+      "bytes": 21202044,
+      "sha256": "c793be5e29d7632211c0b1575b0ea36157f884e4d8a416c3a0e0f56ee07d3f85"
+    }
+  }
+}

@@ -4,13 +4,14 @@
 - [`../compose.yaml`](../compose.yaml)：工作站与 Gazebo 仿真默认主栈（`docker compose up -d` 或 `sh scripts/deploy.sh sim up`）。
 - [`../compose.hardware.yaml`](../compose.hardware.yaml)：Linux / ARM64 边缘板端硬件主栈（`sh scripts/deploy.sh hardware ...` 或 `sh scripts/robot.sh ...`）。
 
-其余 **43 个特性叠加层（overlay）与独立实验台站配置**集中在本目录，按职责分为七组：
+其余 **49 个特性叠加层（overlay）与独立实验台站配置**集中在本目录，按职责分为七组：
 
 ## 1. 板端观察与传感器健康
 
 | 文件 | 用途与组合方式 |
 |---|---|
 | `hardware-observe.yaml` | 板端只读观察模式（启动 `perception`、`task-facts`、`console`，拒绝任务写入）；配合 `../compose.hardware.yaml` 由 `sh scripts/deploy.sh hardware observe` 调用 |
+| `hardware-autonomy.yaml` | 板端有人值守实车自主建图与 ROAM 语言导航全栈叠加层（启动 `gateway`、`edge-adapter-wheeled`、`slam-gnss-bridge`、`ros-graph-probe`、`survey-providers`、`survey-session` 并开放六层地图工作台，`SDD-069`） |
 | `sensor-health.yaml` | 传感器质量与退化诊断服务基础定义，由 `../compose.yaml` 与 `../compose.hardware.yaml` 通过 `extends` 复用 |
 
 ## 2. 相机与 RGB-D 感知插件
@@ -49,6 +50,7 @@
 | `calibration-passive-livox.yaml` | 实车无驱动环境下的 Livox MID-360 被动 UDP 点云接收器 |
 | `calibration-extra-source.yaml` | 多路被动雷达扩展模板（继承 `calibration-passive-livox.yaml`） |
 | `calibration-clock-fixture.yaml` | 软件时间偏移标定运动/静止对照测试工装（仅测试） |
+| `calibration-ros-adapter.yaml` | 移动标定工位 `edge_adapter_wheeled`（`attended_micro_motion`）控制适配遥测与驻车核验覆盖层（`SDD-067`） |
 
 ## 5. 大型校园、动态避障与机体运行时
 
@@ -57,6 +59,10 @@
 | `campus.yaml` | 大型校园多机体 Gazebo 世界（`edge-agent-campus`，由 `python scene/campus_large/run.py` 管理） |
 | `campus-dynamic.yaml` | 教学楼室内外连续轨迹跟踪、行人动态让行与语义导航台站（由 `scripts/campus-navigation.ps1` 管理） |
 | `campus-core.yaml` | 日用十服务精简校园站（由 `scripts/campus-core.ps1` 管理，继承 `campus-dynamic.yaml`） |
+| `campus-long-horizon.yaml` | 全校 `776.8 m` 步道网滚动走廊接力、多站点巡航与 `LingAo LAUGV-50C` 底盘叠加层（继承 `campus-core.yaml`） |
+| `campus-fastlivo2-rtk.yaml` | 实车 `LingAo Vehicle-1`（前俯 `40°` MID-360 + D435 LIVO2、后向 MID-360 仅避障、单天线 `/rtk/gngga` 室内外双帧融合）闭环仿真叠加层（`SDD-065`） |
+| `campus-llm-patrol.yaml` | 统一拓扑场景图 LLM 环路/区域遍历推理（`planning.topological_patrol` + `model-provider`）与 ROAM 自主巡圈叠加层（`SDD-066`） |
+| `ros-adapter-wheeled.yaml` | 异构 ROS 控制适配层首个轮式实例 `edge_adapter_wheeled`（`/edge/cmd_vel_raw -> /cmd_vel`、`SafeHold` 看门狗）+ 实时语义路牌观测叠加层（`SDD-067`） |
 | `body-runtime.yaml` | 多机体物理控制桥隔离覆盖层（继承 `../compose.yaml` 的 `bridge` 服务） |
 
 ## 6. 只读空间事实、软件插件宿主与算子演进
@@ -85,6 +91,7 @@
 |---|---|
 | `task-recorder.yaml` | 按任务按需启停的录制服务与采集器（`recording` profile，由 `scripts/record-task.sh` / `record-task.ps1` 调用） |
 | `task-recorder-campus.yaml` | 校园工程专用录制端口与插件卷绑定覆盖层 |
+| `task-recorder-promo.yaml` | 宣传大片与全链路多视角导播录制插件服务（`recorder.promo-studio`，端口 `8189`） |
 
 ## 路径解析约定
 

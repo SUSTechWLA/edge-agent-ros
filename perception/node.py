@@ -50,6 +50,34 @@ class Grid:
     def cell(self, x, y):
         return math.floor((x-self.ox)/self.res), math.floor((y-self.oy)/self.res)
 
+    def recenter_if_needed(self, px, py, margin_ratio=0.30):
+        span = self.size * self.res
+        cx, cy = self.ox + 0.5 * span, self.oy + 0.5 * span
+        if abs(px - cx) <= margin_ratio * span and abs(py - cy) <= margin_ratio * span:
+            return False
+        dx = round((px - cx) / self.res)
+        dy = round((py - cy) / self.res)
+        if dx == 0 and dy == 0:
+            return False
+        n = self.size
+        new_score = [0] * (n * n)
+        new_data = [-1] * (n * n)
+        if abs(dx) < n and abs(dy) < n:
+            x_start, x_end = max(0, -dx), min(n, n - dx)
+            y_start, y_end = max(0, -dy), min(n, n - dy)
+            for ny in range(y_start, y_end):
+                oy = ny + dy
+                src_base = oy * n + dx
+                dst_base = ny * n
+                for nx in range(x_start, x_end):
+                    new_score[dst_base + nx] = self.score[src_base + nx]
+                    new_data[dst_base + nx] = self.data[src_base + nx]
+        self.score = new_score
+        self.data = new_data
+        self.ox = round(self.ox + dx * self.res, 6)
+        self.oy = round(self.oy + dy * self.res, 6)
+        return True
+
     def ray(self, x, y, ex, ey):
         dx, dy = abs(ex-x), -abs(ey-y)
         sx, sy = (1 if x < ex else -1), (1 if y < ey else -1)
@@ -103,6 +131,7 @@ class Perception(Node):
         self.mount = tuple(param(name, v) for name, v in
                            (("lidar_x", 0.08), ("lidar_y", 0.0), ("lidar_yaw", 0.0)))
         self.clear_infinite = param("clear_positive_infinity", True)
+        self.rolling_grid = bool(param("rolling_grid", False))
         self.size = param("grid_cells", 120)
         self.res = param("resolution_m", 0.10)
         self.origin = (param("grid_origin_x", -self.size*self.res/2),
@@ -283,6 +312,8 @@ class Perception(Node):
             ratio = (t-a.t)/(b.t-a.t) if a.t != b.t else 0.0
             pose = Pose(t, a.x+ratio*(b.x-a.x), a.y+ratio*(b.y-a.y),
                         wrap(a.yaw+ratio*wrap(b.yaw-a.yaw)))
+            if self.rolling_grid:
+                self.grid.recenter_if_needed(pose.x, pose.y)
             if not self.grid.integrate(msg, pose, self.mount, self.clear_infinite):
                 self.dropped += 1
                 self.scan_reason = "no grid evidence from scan"
@@ -318,6 +349,8 @@ class Perception(Node):
                   "occupied_cells": occupied, "free_cells": free,
                   "odom_frame": self.odom_frame, "base_frame": self.base_frame,
                   "laser_frame": self.laser_frame, "imu_frame": self.imu_frame,
+                  "rolling_grid": self.rolling_grid,
+                  "grid_origin": [round(self.grid.ox, 3), round(self.grid.oy, 3)],
                   "mount": dict(zip(("x","y","yaw"), self.mount))}
         self.status_pub.publish(String(data=json.dumps(report, separators=(",",":"))))
 

@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "plugin_id": "recorder.promo-studio",
+  "recording_id": "sdd066-stadium-loop-promo",
+  "preset": "campus-tour",
+  "source_url": "http://127.0.0.1:8916/exploration-mission.html",
+  "created_utc": "2026-11-27T11:53:42.667Z",
+  "frame_count": 2955,
+  "wall_duration_s": 2262.04,
+  "promo_duration_s": 382.32,
+  "page_errors": [],
+  "chapters": [
+    {
+      "title": "01 · 站点就绪与全域语义地图加载",
+      "subtitle": "SDD-066 · 八道运动场 400m 跑道逆时针自主巡圈实录",
+      "start_ms": 2233
+    },
+    {
+      "title": "逆时针绕八道运动场 400m 椭圆跑道 360° 闭环巡检",
+      "subtitle": "自然语言指令：逆时针绕着八道运动场跑一圈",
+      "start_ms": 4282
+    },
+    {
+      "title": "室内门厅穿门 · 实时三维点云与激光包络避障",
+      "subtitle": "LingAo LAUGV-50C 差速包络净距核验 ≥ 0.55 m",
+      "start_ms": 61378
+    },
+    {
+      "title": "站点核验 1/14 · 已到达「运动场南直道中点」",
+      "subtitle": "累计实走 5.2 m · 走廊接力继续前往下一目标",
+      "start_ms": 126194
+    },
+    {
+      "title": "ROAM 四通道语义代价实时切换",
+      "subtitle": "占据几何图 → 语义风险图 → 通行偏好图 → 单调安全准入图",
+      "start_ms": 170038
+    },
+    {
+      "title": "站点核验 2/14 · 已到达「运动场东南入弯点」",
+      "subtitle": "累计实走 47.9 m · 走廊接力继续前往下一目标",
+      "start_ms": 341396
+    },
+    {
+      "title": "代尔夫特校园全景三维数字孪生视角",
+      "subtitle": "3DBAG 建筑群、全域步道网与实时运动轨迹三维投影",
+      "start_ms": 373851
+    },
+    {
+      "title": "站点核验 3/14 · 已到达「运动场东弯道南段」",
+      "subtitle": "累计实走 79.8 m · 走廊接力继续前往下一目标",
+      "start_ms": 496297
+    },
+    {
+      "title": "站点核验 4/14 · 已到达「运动场东弯道顶点」",
+      "subtitle": "累计实走 111.3 m · 走廊接力继续前往下一目标",
+      "start_ms": 651231
+    },
+    {
+      "title": "超百米滚动感知窗口验证 · 局部三维切镜",
+      "subtitle": "Perception 局部栅格随车体平滑重锚，内存恒定无边界溢出",
+      "start_ms": 723444
+    },
+    {
+      "title": "站点核验 5/14 · 已到达「运动场东弯道北段」",
+      "subtitle": "累计实走 142.5 m · 走廊接力继续前往下一目标",
+      "start_ms": 815139
+    },
+    {
+      "title": "站点核验 6/14 · 已到达「运动场东北出弯点」",
+      "subtitle": "累计实走 173.9 m · 走廊接力继续前往下一目标",
+      "start_ms": 971230
+    },
+    {
+      "title": "超两百米长程冲刺 · 连续走廊子图接力",
+      "subtitle": "当前实走 185.1 m · 全程零碰撞连续跟踪",
+      "start_ms": 1027616
+    },
+    {
+      "title": "站点核验 7/14 · 已到达「运动场北直道中点」",
+      "subtitle": "累计实走 216.3 m · 走廊接力继续前往下一目标",
+      "start_ms": 1184473
+    },
+    {
+      "title": "站点核验 8/14 · 已到达「运动场西北入弯点」",
+      "subtitle": "累计实走 259.0 m · 走廊接力继续前往下一目标",
+      "start_ms": 1405471
+    },
+    {
+      "title": "站点核验 9/14 · 已到达「运动场西弯道北段」",
+      "subtitle": "累计实走 290.7 m · 走廊接力继续前往下一目标",
+      "start_ms": 1559369
+    },
+    {
+      "title": "站点核验 10/14 · 已到达「运动场西弯道顶点」",
+      "subtitle": "累计实走 322.8 m · 走廊接力继续前往下一目标",
+      "start_ms": 1714578
+    },
+    {
+      "title": "站点核验 11/14 · 已到达「运动场西弯道南段」",
+      "subtitle": "累计实走 355.1 m · 走廊接力继续前往下一目标",
+      "start_ms": 1874752
+    },
+    {
+      "title": "站点核验 12/14 · 已到达「运动场西南出弯点」",
+      "subtitle": "累计实走 387.6 m · 走廊接力继续前往下一目标",
+      "start_ms": 2028392
+    },
+    {
+      "title": "站点核验 13/14 · 已到达「运动场南直道中点」",
+      "subtitle": "累计实走 430.4 m · 走廊接力继续前往下一目标",
+      "start_ms": 2230018
+    },
+    {
+      "title": "站点核验 14/14 · 已到达「八道运动场入口（闭环终点）」",
+      "subtitle": "累计实走 435.8 m · 走廊接力继续前往下一目标",
+      "start_ms": 2256646
+    },
+    {
+      "title": "长程任务圆满完成 · 累计实走 435.83 m",
+      "subtitle": "全部 14 个目标站点停稳核验通过 · 全程轨迹完整保留",
+      "start_ms": 2258240
+    }
+  ],
+  "keyframes": [
+    {
+      "file": "keyframes/01-ready-overview.png",
+      "label": "全域校园底图与 LingAo 底盘就绪",
+      "at_s": 4.28
+    },
+    {
+      "file": "keyframes/02-doorway-local-3d.png",
+      "label": "局部三维感知穿门避障",
+      "at_s": 62.66
+    },
+    {
+      "file": "keyframes/03-stop-1.png",
+      "label": "到达第 1 站：运动场南直道中点",
+      "at_s": 127.03
+    },
+    {
+      "file": "keyframes/04-roam-admitted-follow.png",
+      "label": "ROAM 单调安全准入图与全局跟车",
+      "at_s": 175.71
+    },
+    {
+      "file": "keyframes/05-stop-2.png",
+      "label": "到达第 2 站：运动场东南入弯点",
+      "at_s": 342.24
+    },
+    {
+      "file": "keyframes/06-campus-3d-twin.png",
+      "label": "校园三维数字孪生实时路线",
+      "at_s": 376.99
+    },
+    {
+      "file": "keyframes/07-stop-3.png",
+      "label": "到达第 3 站：运动场东弯道南段",
+      "at_s": 497.5
+    },
+    {
+      "file": "keyframes/08-stop-4.png",
+      "label": "到达第 4 站：运动场东弯道顶点",
+      "at_s": 653.96
+    },
+    {
+      "file": "keyframes/09-far-corridor-local-3d.png",
+      "label": "超百米处滚动感知窗口局部三维",
+      "at_s": 727.63
+    },
+    {
+      "file": "keyframes/10-stop-5.png",
+      "label": "到达第 5 站：运动场东弯道北段",
+      "at_s": 818.03
+    },
+    {
+      "file": "keyframes/11-stop-6.png",
+      "label": "到达第 6 站：运动场东北出弯点",
+      "at_s": 972.12
+    },
+    {
+      "file": "keyframes/12-stop-7.png",
+      "label": "到达第 7 站：运动场北直道中点",
+      "at_s": 1185.53
+    },
+    {
+      "file": "keyframes/13-stop-8.png",
+      "label": "到达第 8 站：运动场西北入弯点",
+      "at_s": 1406.64
+    },
+    {
+      "file": "keyframes/14-stop-9.png",
+      "label": "到达第 9 站：运动场西弯道北段",
+      "at_s": 1560.22
+    },
+    {
+      "file": "keyframes/15-stop-10.png",
+      "label": "到达第 10 站：运动场西弯道顶点",
+      "at_s": 1715.6
+    },
+    {
+      "file": "keyframes/16-stop-11.png",
+      "label": "到达第 11 站：运动场西弯道南段",
+      "at_s": 1875.79
+    },
+    {
+      "file": "keyframes/17-stop-12.png",
+      "label": "到达第 12 站：运动场西南出弯点",
+      "at_s": 2032.21
+    },
+    {
+      "file": "keyframes/18-stop-13.png",
+      "label": "到达第 13 站：运动场南直道中点",
+      "at_s": 2232.89
+    },
+    {
+      "file": "keyframes/19-stop-14.png",
+      "label": "到达第 14 站：八道运动场入口（闭环终点）",
+      "at_s": 2257.81
+    },
+    {
+      "file": "keyframes/20-arrived-sdd066-stadium-ccw-loop.png",
+      "label": "长程导航完成（435.83 m）",
+      "at_s": 2261.78
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sdd066-stadium-ccw-loop",
+      "text": "逆时针绕着八道运动场跑一圈",
+      "status": "SUCCEEDED",
+      "distance_traveled_m": 435.83,
+      "completed_legs": 80,
+      "tour_stops": [
+        {
+          "name": "运动场南直道中点",
+          "status": "arrived",
+          "observed_xy": [
+            -219.8252680931769,
+            22.07545852879277
+          ]
+        },
+        {
+          "name": "运动场东南入弯点",
+          "status": "arrived",
+          "observed_xy": [
+            -179.62214008214636,
+            35.6142655303235
+          ]
+        },
+        {
+          "name": "运动场东弯道南段",
+          "status": "arrived",
+          "observed_xy": [
+            -155.6791702725443,
+            56.49186007143209
+          ]
+        },
+        {
+          "name": "运动场东弯道顶点",
+          "status": "arrived",
+          "observed_xy": [
+            -153.7808057677558,
+            87.8125731753631
+          ]
+        },
+        {
+          "name": "运动场东弯道北段",
+          "status": "arrived",
+          "observed_xy": [
+            -174.91271104790616,
+            110.59798972694553
+          ]
+        },
+        {
+          "name": "运动场东北出弯点",
+          "status": "arrived",
+          "observed_xy": [
+            -206.0584012851895,
+            111.16712559236603
+          ]
+        },
+        {
+          "name": "运动场北直道中点",
+          "status": "arrived",
+          "observed_xy": [
+            -244.91978852249454,
+            95.91374792040054
+          ]
+        },
+        {
+          "name": "运动场西北入弯点",
+          "status": "arrived",
+          "observed_xy": [
+            -283.9288707982085,
+            80.69097173804086
+          ]
+        },
+        {
+          "name": "运动场西弯道北段",
+          "status": "arrived",
+          "observed_xy": [
+            -306.70564462018757,
+            58.821260660905054
+          ]
+        },
+        {
+          "name": "运动场西弯道顶点",
+          "status": "arrived",
+          "observed_xy": [
+            -307.5840537895777,
+            26.868375490177
+          ]
+        },
+        {
+          "name": "运动场西弯道南段",
+          "status": "arrived",
+          "observed_xy": [
+            -286.04564113108665,
+            2.969429810132859
+          ]
+        },
+        {
+          "name": "运动场西南出弯点",
+          "status": "arrived",
+          "observed_xy": [
+            -253.97516728983152,
+            0.6769527334098647
+          ]
+        },
+        {
+          "name": "运动场南直道中点",
+          "status": "arrived",
+          "observed_xy": [
+            -213.5381660532724,
+            14.319207712080274
+          ]
+        },
+        {
+          "name": "八道运动场入口（闭环终点）",
+          "status": "arrived",
+          "observed_xy": [
+            -211.70945189145925,
+            9.454975864000215
+          ]
+        }
+      ],
+      "diagnosis": null
+    }
+  ],
+  "videos": {
+    "promo_cut": {
+      "file": "task-promo.mp4",
+      "bytes": 38754644,
+      "sha256": "98061779769db5d335deb1e595cf885f08ebffd41a00bd9dca553f53e9e4cafe"
+    },
+    "full_archive": {
+      "file": "task-full.mp4",
+      "bytes": 61609630,
+      "sha256": "0aa0e41a137423b937c0fa84f1c68f091e78e43ed7ec5ced08538bd03e9fdb28"
+    }
+  }
+}

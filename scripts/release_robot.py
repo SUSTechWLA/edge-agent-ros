@@ -9,10 +9,11 @@ REF = "refs/heads/deploy/robot"
 ROOT = Path(__file__).resolve().parents[1]
 # agent/ includes the kernel and its independent reader. Providers also need
 # edge_contracts/ on the board. analysis/ runs on exported copies at the workstation.
-DIRS = ("src/edge_core/", "src/edge_interfaces/", "agent/", "edge_contracts/", "client/", "perception/", "console/",
+DIRS = ("src/edge_core/", "src/edge_gateway/", "src/edge_interfaces/", "agent/", "edge_contracts/", "client/", "perception/", "console/",
         "sessions_plugin/", "evidence/", "model_provider/", "calibration/", "exploration/",
-        "contracts/", "policies/", "task_recorder/", "navigation/")
-FILES = {"compose.hardware.yaml", "compose/hardware-observe.yaml", "compose/sensor-health.yaml",
+        "contracts/", "policies/", "task_recorder/", "navigation/", "ros_adapter/",
+        "capabilities/hardware-autonomy/")
+FILES = {"compose.hardware.yaml", "compose/hardware-observe.yaml", "compose/hardware-autonomy.yaml", "compose/sensor-health.yaml",
          "compose/camera.yaml", "compose/camera-hardware.yaml", "compose/rgbd.yaml",
          "compose/rgbd-hardware.yaml", "compose/model-provider.yaml", "compose/model-provider-hardware.yaml",
          "compose/model-provider-cloud.yaml", "docker/entrypoint.sh", "scripts/deploy.sh", "scripts/robot.sh",

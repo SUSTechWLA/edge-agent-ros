@@ -148,3 +148,14 @@ python3 -m edge_contracts.conformance --manifest "$fixtures/recorder.manifest.js
 服务每次录制默认限额 256 MiB，可用 `EDGE_RECORDING_MAX_MIB` 配置。达到限额标记 `LIMIT_REACHED`，进程重启后把此前仍活动的录制标记为 `INTERRUPTED`。两种情况都能导出已提交的数据。导出和视频另占空间，部署者需根据相机码率、任务时长与保留周期准备磁盘。本版长时间任务需提前规划容量，尚无分段滚动归档。精确回放全部原始激光、IMU 包或零丢帧录像，需要专门的数据源和相应的存储预算。[HTTP 和纯软件观察器用法](CLI.md) · [设计和验收契约](../docs/specs/SDD-044-task-recorder.md)
 
 完整的教学楼门厅演示按任务展示激光、IMU、控制指令、规划与故障恢复。下载原始归档可重新选择布局，按时间线序号核对具体一帧。[播放器](../artifacts/verification/recording-showcase/mission-01/index.html) · [原始归档与复现命令](../artifacts/verification/recording-showcase/mission-01/README.md)
+
+## 宣传大片与全链路多视角导播插件（`recorder.promo-studio`）
+
+面向大型校园长程巡航、传感器自标定与新任务演示，`task_recorder.promo_studio` 提供零运动控制权的实时多视角导播服务（`showcase.promo_record`），自动同步捕获机器人运动轨迹、全局正射/跟车/局部三维/校园三维数字孪生/ROAM 四通道语义图层切换、边界诊断上报与事件流转，并一次生成 **`task-full.mp4`（1× 完整归档片，内嵌章节）**、**`task-promo.mp4`（关键节点原速 + 长直道自动倍速精剪宣传片）** 与 **`showcase.html` 交互播放器**：
+
+```powershell
+python -m task_recorder.promo_studio record `
+  --url http://127.0.0.1:8912/exploration-mission.html `
+  --preset campus-tour `
+  --out artifacts/verification/sdd064-campus-long-horizon-20261127/promo-run
+```

@@ -1,0 +1,115 @@
+# Overlay wiring LingAoWheeledAdapter (`edge_adapter_wheeled`) + LLM planner into Campus Gazebo (SDD-067).
+services:
+  gateway:
+    command:
+      - ros2
+      - run
+      - edge_gateway
+      - edge_gateway_node
+      - --ros-args
+      - --params-file
+      - /campus-site.yaml
+      - -r
+      - /cmd_vel:=/edge/cmd_vel_raw
+      - -p
+      - require_scan:=true
+      - -p
+      - local_planner:=footprint_follow
+      - -p
+      - vehicle_profile:=/fixture-footprint.json
+      - -p
+      - scan_source_id:=sdd058.sim.lidar
+      - -p
+      - scan_frame_id:=laser_link
+      - -p
+      - scan_calibration:=sdd058.sim.fixture
+      - -p
+      - scan_origin_x_m:=0.08
+      - -p
+      - scan_range_resolution_m:=0.02
+      - -p
+      - dynamic_observer:=scan_clusters
+      - -p
+      - dynamic_policy:=yield_crossing
+      - -p
+      - trajectory_tracker:=regulated_pursuit
+
+  edge-adapter-wheeled:
+    image: ${EDGE_IMAGE:-edge-rover-local:sdd058-dynamic-recovery}
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      ROS_DOMAIN_ID: ${EDGE_SDD058_DOMAIN:?set isolated domain}
+      GZ_PARTITION: ${EDGE_SDD058_PARTITION:?set isolated partition}
+      RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+      ROS_HOME: /tmp/ros
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./ros_adapter:/opt/edge/ros_adapter:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+    command:
+      - python3
+      - -B
+      - -m
+      - ros_adapter.edge_adapter_wheeled
+      - --manifest
+      - /opt/edge/ros_adapter/manifests/lingao_orin_nx_wheeled.json
+      - --mode
+      - campus_autonomy
+
+  campus-semantic-signs:
+    image: ${EDGE_IMAGE:-edge-rover-local:sdd058-dynamic-recovery}
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      ROS_DOMAIN_ID: ${EDGE_SDD058_DOMAIN:?set isolated domain}
+      GZ_PARTITION: ${EDGE_SDD058_PARTITION:?set isolated partition}
+      RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+      ROS_HOME: /tmp/ros
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./exploration:/opt/edge/exploration:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scene/campus_large/teaching-navigation.json:/teaching-navigation.json:ro
+    command:
+      - python3
+      - -B
+      - -m
+      - exploration.campus_semantic_signs
+      - --config
+      - /teaching-navigation.json
+      - --camera-info-topic
+      - /model/edge_rover/rgbd/camera_info
+
+  agent:
+    environment:
+      EDGE_OLLAMA_URL: ${EDGE_CAMPUS_PLANNER_OLLAMA_URL:-http://model-provider:8134}
+      EDGE_OLLAMA_MODEL: ${EDGE_CAMPUS_PLANNER_MODEL:-deepseek-flash}
+    volumes:
+      - ./agent:/opt/edge/agent:ro
+      - ./scene/campus_large/navigation/tools:/campus-tools:ro
+      - ./scene/campus_large/navigation/runtime:/etc/edge/plugins/runtime:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+
+  survey-session:
+    environment:
+      EDGE_SURVEY_CALIBRATION_ID: ${EDGE_SURVEY_CALIBRATION_ID:-}
+      EDGE_SURVEY_CALIBRATION_RECEIPT: ${EDGE_SURVEY_CALIBRATION_RECEIPT:-}
+      EDGE_SURVEY_AUTONOMOUS_SKIP: ${EDGE_SURVEY_AUTONOMOUS_SKIP:-1}

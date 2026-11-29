@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "plugin_id": "recorder.promo-studio",
+  "recording_id": "campus-promo-01",
+  "preset": "campus-tour",
+  "source_url": "http://127.0.0.1:8912/exploration-mission.html",
+  "created_utc": "2026-11-27T07:48:20.877Z",
+  "frame_count": 2158,
+  "wall_duration_s": 1228.84,
+  "promo_duration_s": 284.79,
+  "page_errors": [],
+  "chapters": [
+    {
+      "title": "01 · 站点就绪与全域语义地图加载",
+      "subtitle": "Edge Agent ROS · 代尔夫特校园 264m 七站超长程自主导航实录",
+      "start_ms": 1908
+    },
+    {
+      "title": "02 · 边界测试一：歧义地点下发与零误动作拦截",
+      "subtitle": "自然语言指令：前往等候点",
+      "start_ms": 3904
+    },
+    {
+      "title": "任务边界零误动作拦截 · 系统状态与处置建议上报",
+      "subtitle": "任务边界上报：目标地点名称存在歧义（零误动作拦截）",
+      "start_ms": 6156
+    },
+    {
+      "title": "03 · 边界测试二：超地图未知目标拦截与诊断上报",
+      "subtitle": "自然语言指令：前往量子实验楼顶停机坪",
+      "start_ms": 8950
+    },
+    {
+      "title": "任务边界零误动作拦截 · 系统状态与处置建议上报",
+      "subtitle": "任务边界上报：请求地点超出当前已登记语义地图",
+      "start_ms": 11133
+    },
+    {
+      "title": "04 · 超长距离多站点自主巡航启动（全程 7 站 · 约 264 m）",
+      "subtitle": "自然语言指令：从教学楼门厅出发，依次前往校园前广场、校园前广场南侧露台、院系南侧步道、球场西向步道、运动区林荫道、运动场南绿地、八道运动场入口",
+      "start_ms": 13921
+    },
+    {
+      "title": "室内门厅穿门 · 实时三维点云与激光包络避障",
+      "subtitle": "LingAo LAUGV-50C 差速包络净距核验 ≥ 0.55 m",
+      "start_ms": 18362
+    },
+    {
+      "title": "站点核验 1/7 · 已到达「校园前广场」",
+      "subtitle": "累计实走 11.5 m · 走廊接力继续前往下一目标",
+      "start_ms": 73681
+    },
+    {
+      "title": "ROAM 四通道语义代价实时切换",
+      "subtitle": "占据几何图 → 语义风险图 → 通行偏好图 → 单调安全准入图",
+      "start_ms": 83857
+    },
+    {
+      "title": "站点核验 2/7 · 已到达「校园前广场南侧露台」",
+      "subtitle": "累计实走 24.5 m · 走廊接力继续前往下一目标",
+      "start_ms": 135514
+    },
+    {
+      "title": "站点核验 3/7 · 已到达「院系南侧步道」",
+      "subtitle": "累计实走 52.1 m · 走廊接力继续前往下一目标",
+      "start_ms": 266408
+    },
+    {
+      "title": "代尔夫特校园全景三维数字孪生视角",
+      "subtitle": "3DBAG 建筑群、全域步道网与实时运动轨迹三维投影",
+      "start_ms": 279575
+    },
+    {
+      "title": "站点核验 4/7 · 已到达「球场西向步道」",
+      "subtitle": "累计实走 91.5 m · 走廊接力继续前往下一目标",
+      "start_ms": 445377
+    },
+    {
+      "title": "超百米滚动感知窗口验证 · 局部三维切镜",
+      "subtitle": "Perception 局部栅格随车体平滑重锚，内存恒定无边界溢出",
+      "start_ms": 590110
+    },
+    {
+      "title": "站点核验 5/7 · 已到达「运动区林荫道」",
+      "subtitle": "累计实走 137.4 m · 走廊接力继续前往下一目标",
+      "start_ms": 648392
+    },
+    {
+      "title": "超两百米长程冲刺 · 连续走廊子图接力",
+      "subtitle": "当前实走 185.2 m · 全程零碰撞连续跟踪",
+      "start_ms": 859606
+    },
+    {
+      "title": "站点核验 6/7 · 已到达「运动场南绿地」",
+      "subtitle": "累计实走 186.1 m · 走廊接力继续前往下一目标",
+      "start_ms": 867407
+    },
+    {
+      "title": "任务边界零误动作拦截 · 系统状态与处置建议上报",
+      "subtitle": "任务边界上报：可通行走廊受阻并已安全停车",
+      "start_ms": 1225959
+    }
+  ],
+  "keyframes": [
+    {
+      "file": "keyframes/01-ready-overview.png",
+      "label": "全域校园底图与 LingAo 底盘就绪",
+      "at_s": 3.9
+    },
+    {
+      "file": "keyframes/02-boundary-sdd064-boundary-ambig.png",
+      "label": "任务边界上报：前往等候点",
+      "at_s": 8.95
+    },
+    {
+      "file": "keyframes/03-boundary-sdd064-boundary-unknown.png",
+      "label": "任务边界上报：前往量子实验楼顶停机坪",
+      "at_s": 13.92
+    },
+    {
+      "file": "keyframes/04-doorway-local-3d.png",
+      "label": "局部三维感知穿门避障",
+      "at_s": 19.64
+    },
+    {
+      "file": "keyframes/05-stop-1.png",
+      "label": "到达第 1 站：校园前广场",
+      "at_s": 74.47
+    },
+    {
+      "file": "keyframes/06-roam-admitted-follow.png",
+      "label": "ROAM 单调安全准入图与全局跟车",
+      "at_s": 89.05
+    },
+    {
+      "file": "keyframes/07-stop-2.png",
+      "label": "到达第 2 站：校园前广场南侧露台",
+      "at_s": 136.37
+    },
+    {
+      "file": "keyframes/08-stop-3.png",
+      "label": "到达第 3 站：院系南侧步道",
+      "at_s": 267.28
+    },
+    {
+      "file": "keyframes/09-campus-3d-twin.png",
+      "label": "校园三维数字孪生实时路线",
+      "at_s": 282.59
+    },
+    {
+      "file": "keyframes/10-stop-4.png",
+      "label": "到达第 4 站：球场西向步道",
+      "at_s": 447.04
+    },
+    {
+      "file": "keyframes/11-far-corridor-local-3d.png",
+      "label": "超百米处滚动感知窗口局部三维",
+      "at_s": 593.44
+    },
+    {
+      "file": "keyframes/12-stop-5.png",
+      "label": "到达第 5 站：运动区林荫道",
+      "at_s": 650.02
+    },
+    {
+      "file": "keyframes/13-stop-6.png",
+      "label": "到达第 6 站：运动场南绿地",
+      "at_s": 868.95
+    },
+    {
+      "file": "keyframes/14-boundary-sdd064-grand-tour-01.png",
+      "label": "任务边界上报：从教学楼门厅出发，依次前往校园前广场、校园前广场南侧露台、院系南侧步道、球场西向步道、运动区林荫道、运动场南绿地、八道运动场入口",
+      "at_s": 1228.72
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sdd064-boundary-ambig",
+      "text": "前往等候点",
+      "status": "BLOCKED",
+      "distance_traveled_m": 0,
+      "completed_legs": 0,
+      "tour_stops": [
+        {
+          "name": "等候点",
+          "status": "blocked"
+        }
+      ],
+      "diagnosis": {
+        "severity": "warning",
+        "boundary_kind": "ambiguous_place",
+        "title": "任务边界上报：目标地点名称存在歧义（零误动作拦截）",
+        "summary": "该名称对应多个地点，请指定室内、室外或完整名称：教学楼门外北侧等候点、教学楼门厅",
+        "system_state": {
+          "pose": "(-0.00, -0.00) m",
+          "speed": "-0.00 m/s",
+          "locomotion": "LingAo LAUGV-50C · 4WD 轮式差速",
+          "distance_traveled_m": 0,
+          "stops_progress": "0 / 1",
+          "map_revision": "7cb09743aed8"
+        },
+        "suggestions": [
+          "未向底盘下发任何速度指令；请补充室内/室外区域限定词或点击下方候选指令直接重发"
+        ],
+        "candidate_commands": [
+          "前往教学楼门外北侧等候点",
+          "前往教学楼门厅"
+        ]
+      }
+    },
+    {
+      "id": "sdd064-boundary-unknown",
+      "text": "前往量子实验楼顶停机坪",
+      "status": "BLOCKED",
+      "distance_traveled_m": 0,
+      "completed_legs": 0,
+      "tour_stops": [
+        {
+          "name": "量子实验楼顶停机坪",
+          "status": "blocked"
+        }
+      ],
+      "diagnosis": {
+        "severity": "warning",
+        "boundary_kind": "unknown_place",
+        "title": "任务边界上报：请求地点超出当前已登记语义地图",
+        "summary": "地图中没有与该名称匹配的地点",
+        "system_state": {
+          "pose": "(-0.00, -0.00) m",
+          "speed": "0.00 m/s",
+          "locomotion": "LingAo LAUGV-50C · 4WD 轮式差速",
+          "distance_traveled_m": 0,
+          "stops_progress": "0 / 1",
+          "map_revision": "7cb09743aed8"
+        },
+        "suggestions": [
+          "未向底盘下发任何速度指令；请从当前地图已核验地标中选择目的地，或先对新区域执行自主探索建图"
+        ],
+        "candidate_commands": [
+          "前往教学楼门外北侧等候点",
+          "前往教学楼门厅",
+          "前往校园前广场",
+          "前往校园前广场南侧露台",
+          "前往院系南侧步道"
+        ]
+      }
+    },
+    {
+      "id": "sdd064-grand-tour-01",
+      "text": "从教学楼门厅出发，依次前往校园前广场、校园前广场南侧露台、院系南侧步道、球场西向步道、运动区林荫道、运动场南绿地、八道运动场入口",
+      "status": "BLOCKED",
+      "distance_traveled_m": 264.96,
+      "completed_legs": 50,
+      "tour_stops": [
+        {
+          "name": "校园前广场",
+          "status": "arrived",
+          "observed_xy": [
+            11.449995969823265,
+            -0.005421259970664409
+          ]
+        },
+        {
+          "name": "校园前广场南侧露台",
+          "status": "arrived",
+          "observed_xy": [
+            11.988645156856913,
+            -12.947599466688281
+          ]
+        },
+        {
+          "name": "院系南侧步道",
+          "status": "arrived",
+          "observed_xy": [
+            -14.956448764029194,
+            -15.973052030094111
+          ]
+        },
+        {
+          "name": "球场西向步道",
+          "status": "arrived",
+          "observed_xy": [
+            -53.970049703443095,
+            -15.038740268693077
+          ]
+        },
+        {
+          "name": "运动区林荫道",
+          "status": "arrived",
+          "observed_xy": [
+            -95.94709725301459,
+            -5.009047421410155
+          ]
+        },
+        {
+          "name": "运动场南绿地",
+          "status": "arrived",
+          "observed_xy": [
+            -140.94271740356626,
+            4.978641859674739
+          ]
+        },
+        {
+          "name": "八道运动场入口",
+          "status": "active"
+        }
+      ],
+      "diagnosis": {
+        "severity": "warning",
+        "boundary_kind": "corridor_blocked",
+        "title": "任务边界上报：可通行走廊受阻并已安全停车",
+        "summary": "通道在复查期内未清空，已按原动作停车",
+        "system_state": {
+          "pose": "(-215.50, 11.62) m",
+          "speed": "0.00 m/s",
+          "locomotion": "LingAo LAUGV-50C · 4WD 轮式差速",
+          "distance_traveled_m": 264.96,
+          "stops_progress": "6 / 7",
+          "map_revision": "7cb09743aed8"
+        },
+        "suggestions": [
+          "核对当前地图局部三维激光点云与障碍分布，确认走廊净距满足车身包络后再重新规划",
+          "若需绕行其他地标，可在任务输入框指定分段途经点重新下发"
+        ],
+        "candidate_commands": []
+      }
+    }
+  ],
+  "videos": {
+    "promo_cut": {
+      "file": "task-promo.mp4",
+      "bytes": 18284357,
+      "sha256": "1a6937f80bae8a1593f881e5e830ef65da386105e2105a9c247ac872d661001d"
+    },
+    "full_archive": {
+      "file": "task-full.mp4",
+      "bytes": 26177604,
+      "sha256": "f96d0103572e13a5c65854bd3d2ebb098df4443e1052d8c8ad8c98ae0e0138f4"
+    }
+  }
+}

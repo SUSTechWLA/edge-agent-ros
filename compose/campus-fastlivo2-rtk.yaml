@@ -1,0 +1,73 @@
+# SDD-065 Campus Gazebo closed-loop station for FAST-LIVO2 + single-antenna /rtk/gngga + asymmetric dual MID-360.
+# Layer on top of:
+#   -f compose.yaml -f compose/campus-dynamic.yaml -f compose/campus-core.yaml -f compose/campus-long-horizon.yaml -f compose/campus-fastlivo2-rtk.yaml
+services:
+  bridge:
+    command:
+      - ros2
+      - run
+      - ros_gz_bridge
+      - parameter_bridge
+      - --ros-args
+      - -r
+      - __node:=edge_control_bridge
+      - -p
+      - config_file:=/opt/edge/sim/bridge.yaml
+      - -r
+      - /odom:=/wheel_raw_odom
+
+  gateway:
+    volumes: !override
+      - ./scene/campus_large/navigation/lingao-vehicle1-mid360.json:/fixture-footprint.json:ro
+      - ./scene/campus_large/navigation/campus-full-site.yaml:/campus-site.yaml:ro
+
+  perception:
+    volumes: !override
+      - ./perception:/opt/edge/perception:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scene/campus_large/navigation/campus-full-tour.json:/campus-full-tour.json:ro
+      - ./scene/campus_large/navigation/observations.launch.py:/opt/edge/observations.launch.py:ro
+      - ./scene/campus_large/navigation/truth-bridge.yaml:/fixture-truth.yaml:ro
+      - ./scene/campus_large/teaching-depth-bridge.yaml:/fixture-rgbd.yaml:ro
+
+  rtk-livo-bridge:
+    image: ${EDGE_IMAGE:-edge-rover-local:sdd058-dynamic-recovery}
+    pull_policy: never
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    restart: unless-stopped
+    environment:
+      ROS_DOMAIN_ID: ${EDGE_SDD058_DOMAIN:?set isolated domain}
+      GZ_PARTITION: ${EDGE_SDD058_PARTITION:?set isolated partition}
+      RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./perception:/opt/edge/perception:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+    command:
+      - python3
+      - -B
+      - -m
+      - perception.rtk_livo_bridge
+      - --sim-campus-fixture
+      - --origin-lla
+      - "52.002120"
+      - "4.371850"
+      - "2.40"
+      - --sim-truth-topic
+      - /ground_truth
+      - --drifted-odom-out
+      - /odom
+      - --odom-topic
+      - /odom
+      - --rtk-topic
+      - /rtk/gngga
+      - --sim-drift-x-per-m
+      - "0.015"
+      - --sim-drift-y-per-m
+      - "-0.018"

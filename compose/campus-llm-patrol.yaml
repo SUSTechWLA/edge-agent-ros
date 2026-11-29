@@ -1,0 +1,21 @@
+# LLM Topological Loop & Zone Coverage Patrol overlay over ROAM + FAST-LIVO2/RTK (SDD-066).
+# Layer on top of:
+#   -f compose.yaml -f compose/campus-dynamic.yaml -f compose/campus-core.yaml
+#   -f compose/campus-long-horizon.yaml -f compose/campus-fastlivo2-rtk.yaml
+#   -f compose/model-provider.yaml [-f compose/model-provider-cloud.yaml] -f compose/campus-llm-patrol.yaml
+services:
+  sim:
+    environment:
+      LP_NUM_THREADS: "8"
+  survey-readonly:
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      EDGE_TOPOLOGY_LLM_URL: ${EDGE_TOPOLOGY_LLM_URL:-http://model-provider:8134}
+      EDGE_TOPOLOGY_LLM_MODEL: ${EDGE_TOPOLOGY_LLM_MODEL:-deepseek-flash}
+    volumes: !override
+      - ./exploration:/opt/edge/exploration:ro
+      - ./navigation:/opt/edge/navigation:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+    networks:
+      default:
+        aliases: [survey-frontier, survey-semantics, survey-route, survey-corridor, survey-topology]

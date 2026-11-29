@@ -1,0 +1,45 @@
+# Overlay attaching LingAoWheeledAdapter (`edge_adapter_wheeled`, attended_micro_motion) to edge-fixed-cal (SDD-067).
+services:
+  edge-adapter-wheeled:
+    image: edge-rover-local:sdd058-campus-lidar-r1
+    pull_policy: never
+    init: true
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      ROS_DOMAIN_ID: "197"
+      GZ_PARTITION: edge_fixed_rover_197
+      RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+      ROS_HOME: /tmp/ros
+      ROS_LOG_DIR: /tmp/ros/log
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./ros_adapter:/opt/edge/ros_adapter:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+    command:
+      - python3
+      - -B
+      - -m
+      - ros_adapter.edge_adapter_wheeled
+      - --manifest
+      - /opt/edge/ros_adapter/manifests/lingao_orin_nx_wheeled.json
+      - --mode
+      - attended_micro_motion
+      - --passive-monitor
+      - --raw-cmd-topic
+      - /cmd_vel_safe
+      - --odom-topic
+      - /lingao/odom
+      - --scan-topic
+      - /fixed/perimeter_scan
+      - --stop-topic
+      - /stop_cmd_vel
+      - --status-topic
+      - /edge/adapter/status
+      - --body-state-topic
+      - /edge/body/state

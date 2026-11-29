@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "plugin_id": "recorder.promo-studio",
+  "recording_id": "sdd065-run02",
+  "preset": "campus-tour",
+  "source_url": "http://127.0.0.1:8915/exploration-mission.html",
+  "created_utc": "2026-11-27T09:38:50.490Z",
+  "frame_count": 428,
+  "wall_duration_s": 310.16,
+  "promo_duration_s": 101.48,
+  "page_errors": [],
+  "chapters": [
+    {
+      "title": "01 · 站点就绪与全域语义地图加载",
+      "subtitle": "Edge Agent ROS · 实车构型 FAST-LIVO2 + 单天线 RTK 室内外融合实录",
+      "start_ms": 2062
+    },
+    {
+      "title": "02 · 边界测试：建筑内部 GPS 经纬度零误动作拦截",
+      "subtitle": "自然语言指令：前往GPS(52.002550, 4.372400)",
+      "start_ms": 3993
+    },
+    {
+      "title": "任务边界零误动作拦截 · 系统状态与处置建议上报",
+      "subtitle": "任务边界上报：GPS 经纬度目标偏离可通行步道网（零误动作拦截）",
+      "start_ms": 6235
+    },
+    {
+      "title": "03 · 室内无GPS门厅穿门 → 室外单天线 RTK Fixed 航向锁定与漂移消除 → 抵达 GPS 航点",
+      "subtitle": "自然语言指令：从教学楼门厅出发，依次前往校园前广场、校园前广场南侧露台、GPS(52.001978, 4.371634)",
+      "start_ms": 9076
+    },
+    {
+      "title": "室内门厅穿门 · 实时三维点云与激光包络避障",
+      "subtitle": "LingAo LAUGV-50C 差速包络净距核验 ≥ 0.55 m",
+      "start_ms": 15504
+    },
+    {
+      "title": "站点核验 1/3 · 已到达「校园前广场」",
+      "subtitle": "累计实走 11.4 m · 走廊接力继续前往下一目标",
+      "start_ms": 79714
+    },
+    {
+      "title": "ROAM 四通道语义代价实时切换",
+      "subtitle": "占据几何图 → 语义风险图 → 通行偏好图 → 单调安全准入图",
+      "start_ms": 98865
+    },
+    {
+      "title": "站点核验 2/3 · 已到达「校园前广场南侧露台」",
+      "subtitle": "累计实走 24.6 m · 走廊接力继续前往下一目标",
+      "start_ms": 152791
+    },
+    {
+      "title": "站点核验 3/3 · 已到达「GPS(52.00198,4.37163)」",
+      "subtitle": "累计实走 51.3 m · 走廊接力继续前往下一目标",
+      "start_ms": 303361
+    },
+    {
+      "title": "长程任务圆满完成 · 累计实走 51.28 m",
+      "subtitle": "全部 3 个目标站点停稳核验通过 · 全程轨迹完整保留",
+      "start_ms": 306363
+    }
+  ],
+  "keyframes": [
+    {
+      "file": "keyframes/01-ready-overview.png",
+      "label": "全域校园底图与 LingAo 底盘就绪",
+      "at_s": 3.99
+    },
+    {
+      "file": "keyframes/02-boundary-sdd065-gnss-off-02.png",
+      "label": "任务边界上报：前往GPS(52.002550, 4.372400)",
+      "at_s": 9.08
+    },
+    {
+      "file": "keyframes/03-doorway-local-3d.png",
+      "label": "局部三维感知穿门避障",
+      "at_s": 16.99
+    },
+    {
+      "file": "keyframes/04-stop-1.png",
+      "label": "到达第 1 站：校园前广场",
+      "at_s": 80.5
+    },
+    {
+      "file": "keyframes/05-roam-admitted-follow.png",
+      "label": "ROAM 单调安全准入图与全局跟车",
+      "at_s": 104.33
+    },
+    {
+      "file": "keyframes/06-stop-2.png",
+      "label": "到达第 2 站：校园前广场南侧露台",
+      "at_s": 153.84
+    },
+    {
+      "file": "keyframes/07-stop-3.png",
+      "label": "到达第 3 站：GPS(52.00198,4.37163)",
+      "at_s": 305.95
+    },
+    {
+      "file": "keyframes/08-arrived-sdd065-livo2-rtk-02.png",
+      "label": "长程导航完成（51.28 m）",
+      "at_s": 309.9
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sdd065-gnss-off-02",
+      "text": "前往GPS(52.002550, 4.372400)",
+      "status": "BLOCKED",
+      "distance_traveled_m": 0,
+      "completed_legs": 0,
+      "tour_stops": [
+        {
+          "name": "GPS(52.002550, 4.372400)",
+          "status": "blocked"
+        }
+      ],
+      "diagnosis": {
+        "severity": "warning",
+        "boundary_kind": "gnss_off_network",
+        "title": "任务边界上报：GPS 经纬度目标偏离可通行步道网（零误动作拦截）",
+        "summary": "经纬度目标 (52.002550, 4.372400) 投射至站心 ENU (37.8, 47.8) m，距最近可通行步道 13.3 m（超出安全吸附门限 12.0 m 或落入建筑/禁行地形）",
+        "suggestions": [
+          "未向底盘下发任何速度指令；严禁机器人直线横穿楼宇、花坛或未探明草坪",
+          "请核对经纬度是否位于已建图步道 12m 吸附范围内，或改发下方邻近语义地标指令"
+        ],
+        "candidate_commands": [
+          "前往教学楼门外北侧等候点",
+          "前往教学楼门厅",
+          "前往校园前广场",
+          "前往校园前广场南侧露台",
+          "前往院系南侧步道"
+        ],
+        "system_state": {
+          "pose": "(0.00, -0.00) m",
+          "speed": "0.00 m/s",
+          "locomotion": "LingAo LAUGV-50C · 4WD 轮式差速",
+          "distance_traveled_m": 0,
+          "stops_progress": "0 / 1",
+          "map_revision": "101adebf49f5"
+        }
+      }
+    },
+    {
+      "id": "sdd065-livo2-rtk-02",
+      "text": "从教学楼门厅出发，依次前往校园前广场、校园前广场南侧露台、GPS(52.001978, 4.371634)",
+      "status": "SUCCEEDED",
+      "distance_traveled_m": 51.28,
+      "completed_legs": 11,
+      "tour_stops": [
+        {
+          "name": "校园前广场",
+          "status": "arrived",
+          "observed_xy": [
+            11.446868215101928,
+            -0.012644537411470372
+          ]
+        },
+        {
+          "name": "校园前广场南侧露台",
+          "status": "arrived",
+          "observed_xy": [
+            11.914725496199496,
+            -13.166022520593172
+          ]
+        },
+        {
+          "name": "GPS(52.00198,4.37163)",
+          "status": "arrived",
+          "observed_xy": [
+            -14.16737417418913,
+            -16.893846611453736
+          ]
+        }
+      ],
+      "diagnosis": null
+    }
+  ],
+  "videos": {
+    "promo_cut": {
+      "file": "task-promo.mp4",
+      "bytes": 7190051,
+      "sha256": "49288d9361b499bd6f6d540b8dda653006cfb0df66da808fe5167330da5b1540"
+    },
+    "full_archive": {
+      "file": "task-full.mp4",
+      "bytes": 8057662,
+      "sha256": "6bbd6691b5d4d8b768a06623503fae2adcc3822ddfc9a00f9b6317c2affe7fce"
+    }
+  }
+}

@@ -52,7 +52,7 @@ Windows 也可直接传入带引号的绝对路径，例如 `"D:\robot-data\sim-
 | 工作台语义场景 | `odom` 原点在教学楼门厅。已登记的导航点是门厅 (0, 0)、门口 (1.7, 0)、门外 (3.3, 0)。 | 在任务框发“前往教学楼门外”。查看路线、运动终态，再对比 `/odom` 与 `/ground_truth`。[具名导航](../plugins/navigate-place.json) |
 | 工作台实时感知 | `/scan`、`/imu`、`/odom` 随机器人更新，原有局部栅格在机器人起点附近建图。 | 核对穿门前后位置、激光量测与动作结果。 |
 
-当前任务内核和运动网关仍将每个平面目标限制为 `|x| ≤ 4 m、|y| ≤ 4 m`。一条任务允许 1 至 8 个航点。远处的车道和田径场是可渲染的场地；把这些地点开放为可执行目的地还需验证定位、沿路避障、航点时限和地理围栏。默认工作台以离线规则处理已支持的任务表达，模型的云端凭据与个人规划配置留在原项目。
+默认基础站点将单个平面目标限制在教学楼附近 `|x| ≤ 4 m、|y| ≤ 4 m`；叠加 [`compose/campus-long-horizon.yaml`](../../compose/campus-long-horizon.yaml)、[`compose/campus-fastlivo2-rtk.yaml`](../../compose/campus-fastlivo2-rtk.yaml) 与 [`compose/campus-llm-patrol.yaml`](../../compose/campus-llm-patrol.yaml) 后，全校 `776.8 m` 步道、教学楼外围环线与八道运动场 400m 跑道均已作为可执行目的地完成 Gazebo 真值闭环验证（支持最多 `24` 站串联、WGS84 经纬度路网吸附与 LLM 顺/逆时针绕楼/跑圈巡检，详见 [五层导航核心架构](../../docs/architecture/navigation-core.md)）。默认工作台支持离线确定性规则与受管本地/云端模型切换，云端凭据保留在宿主私有目录。
 
 ### 校园任务观测台
 

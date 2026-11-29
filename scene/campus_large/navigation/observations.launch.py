@@ -10,10 +10,13 @@ from pathlib import Path
 def generate_launch_description():
     params = []
     if extension := os.environ.get("EDGE_CAMPUS_SITE_EXTENSION"):
-        grid = json.loads(Path(extension).read_bytes())["grid"]
+        ext_data = json.loads(Path(extension).read_bytes())
+        grid = ext_data.get("perception_grid") or ext_data["grid"]
         for key, value in (("grid_cells",grid["cells"]), ("resolution_m",grid["resolution_m"]),
                            ("grid_origin_x",grid["origin"][0]), ("grid_origin_y",grid["origin"][1])):
             params.extend(["-p",f"{key}:={value}"])
+        if grid.get("rolling"):
+            params.extend(["-p", "rolling_grid:=true"])
     perception = ExecuteProcess(
         cmd=["python3", "-B", "/opt/edge/perception/node.py", "--ros-args",
              "-p", "map_reset_service:=/sdd058/reset_mapping", *params],

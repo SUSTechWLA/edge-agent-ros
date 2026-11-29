@@ -53,12 +53,23 @@ public:
       : Node("edge_core"), db_(declare_parameter<std::string>("db_path","/var/lib/edge-agent/edge.db")),
         policy_(std::move(policy)) {
     if (!policy_) throw std::invalid_argument("edge_core needs a policy");
+    const auto bounds = declare_parameter<std::vector<double>>("site_bounds_xyxy_m", {-4.0, -4.0, 4.0, 4.0});
+    if (bounds.size() != 4 || !std::isfinite(bounds[0]) || !std::isfinite(bounds[1]) ||
+        !std::isfinite(bounds[2]) || !std::isfinite(bounds[3]) || bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) {
+      throw std::invalid_argument("invalid site_bounds_xyxy_m");
+    }
+    min_x_ = bounds[0]; min_y_ = bounds[1]; max_x_ = bounds[2]; max_y_ = bounds[3];
+    const auto deadline_s = declare_parameter<std::int64_t>("motion_deadline_s", 90);
+    if (deadline_s < 5 || deadline_s > 1800) throw std::invalid_argument("invalid motion_deadline_s");
+    motion_deadline_ = std::chrono::seconds(deadline_s);
     actions_ = rclcpp_action::create_client<Navigate>(this,"/edge/navigate_to");
     heartbeats_ = create_publisher<Heartbeat>("/edge/active_operation",1);
     odometry_ = create_subscription<Odom>("/odom",rclcpp::SensorDataQoS().keep_last(1),
       [this](Odom::ConstSharedPtr msg) { on_odometry(*msg); });
     submit_ = create_service<Submit>("/edge/submit_mission",
-      [this](Submit::Request::SharedPtr req, Submit::Response::SharedPtr res) { submit(*req,*res); });
+      [this](Submit::Request::SharedPtr req, Submit::Response::SharedPtr res) { submit(*req,*res,false); });
+    submit_path_ = create_service<Submit>("/edge/submit_path",
+      [this](Submit::Request::SharedPtr req, Submit::Response::SharedPtr res) { submit(*req,*res,true); });
     get_ = create_service<Get>("/edge/get_mission",
       [this](Get::Request::SharedPtr req, Get::Response::SharedPtr res) { get(*req,*res); });
     cancel_ = create_service<Cancel>("/edge/cancel_mission",
@@ -68,6 +79,8 @@ public:
     RCLCPP_INFO(get_logger(),"Inspection executive ready");
   }
 private:
+  double min_x_ = -4.0, min_y_ = -4.0, max_x_ = 4.0, max_y_ = 4.0;
+  std::chrono::seconds motion_deadline_{90};
   Ledger db_;
   std::unique_ptr<PolicyPort> policy_;
   std::optional<Active> active_;
@@ -76,11 +89,12 @@ private:
   rclcpp::Publisher<Heartbeat>::SharedPtr heartbeats_;
   rclcpp::Subscription<Odom>::SharedPtr odometry_;
   rclcpp::Service<Submit>::SharedPtr submit_;
+  rclcpp::Service<Submit>::SharedPtr submit_path_;
   rclcpp::Service<Get>::SharedPtr get_;
   rclcpp::Service<Cancel>::SharedPtr cancel_;
   rclcpp::TimerBase::SharedPtr tick_;
 
-  void submit(const Submit::Request &req, Submit::Response &res) {
+  void submit(const Submit::Request &req, Submit::Response &res, bool path_mode) {
     res.state = "REJECTED";
     auto reject = [&](const std::string &reason) {
       res.detail = reason;
@@ -89,14 +103,20 @@ private:
     if (req.mission_id.empty() || req.mission_id.find('\0')!=std::string::npos) {
       reject("invalid mission_id [code:core.mission_id_invalid]"); return;
     }
-    if (req.waypoints.empty() || req.waypoints.size()>8) { reject("expected 1 to 8 waypoints [code:core.waypoint_invalid]"); return; }
-    std::vector<Position> targets;
+    const std::size_t min_pts = path_mode ? 2U : 1U;
+    const std::size_t max_pts = path_mode ? 256U : 8U;
+    if (req.waypoints.size() < min_pts || req.waypoints.size() > max_pts) {
+      reject("expected valid waypoint count [code:core.waypoint_invalid]"); return;
+    }
+    std::vector<Position> validated;
     for (const auto &p:req.waypoints) {
-      if (!std::isfinite(p.x) || !std::isfinite(p.y) || std::abs(p.x)>4 || std::abs(p.y)>4 || p.z!=0.0) {
+      if (!std::isfinite(p.x) || !std::isfinite(p.y) ||
+          p.x < min_x_ || p.x > max_x_ || p.y < min_y_ || p.y > max_y_ || p.z!=0.0) {
         reject("invalid planar waypoint [code:core.waypoint_invalid]"); return;
       }
-      targets.push_back({p.x,p.y});
+      validated.push_back({p.x,p.y});
     }
+    std::vector<Position> targets = path_mode ? std::vector<Position>{validated.back()} : std::move(validated);
     if (auto existing=db_.find(req.mission_id)) {
       res.state=existing->state;
       res.accepted=existing->targets==targets;
@@ -194,7 +214,7 @@ private:
       }
       active.goal=handle; active.phase=Phase::moving;
       if (active.stopping) request_cancel(handle);
-      else active.deadline=Clock::now()+90s;
+      else active.deadline=Clock::now()+motion_deadline_;
     };
     options.result_callback=[this,op=a.operation](const Goal::WrappedResult &r) { on_result(op,r); };
     try { actions_->async_send_goal(goal,options); }

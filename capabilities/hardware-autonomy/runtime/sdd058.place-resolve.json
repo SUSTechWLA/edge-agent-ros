@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "hardware.place-resolve",
+  "version": "1.0.0",
+  "endpoint": "http://127.0.0.1:8138/resolve",
+  "provides": ["map.semantic_resolve"],
+  "requires": []
+}

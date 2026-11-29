@@ -149,6 +149,15 @@ class SemanticMapWorkbenchTest(unittest.TestCase):
             snap = survey.show("task-sem-1")
             mission = snap["mission"]
             self.assertNotIn("semantic_layers", mission)
+            atlas = mission["map_atlas"]
+            self.assertEqual(atlas["calibration_id"], "cal-1")
+            self.assertEqual(len(atlas["landmarks"]), 1)
+            self.assertEqual(atlas["landmarks"][0]["name"], "门厅导览牌")
+            self.assertEqual(atlas["landmarks"][0]["entrance_pose"], [-0.6, 0.0, 0.0])
+            self.assertEqual(len(atlas["safety_envelope"]["avoid_regions"]), 1)
+            self.assertIn("lingao_wheeled", atlas["roam_profiles"])
+            self.assertIn("quadruped_legged", atlas["roam_profiles"])
+            self.assertEqual(atlas["topology"]["node_count"], 1)
             sem = mission["semantic_costmap"]
             scene = mission["semantic_scene"]
             cell_count = row["grid"]["width"] * row["grid"]["height"]

@@ -9,7 +9,7 @@
   "max_refocus": 2,
   "timeout_s": 700,
   "navigation_map_id": "campus-teaching-survey",
-  "area": {"aliases": ["校园教学区", "教学楼"], "bounds": [-2.0, -2.8, 4.0, 2.8]},
+  "area": {"aliases": ["校园教学区", "教学楼", "教学楼一楼", "当前教学区", "教学楼门厅及入口区"], "bounds": [-2.0, -2.8, 4.0, 2.8]},
   "annotations": [
     {"entity_id": "teaching-exit-north-wait", "name": "教学楼门外北侧等候点",
      "aliases": ["门外北侧等候点", "北侧等候区", "等候点"],

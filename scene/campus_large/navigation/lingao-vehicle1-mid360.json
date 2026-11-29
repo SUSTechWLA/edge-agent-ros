@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "profile_id": "lingao.vehicle1.mid360_4wd",
+  "footprint_id": "lingao.vehicle1.mid360_4wd",
+  "kinematics": "differential_drive",
+  "reference_frame": "base_link",
+  "robot_base_frame": "base_foot",
+  "reference_point": "drive_center",
+  "front_m": 0.234,
+  "rear_m": 0.234,
+  "left_m": 0.165,
+  "right_m": 0.165,
+  "track_m": 0.281,
+  "wheelbase_m": 0.240,
+  "wheel_radius_m": 0.075,
+  "ground_clearance_m": 0.065,
+  "max_speed_mps": 1.00,
+  "locomotion_profile": "lingao_wheeled",
+  "source": {
+    "manufacturer": "Shenzhen LingAo Technology (Vehicle-1 Onboard Measured)",
+    "model": "LingAo Compact 4WD + Jetson Orin NX Super 16GB",
+    "dimensions_mm": [467, 329, 190],
+    "coverage": "Measured Vehicle-1 chassis footprint with asymmetric front MID-360 (+40 deg) + D435 SLAM and rear MID-360 obstacle-only envelope."
+  },
+  "control_interface": {
+    "ros_distro": "humble",
+    "default_ros_domain_id": 61,
+    "serial_device": "/dev/lingao",
+    "baudrate": 230400,
+    "cmd_vel_topic": "/cmd_vel_safe",
+    "cmd_vel_timeout_s": 0.3,
+    "odom_topic": "/lingao/odom",
+    "max_linear_mps": 1.0,
+    "max_angular_radps": 1.0
+  },
+  "sensors": {
+    "front_mid360": {
+      "ip": "192.168.123.210",
+      "host_ip": "192.168.123.222",
+      "frame_id": "front_mid360",
+      "imu_frame_id": "livox_frame",
+      "xyz_m": [0.215, 0.0, 0.200],
+      "rpy_rad": [0.0, 0.6977, 0.0],
+      "slam_eligible": true,
+      "role": "fast_livo2_slam_and_forward_obstacle"
+    },
+    "d435_rgbd": {
+      "model": "Intel RealSense D435",
+      "color_topic": "/camera/camera/color/image_raw",
+      "aligned_depth_topic": "/camera/camera/aligned_depth_to_color/image_raw",
+      "camera_info_topic": "/camera/camera/color/camera_info",
+      "optical_frame": "camera_color_optical_frame",
+      "profile": "640x480@30",
+      "slam_eligible": true,
+      "role": "fast_livo2_visual_and_semantic_depth"
+    },
+    "rear_mid360": {
+      "ip": "192.168.123.211",
+      "host_ip": "192.168.123.222",
+      "frame_id": "rear_mid360",
+      "xyz_m": [-0.170, 0.110, 0.250],
+      "rpy_rad": [0.0, 0.0, 3.14159265],
+      "slam_eligible": false,
+      "obstacle_only": true,
+      "extrinsic_margin_m": 0.05,
+      "role": "local_obstacle_only_zero_overlap"
+    },
+    "rtk_gnss": {
+      "antenna_mode": "single_antenna",
+      "serial_device": "/dev/ttyCH341USB0",
+      "baudrate": 115200,
+      "topic": "/rtk/gngga",
+      "message_type": "std_msgs/msg/String",
+      "datum": "WGS84",
+      "ntrip_credentials": "REDACTED_KEEP_LOCAL_ON_ROBOT_ONLY"
+    }
+  }
+}

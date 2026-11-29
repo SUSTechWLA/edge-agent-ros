@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "plugin_id": "recorder.promo-studio",
+  "recording_id": "promo-video",
+  "preset": "campus-tour",
+  "source_url": "http://127.0.0.1:18929/exploration-mission.html",
+  "created_utc": "2026-11-27T21:24:01.660Z",
+  "frame_count": 192,
+  "wall_duration_s": 69.95,
+  "promo_duration_s": 28.24,
+  "page_errors": [],
+  "chapters": [
+    {
+      "title": "01 · 站点就绪与全域语义地图加载",
+      "subtitle": "Edge Agent ROS · SDD-067 异构控制适配与全自然语言自主导航闭环",
+      "start_ms": 1935
+    },
+    {
+      "title": "02 · 下发任务：我想让你先去校园前广场转转，接着去校园前广场南侧露台看看",
+      "subtitle": "自然语言指令：我想让你先去校园前广场转转，接着去校园前广场南侧露台看看，到地方后报告一下机器人当前位置",
+      "start_ms": 3874
+    },
+    {
+      "title": "室内门厅穿门 · 实时三维点云与激光包络避障",
+      "subtitle": "LingAo LAUGV-50C 差速包络净距核验 ≥ 0.55 m",
+      "start_ms": 9516
+    },
+    {
+      "title": "站点核验 1/1 · 已到达「校园前广场」",
+      "subtitle": "累计实走 11.4 m · 走廊接力继续前往下一目标",
+      "start_ms": 63441
+    },
+    {
+      "title": "长程任务圆满完成 · 累计实走 11.45 m",
+      "subtitle": "全部 1 个目标站点停稳核验通过 · 全程轨迹完整保留",
+      "start_ms": 66358
+    }
+  ],
+  "keyframes": [
+    {
+      "file": "keyframes/01-ready-overview.png",
+      "label": "全域校园底图与 LingAo 底盘就绪",
+      "at_s": 3.87
+    },
+    {
+      "file": "keyframes/02-doorway-local-3d.png",
+      "label": "局部三维感知穿门避障",
+      "at_s": 10.8
+    },
+    {
+      "file": "keyframes/03-stop-1.png",
+      "label": "到达第 1 站：校园前广场",
+      "at_s": 65.94
+    },
+    {
+      "file": "keyframes/04-arrived-promo-video-t1.png",
+      "label": "长程导航完成（11.45 m）",
+      "at_s": 69.9
+    }
+  ],
+  "tasks": [
+    {
+      "id": "promo-video-t1",
+      "text": "我想让你先去校园前广场转转，接着去校园前广场南侧露台看看，到地方后报告一下机器人当前位置",
+      "status": "SUCCEEDED",
+      "distance_traveled_m": 11.45,
+      "completed_legs": 4,
+      "tour_stops": [
+        {
+          "name": "校园前广场",
+          "status": "arrived",
+          "observed_xy": [
+            11.448117897491278,
+            -0.012498130724008282
+          ]
+        }
+      ],
+      "diagnosis": null
+    }
+  ],
+  "videos": {
+    "promo_cut": {
+      "file": "task-promo.mp4",
+      "bytes": 2131880,
+      "sha256": "004d15650c7463648b4914ee608297dc96506f9f1013e73c8191b88d7ddf04b7"
+    },
+    "full_archive": {
+      "file": "task-full.mp4",
+      "bytes": 2483293,
+      "sha256": "c8ece5a3ca3430d4e89064f6ee97bf70f8a6f9b66da20727d431a3580ba11340"
+    }
+  }
+}

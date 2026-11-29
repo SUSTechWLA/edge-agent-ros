@@ -1,0 +1,180 @@
+{
+  "stage2_and_3a": {
+    "stage2_explore": {
+      "task_id": "ba8addfaaa6e43f59869e9434300cd12",
+      "state": "SUCCEEDED",
+      "provider": "ollama/deepseek-flash",
+      "calibration_id": "cal.rev.21d6d46e0124b5c10063eaa945d96130d42aa1edac215ab8def05c394036baef",
+      "map_ref": {
+        "id": "ba8addfaaa6e43f59869e9434300cd12",
+        "revision": "61b921d1d3993e153de9dd780cc1112674cfb7ea6e14cea7bfc27e13cc90cb46",
+        "frame": "odom",
+        "digest": "61b921d1d3993e153de9dd780cc1112674cfb7ea6e14cea7bfc27e13cc90cb46"
+      },
+      "coverage": {
+        "known": 3293,
+        "total": 3360,
+        "unknown": 67
+      },
+      "markers": [
+        {
+          "id": "poi-6b03e94e10ee2481",
+          "label": "教学楼门厅",
+          "x": -1.65,
+          "y": 0.0,
+          "status": "confirmed",
+          "entrance": [
+            -0.949999924749136,
+            -0.0499999113380909,
+            3.070285322461098
+          ]
+        },
+        {
+          "id": "poi-1df18db7237caa69",
+          "label": "教学楼门外北侧等候点",
+          "x": 3.95,
+          "y": 0.85,
+          "status": "confirmed",
+          "entrance": [
+            3.250000137835741,
+            0.6500000990927219,
+            0.2782995801414012
+          ]
+        }
+      ]
+    },
+    "stage3a_multistop": {
+      "task_id": "efd25a9f0fee417f953d09d7c0e0a7a6",
+      "state": "SUCCEEDED",
+      "provider": "ollama/deepseek-flash",
+      "tour_stops": null,
+      "truth_after": {
+        "xy_yaw": [
+          -0.9058,
+          -0.0039,
+          3.1387
+        ],
+        "speed": 0.0
+      },
+      "adapter_after": {
+        "schema_version": 1,
+        "embodiment_id": "lingao.orin_nx.wheeled",
+        "morphology": "wheeled_differential",
+        "operating_mode": "campus_autonomy",
+        "safe_hold_policy": "ZERO_TWIST_LATCH",
+        "manifest_sha256": "219178e5ee37cf62f1f490c3a705c2886ee6adf5ecd2e3b235acb628f3520c81",
+        "boot_id": "4d54f428267344bb87881e1cfc5dd638",
+        "epoch": 38,
+        "state": "READY",
+        "lease_owner": "-",
+        "body_wire": "v1 4d54f428267344bb87881e1cfc5dd638 38 ready -",
+        "forwarded_commands": 3184,
+        "clamped_commands": 0,
+        "perimeter_blocks": 0,
+        "rejected_commands": 0,
+        "watchdog_trips": 0,
+        "estop_trips": 0,
+        "stationary_verified": true,
+        "stationary_samples": 19,
+        "commissioned_control_sha256": "aea5049dc75e34a6acc03634016a89a01821bf3d4b683085afd1efd790386836"
+      }
+    },
+    "stage3a_ambiguous": {
+      "task_id": "079b89e0ea914f5bb479d9bfffe141a2",
+      "state": "BLOCKED",
+      "truth_before": {
+        "xy_yaw": [
+          -0.9058,
+          -0.0039,
+          3.1387
+        ],
+        "speed": 0.0
+      },
+      "truth_after": {
+        "xy_yaw": [
+          -0.9058,
+          -0.0039,
+          3.1387
+        ],
+        "speed": 0.0
+      }
+    },
+    "stage3a_unknown": {
+      "task_id": "6a212b69c5ff43c484d6ea78092ea420",
+      "state": "BLOCKED",
+      "truth_before": {
+        "xy_yaw": [
+          -0.9058,
+          -0.0039,
+          3.1387
+        ],
+        "speed": 0.0
+      },
+      "truth_after": {
+        "xy_yaw": [
+          -0.9058,
+          -0.0039,
+          3.1387
+        ],
+        "speed": 0.0
+      }
+    }
+  },
+  "stage3b_colloquial_llm": {
+    "task_id": "promo-video-t1",
+    "state": "SUCCEEDED",
+    "provider": "ollama/deepseek-flash",
+    "steps": [
+      {
+        "tool": "navigate_survey_place",
+        "args": {
+          "place": "校园前广场"
+        },
+        "status": "SUCCEEDED"
+      },
+      {
+        "tool": "navigate_survey_place",
+        "args": {
+          "place": "校园前广场南侧露台"
+        },
+        "status": "SUCCEEDED"
+      },
+      {
+        "tool": "status",
+        "args": {},
+        "status": "SUCCEEDED"
+      }
+    ],
+    "truth_after": {
+      "xy_yaw": [
+        11.5626,
+        -12.7258,
+        -1.4985
+      ],
+      "speed": 0.0
+    },
+    "adapter_after": {
+      "schema_version": 1,
+      "embodiment_id": "lingao.orin_nx.wheeled",
+      "morphology": "wheeled_differential",
+      "operating_mode": "campus_autonomy",
+      "safe_hold_policy": "ZERO_TWIST_LATCH",
+      "manifest_sha256": "219178e5ee37cf62f1f490c3a705c2886ee6adf5ecd2e3b235acb628f3520c81",
+      "boot_id": "211c0693f7ee44bcbc105c8084bcf824",
+      "epoch": 10,
+      "state": "READY",
+      "lease_owner": "-",
+      "body_wire": "v1 211c0693f7ee44bcbc105c8084bcf824 10 ready -",
+      "forwarded_commands": 2593,
+      "clamped_commands": 0,
+      "perimeter_blocks": 0,
+      "rejected_commands": 0,
+      "watchdog_trips": 0,
+      "estop_trips": 0,
+      "stationary_verified": true,
+      "stationary_samples": 19,
+      "commissioned_control_sha256": "aea5049dc75e34a6acc03634016a89a01821bf3d4b683085afd1efd790386836"
+    },
+    "promo_exit_code": 0
+  }
+}

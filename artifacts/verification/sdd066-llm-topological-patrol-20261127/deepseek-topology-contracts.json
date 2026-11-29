@@ -1,0 +1,553 @@
+{
+  "dead_end_tower": {
+    "status": "ok",
+    "state": "blocked",
+    "engine": "deepseek-flash",
+    "llm_verified": true,
+    "boundary_kind": "topology_loop_disconnected",
+    "reason": "拓扑闭环不可达：围绕「东门街区塔楼」（中心 [62.0, 34.0]）不存在满足闭环包围角 ≥315° 的可通行步道环线，已零误动作拦截",
+    "rationale": "东门街区塔楼（中心约[62,34]）周边仅有 mekelweg、mekelweg_bend、street_join、gate_apron 等断头折线，未形成可包围建筑中心的闭合环路，故无法生成 perimeter_loop。",
+    "suggestions": [
+      "未向底盘下发任何速度指令；「东门街区塔楼」周边仅存在单侧或断头步道，无法形成闭合绕行环",
+      "可改为单点抵近巡视，或对具备完整外围环道的建筑（如教学楼、八道运动场）下发环绕指令"
+    ],
+    "candidate_commands": [
+      "顺时针绕着教学楼转一圈",
+      "遍历巡检前广场园区"
+    ]
+  },
+  "teaching_loop_cw": {
+    "status": "ok",
+    "state": "resolved",
+    "engine": "deepseek-flash",
+    "llm_verified": true,
+    "intent": "perimeter_loop",
+    "target_structure": {
+      "id": "building.teaching",
+      "name": "教学楼",
+      "center": [
+        -19.2,
+        0.0
+      ]
+    },
+    "winding": "clockwise",
+    "winding_deg": -360.0,
+    "enclosed_area_m2": 1681.65,
+    "planned_length_m": 186.53,
+    "ordered_nodes": [
+      "teaching_lobby",
+      "plaza_west_join",
+      "plaza",
+      "terrace",
+      "faculty_walk",
+      "teaching_sw",
+      "teaching_nw",
+      "teaching_north",
+      "plaza_north_west",
+      "plaza_west_join",
+      "teaching_lobby"
+    ],
+    "stops": [
+      {
+        "index": 1,
+        "node_id": "teaching_lobby",
+        "entity_id": "teaching-lobby",
+        "name": "教学楼门厅",
+        "base_name": "教学楼门厅",
+        "zone_label": "教学楼一层",
+        "environment": "indoor",
+        "goal": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "index": 2,
+        "node_id": "plaza_west_join",
+        "entity_id": "topology.node.plaza_west_join",
+        "name": "教学楼东门前导步道",
+        "base_name": "教学楼东门前导步道",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          8.2,
+          0.0
+        ]
+      },
+      {
+        "index": 3,
+        "node_id": "plaza",
+        "entity_id": "campus-forecourt-plaza",
+        "name": "校园前广场",
+        "base_name": "校园前广场",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          11.5,
+          0.0
+        ]
+      },
+      {
+        "index": 4,
+        "node_id": "terrace",
+        "entity_id": "campus-forecourt-terrace",
+        "name": "校园前广场南侧露台",
+        "base_name": "校园前广场南侧露台",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          12.0,
+          -13.0
+        ]
+      },
+      {
+        "index": 5,
+        "node_id": "faculty_walk",
+        "entity_id": "campus-faculty-walk",
+        "name": "院系南侧步道",
+        "base_name": "院系南侧步道",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          -15.0,
+          -16.0
+        ]
+      },
+      {
+        "index": 6,
+        "node_id": "teaching_sw",
+        "entity_id": "topology.node.teaching_sw",
+        "name": "教学楼西南转角",
+        "base_name": "教学楼西南转角",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -44.0,
+          -11.0
+        ]
+      },
+      {
+        "index": 7,
+        "node_id": "teaching_nw",
+        "entity_id": "topology.node.teaching_nw",
+        "name": "教学楼西北转角",
+        "base_name": "教学楼西北转角",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -44.0,
+          17.5
+        ]
+      },
+      {
+        "index": 8,
+        "node_id": "teaching_north",
+        "entity_id": "topology.node.teaching_north",
+        "name": "教学楼北侧步道",
+        "base_name": "教学楼北侧步道",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -15.0,
+          17.5
+        ]
+      },
+      {
+        "index": 9,
+        "node_id": "plaza_north_west",
+        "entity_id": "topology.node.plaza_north_west",
+        "name": "教学楼东北连廊口",
+        "base_name": "教学楼东北连廊口",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          8.2,
+          16.5
+        ]
+      },
+      {
+        "index": 10,
+        "node_id": "plaza_west_join",
+        "entity_id": "topology.node.plaza_west_join",
+        "name": "教学楼东门前导步道",
+        "base_name": "教学楼东门前导步道",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          8.2,
+          0.0
+        ]
+      },
+      {
+        "index": 11,
+        "node_id": "teaching_lobby",
+        "entity_id": "teaching-lobby",
+        "name": "教学楼门厅（闭环终点）",
+        "base_name": "教学楼门厅",
+        "zone_label": "教学楼一层",
+        "environment": "indoor",
+        "goal": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "rationale": "从门厅出发经东门节点进入环路，按东->南->西->北顺时针绕教学楼：plaza_west_join、plaza、terrace、faculty_walk、teaching_sw、teaching_nw、teaching_north、plaza_north_west 闭合，再原路返回门厅。"
+  },
+  "stadium_loop_ccw": {
+    "status": "ok",
+    "state": "resolved",
+    "engine": "deepseek-flash",
+    "llm_verified": true,
+    "intent": "perimeter_loop",
+    "target_structure": {
+      "id": "facility.stadium",
+      "name": "八道运动场",
+      "center": [
+        -234.0,
+        61.0
+      ]
+    },
+    "winding": "counter_clockwise",
+    "winding_deg": 360.0,
+    "enclosed_area_m2": 11828.05,
+    "planned_length_m": 432.63,
+    "ordered_nodes": [
+      "track_gate",
+      "track_south",
+      "track_se",
+      "track_east_s",
+      "track_east",
+      "track_east_n",
+      "track_ne",
+      "track_north",
+      "track_nw",
+      "track_west_n",
+      "track_west",
+      "track_west_s",
+      "track_sw",
+      "track_south",
+      "track_gate"
+    ],
+    "stops": [
+      {
+        "index": 1,
+        "node_id": "track_gate",
+        "entity_id": "campus-track-gate",
+        "name": "八道运动场入口",
+        "base_name": "八道运动场入口",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          -218.062,
+          17.21
+        ]
+      },
+      {
+        "index": 2,
+        "node_id": "track_south",
+        "entity_id": "topology.node.track_south",
+        "name": "运动场南直道中点",
+        "base_name": "运动场南直道中点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -219.85,
+          22.12
+        ]
+      },
+      {
+        "index": 3,
+        "node_id": "track_se",
+        "entity_id": "topology.node.track_se",
+        "name": "运动场东南入弯点",
+        "base_name": "运动场东南入弯点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -180.19,
+          36.55
+        ]
+      },
+      {
+        "index": 4,
+        "node_id": "track_east_s",
+        "entity_id": "topology.node.track_east_s",
+        "name": "运动场东弯道南段",
+        "base_name": "运动场东弯道南段",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -156.84,
+          57.95
+        ]
+      },
+      {
+        "index": 5,
+        "node_id": "track_east",
+        "entity_id": "topology.node.track_east",
+        "name": "运动场东弯道顶点",
+        "base_name": "运动场东弯道顶点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -155.46,
+          89.59
+        ]
+      },
+      {
+        "index": 6,
+        "node_id": "track_east_n",
+        "entity_id": "topology.node.track_east_n",
+        "name": "运动场东弯道北段",
+        "base_name": "运动场东弯道北段",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -176.86,
+          112.94
+        ]
+      },
+      {
+        "index": 7,
+        "node_id": "track_ne",
+        "entity_id": "topology.node.track_ne",
+        "name": "运动场东北出弯点",
+        "base_name": "运动场东北出弯点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -208.5,
+          114.32
+        ]
+      },
+      {
+        "index": 8,
+        "node_id": "track_north",
+        "entity_id": "topology.node.track_north",
+        "name": "运动场北直道中点",
+        "base_name": "运动场北直道中点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -248.15,
+          99.88
+        ]
+      },
+      {
+        "index": 9,
+        "node_id": "track_nw",
+        "entity_id": "topology.node.track_nw",
+        "name": "运动场西北入弯点",
+        "base_name": "运动场西北入弯点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -287.81,
+          85.45
+        ]
+      },
+      {
+        "index": 10,
+        "node_id": "track_west_n",
+        "entity_id": "topology.node.track_west_n",
+        "name": "运动场西弯道北段",
+        "base_name": "运动场西弯道北段",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -311.16,
+          64.05
+        ]
+      },
+      {
+        "index": 11,
+        "node_id": "track_west",
+        "entity_id": "topology.node.track_west",
+        "name": "运动场西弯道顶点",
+        "base_name": "运动场西弯道顶点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -312.54,
+          32.41
+        ]
+      },
+      {
+        "index": 12,
+        "node_id": "track_west_s",
+        "entity_id": "topology.node.track_west_s",
+        "name": "运动场西弯道南段",
+        "base_name": "运动场西弯道南段",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -291.14,
+          9.06
+        ]
+      },
+      {
+        "index": 13,
+        "node_id": "track_sw",
+        "entity_id": "topology.node.track_sw",
+        "name": "运动场西南出弯点",
+        "base_name": "运动场西南出弯点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -259.5,
+          7.68
+        ]
+      },
+      {
+        "index": 14,
+        "node_id": "track_south",
+        "entity_id": "topology.node.track_south",
+        "name": "运动场南直道中点",
+        "base_name": "运动场南直道中点",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          -219.85,
+          22.12
+        ]
+      },
+      {
+        "index": 15,
+        "node_id": "track_gate",
+        "entity_id": "campus-track-gate",
+        "name": "八道运动场入口（闭环终点）",
+        "base_name": "八道运动场入口",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          -218.062,
+          17.21
+        ]
+      }
+    ],
+    "rationale": "从入口track_gate出发，按南->东->北->西逆时针环绕：南直道经东南入弯、东弯道、东北出弯、北直道、西弯道，再回南直道闭合于入口，有向面积为正约+360°。"
+  },
+  "forecourt_coverage": {
+    "status": "ok",
+    "state": "resolved",
+    "engine": "deepseek-flash",
+    "llm_verified": true,
+    "intent": "zone_coverage",
+    "target_structure": {
+      "id": "zone.forecourt",
+      "name": "前广场园区",
+      "center": [
+        8.0,
+        -10.0
+      ]
+    },
+    "winding": "auto",
+    "winding_deg": 0.0,
+    "enclosed_area_m2": 0.0,
+    "planned_length_m": 191.17,
+    "ordered_nodes": [
+      "plaza",
+      "terrace",
+      "east_plaza",
+      "garden_walk",
+      "faculty_walk",
+      "terrace",
+      "plaza"
+    ],
+    "stops": [
+      {
+        "index": 1,
+        "node_id": "plaza",
+        "entity_id": "campus-forecourt-plaza",
+        "name": "校园前广场",
+        "base_name": "校园前广场",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          11.5,
+          0.0
+        ]
+      },
+      {
+        "index": 2,
+        "node_id": "terrace",
+        "entity_id": "campus-forecourt-terrace",
+        "name": "校园前广场南侧露台",
+        "base_name": "校园前广场南侧露台",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          12.0,
+          -13.0
+        ]
+      },
+      {
+        "index": 3,
+        "node_id": "east_plaza",
+        "entity_id": "topology.node.east_plaza",
+        "name": "前广场东侧平台",
+        "base_name": "前广场东侧平台",
+        "zone_label": "拓扑环路锚点",
+        "environment": "outdoor",
+        "goal": [
+          18.0,
+          -14.0
+        ]
+      },
+      {
+        "index": 4,
+        "node_id": "garden_walk",
+        "entity_id": "campus-garden-walk",
+        "name": "东侧花园步道",
+        "base_name": "东侧花园步道",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          -58.0,
+          -32.0
+        ]
+      },
+      {
+        "index": 5,
+        "node_id": "faculty_walk",
+        "entity_id": "campus-faculty-walk",
+        "name": "院系南侧步道",
+        "base_name": "院系南侧步道",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          -15.0,
+          -16.0
+        ]
+      },
+      {
+        "index": 6,
+        "node_id": "terrace",
+        "entity_id": "campus-forecourt-terrace",
+        "name": "校园前广场南侧露台",
+        "base_name": "校园前广场南侧露台",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          12.0,
+          -13.0
+        ]
+      },
+      {
+        "index": 7,
+        "node_id": "plaza",
+        "entity_id": "campus-forecourt-plaza",
+        "name": "校园前广场（闭环终点）",
+        "base_name": "校园前广场",
+        "zone_label": "校园全域步行道网",
+        "environment": "outdoor",
+        "goal": [
+          11.5,
+          0.0
+        ]
+      }
+    ],
+    "rationale": "前广场园区为区域而非建筑，无闭合环绕环路，故按覆盖站点遍历。从最近节点 plaza 出发，经南侧 terrace、东侧 east_plaza、东侧花园 garden_walk、院系南侧 faculty_walk，返回 plaza 闭环，覆盖全部 coverage_nodes。"
+  }
+}

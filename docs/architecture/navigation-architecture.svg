@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1220" viewBox="0 0 1680 1220" font-family='"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif' role="img" aria-label="Edge Agent ROS 五层具身智能导航架构（L4-L0）">
+<defs>
+  <marker id="nav-cmd" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#0E7165"/></marker>
+  <marker id="nav-obs" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#9A631D"/></marker>
+  <marker id="nav-veto" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#A63A4B"/></marker>
+</defs>
+<rect width="1680" height="1220" fill="#F4F7F6"/>
+<rect x="0" y="0" width="1680" height="132" fill="#13313F"/>
+<text x="44" y="50" font-size="30" fill="#F7FBFC" font-weight="700">Edge Agent ROS · 五层具身智能导航核心架构（L4 → L0）</text>
+<text x="44" y="84" font-size="14" fill="#D2E6EA">AI 负责高层语义与拓扑图推理（绝不生造浮点坐标），确定性几何核验、四通道 ROAM 代价与 C++20 运动内核独占物理安全</text>
+<rect x="1256" y="24" width="380" height="64" rx="11" fill="#1B4354" stroke="#33697D" stroke-width="1.2"/>
+<text x="1276" y="48" font-size="13.5" fill="#EAF5F7" font-weight="700">SDD-051 / 058 / 061 / 064 / 065 / 066</text>
+<text x="1276" y="70" font-size="11.4" fill="#B6D2D8">单点 · 多站长程 · WGS84 经纬度 · 绕楼闭环 · 区域遍历</text>
+<path d="M44 112 h32" stroke="#24B39E" stroke-width="2.6" marker-end="url(#nav-cmd)"/>
+<text x="84" y="116" font-size="11.8" fill="#D8E9EB">向下传递已核验拓扑锚点 / 子走廊目标 / 连续路径</text>
+<path d="M394 112 h32" stroke="#E0A158" stroke-width="2.6" stroke-dasharray="8 4" marker-end="url(#nav-obs)"/>
+<text x="434" y="116" font-size="11.8" fill="#D8E9EB">向上回传双帧位姿、实时占据栅格与独立停稳见证</text>
+<path d="M746 112 h32" stroke="#D96B7B" stroke-width="2.6" stroke-dasharray="4 4" marker-end="url(#nav-veto)"/>
+<text x="786" y="116" font-size="11.8" fill="#D8E9EB">零误动作边界拦截（断环 / 越障 / 偏离路网 / 歧义）</text>
+
+<!-- L4 -->
+<rect x="36" y="152" width="1210" height="178" rx="15" fill="#EBF4F2" stroke="#B7D4CE" stroke-width="1.4"/>
+<text x="56" y="180" font-size="15.5" fill="#0E7165" font-weight="700">L4 · 自然语言意图解析与 LLM 拓扑场景图推理层（agent/planning.py + navigation/topological_patrol.py）</text>
+<rect x="54" y="194" width="376" height="120" rx="10" fill="#FFFFFF" stroke="#D2DFDD"/>
+<text x="68" y="220" font-size="14.2" fill="#132E37" font-weight="700">统一意图分流（navigate_survey_place v5）</text>
+<text x="68" y="242" font-size="11.6" fill="#486168">• 单点/多站串联：「依次前往前广场、露台、运动场入口」</text>
+<text x="68" y="261" font-size="11.6" fill="#486168">• WGS84 经纬度：「前往 GPS(52.00201, 4.37195)」</text>
+<text x="68" y="280" font-size="11.6" fill="#486168">• 环绕/遍历：「顺时针绕教学楼转一圈」「遍历前广场园区」</text>
+<text x="68" y="299" font-size="11.6" fill="#0E7165" font-weight="600">保留完整上下文与原 operation_id 幂等绑定</text>
+
+<rect x="448" y="194" width="382" height="120" rx="10" fill="#FFFFFF" stroke="#D2DFDD"/>
+<text x="462" y="220" font-size="14.2" fill="#132E37" font-weight="700">LLM 拓扑推理（model-provider · SDD-066）</text>
+<text x="462" y="242" font-size="11.6" fill="#486168">• 输入：建筑结构 structures + 可达拓扑图 walk_graph</text>
+<text x="462" y="261" font-size="11.6" fill="#486168">• 引擎：云端 deepseek-flash / 本地 Ollama Qwen3</text>
+<text x="462" y="280" font-size="11.6" fill="#486168">• 输出：严格 JSON Schema（ordered_nodes + rationale）</text>
+<text x="462" y="299" font-size="11.6" fill="#A63A4B" font-weight="600">铁律：模型只选拓扑节点 ID，严禁直接输出浮点坐标</text>
+
+<rect x="848" y="194" width="380" height="120" rx="10" fill="#FFFFFF" stroke="#D2DFDD"/>
+<text x="862" y="220" font-size="14.2" fill="#132E37" font-weight="700">DSH 几何环绕与可达性硬门禁</text>
+<text x="862" y="242" font-size="11.6" fill="#486168">• 校验相邻节点在 steppable ≥ min_steppable 子图连通</text>
+<text x="862" y="261" font-size="11.6" fill="#486168">• 提取简单闭合环：核验 |ΣΔθ| ≥ 315° 且包围面积 ≥ 40 m²</text>
+<text x="862" y="280" font-size="11.6" fill="#486168">• 方向符号：顺时针 Area &lt; 0 / 逆时针 Area &gt; 0</text>
+<text x="862" y="299" font-size="11.6" fill="#A63A4B" font-weight="600">断头路建筑 → topology_loop_disconnected 零误动作</text>
+
+<!-- L3 -->
+<rect x="36" y="352" width="1210" height="178" rx="15" fill="#F7F2E7" stroke="#DFCFAF" stroke-width="1.4"/>
+<text x="56" y="380" font-size="15.5" fill="#8A621C" font-weight="700">L3 · 长程巡航编排、路网吸附与动态净空复查层（exploration/survey_session.py + corridor_review.py）</text>
+<rect x="54" y="394" width="376" height="120" rx="10" fill="#FFFFFF" stroke="#E0D6C1"/>
+<text x="68" y="420" font-size="14.2" fill="#132E37" font-weight="700">WGS84 路网吸附与多站接力（≤ 24 站）</text>
+<text x="68" y="442" font-size="11.6" fill="#486168">• lla_to_enu 站心投影 + snap_enu_to_walk_graph (≤12m)</text>
+<text x="68" y="461" font-size="11.6" fill="#486168">• 偏离可通行步道 &gt;12m → gnss_off_network 零速度阻断</text>
+<text x="68" y="480" font-size="11.6" fill="#486168">• 最短路拓扑切分：每段弦长 ≤ 17 m 注入 relay_queue</text>
+<text x="68" y="499" font-size="11.6" fill="#8A621C" font-weight="600">单次任务支持数百米跨园区连续巡航与闭环往返</text>
+
+<rect x="448" y="394" width="382" height="120" rx="10" fill="#FFFFFF" stroke="#E0D6C1"/>
+<text x="462" y="420" font-size="14.2" fill="#132E37" font-weight="700">双坐标系动态子走廊加载（map ↔ odom）</text>
+<text x="462" y="442" font-size="11.6" fill="#486168">• 按当前段起止点请求 0.10~0.15 m 高清局部走廊子图</text>
+<text x="462" y="461" font-size="11.6" fill="#486168">• 实时读取 T_map_odom，将 map 目标与子图逆变换至 odom</text>
+<text x="462" y="480" font-size="11.6" fill="#486168">• 消除数百米轮速/里程计累积漂移导致的走廊错位</text>
+<text x="462" y="499" font-size="11.6" fill="#8A621C" font-weight="600">内存开销恒定 O(1)，不受总地图面积影响</text>
+
+<rect x="848" y="394" width="380" height="120" rx="10" fill="#FFFFFF" stroke="#E0D6C1"/>
+<text x="862" y="420" font-size="14.2" fill="#132E37" font-weight="700">动态行人让行与驻车净空复查（SDD-058）</text>
+<text x="862" y="442" font-size="11.6" fill="#486168">• 遇行人横穿或通道受阻：安全刹停转入 RECHECKING</text>
+<text x="862" y="461" font-size="11.6" fill="#486168">• corridor_review 核验 ≥5 帧 / ≥650 ms 连续 ≥0.55 m 净空</text>
+<text x="862" y="480" font-size="11.6" fill="#486168">• 净空恢复自动续跑；超时未清空则保留停稳上报受阻</text>
+<text x="862" y="499" font-size="11.6" fill="#8A621C" font-weight="600">网关实例变更（boot_id）强制锁入 RECOVERY_REQUIRED</text>
+
+<!-- L2 -->
+<rect x="36" y="552" width="1210" height="186" rx="15" fill="#EBF0F8" stroke="#C0CFE6" stroke-width="1.4"/>
+<text x="56" y="580" font-size="15.5" fill="#2B53A1" font-weight="700">L2 · 室内外双帧定位融合与多模态感知层（perception/rtk_livo_bridge.py + livo_map_builder.py + node.py）</text>
+<rect x="54" y="594" width="376" height="128" rx="10" fill="#FFFFFF" stroke="#CED9EB"/>
+<text x="68" y="620" font-size="14.2" fill="#132E37" font-weight="700">FAST-LIVO2 离线地图构建（livo_map_builder）</text>
+<text x="68" y="642" font-size="11.6" fill="#486168">• 输入：彩色稠密点云 (.pcd/.ply) + LIVO 轨迹 + /rtk/gngga</text>
+<text x="68" y="661" font-size="11.6" fill="#486168">• 2D Kabsch 刚体配准将全图锚定至东-北-天 map (ENU)</text>
+<text x="68" y="680" font-size="11.6" fill="#486168">• 地面分位数高度与邻域 Δz 阶跃 → 2.5D steppable 层</text>
+<text x="68" y="699" font-size="11.6" fill="#2B53A1" font-weight="600">HSV 色彩先验区分铺装路面 / 砾石 / 草地，原子落盘</text>
+
+<rect x="448" y="594" width="382" height="128" rx="10" fill="#FFFFFF" stroke="#CED9EB"/>
+<text x="462" y="620" font-size="14.2" fill="#132E37" font-weight="700">单天线 RTK + LIVO2 在线消漂（rtk_livo_bridge）</text>
+<text x="462" y="642" font-size="11.6" fill="#486168">• 消费 /rtk/gngga（仅 quality=4 RTK Fixed 参与紧更新）</text>
+<text x="462" y="661" font-size="11.6" fill="#486168">• 行驶基线 ≥1.2 m 自动解算单天线航向角 + 杆臂补偿</text>
+<text x="462" y="680" font-size="11.6" fill="#486168">• 低通滤波平滑维护 T_map_odom，保持 odom 局部连续</text>
+<text x="462" y="699" font-size="11.6" fill="#2B53A1" font-weight="600">进出无 GPS 室内自动切换 INDOOR_LIVO_HOLD 零跳变</text>
+
+<rect x="848" y="594" width="380" height="128" rx="10" fill="#FFFFFF" stroke="#CED9EB"/>
+<text x="862" y="620" font-size="14.2" fill="#132E37" font-weight="700">实车非对称双雷达与滚动栅格（LingAo Vehicle-1）</text>
+<text x="862" y="642" font-size="11.6" fill="#486168">• 前向 MID-360 (+40° 俯仰) + D435：建图 + 前向台阶/障碍</text>
+<text x="862" y="661" font-size="11.6" fill="#486168">• 后向 MID-360 (180° 无重叠)：严禁入 SLAM，仅近场避障</text>
+<text x="862" y="680" font-size="11.6" fill="#486168">• perception/node.py：24×24m 局部栅格随车体平滑重锚</text>
+<text x="862" y="699" font-size="11.6" fill="#2B53A1" font-weight="600">后向回波内缩 5 cm 吸收未精标外参误差，防地图重影</text>
+
+<!-- L1 -->
+<rect x="36" y="760" width="1210" height="176" rx="15" fill="#EEF2F6" stroke="#C5D0DC" stroke-width="1.4"/>
+<text x="56" y="788" font-size="15.5" fill="#354E6B" font-weight="700">L1 · ROAM 四通道单调语义走廊规划层（edge_contracts/semantic_costmap.py + navigation/grid_corridor.py）</text>
+<rect x="54" y="802" width="376" height="118" rx="10" fill="#FFFFFF" stroke="#D4DCE5"/>
+<text x="68" y="828" font-size="14.2" fill="#132E37" font-weight="700">四通道语义场与单调安全铁律</text>
+<text x="68" y="850" font-size="11.6" fill="#486168">• 四通道：risk · traversable · preferred · steppable</text>
+<text x="68" y="869" font-size="11.6" fill="#486168">• 几何占据 &gt; 49 或膨胀区一票否决，高偏好绝不穿墙</text>
+<text x="68" y="888" font-size="11.6" fill="#486168">• 条件偏好代价下界 ≥ 0.35·step，保证 A* 启发可采纳</text>
+<text x="68" y="906" font-size="11.6" fill="#354E6B" font-weight="600">语义层超 valid_until_ns 自动无感退回纯几何规划</text>
+
+<rect x="448" y="802" width="382" height="118" rx="10" fill="#FFFFFF" stroke="#D4DCE5"/>
+<text x="462" y="828" font-size="14.2" fill="#132E37" font-weight="700">轮式与四足底盘形态解耦（SDD-064）</text>
+<text x="462" y="850" font-size="11.6" fill="#486168">• lingao_wheeled (4WD 差速, 离地 57mm)：steppable ≥ 0.70</text>
+<text x="462" y="869" font-size="11.6" fill="#486168">• quadruped_legged (Unitree Go1 四足)：steppable ≥ 0.35</text>
+<text x="462" y="888" font-size="11.6" fill="#486168">• 同一份 2.5D 地图自动拦截轮式上台阶、放行四足越障</text>
+<text x="462" y="906" font-size="11.6" fill="#354E6B" font-weight="600">上层规划代码零改动即可跨底盘形态迁移</text>
+
+<rect x="848" y="802" width="380" height="118" rx="10" fill="#FFFFFF" stroke="#D4DCE5"/>
+<text x="862" y="828" font-size="14.2" fill="#132E37" font-weight="700">滚动窗口已观测前缀准入（observed_prefix）</text>
+<text x="862" y="850" font-size="11.6" fill="#486168">• 远端未知区用发布子图引导全局方向（allow_live_window）</text>
+<text x="862" y="869" font-size="11.6" fill="#486168">• 实际下发连续路径严格截断在实时激光已确认净空前缀内</text>
+<text x="862" y="888" font-size="11.6" fill="#486168">• 防切角八邻接搜索 + 门口中心线吸引势场平滑穿门</text>
+<text x="862" y="906" font-size="11.6" fill="#354E6B" font-weight="600">每步弦长 ≤ max_step 且全段经 segment_admitted 复核</text>
+
+<!-- L0 -->
+<rect x="36" y="958" width="1210" height="176" rx="15" fill="#E7EEF2" stroke="#B6C8D4" stroke-width="1.4"/>
+<text x="56" y="986" font-size="15.5" fill="#1F4256" font-weight="700">L0 · C++20 物理运动权威、局部跟踪与停稳见证层（src/edge_core + src/edge_gateway · ROS 2 Jazzy）</text>
+<rect x="54" y="1000" width="376" height="118" rx="10" fill="#FFFFFF" stroke="#C8D6DF"/>
+<text x="68" y="1026" font-size="14.2" fill="#132E37" font-weight="700">edge_core · 运动委托账本与完成判定</text>
+<text x="68" y="1048" font-size="11.6" fill="#486168">• 校验 site_bounds_xyxy_m 地理围栏与运动时限</text>
+<text x="68" y="1067" font-size="11.6" fill="#486168">• 唯一有权将物理运动置为 SUCCEEDED（到点 ≤ 0.12 m）</text>
+<text x="68" y="1086" font-size="11.6" fill="#486168">• 按 operation_id 幂等受理提交、状态查询与取消</text>
+<text x="68" y="1104" font-size="11.6" fill="#1F4256" font-weight="600">规划插件无权直接写任务完成或越过内核发速度</text>
+
+<rect x="448" y="1000" width="382" height="118" rx="10" fill="#FFFFFF" stroke="#C8D6DF"/>
+<text x="462" y="1026" font-size="14.2" fill="#132E37" font-weight="700">edge_gateway · 单一底盘控制权与包络防护</text>
+<text x="462" y="1048" font-size="11.6" fill="#486168">• Regulated Pure Pursuit 曲率限速连续轨迹跟踪</text>
+<text x="462" y="1067" font-size="11.6" fill="#486168">• 实测矩形车体包络扫掠净距核验（footprint_follow）</text>
+<text x="462" y="1086" font-size="11.6" fill="#486168">• 激光动态聚类 TTC 碰撞时间预测与紧急让行刹停</text>
+<text x="462" y="1104" font-size="11.6" fill="#1F4256" font-weight="600">连续 ≥3 帧静止（线速 ≤0.02, 角速 ≤0.04）签发停稳证明</text>
+
+<rect x="848" y="1000" width="380" height="118" rx="10" fill="#FFFFFF" stroke="#C8D6DF"/>
+<text x="862" y="1026" font-size="14.2" fill="#132E37" font-weight="700">仿真/实机驱动接口与独立真值见证</text>
+<text x="862" y="1048" font-size="11.6" fill="#486168">• 控制通道：/cmd_vel · /odom · /imu · /scan · /rtk/gngga</text>
+<text x="862" y="1067" font-size="11.6" fill="#486168">• 300 ms 速度看门狗：上层断连底盘自动归零锁死</text>
+<text x="862" y="1086" font-size="11.6" fill="#486168">• 仿真独立 /ground_truth 见证桥与控制链路物理隔离</text>
+<text x="862" y="1104" font-size="11.6" fill="#1F4256" font-weight="600">适配 LingAo 4WD 轮式实车（Orin NX）与四足扩展</text>
+
+<!-- Right Sidebar: Observability, Boundary & Promo -->
+<rect x="1268" y="152" width="376" height="982" rx="15" fill="#F5EEF1" stroke="#DBC2CA" stroke-width="1.4"/>
+<text x="1288" y="180" font-size="15.5" fill="#8F4B5C" font-weight="700">全链路可观测、边界诊断与导播录制</text>
+
+<rect x="1286" y="196" width="340" height="226" rx="10" fill="#FFFFFF" stroke="#E2D0D6"/>
+<text x="1300" y="222" font-size="14.2" fill="#132E37" font-weight="700">任务边界零误动作上报（#boundary-panel）</text>
+<text x="1300" y="245" font-size="11.5" fill="#486168">任何越界请求在底盘移动前拦截并给出原因与建议：</text>
+<text x="1300" y="267" font-size="11.4" fill="#A63A4B">• topology_loop_disconnected（断头路无法成环）</text>
+<text x="1300" y="287" font-size="11.4" fill="#A63A4B">• locomotion_terrain_boundary（轮式遇高台阶）</text>
+<text x="1300" y="307" font-size="11.4" fill="#A63A4B">• gnss_off_network（经纬度偏离步道 &gt;12 m）</text>
+<text x="1300" y="327" font-size="11.4" fill="#A63A4B">• localization_unaligned（全局定位尚未收敛）</text>
+<text x="1300" y="347" font-size="11.4" fill="#A63A4B">• ambiguous_place / unknown_place（地点歧义/未知）</text>
+<text x="1300" y="367" font-size="11.4" fill="#8A621C">• dynamic_obstacle_hold（动态行人驻车复查中）</text>
+<text x="1300" y="387" font-size="11.4" fill="#8A621C">• stop_verification_required（停稳回执待核对）</text>
+<text x="1300" y="408" font-size="11.4" fill="#0E7165" font-weight="600">支持一键点击候选合规指令直接重发</text>
+
+<rect x="1286" y="438" width="340" height="236" rx="10" fill="#FFFFFF" stroke="#E2D0D6"/>
+<text x="1300" y="464" font-size="14.2" fill="#132E37" font-weight="700">长程巡航与语义地图台（exploration-mission）</text>
+<text x="1300" y="487" font-size="11.5" fill="#486168">• 视图切换：全局正射 / 跟随车体 / 局部3D / 校园3D孪生</text>
+<text x="1300" y="508" font-size="11.5" fill="#486168">• 四通道图层：占据 / 风险 / 偏好 / 越障 / 单调准入</text>
+<text x="1300" y="529" font-size="11.5" fill="#486168">• 实时指标：实走里程 · 剩余路程 · 走廊段数 · 耗时</text>
+<text x="1300" y="550" font-size="11.5" fill="#486168">• 定位面板：RTK_FIXED / INDOOR_LIVO_HOLD + 纠偏量</text>
+<text x="1300" y="571" font-size="11.5" fill="#486168">• 拓扑面板：LLM 引擎 · 顺/逆时针环绕角 · 包围面积</text>
+<text x="1300" y="592" font-size="11.5" fill="#486168">• 有界轨迹降采样（≤2400 点），长跑数小时零卡顿</text>
+<text x="1300" y="613" font-size="11.5" fill="#486168">• 零重叠地标自动避让排布（createLabelPlacer）</text>
+<text x="1300" y="636" font-size="11.5" fill="#0E7165" font-weight="600">异常点与当前车体位置一目了然</text>
+
+<rect x="1286" y="690" width="340" height="202" rx="10" fill="#FFFFFF" stroke="#E2D0D6"/>
+<text x="1300" y="716" font-size="14.2" fill="#132E37" font-weight="700">PromoStudio 多视角录制插件（SDD-064）</text>
+<text x="1300" y="739" font-size="11.5" fill="#486168">• 服务契约：showcase.promo_record（零运动控制权）</text>
+<text x="1300" y="760" font-size="11.5" fill="#486168">• 自动导播：穿门局部3D → ROAM 四层 → 校园3D孪生</text>
+<text x="1300" y="781" font-size="11.5" fill="#486168">• 智能变速：巡航段 6~8x 加速，到站/避障/边界 1x 慢放</text>
+<text x="1300" y="802" font-size="11.5" fill="#486168">• 双轨成片：task-full.mp4 (1x) + task-promo.mp4</text>
+<text x="1300" y="823" font-size="11.5" fill="#486168">• 附章节元数据、关键帧 PNG 与 SHA-256 校验清单</text>
+<text x="1300" y="846" font-size="11.5" fill="#8F4B5C" font-weight="600">复用于任意导航、标定或软件演进任务宣传录制</text>
+
+<rect x="1286" y="908" width="340" height="210" rx="10" fill="#FFFFFF" stroke="#E2D0D6"/>
+<text x="1300" y="934" font-size="14.2" fill="#132E37" font-weight="700">Gazebo 大场景闭环实测基线</text>
+<text x="1300" y="957" font-size="11.4" fill="#486168">• 全校跨区多站巡航：单次连续 414.61 m / 53.5 min 零碰撞</text>
+<text x="1300" y="978" font-size="11.4" fill="#486168">• 室内外 RTK+LIVO2 导航：消除漂移至 2.3 mm 定位精度</text>
+<text x="1300" y="999" font-size="11.4" fill="#486168">• LLM 顺时针绕教学楼回室内：185.82 m / 终点误差 0.111 m</text>
+<text x="1300" y="1020" font-size="11.4" fill="#486168">• LLM 逆时针绕八道运动场：435.83 m / 消除 8.89 m 漂移</text>
+<text x="1300" y="1041" font-size="11.4" fill="#486168">• 断环塔楼 / 偏离路网 GPS / 轮式台阶：均 0.00 m 拦截</text>
+<text x="1300" y="1064" font-size="11.4" fill="#0E7165" font-weight="600">证据归档于 artifacts/verification/sdd064~066-*</text>
+
+<!-- Vertical connectors -->
+<path d="M639 330 V348" stroke="#0E7165" stroke-width="2.6" marker-end="url(#nav-cmd)"/>
+<path d="M639 530 V548" stroke="#0E7165" stroke-width="2.6" marker-end="url(#nav-cmd)"/>
+<path d="M639 738 V756" stroke="#0E7165" stroke-width="2.6" marker-end="url(#nav-cmd)"/>
+<path d="M639 936 V954" stroke="#0E7165" stroke-width="2.6" marker-end="url(#nav-cmd)"/>
+<path d="M1246 280 H1264" stroke="#D96B7B" stroke-width="2.4" stroke-dasharray="4 4" marker-end="url(#nav-veto)"/>
+<path d="M1246 454 H1264" stroke="#E0A158" stroke-width="2.4" stroke-dasharray="8 4" marker-end="url(#nav-obs)"/>
+<path d="M1246 645 H1264" stroke="#E0A158" stroke-width="2.4" stroke-dasharray="8 4" marker-end="url(#nav-obs)"/>
+
+<text x="44" y="1174" font-size="11.8" fill="#486168">坐标系链路：WGS84 (lat, lon, alt) ──[lla_to_enu]──▶ map (站心东-北-天 ENU 全局地图系) ──[T_map_odom 在线低通对齐]──▶ odom (FAST-LIVO2 局部平滑连续系) ──▶ base_foot (车体中心)</text>
+<text x="44" y="1198" font-size="11.6" fill="#687C82">源码目录映射：agent/planning.py · navigation/topological_patrol.py · navigation/grid_corridor.py · exploration/survey_session.py · perception/rtk_livo_bridge.py · perception/livo_map_builder.py · src/edge_core · src/edge_gateway</text>
+</svg>

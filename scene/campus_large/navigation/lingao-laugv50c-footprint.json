@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "profile_id": "lingao.laugv50c.4wd_diff_drive",
+  "kinematics": "differential_drive",
+  "reference_frame": "base_link",
+  "reference_point": "drive_center",
+  "front_m": 0.351,
+  "rear_m": 0.351,
+  "left_m": 0.248,
+  "right_m": 0.248,
+  "track_m": 0.44,
+  "wheelbase_m": 0.30,
+  "wheel_radius_m": 0.1015,
+  "ground_clearance_m": 0.057,
+  "max_speed_mps": 1.60,
+  "locomotion_profile": "lingao_wheeled",
+  "source": {
+    "manufacturer": "Shenzhen LingAo Technology (深圳灵遨科技)",
+    "model": "LAUGV-50C",
+    "dimensions_mm": [702, 495, 315],
+    "coverage": "Horizontal swept envelope of LingAo LAUGV-50C 4WD differential-drive chassis for campus Gazebo and field deployment."
+  }
+}

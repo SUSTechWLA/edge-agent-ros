@@ -1,39 +1,49 @@
-# Edge Agent 导航插件
+# Edge Agent 导航与拓扑走廊规划模块（`navigation/`）
 
-导航插件回答「这个主体在哪里」「这个地点在当前图上指向哪里」「它按当前约束可以怎么走」。`nav_plan` 返回一份可校验的路线和起点定位证据。导航查询默认只读。机器人执行另有机体本地的 physical 插件、独占租约和独立见证。人端的路线类型为 `guidance`，本版交付路径几何，指引送达和本人到达确认需通过终端提供者接入。 [SDD-051](../docs/specs/SDD-051-unified-navigation.md)
+本目录提供无底盘控制权的**纯软件导航规划、四通道 ROAM 语义走廊搜索与高层拓扑环路/遍历推理能力**。导航模块回答四个核心问题：「主体当前在哪里」「自然语言目标在统一地图上对应哪个可达锚点或闭合环路」「按当前底盘形态（轮式/四足）能否安全通行」「局部已观测走廊内的最优连续路径是什么」。物理运动执行与停稳确认由 C++20 `edge_core` + `edge_gateway` 或机体本地 `physical` 插件独占。
 
-## 公开入口
+完整五层架构图与端到端实现见 **[具身智能导航核心架构与模块实现全景（L4 → L0）](../docs/architecture/navigation-core.md)**。
+
+## 核心源码模块一览
+
+| 模块文件 | 公开能力 / 服务 | 核心职责与安全不变量 |
+|---|---|---|
+| [`topological_patrol.py`](topological_patrol.py) | `planning.topological_patrol`（`/topological-patrol`） | **LLM 拓扑环路与区域遍历推理 + DSH 几何环绕门禁（`SDD-066`）**：在统一室内外拓扑图（`walk_graph + structures`）上调用 `model-provider`（`deepseek-flash` / 本地 `qwen`）或内置角度提升图最短环求解器输出有序节点 ID 序列（严禁生造坐标）；强制核验 `steppable >= min_steppable` 连通性、简单闭环有向环绕角 `|ΣΔθ| ≥ 315°` 与有向包围面积符号（顺时针 `< 0`、逆时针 `> 0`），断环建筑零误动作返回 `topology_loop_disconnected`。 |
+| [`grid_corridor.py`](grid_corridor.py) | 走廊准入与 A\* 搜索内核 | **四通道 ROAM 语义走廊搜索（`SDD-061` / `SDD-064`）**：保守膨胀障碍、未知与地图边界，在空闲走廊上融合 `risk / traversable / preferred / steppable` 四通道代价；几何障碍与 `risk ≥ 0.85` 单调硬否决，支持 `allow_live_window`（远端由发布高清走廊子图引导、近端由滚动激光栅格核验 `observed_prefix`），保证有效步代价下界 `≥ 0.35 * step_len`。 |
+| [`tools.py`](tools.py) · [`route_service.py`](route_service.py) | `read_spatial_observations` · `nav_locate` · `nav_resolve` · `nav_plan` | **统一多主体导航只读工具集（`SDD-051`）**：支持轮式、四足、双足、无人机与人端 `guidance` 路线试算，所有返回路线附带绑定地图、主体、定位代次与 profile 的 SHA-256 摘要，由 `validate_route` 独立复核。 |
+| [`target_tracking.py`](target_tracking.py) · [`view_motion_site.py`](view_motion_site.py) | 受限取景跟踪与微动换位 | 服务于移动自标定工位（`SDD-059`），计算面向靶板的受限换位走廊、横向视差基线与偏航对准指令。 |
+| [`local_preview.py`](local_preview.py) | `campus.local_preview` | 为校园工作台生成最长 `1.25 m` 的实时局部避障预览虚线（纯观测投影，无运动执行权）。 |
+
+## 公开 Tool 契约（统一导航包）
 
 | Tool | 标量参数 | 成功证据 |
 | --- | --- | --- |
 | `read_spatial_observations` | `actor_ref` | 主体的观测批次，附原始来源、时钟、标定及数据类型 |
 | `nav_locate` | `actor_ref` | 融合位置、方差、来源、地图、时效、定位代次 |
 | `nav_resolve` | `actor_ref`、`destination_ref` | 当前地图和机体 profile 允许的唯一地点入口及其坐标 |
-| `nav_plan` | `actor_ref`、`destination_ref` | `evidence.route` 和 `evidence.localization`。路线包含 `route_ref`、有序路点和长度 |
+| `nav_plan` | `actor_ref`、`destination_ref` | `evidence.route` 和 `evidence.localization`（含 `route_ref`、有序路点与总长） |
 
-只读工具通过 `ctx.require` 调用目录登记的 Service。地图目录、规划、观测与融合独立发布。巡检、建图或录制工具可以直接消费 `sensing.observations`，需要定位的业务可以叠加 `localization.position`。原始 ROS 消息经现场适配器发布为带来源的观测；读取器、融合器和规划器都不持有机体执行权。 [观测与融合契约](../perception/spatial_facts/README.md) · [Tool 适配器](tools.py)
+大型校园与园区长程自主导航通过 [`exploration/survey_session.py`](../exploration/README.md) 暴露 `navigate_survey_place`（`v6`），串联 `planning.topological_patrol`、`map.load`（动态高清走廊子图）、`planning.survey_route` 与 `planning.corridor_review` 完成数百米级多站、经纬度及绕楼/运动场跑圈闭环；底层物理执行通过 [`ros_adapter/`](../ros_adapter/README.md)（如 `edge_adapter_wheeled`）完成异构机体速度钳位与 `SafeHold` 断联保护。
 
-## 接入地图、机体与算法
+## 接入地图、底盘形态与算法
 
-1. **登记地图**。在 `navigation.maps` 的 `catalog.maps` 中声明场地、地图 ID、修订、坐标系、地图类型和几何数据。`map_reference(record)` 对这些字段整体计算 SHA-256。同名坐标系可以属于不同场地或修订。二维栅格几何直接接受项目地图制品中的 `occupancy.json` 数据，保留 ROS 行优先布局、原点和偏航角。有向图用 `geometry.nodes` 声明米制坐标，`geometry.edges` 声明起点、终点和通行标签。
-2. **登记机体与入口**。在 `profiles` 中声明路线类型、维数、算法及通行约束，在 `actors` 中绑定主体的 profile 和活动地图。在 `destinations` 按地点登记该地图上各 profile 适用的入口。未命中返回 `navigation.destination_unavailable`，同一主体和地图有多个匹配项返回 `navigation.destination_ambiguous`。定位事实必须绑定同一主体、地图和坐标系。地面路线为二维、飞行路线为三维，地形与步行 profile 可声明二维或三维。
-3. **切换规划算法**。内置 `algorithm_ref` 可选 `astar` 或 `dijkstra`。其他算法可以独立提供 `navigation.route_planner/call@1`。该服务接收 `actor_ref`、`destination_ref` 和已绑定的 `localization`，返回通过 v1 校验的路线。关联版本、来源、镜像摘要并更新站点 pack，按软插件协议冻结、排空和替换旧 Provider。每次同名服务只有一个发布所有者。算法内部需要更多地图层或模型时，声明自己的服务依赖和配置。 [规划服务入口](route_service.py) · [公开路线契约](../edge_contracts/navigation.py)
-4. **接入控制器**。把要执行的路线交给获得该机体授权的物理适配器。它独立核对路线摘要、主体、地图、坐标系、定位代次、profile 摘要及资源占用情况，按原操作号提交、查询和取消。当前仓库的 `nav_execute` 验收使用单独的地面回放执行器。新机体需要提供可独立判定的到达和交接条件。 [physical 回放适配器](../agent/physical_navigation.py)
-
-栅格规划仅通过占据值为零的空闲单元。足迹半径按分辨率向上取整，用方形窗口保守膨胀障碍、未知与边界，再沿四邻接或八邻接走廊（`grid_corridor.py`）搜索。在此基础上，走廊搜索器（供校园路线 `exploration/survey_route.py` 与标定视点规划 `calibration/view_planner.py` v6 共用）支持叠加可选的有界语义空间代价层 `semantic_layers`（`risk`、`traversable`、`preferred`，契约见 [`edge_contracts/semantic_costmap.py`](../edge_contracts/semantic_costmap.py) 与 [SDD-061](../docs/specs/SDD-061-semantic-costmap-corridor.md)）：物理占据/膨胀障碍与 `risk >= 0.85` 始终保持单调硬否决，语义偏好仅在安全空闲单元上产生有界虚拟边权奖励（有效步代价下限 `0.35 * step_len`，保证 A\* 启发式可采纳），一旦语义层超过 TTL 自动退回纯几何规划并标记 `semantic_prior_stale`。有向图只通过已登记且标签获准的边，起点和终点需落在已登记节点。图上某条三维边能否在飞行器动力学、空域或实时避障条件下执行，由具体提供者和站点验收决定。两种表示都限制单条路线最多 256 个路点，超限返回 `navigation.route_too_long`。
-
-路线摘要绑定地图、主体、定位代次、profile 内容、算法与几何。线上的 `localization_stamp_ns` 为十进制字符串，保留纳秒精度。接收端传入独立获得的当前机体绑定，由 `validate_route` 核对上下文、摘要、维数、边界和总长。执行方还需比较当前 profile 摘要并检查独立授权。基准中的四种机体共享同一个地点 ID，各自走本 profile 批准的路线。 [配置示例](bench.py)
+1. **登记地图与建筑拓扑（`walk_graph + structures`）**：二维占据栅格保留 ROS 行优先布局、原点和偏航角；拓扑路网用 `nodes` 声明 `map (ENU)` 米制坐标，用 `edges` 声明连通关系、路面材质（`paved / gravel / survey_footpath / curb_step`）与路宽，用 `structures` 声明建筑/运动场/园区中心、边界及外围候选环道节点。
+2. **解耦底盘越障形态（`LOCOMOTION_PROFILES`）**：在 [`edge_contracts/semantic_costmap.py`](../edge_contracts/semantic_costmap.py) 中参数化底盘越障能力——例如灵遨四轮差速车 `lingao_wheeled`（离地 `57 mm`，`min_steppable = 0.70`）自动拦截台阶路段，而四足机器人 `quadruped_legged`（`min_steppable = 0.35`）在同一张 2.5D 地图上自动放行可跨越路缘，上层规划器零代码改动。
+3. **切换路线或拓扑推理引擎**：路线服务内置 `astar` / `dijkstra`，支持按软插件协议热换 `navigation.route_planner/call@1`；拓扑环路服务在配置 `EDGE_TOPOLOGY_LLM_URL`（对接 `model-provider` 的 `deepseek-flash` 或本地 `qwen`）时启用大模型空间推理并经 DSH 环绕门禁把关，未配置时自动运行零网络依赖的确定性图论环路求解器。
+4. **交接物理控制器**：物理执行方独立核对路线/走廊净距、地图修订、坐标系与 `operation_id` 幂等锁，详见 [`agent/physical_navigation.py`](../agent/physical_navigation.py) 与 C++20 `src/edge_core`、`src/edge_gateway`。
 
 ## 本地复测
 
-在项目根目录运行以下命令。它们读取合成场景及隔离夹具，可以在没有 ROS 或硬件的电脑上执行。
+以下命令均使用纯 Python 确定性夹具与模拟服务，无需启动物理硬件或 GPU 即可在开发机快速验证：
 
-```sh
-python tests/test_navigation_planner.py -v
-python tests/test_semantic_costmap.py -v
-python tests/test_spatial_facts.py -v
-python tests/test_navigation_pack.py -v
-python tests/test_navigation_physical.py -v
+```powershell
+.\scripts\project-python.ps1 -m unittest -v `
+  tests/test_navigation_planner.py `
+  tests/test_semantic_costmap.py `
+  tests/test_topological_patrol.py `
+  tests/test_campus_long_horizon.py `
+  tests/test_fastlivo2_rtk_fusion.py `
+  tests/test_spatial_facts.py `
+  tests/test_navigation_pack.py `
+  tests/test_navigation_physical.py
 ```
-
-`navigation-bench` 选用双源录制样本，适合评估装卸、冻结和任务回放。`navigation-live` 选用已发布观测并要求显式提供站点地图和融合策略。两种软件配置只申请 `read` 权限。构建站点时以实际镜像和源提交运行 `python scripts/prepare_navigation.py --help` 所列命令。旧任务使用已冻结绑定，停止新任务准入后才能排空并撤回本版。 [站点准备脚本](../scripts/prepare_navigation.py) · [回放 profile](../profiles/navigation-bench.json) · [发布观测 profile](../profiles/navigation-live.json)

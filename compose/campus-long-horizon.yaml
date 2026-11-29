@@ -1,0 +1,55 @@
+# Full-campus long-horizon multi-stop Agentic Navigation station (SDD-064).
+# Layer on top of: -f compose.yaml -f compose/campus-dynamic.yaml -f compose/campus-core.yaml -f compose/campus-long-horizon.yaml
+services:
+  core:
+    volumes: !override
+      - ./scene/campus_large/navigation/campus-full-site.yaml:/campus-site.yaml:ro
+    command: ["ros2", "run", "edge_core", "edge_core_node", "--ros-args", "--params-file", "/campus-site.yaml"]
+
+  gateway:
+    volumes: !override
+      - ./scene/campus_large/navigation/lingao-laugv50c-footprint.json:/fixture-footprint.json:ro
+      - ./scene/campus_large/navigation/campus-full-site.yaml:/campus-site.yaml:ro
+    command: ["ros2", "run", "edge_gateway", "edge_gateway_node", "--ros-args", "--params-file", "/campus-site.yaml",
+              "-p", "require_scan:=true", "-p", "local_planner:=footprint_follow", "-p", "vehicle_profile:=/fixture-footprint.json",
+              "-p", "scan_source_id:=sdd058.sim.lidar", "-p", "scan_frame_id:=laser_link", "-p", "scan_calibration:=sdd058.sim.fixture",
+              "-p", "scan_origin_x_m:=0.08", "-p", "scan_range_resolution_m:=0.02", "-p", "dynamic_observer:=scan_clusters",
+              "-p", "dynamic_policy:=yield_crossing", "-p", "trajectory_tracker:=regulated_pursuit"]
+
+  survey-maps:
+    environment:
+      EDGE_CAMPUS_SITE_EXTENSION: /campus-full-tour.json
+    volumes:
+      - ./scene/campus_large/navigation/campus-full-tour.json:/campus-full-tour.json:ro
+
+  survey-session:
+    environment:
+      EDGE_CAMPUS_SITE_EXTENSION: /campus-full-tour.json
+    volumes:
+      - ./scene/campus_large/navigation/campus-full-tour.json:/campus-full-tour.json:ro
+
+  campus-seed:
+    environment:
+      EDGE_CAMPUS_SITE_EXTENSION: /campus-full-tour.json
+    volumes:
+      - ./scene/campus_large/navigation/campus-full-tour.json:/campus-full-tour.json:ro
+
+  perception:
+    environment:
+      EDGE_CAMPUS_SITE_EXTENSION: /campus-full-tour.json
+    volumes:
+      - ./perception/node.py:/opt/edge/perception/node.py:ro
+      - ./scene/campus_large/navigation/campus-full-tour.json:/campus-full-tour.json:ro
+      - ./scene/campus_large/navigation/observations.launch.py:/opt/edge/observations.launch.py:ro
+      - ./scene/campus_large/navigation/truth-bridge.yaml:/fixture-truth.yaml:ro
+      - ./scene/campus_large/teaching-depth-bridge.yaml:/fixture-rgbd.yaml:ro
+
+  console:
+    volumes:
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+
+  survey-readonly:
+    volumes: !override
+      - ./exploration:/opt/edge/exploration:ro
+      - ./navigation:/opt/edge/navigation:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro

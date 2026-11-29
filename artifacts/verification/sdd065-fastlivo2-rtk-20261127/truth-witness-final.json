@@ -1,0 +1,96 @@
+{
+  "started_wall": 1795771998.7323034,
+  "truth_samples": 7499,
+  "truth_distance_m": 51.3731,
+  "initial_truth": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "latest_truth": [
+    -14.9391,
+    -15.9687,
+    0.0
+  ],
+  "latest_drifted_odom": [
+    -14.1682,
+    -16.8938
+  ],
+  "max_odom_vs_truth_drift_m": 1.205,
+  "rtk_qualities_seen": [
+    0,
+    5,
+    4
+  ],
+  "localization_modes_seen": [
+    "UNALIGNED",
+    "RTK_ALIGNING_YAW",
+    "RTK_FIXED"
+  ],
+  "max_drift_correction_m": 0.788,
+  "latest_localization": {
+    "schema_version": 1,
+    "stamp_ns": 626374000000,
+    "global_frame": "map",
+    "tracking_frame": "odom",
+    "robot_base_frame": "base_foot",
+    "mode": "RTK_FIXED",
+    "aligned": true,
+    "t_map_odom": [
+      -0.39665,
+      0.60564,
+      -0.022407
+    ],
+    "drift_correction_m": 0.724,
+    "drift_yaw_deg": -1.28,
+    "procrustes_rms_m": 0.006,
+    "updates_applied": 6020,
+    "map_pose": {
+      "x": -14.9398,
+      "y": -15.9665,
+      "yaw": -2.90804
+    },
+    "rtk": {
+      "fix_quality": 4,
+      "quality_label": "RTK_FIXED",
+      "admitted_tight": true,
+      "satellites": 24,
+      "hdop": 0.68,
+      "lla": [
+        52.0019767,
+        4.3716336,
+        2.72
+      ],
+      "enu_xy": [
+        -14.862,
+        -15.9479
+      ]
+    },
+    "sensors": {
+      "front_mid360": {
+        "ip": "192.168.123.210",
+        "frame": "front_mid360",
+        "pitch_deg": 40.0,
+        "role": "fast_livo2_slam_and_forward_obstacle",
+        "slam_eligible": true,
+        "fresh": true
+      },
+      "d435_rgbd": {
+        "frame": "camera_color_optical_frame",
+        "role": "fast_livo2_visual_and_semantic_depth",
+        "slam_eligible": true,
+        "fresh": true
+      },
+      "rear_mid360": {
+        "ip": "192.168.123.211",
+        "frame": "rear_mid360",
+        "yaw_deg": 180.0,
+        "role": "local_obstacle_only",
+        "slam_eligible": false,
+        "extrinsic_margin_m": 0.05,
+        "fresh": true
+      }
+    }
+  },
+  "non_ground_contacts": []
+}

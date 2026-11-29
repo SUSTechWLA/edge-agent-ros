@@ -1,9 +1,9 @@
 {
   "id": "survey_area",
-  "version": "1",
+  "version": "2",
   "effect": "idempotent",
   "accepts_trace": true,
-  "description": "在允许区域自主探索，用新观测构建地图并自动标注地点。根据观测处理补扫和异常。",
+  "description": "在允许区域（如校园教学区、教学楼）从空白状态自主探索前沿，扫描占据栅格并经多视角核验自动标注语义地点，发布带标定溯源的导航地图。",
   "parameters": {
     "area": "string"
   },
@@ -13,7 +13,10 @@
   "utterances": [
     "探索{area}并建图",
     "为{area}自主建图",
-    "探索{area}并建立地图"
+    "探索{area}并建立地图",
+    "自主探索{area}并建立语义地图",
+    "自主探索{area}并扫描建图",
+    "扫描{area}并建立地图"
   ],
   "endpoint": "http://survey-session:8139/survey"
 }

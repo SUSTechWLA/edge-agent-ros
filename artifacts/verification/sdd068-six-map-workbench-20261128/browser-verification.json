@@ -1,0 +1,50 @@
+{
+  "url": "http://127.0.0.1:60542/exploration-mission.html?view=global",
+  "pageErrors": [],
+  "maps": [
+    {
+      "mode": "occupancy",
+      "layer": "occupancy",
+      "inspect": "室内语义地标「教学楼门厅」（已核验 · 10 视角 · 基线 1.76 m） · (0.14, 0.00) m · 栅格 (61, 59) · 优选走廊准入 · 净距 1.65m · Risk 0.06 · Trav 0.98 · Pref 0.92 · Step 1.00 · 代价倍率 ×1.44",
+      "cardMeta": "自由 10,627 · 障碍 347"
+    },
+    {
+      "mode": "landmarks",
+      "selected": "教学楼门厅",
+      "actions": [
+        "填入：前往教学楼门厅"
+      ],
+      "cardMeta": "2/2 处已多视角确认"
+    },
+    {
+      "mode": "safety_envelope",
+      "calibrationPill": "标定外参 21d6d46e01",
+      "radiusLabel": "0.65 m",
+      "cardMeta": "标定 21d6d46e01 · 禁区 1"
+    },
+    {
+      "mode": "roam",
+      "subLayer": "steppable",
+      "previewLoco": "lingao_wheeled",
+      "cardMeta": "LingAo · Step ≥ 0.70"
+    },
+    {
+      "mode": "roam",
+      "subLayer": "steppable",
+      "previewLoco": "quadruped_legged",
+      "cardMeta": "Go1 预览 · Step ≥ 0.35"
+    },
+    {
+      "mode": "orthophoto",
+      "view": "local",
+      "depthPoints": "356",
+      "scanPoints": "90"
+    },
+    {
+      "mode": "topology",
+      "selected": "教学楼门厅北翼",
+      "populatedTaskInput": "顺时针绕着教学楼门厅北翼转一圈",
+      "cardMeta": "8 节点 · 9 边 · 2 建筑"
+    }
+  ]
+}

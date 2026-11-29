@@ -81,10 +81,12 @@ RULES = [
       "tests/system/recorder_campus_binding.py","tests/system/recording_camera_fixture.py"), ("campus-world",)),
     (("task_recorder/collect.py","task_recorder/ros_source.py","compose/task-recorder.yaml",
       "scripts/record-task.*","tests/test_task_recording_source.py","tests/test_recorder_cli.py"), ("board","campus-world")),
+    (("task_recorder/promo_studio.py","task_recorder/promo_director.cjs",
+      "compose/task-recorder-promo.yaml"), ("planner","board","ui","campus-world")),
     (("task_recorder/render.py","task_recorder/showcase.py",
       "compose/task-recorder-campus.yaml","tests/test_recording_trace_view.py"), ("campus-world",)),
     (("task_recorder/*",), ("board",)),
-    (("compose/task-recorder*.yaml","tests/test_recorder*.py",
+    (("compose/task-recorder*.yaml","tests/test_recorder*.py","tests/test_promo_recorder.py",
       "tests/test_task_record*.py","tests/test_recording_trace_view.py","tests/system/recorder*","tests/system/task_recorder*"),(R,)),
     (("tests/system/record_unknown_campus.py","tests/system/unknown_campus*",
       "tests/system/campus_survey*","tests/system/campus_revisit.py",
@@ -124,6 +126,7 @@ RULES = [
     (("console/web/campus-mission.*","console/server/campus_planning.py","tests/system/campus_mission_browser.cjs",
       "navigation/local_preview.py","tests/test_local_preview.py"), ("planner","ui","campus-world")),
     (("compose/campus-dynamic.yaml","scripts/campus-navigation.ps1","compose/campus-core.yaml","scripts/campus-core.ps1",
+      "compose/campus-long-horizon.yaml","tests/test_campus_long_horizon.py",
       "docker/Dockerfile.campus-lidar",
       "tests/system/campus_lidar_calibration.py","tests/system/campus_dynamic_*.py",
       "tests/system/campus_semantic_browser.cjs","tests/system/campus_semantic_witness.py","tests/system/campus_truth_geometry.py",
@@ -133,6 +136,17 @@ RULES = [
      ("campus-world",)),
     (("perception/map3d/web/*","perception/map3d/texture.py","perception/map3d/provider.py"),
      ("planner","observations","board","plugin-isolation","campus-world")),
+    (("perception/livo_map_builder.py", "perception/slam_map_builder.py",
+      "perception/rtk_livo_bridge.py", "perception/slam_gnss_bridge.py",
+      "compose/campus-fastlivo2-rtk.yaml", "tests/test_fastlivo2_rtk_fusion.py",
+      "navigation/topological_patrol.py", "compose/campus-llm-patrol.yaml",
+      "tests/test_topological_patrol.py",
+      "ros_adapter/*", "ros_adapter/**/*",
+      "compose/ros-adapter-wheeled.yaml", "compose/calibration-ros-adapter.yaml",
+      "compose/hardware-autonomy.yaml", "capabilities/hardware-autonomy/*", "capabilities/hardware-autonomy/**/*",
+      "tests/test_ros_control_adapter.py", "tests/test_end_to_end_autonomy_loop.py",
+      "tests/test_hardware_autonomy_readiness.py"),
+     ("planner", "observations", "board", "ui", "campus-world", "rover-commissioning")),
     (("perception/map3d/*", "perception/sim_station.py", "map-inputs/*", "tests/test_map3d_ros.py", "tests/test_map3d.py", "tests/test_lidar_inputs_ros.py",
       "perception/camera/*", "compose/camera*.yaml", "perception/rgbd/*", "compose/rgbd*.yaml", "tests/test_rgbd.py"),
      ("planner", "observations", "board", "plugin-isolation")),
@@ -204,7 +218,7 @@ RULES = [
     (("src/edge_core/*",), (*MOTION,"board","rover-commissioning")),
     (("src/edge_gateway/*",), (*MOTION,"rover-commissioning")),
     (("sim/*",), MOTION),
-    (("compose.hardware.yaml","compose/hardware-observe.yaml","client/hardware_preflight.py","tests/test_board_preflight.py",
+    (("compose.hardware.yaml",".dockerignore","compose/hardware-observe.yaml","client/hardware_preflight.py","tests/test_board_preflight.py",
       "tests/system/board_smoke.py","tests/system/realsense_board.py","tests/system/navigation_contract.py"), ("board",)),
     (("tests/planning_contract.py","tests/test_autonomous_read.py","tests/test_read_operators.py"), ("planner",)),
     (("tests/test_scene*","tests/semantic_acceptance.py","tests/scene_*acceptance.py","tests/system/scene_binding_acceptance.py"), SCENE),
@@ -215,7 +229,8 @@ RULES = [
     (("tests/console_acceptance.py",), ("console-missions",)),
     (("tests/system/clock_reset_acceptance.py",), ("clock-reset",)),
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
-    (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py"), (R,)),
+    (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
+      "scripts/publish_wiki.py",".github/copilot-instructions.md"), (R,)),
 ]
 
 
@@ -267,10 +282,14 @@ class TestSelection(unittest.TestCase):
                      "console/web/exploration-campus.js", "console/server/campus_atlas.py", "perception/map3d/web/spatial.js"):
             self.assertTrue({R,"planner","ui","campus-world","rover-commissioning"} <= set(selection([path])[0]), path)
         for path in ("compose/campus-dynamic.yaml", "compose/campus-core.yaml", "scripts/campus-core.ps1",
+                     "compose/campus-long-horizon.yaml", "tests/test_campus_long_horizon.py",
+                     "perception/livo_map_builder.py", "perception/slam_map_builder.py",
+                     "perception/rtk_livo_bridge.py", "perception/slam_gnss_bridge.py",
+                     "compose/campus-fastlivo2-rtk.yaml", "tests/test_fastlivo2_rtk_fusion.py",
                      "scene/campus_large/navigation/observations.launch.py", "tests/system/campus_truth_geometry.py",
                      "docker/Dockerfile.campus-lidar", "tests/system/campus_lidar_calibration.py",
                      "tests/system/campus_semantic_browser.cjs", "tests/system/campus_semantic_witness.py"):
-            self.assertTrue({R,"motion-world","ui","campus-world"} <= set(selection([path])[0]), path)
+            self.assertTrue({R,"ui","campus-world"} <= set(selection([path])[0]), path)
 
     def test_field_author_and_replay_reach_planning_and_admission_checks(self):
         for path in ("client/field_plugin_watch.py","tests/system/field_author_repair.py"):
@@ -382,6 +401,9 @@ class TestSelection(unittest.TestCase):
         for path in ("task_recorder/service.py","task_recorder/live_map.html","task_recorder/live_map.py",
                      "task_recorder/global_map.py","tests/test_live_exploration_map.py","tests/test_recording_global_map.py"):
             self.assertEqual(selection([path])[0], [R,"board","campus-world"], path)
+        for path in ("task_recorder/promo_studio.py","task_recorder/promo_director.cjs",
+                     "compose/task-recorder-promo.yaml"):
+            self.assertTrue({R,"planner","board","ui","campus-world"} <= set(selection([path])[0]), path)
         for path in ("tests/system/recording_map_acceptance.py","tests/system/recording_camera_fixture.py",
                      "tests/system/recorder_campus_binding.py","tests/system/recording_map_browser.py",
                      "task_recorder/map_view.py","task_recorder/map-view.html","tests/test_recording_map_view.py",
@@ -453,8 +475,16 @@ class TestSelection(unittest.TestCase):
                          [R,"planner","motion-world","console-missions","places","ui","campus-world"])
         self.assertTrue({"planner","motion-world","ui","campus-world"}.issubset(
             selection(["navigation/grid_corridor.py"])[0]))
+        for adapter_path in ("ros_adapter/contract.py", "ros_adapter/edge_adapter_wheeled/adapter.py",
+                             "ros_adapter/slam_adapter.py", "ros_adapter/slam_manifests/fast_livo2.json",
+                             "ros_adapter/graph_inspector.py", "compose/hardware-autonomy.yaml",
+                             "capabilities/hardware-autonomy/site-default.json",
+                             "compose/ros-adapter-wheeled.yaml", "tests/test_ros_control_adapter.py",
+                             "tests/test_end_to_end_autonomy_loop.py", "tests/test_hardware_autonomy_readiness.py"):
+            self.assertIn("planner", selection([adapter_path])[0], adapter_path)
         self.assertEqual(selection(["docs/specs/example.md"])[0], [R])
-        self.assertEqual(selection(["CHANGELOG.md", "compose/README.md"])[0], [R])
+        self.assertEqual(selection(["CHANGELOG.md", "compose/README.md", "scripts/publish_wiki.py",
+                                    ".github/copilot-instructions.md"])[0], [R])
         self.assertEqual(selection(["agent/contracts.json"])[0], [R,"planner","agent-contracts","agent-faults","model"])
         for path in ("src/edge_interfaces/srv/GetMission.srv","unclassified/kernel.rs",
                      ".github/workflows/ci.yml","tests/system_suite.py","compose.yaml"):
