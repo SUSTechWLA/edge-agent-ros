@@ -80,12 +80,24 @@ def resolve_place(body):
 
 
 def _observation(item, frame):
-    return (isinstance(item, dict) and item.get("frame") == frame and identity(item.get("source_id"), 200)
+    if not (isinstance(item, dict) and item.get("frame") == frame and identity(item.get("source_id"), 200)
             and identity(item.get("label"), 64) and identity(item.get("source_kind"), 64)
             and isinstance(item.get("evidence_ref"), str) and DIGEST.fullmatch(item["evidence_ref"])
             and finite(item.get("stamp_s")) and item["stamp_s"] > 0
             and finite(item.get("confidence")) and 0 <= item["confidence"] <= 1
-            and xy(item.get("point")) and _yaw_pose(item.get("pose")) and math.dist(item["point"], item["pose"][:2]) <= 12)
+            and xy(item.get("point")) and _yaw_pose(item.get("pose")) and math.dist(item["point"], item["pose"][:2]) <= 12):
+        return False
+    if "aliases" in item:
+        aliases = item["aliases"]
+        if not isinstance(aliases, list) or len(aliases) > 16 or not all(identity(a, 64) for a in aliases):
+            return False
+    if "environment" in item and item["environment"] not in ("indoor", "outdoor", "transition"):
+        return False
+    if "zone" in item and not identity(item["zone"], 64):
+        return False
+    if "zone_label" in item and not identity(item["zone_label"], 96):
+        return False
+    return True
 
 
 def assess_semantics(body):
@@ -127,9 +139,17 @@ def assess_semantics(body):
             verified = _multiple_views(group)
             reason = ("ambiguous_location" if len(clusters) != 1 else "need_alternate_view" if not verified
                       else "no_verified_entrance" if entrance is None else "multi_view_and_reachable")
-            candidates.append({"entity_id":entity_id,"name":first["label"],"anchor":anchor,
-                               "entrance_pose":entrance,"state":"confirmed" if reason == "multi_view_and_reachable" else "proposed",
-                               "reason":reason,"observations":group})
+            aliases = sorted({a for o in group for a in o.get("aliases", []) if a != first["label"]})
+            cand = {"entity_id":entity_id,"name":first["label"],"anchor":anchor,
+                    "entrance_pose":entrance,"state":"confirmed" if reason == "multi_view_and_reachable" else "proposed",
+                    "reason":reason,"observations":group}
+            if aliases:
+                cand["aliases"] = aliases[:16]
+            for opt_key in ("environment", "zone", "zone_label"):
+                opt_val = next((o[opt_key] for o in group if opt_key in o), None)
+                if opt_val is not None:
+                    cand[opt_key] = opt_val
+            candidates.append(cand)
     return {"status":"ok","map_id":map_id,"frame":frame,"candidates":candidates}
 
 

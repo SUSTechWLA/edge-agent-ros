@@ -1,0 +1,298 @@
+# Attended physical rover autonomy overlay for LingAo + NVIDIA Jetson Orin NX (SDD-069).
+# Note: On Jetson Orin NX running native Ubuntu 22.04 + ROS 2 Humble (ROS_DOMAIN_ID=61, ROS_LOCALHOST_ONLY=1),
+# build with EDGE_ROS_DISTRO=humble so container DDS matches the native Humble drivers byte-for-byte:
+#   EDGE_ROS_DISTRO=humble EDGE_ROS_DOMAIN_ID=61 docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml build core
+#   EDGE_ROS_DOMAIN_ID=61 EDGE_ROS_LOCALHOST_ONLY=1 EDGE_HARDWARE_AUTONOMY_ACK=1 \
+#     docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml up -d
+x-hw-dds: &hw-dds
+  ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:-61}
+  ROS_LOCALHOST_ONLY: ${EDGE_ROS_LOCALHOST_ONLY:-1}
+  RMW_IMPLEMENTATION: ${EDGE_RMW:-rmw_cyclonedds_cpp}
+
+services:
+  core:
+    environment:
+      <<: *hw-dds
+    volumes:
+      - state:/var/lib/edge-agent
+      - ${EDGE_HARDWARE_SITE_YAML:-./capabilities/hardware-autonomy/hardware-site.yaml}:/etc/edge/hardware-site.yaml:ro
+    command:
+      - ros2
+      - run
+      - edge_core
+      - edge_core_node
+      - --ros-args
+      - --params-file
+      - /etc/edge/hardware-site.yaml
+      - -r
+      - /odom:=${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - -r
+      - /edge/navigate_to:=${EDGE_NAV_ACTION:-/edge/navigate_to}
+
+  gateway:
+    image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
+    pull_policy: never
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *hw-dds
+    volumes:
+      - ${EDGE_HARDWARE_SITE_YAML:-./capabilities/hardware-autonomy/hardware-site.yaml}:/etc/edge/hardware-site.yaml:ro
+    command:
+      - ros2
+      - run
+      - edge_gateway
+      - edge_gateway_node
+      - --ros-args
+      - --params-file
+      - /etc/edge/hardware-site.yaml
+      - -r
+      - /odom:=${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - -r
+      - /scan:=${EDGE_SCAN_TOPIC:-/scan}
+      - -r
+      - /cmd_vel:=/edge/cmd_vel_raw
+      - -p
+      - require_scan:=true
+      - -p
+      - odom_frame_id:=${EDGE_ODOM_FRAME:-odom}
+      - -p
+      - base_frame_id:=${EDGE_BASE_FRAME:-base_foot}
+      - -p
+      - scan_frame_id:=${EDGE_LASER_FRAME:-laser_link}
+      - -p
+      - max_linear_mps:=${EDGE_GATEWAY_MAX_LINEAR_MPS:-0.20}
+      - -p
+      - max_angular_radps:=${EDGE_GATEWAY_MAX_ANGULAR_RADPS:-0.80}
+
+  edge-adapter-wheeled:
+    image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
+    pull_policy: never
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      <<: *hw-dds
+      ROS_HOME: /tmp/ros
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ${EDGE_CHASSIS_CONTROL_JSON:-./scripts/lingao_control/lingao-chassis-control.json}:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+    command:
+      - python3
+      - -B
+      - -m
+      - ros_adapter.edge_adapter_wheeled
+      - --manifest
+      - /opt/edge/ros_adapter/manifests/lingao_orin_nx_wheeled.json
+      - --mode
+      - ${EDGE_ADAPTER_MODE:-campus_autonomy}
+      - --raw-cmd-topic
+      - /edge/cmd_vel_raw
+      - --safe-cmd-topic
+      - ${EDGE_SAFE_CMD_TOPIC:-/cmd_vel}
+      - --stop-topic
+      - ${EDGE_STOP_TOPIC:-/stop_cmd_vel}
+      - --odom-topic
+      - ${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - --scan-topic
+      - ${EDGE_SCAN_TOPIC:-/scan}
+
+  perception:
+    environment:
+      <<: *hw-dds
+    command:
+      - python3
+      - /opt/edge/perception/node.py
+      - --ros-args
+      - -p
+      - odom_topic:=${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - -p
+      - imu_topic:=${EDGE_IMU_TOPIC:-/imu}
+      - -p
+      - scan_topic:=${EDGE_SCAN_TOPIC:-/scan}
+      - -p
+      - base_frame:=${EDGE_BASE_FRAME:-base_foot}
+      - -p
+      - odom_frame:=${EDGE_ODOM_FRAME:-odom}
+      - -p
+      - imu_frame:=${EDGE_IMU_FRAME:-livox_frame}
+      - -p
+      - laser_frame:=${EDGE_LASER_FRAME:-laser_link}
+      - -p
+      - lidar_x:=${EDGE_LIDAR_X:-0.08}
+      - -p
+      - lidar_y:=${EDGE_LIDAR_Y:-0.0}
+      - -p
+      - lidar_yaw:=${EDGE_LIDAR_YAW:-0.0}
+      - -p
+      - rolling_grid:=true
+      - -p
+      - grid_cells:=240
+      - -p
+      - resolution_m:=0.10
+      - -p
+      - map_reset_service:=/edge/survey/reset_mapping
+
+  slam-gnss-bridge:
+    image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
+    pull_policy: never
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      <<: *hw-dds
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    command:
+      - python3
+      - -B
+      - -m
+      - perception.slam_gnss_bridge
+      - --odom-topic
+      - ${EDGE_SLAM_ODOM_TOPIC:-/edge/perception/pose}
+      - --rtk-topic
+      - ${EDGE_RTK_TOPIC:-/rtk/gngga}
+      - --slam-backend
+      - ${EDGE_SLAM_BACKEND:-auto}
+      - --fuse-mid360-scan
+      - --front-cloud-topic
+      - ${EDGE_FRONT_CLOUD_TOPIC:-/livox/lidar_192_168_123_210}
+      - --rear-cloud-topic
+      - ${EDGE_REAR_CLOUD_TOPIC:-/livox/lidar_192_168_123_211}
+      - --passthrough-scan-topic
+      - ${EDGE_NATIVE_SCAN_TOPIC:-/obstacle_scan}
+      - --scan-out-topic
+      - ${EDGE_SCAN_TOPIC:-/scan}
+      - --scan-frame-id
+      - ${EDGE_LASER_FRAME:-laser_link}
+
+  ros-graph-probe:
+    image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
+    pull_policy: never
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      <<: *hw-dds
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    command:
+      - python3
+      - -B
+      - -m
+      - ros_adapter.graph_inspector
+      - --serve
+      - --bind
+      - 127.0.0.1
+      - --port
+      - "${EDGE_GRAPH_PROBE_PORT:-8137}"
+
+  survey-providers:
+    image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
+    pull_policy: never
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - survey-maps:/var/lib/edge-survey-maps
+    command:
+      - python3
+      - -B
+      - -m
+      - exploration.survey_providers
+      - --bind
+      - 127.0.0.1
+      - --port
+      - "8138"
+      - --state
+      - /var/lib/edge-survey-maps
+      - --role
+      - all
+
+  survey-session:
+    image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
+    pull_policy: never
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment:
+      <<: *hw-dds
+      ROS_HOME: /tmp/ros
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+      EDGE_SURVEY_MODE: attended_hardware
+      EDGE_HARDWARE_AUTONOMY_ACK: ${EDGE_HARDWARE_AUTONOMY_ACK:-0}
+      EDGE_SURVEY_BIND: 127.0.0.1
+      EDGE_SURVEY_CONFIG: /etc/edge/hardware-autonomy/site-default.json
+      EDGE_SURVEY_STATE: /var/lib/survey/sessions.json
+      EDGE_SURVEY_REGISTRY: /etc/edge/hardware-autonomy/runtime
+      EDGE_SURVEY_AGENT: http://127.0.0.1:8090
+      EDGE_SURVEY_DYNAMIC_RECOVERY: "1"
+      EDGE_SURVEY_CLEARANCE_TIMEOUT_S: "38"
+      EDGE_SURVEY_CALIBRATION_ID: ${EDGE_SURVEY_CALIBRATION_ID:-}
+      EDGE_SURVEY_CALIBRATION_RECEIPT: ${EDGE_SURVEY_CALIBRATION_RECEIPT:-}
+      EDGE_SURVEY_AUTONOMOUS_SKIP: ${EDGE_SURVEY_AUTONOMOUS_SKIP:-1}
+      EDGE_ODOM_FRAME: ${EDGE_ODOM_FRAME:-odom}
+    volumes:
+      - ${EDGE_HARDWARE_AUTONOMY_DIR:-./capabilities/hardware-autonomy}:/etc/edge/hardware-autonomy:ro
+      - survey-state:/var/lib/survey
+    command:
+      - python3
+      - -B
+      - -m
+      - exploration.survey_service
+
+  agent:
+    environment:
+      <<: *hw-dds
+      EDGE_EXTRA_PLUGIN_DIR: /etc/edge/hardware-autonomy/tools
+    volumes:
+      - task-state:/var/lib/edge-tasks
+      - ${EDGE_PLUGINS_DIR:-./plugins}:/etc/edge/plugins:ro
+      - ${EDGE_CONTRACTS_DIR:-./contracts}:/etc/edge/contracts:ro
+      - ${EDGE_HARDWARE_AUTONOMY_DIR:-./capabilities/hardware-autonomy}:/etc/edge/hardware-autonomy:ro
+      - ${EDGE_HARDWARE_AUTONOMY_DIR:-./capabilities/hardware-autonomy}/runtime:/etc/edge/plugins/runtime:ro
+
+  console:
+    environment:
+      <<: *hw-dds
+      EDGE_ALLOW_HARDWARE_SURVEY: "1"
+      EDGE_SURVEY_URL: http://127.0.0.1:8139
+
+volumes:
+  survey-maps:
+  survey-state:

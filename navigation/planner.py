@@ -49,7 +49,7 @@ def resolve_destination(catalog, actor_ref, destination_ref):
             "position_m": position(selected[0]["position_m"], profile["dimensions"])}
 
 
-def _shortest_path(start, goal, adjacent, point, heuristic, edge_cost=None):
+def _shortest_path(start, goal, adjacent, point, heuristic, edge_cost=None, *, max_nodes=MAX_WAYPOINTS):
     serial = count()
     queue = [(0.0, 0.0, next(serial), start)]
     costs, previous = {start: 0.0}, {}
@@ -62,7 +62,7 @@ def _shortest_path(start, goal, adjacent, point, heuristic, edge_cost=None):
             while node != start:
                 node = previous[node]
                 path.append(node)
-                if len(path) > MAX_WAYPOINTS:
+                if len(path) > max_nodes:
                     raise NavigationError("navigation.route_too_long")
             return [point(node) for node in reversed(path)]
         for child in adjacent(node):

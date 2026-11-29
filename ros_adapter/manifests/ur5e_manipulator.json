@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "embodiment_id": "ur5e.tabletop.manipulator",
+  "label": "6-DOF Collaborative Manipulator + Parallel Gripper",
+  "morphology": "manipulator_arm",
+  "hardware_platform": {
+    "compute": "Industrial Edge IPC + Real-Time Joint Controller",
+    "chassis": "6-DOF Serial Manipulator Arm",
+    "sensors": ["Wrist RGB-D Camera", "Joint Torque Encoders"]
+  },
+  "safe_hold_policy": "JOINT_BRAKE_HOLD",
+  "locomotion_profile": "fixed_base_arm",
+  "footprint": {
+    "radius_m": 0.85,
+    "half_extents_xyz_m": [0.85, 0.85, 1.10],
+    "ground_clearance_m": 0.0,
+    "emergency_stop_distance_m": 0.08
+  },
+  "kinematic_limits": {
+    "max_ee_linear_mps": 0.35,
+    "max_joint_vel_radps": 1.50,
+    "max_contact_force_n": 25.0
+  },
+  "watchdog": {
+    "command_timeout_ms": 100,
+    "stationary_seconds": 0.5
+  },
+  "ros_endpoints": {
+    "command": "/edge/arm/servo_target",
+    "safe_command": "/joint_trajectory_controller/joint_trajectory",
+    "odometry": "/joint_states",
+    "stop": "/edge/arm/brake_hold",
+    "status": "/edge/adapter/status"
+  }
+}

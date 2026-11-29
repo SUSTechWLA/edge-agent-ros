@@ -53,7 +53,9 @@ def _relay(handler, endpoint, method, suffix, body=None):
 
 
 def _deployment(handler, *, write=False):
-    if handler.observer.environment != "simulation":
+    env = handler.observer.environment
+    hardware_allowed = env == "hardware" and os.environ.get("EDGE_ALLOW_HARDWARE_SURVEY") == "1"
+    if env != "simulation" and not hardware_allowed:
         return None
     if write and os.environ.get("EDGE_CONSOLE_OBSERVE_ONLY") == "1":
         return None

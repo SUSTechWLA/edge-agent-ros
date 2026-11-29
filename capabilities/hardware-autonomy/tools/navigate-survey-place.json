@@ -1,0 +1,28 @@
+{
+  "id": "navigate_survey_place",
+  "version": "6",
+  "effect": "idempotent",
+  "accepts_trace": true,
+  "description": "在已发布地图或无预建图实时滚动栅格中解析语义地点入口、局部相对坐标、WGS84 经纬度目标或拓扑巡检指令，沿四通道 ROAM 语义走廊安全到达。",
+  "parameters": {
+    "place": "string"
+  },
+  "outcomes": {
+    "arrival": "observed_xy"
+  },
+  "utterances": [
+    "前往{place}",
+    "去{place}",
+    "到{place}",
+    "返回{place}",
+    "回到{place}",
+    "导航到{place}",
+    "巡航{place}",
+    "依次前往{place}",
+    "依次去{place}",
+    "依次巡访{place}",
+    "环绕巡检{place}",
+    "遍历巡检{place}"
+  ],
+  "endpoint": "http://127.0.0.1:8139/navigate"
+}

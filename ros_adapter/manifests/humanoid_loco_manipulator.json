@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "embodiment_id": "humanoid.wb.loco_manipulator",
+  "label": "Bipedal Humanoid Whole-Body Loco-Manipulation Platform",
+  "morphology": "humanoid_loco_manipulation",
+  "hardware_platform": {
+    "compute": "Dual Jetson Orin AGX / NX + Real-Time EtherCAT Spine",
+    "chassis": "26-DOF Bipedal Humanoid",
+    "sensors": ["Head RGB-D", "3D LiDAR", "Ankle 6-Axis F/T", "Pelvis IMU"]
+  },
+  "safe_hold_policy": "ZMP_DOUBLE_SUPPORT",
+  "locomotion_profile": "biped_humanoid",
+  "footprint": {
+    "radius_m": 0.38,
+    "half_extents_xyz_m": [0.28, 0.32, 1.65],
+    "ground_clearance_m": 0.14,
+    "emergency_stop_distance_m": 0.25
+  },
+  "kinematic_limits": {
+    "max_linear_x_mps": 0.80,
+    "max_linear_y_mps": 0.25,
+    "max_angular_z_radps": 0.90,
+    "max_step_height_m": 0.14
+  },
+  "watchdog": {
+    "command_timeout_ms": 120,
+    "stationary_seconds": 1.0
+  },
+  "ros_endpoints": {
+    "command": "/edge/humanoid/wbc_command",
+    "safe_command": "/humanoid/wbc/safe_target",
+    "odometry": "/humanoid/pelvis_odom",
+    "stop": "/humanoid/double_support_hold",
+    "status": "/edge/adapter/status"
+  }
+}

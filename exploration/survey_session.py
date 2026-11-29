@@ -1,6 +1,8 @@
-"""Durable task-level exploration. Planning providers have no motion authority."""
+"""Durable task-level exploration and long-horizon campus relay. Planning providers have no motion authority."""
 from copy import deepcopy
 import hashlib
+import heapq
+from itertools import count
 import json
 import math
 from pathlib import Path
@@ -11,8 +13,10 @@ import unicodedata
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from edge_contracts.gnss_enu import SE2Transform, lla_to_enu, snap_enu_to_walk_graph
 from edge_contracts.occupancy import Grid, clearance_mask, finite
 from edge_contracts.semantic_costmap import (
+    LOCOMOTION_PROFILES,
     conditional_preference_cost,
     monotonic_cell_admitted,
     validate_semantic_layers,
@@ -21,6 +25,7 @@ from edge_contracts.semantic_scene import attach_sign_entities, compact_scene
 from edge_contracts.service_directory import PluginUnavailable, ServiceSnapshot
 from exploration.ros_sim import checkpoint
 from navigation.grid_corridor import route_admission, segment_admitted
+from navigation.topological_patrol import is_topological_patrol_query
 
 
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
@@ -33,15 +38,87 @@ PUBLISH = "map.publish"
 LOAD = "map.load"
 ROUTE = "planning.survey_route"
 CORRIDOR = "planning.corridor_review"
+TOPOLOGY_PATROL = "planning.topological_patrol"
 RECOVERABLE_CODES = {"navigation.no_safe_path", "navigation.path_blocked", "navigation.ttc_insufficient"}
 NATIVE_REVIEW_CODES = {"navigation.dynamic_yield", "navigation.dynamic_observing", "navigation.dynamic_unobserved",
                        "navigation.dynamic_recheck", "navigation.dynamic_clear"}
+SURFACE_STEPPABLE = {
+    "paved": 1.00,
+    "indoor": 1.00,
+    "survey_footpath": 0.96,
+    "gravel": 0.74,
+    "curb_step": 0.48,
+    "steep_rough": 0.30,
+}
+TOUR_SPLIT_RE = re.compile(
+    r"(?:\s*(?:->|→|=>)\s*)"
+    r"|(?:[、；;]\s*)"
+    r"|(?:[，,]\s*(?:再(?:依次)?|然后(?:再)?|接着(?:再)?|随后|最后(?:再)?|并(?:前往|去|到|返回|回到)))"
+    r"|(?:\s+(?:再去|再到|再前往|再回到|再回|然后去|然后前往|然后回到|最后返回|最后回到|最后去)\s+)"
+)
+STOP_VERB_PREFIX_RE = re.compile(
+    r"^(?:(?:请|麻烦|帮我|请你|我想让你|让你|带我)\s*)*(?:先|最后|然后|接着|随后|再)?\s*(?:依次)?(?:前往|导航到|巡航|巡访|返回|回到|去往|去|到)\s*"
+)
+STOP_COLLOQUIAL_SUFFIX_RE = re.compile(
+    r"\s*(?:看看|看一眼|转转|逛逛|停靠一下|停一下|打卡|待会儿)$"
+)
+GNSS_PAREN_RE = re.compile(
+    r"^(?:经纬度|gps|wgs84)\s*[:：]?\s*[\(\[（]?\s*([+-]?\d+(?:\.\d+)?)\s*[,，\s]\s*([+-]?\d+(?:\.\d+)?)\s*[\)\]）]?$",
+    re.I,
+)
+GNSS_CN_RE = re.compile(
+    r"^(北纬|南纬)\s*(\d+(?:\.\d+)?)\s*°?\s*[,，\s]*\s*(东经|西经)\s*(\d+(?:\.\d+)?)\s*°?$"
+)
+LOCAL_XY_RE = re.compile(
+    r"^(?:(?:局部坐标|相对坐标|里程计坐标|坐标|odom)\s*[:：]?\s*[\(\[（]?\s*([+-]?\d+(?:\.\d+)?)\s*[,，\s]\s*([+-]?\d+(?:\.\d+)?)\s*[\)\]）]?"
+    r"|[\(\[（]\s*([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)\s*[\)\]）])\s*m?$",
+    re.I,
+)
 
 
-def request(url, body=None):
+def _parse_local_xy_query(query):
+    text = unicodedata.normalize("NFKC", query).strip()
+    m = LOCAL_XY_RE.match(text)
+    if not m:
+        return None
+    gx = m.group(1) if m.group(1) is not None else m.group(3)
+    gy = m.group(2) if m.group(2) is not None else m.group(4)
+    x_val, y_val = float(gx), float(gy)
+    if math.isfinite(x_val) and math.isfinite(y_val):
+        return x_val, y_val
+    return None
+
+
+def _parse_gnss_query(query):
+    text = unicodedata.normalize("NFKC", query).strip()
+    m = GNSS_PAREN_RE.match(text)
+    if m:
+        lat, lon = float(m.group(1)), float(m.group(2))
+        if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+            return lat, lon
+    m2 = GNSS_CN_RE.match(text)
+    if m2:
+        lat = float(m2.group(2)) * (-1.0 if m2.group(1) == "南纬" else 1.0)
+        lon = float(m2.group(4)) * (-1.0 if m2.group(3) == "西经" else 1.0)
+        if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+            return lat, lon
+    return None
+
+
+def _active_t_map_odom(snap):
+    loc = snap.get("localization") if isinstance(snap, dict) else None
+    if isinstance(loc, dict) and loc.get("aligned") and isinstance(loc.get("t_map_odom"), list):
+        try:
+            return SE2Transform.from_list(loc["t_map_odom"])
+        except ValueError:
+            pass
+    return SE2Transform()
+
+
+def request(url, body=None, timeout=4.5):
     data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode() if body is not None else None
     req = Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
-    with urlopen(req, timeout=1.2) as response:
+    with urlopen(req, timeout=timeout) as response:
         raw = response.read(2*1024*1024+1)
     if len(raw) > 2*1024*1024:
         raise ValueError("provider_response_too_large")
@@ -63,6 +140,189 @@ def finite_stop(stop):
     values = [stop.get(k) for k in ("last_linear_mps","last_angular_rad_s","quiet_acquisition_ms","quiet_arrival_ms")]
     return (all(type(v) in (int,float) and math.isfinite(v) for v in values)
             and abs(values[0])<=.02 and abs(values[1])<=.04 and min(values[2:])>=240)
+
+
+def _append_bounded_trail(trail, position, *, max_points=2400):
+    if not trail:
+        trail.append(position)
+        return 0.0
+    step_dist = math.dist(trail[-1], position)
+    if step_dist < 0.025:
+        return 0.0
+    trail.append(position)
+    if len(trail) > max_points:
+        compacted = [trail[0], *trail[1:-1:2], trail[-1]]
+        trail[:] = compacted
+    return step_dist
+
+
+def _parse_tour_queries(raw_target):
+    text = unicodedata.normalize("NFKC", raw_target).strip().rstrip("。.!！")
+    # Protect commas inside GPS / 经纬度 / 局部坐标 / (x, y) pairs before splitting stops
+    protected = re.sub(
+        r"((?:经纬度|gps|wgs84|局部坐标|相对坐标|里程计坐标|坐标|odom)\s*[:：]?\s*[\(\[（]?\s*[+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?\s*[\)\]）]?)",
+        r"\1|\2",
+        text,
+        flags=re.I,
+    )
+    protected = re.sub(
+        r"([\(\[（]\s*[+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?\s*[\)\]）])",
+        r"\1|\2",
+        protected,
+    )
+    protected = re.sub(
+        r"((?:北纬|南纬)\s*\d+(?:\.\d+)?\s*°?)\s*[,，]\s*((?:东经|西经)\s*\d+(?:\.\d+)?\s*°?)",
+        r"\1|\2",
+        protected,
+    )
+    parts = [p.strip() for p in TOUR_SPLIT_RE.split(protected) if p and p.strip()]
+    if len(parts) <= 1 and ("，" in protected or "," in protected):
+        comma_parts = [p.strip() for p in re.split(r"[，,]", protected) if p and p.strip()]
+        if len(comma_parts) > 1:
+            parts = comma_parts
+    cleaned = []
+    for idx, item in enumerate(parts):
+        item = item.replace("|", ", ")
+        tok = STOP_VERB_PREFIX_RE.sub("", item).strip() if idx > 0 else STOP_VERB_PREFIX_RE.sub("", item).strip() or item.strip()
+        tok = STOP_COLLOQUIAL_SUFFIX_RE.sub("", tok).strip() or tok
+        if tok:
+            cleaned.append(tok)
+    if not 1 <= len(cleaned) <= 24:
+        raise ValueError("tour_stop_budget_exceeded")
+    return cleaned
+
+
+def _polyline_length(points):
+    if not isinstance(points, list) or len(points) < 2:
+        return 0.0
+    return sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+
+
+def _corridor_box(a, b, area_bounds, pad=4.2):
+    ax0, ay0, ax1, ay1 = area_bounds
+    return [
+        round(max(ax0, min(a[0], b[0]) - pad), 2),
+        round(max(ay0, min(a[1], b[1]) - pad), 2),
+        round(min(ax1, max(a[0], b[0]) + pad), 2),
+        round(min(ay1, max(a[1], b[1]) + pad), 2),
+    ]
+
+
+def _topological_walk_route(walk_graph, start_xy, goal_xy, *, min_steppable=0.0):
+    nodes = {k: [float(v[0]), float(v[1])] for k, v in (walk_graph.get("nodes") or {}).items()}
+    raw_edges = walk_graph.get("edges") or []
+    if not nodes or not raw_edges:
+        return [([float(goal_xy[0]), float(goal_xy[1])], "paved")], math.dist(start_xy, goal_xy), set()
+    adj = {nid: [] for nid in nodes}
+    rejected_surfaces = set()
+    admissible_edges = []
+    for e in raw_edges:
+        u, v = e["from"], e["to"]
+        if u not in nodes or v not in nodes:
+            continue
+        surf = e.get("surface", "paved")
+        step_val = float(e.get("steppable", SURFACE_STEPPABLE.get(surf, 1.0)))
+        if step_val < min_steppable:
+            rejected_surfaces.add(surf)
+            continue
+        dist = math.dist(nodes[u], nodes[v])
+        adj[u].append((v, dist, surf))
+        adj[v].append((u, dist, surf))
+        admissible_edges.append((u, v, surf))
+
+    def _attach_virtual(vid, pt):
+        adj[vid] = []
+        nodes[vid] = [float(pt[0]), float(pt[1])]
+        best = []
+        for u, v, surf in admissible_edges:
+            ax, ay = nodes[u]
+            bx, by = nodes[v]
+            dx, dy = bx - ax, by - ay
+            denom = dx * dx + dy * dy
+            t = min(1.0, max(0.0, ((pt[0] - ax) * dx + (pt[1] - ay) * dy) / denom)) if denom > 1e-12 else 0.0
+            proj = [ax + t * dx, ay + t * dy]
+            d_perp = math.dist(pt, proj)
+            best.append((d_perp, u, v, surf, proj))
+        best.sort(key=lambda item: item[0])
+        if not best:
+            return
+        min_perp = best[0][0]
+        if min_perp > 4.5:
+            return
+        for d_perp, u, v, surf, _ in best[:3]:
+            if d_perp <= min(4.5, min_perp + 0.8):
+                for target in (u, v):
+                    d_node = math.dist(pt, nodes[target])
+                    adj[vid].append((target, d_node, surf))
+                    adj[target].append((vid, d_node, surf))
+
+    if math.dist(start_xy, goal_xy) <= 6.0:
+        # Check if start and goal lie on the same admissible corridor segment
+        for u, v, surf in admissible_edges:
+            ax, ay = nodes[u]
+            bx, by = nodes[v]
+            dx, dy = bx - ax, by - ay
+            denom = dx * dx + dy * dy
+            if denom <= 1e-12:
+                continue
+            ts = min(1.0, max(0.0, ((start_xy[0] - ax) * dx + (start_xy[1] - ay) * dy) / denom))
+            tg = min(1.0, max(0.0, ((goal_xy[0] - ax) * dx + (goal_xy[1] - ay) * dy) / denom))
+            if (math.dist(start_xy, [ax + ts * dx, ay + ts * dy]) <= 2.2
+                    and math.dist(goal_xy, [ax + tg * dx, ay + tg * dy]) <= 2.2):
+                return [([float(goal_xy[0]), float(goal_xy[1])], surf)], math.dist(start_xy, goal_xy), rejected_surfaces
+
+    _attach_virtual("__start__", start_xy)
+    _attach_virtual("__goal__", goal_xy)
+    serial = count()
+    pq = [(0.0, next(serial), "__start__")]
+    costs = {"__start__": 0.0}
+    prev = {}
+    while pq:
+        cost, _, curr = heapq.heappop(pq)
+        if cost > costs.get(curr, math.inf):
+            continue
+        if curr == "__goal__":
+            chain = []
+            node = curr
+            while node != "__start__":
+                pnode, surf = prev[node]
+                chain.append((nodes[node], surf))
+                node = pnode
+            chain.reverse()
+            compact_chain = []
+            for pt, surf in chain:
+                if compact_chain and math.dist(compact_chain[-1][0], pt) < 0.30:
+                    compact_chain[-1] = (pt, surf)
+                else:
+                    compact_chain.append((pt, surf))
+            subdivided = []
+            cursor = [float(start_xy[0]), float(start_xy[1])]
+            for target_pt, surf in compact_chain:
+                seg_len = math.dist(cursor, target_pt)
+                if seg_len < 0.30 and target_pt != nodes["__goal__"]:
+                    continue
+                splits = max(1, math.ceil(seg_len / 17.0))
+                for k in range(1, splits + 1):
+                    alpha = k / splits
+                    wp = [
+                        round(cursor[0] + (target_pt[0] - cursor[0]) * alpha, 3),
+                        round(cursor[1] + (target_pt[1] - cursor[1]) * alpha, 3),
+                    ]
+                    if k == splits and target_pt == nodes["__goal__"]:
+                        wp = [float(goal_xy[0]), float(goal_xy[1])]
+                    subdivided.append((wp, surf))
+                cursor = target_pt
+            if not subdivided:
+                subdivided.append(([float(goal_xy[0]), float(goal_xy[1])], "paved"))
+            total_len = _polyline_length([start_xy, *(pt for pt, _ in subdivided)])
+            return subdivided, total_len, rejected_surfaces
+        for nxt, w, surf in adj.get(curr, ()):
+            ncost = cost + w
+            if ncost < costs.get(nxt, math.inf):
+                costs[nxt] = ncost
+                prev[nxt] = (curr, surf)
+                heapq.heappush(pq, (ncost, next(serial), nxt))
+    return None, 0.0, rejected_surfaces
 
 
 def unknown_point(raw, bounds, pose, avoid):
@@ -87,10 +347,12 @@ def _normalize_yaw(angle):
 
 
 def _synthesize_semantic_base(row, grid, config):
-    raw_grid = row["grid"]
     cell_count = len(grid.cells)
     ttl_ns = max(1_000_000_000, int(float(config.get("semantic_ttl_s", 15.0)) * 1_000_000_000))
     stamp_ns = max(1, int(float(row.get("updated") or time.time()) * 1_000_000_000))
+    loc_default = row.get("locomotion_profile") or config.get("locomotion_profile", "lingao_wheeled")
+    if loc_default not in LOCOMOTION_PROFILES:
+        loc_default = "lingao_wheeled"
     explicit = row.get("semantic_layers")
     if isinstance(explicit, dict):
         validated = validate_semantic_layers(explicit, cell_count, now_ns=explicit.get("stamp_ns", stamp_ns))
@@ -101,16 +363,20 @@ def _synthesize_semantic_base(row, grid, config):
             "risk": [round(v, 3) for v in validated["risk"]],
             "traversable": [round(v, 3) for v in validated["traversable"]],
             "preferred": [round(v, 3) for v in validated["preferred"]],
+            "steppable": [round(v, 3) for v in validated["steppable"]],
+            "locomotion_profile": validated["locomotion_profile"],
             "risk_block": validated["risk_block"],
             "min_traversable": validated["min_traversable"],
+            "min_steppable": validated["min_steppable"],
             "risk_weight": validated["risk_weight"],
             "pref_weight": validated["pref_weight"],
+            "steppable_weight": validated["steppable_weight"],
             "origin_mode": "explicit_prior",
             "vocabulary_labels": sorted(k for k in (explicit.get("vocabulary") or {}) if k != "other"),
         }
     seed = json.dumps(
         [row.get("id"), row.get("map_ref"), cell_count, row.get("markers", []),
-         row.get("avoid", []), (row.get("anomaly") or {}).get("xy")],
+         row.get("avoid", []), (row.get("anomaly") or {}).get("xy"), loc_default],
         ensure_ascii=False, sort_keys=True, separators=(",", ":"),
     ).encode("utf-8")
     source_ref = hashlib.sha256(seed).hexdigest()
@@ -149,7 +415,7 @@ def _synthesize_semantic_base(row, grid, config):
             approaches.append((ent[0], ent[1]))
         elif finite(mark.get("x")) and finite(mark.get("y")):
             approaches.append((mark["x"], mark["y"]))
-    risk, trav, pref = [0.0] * cell_count, [1.0] * cell_count, [0.5] * cell_count
+    risk, trav, pref, step = [0.0] * cell_count, [1.0] * cell_count, [0.5] * cell_count, [1.0] * cell_count
     width, res = grid.width, grid.resolution
     ox, oy, c_yaw, s_yaw = grid.ox, grid.oy, grid.c, grid.s
     vocab = set()
@@ -159,12 +425,12 @@ def _synthesize_semantic_base(row, grid, config):
         wx = ox + c_yaw * lx - s_yaw * ly
         wy = oy + s_yaw * lx + c_yaw * ly
         if val > 49:
-            risk[idx], trav[idx], pref[idx] = 1.0, 0.0, 0.0
+            risk[idx], trav[idx], pref[idx], step[idx] = 1.0, 0.0, 0.0, 0.0
             continue
         if val < 0:
-            r, t, p = 0.34, 0.65, 0.35
+            r, t, p, st = 0.34, 0.65, 0.35, 0.85
         else:
-            r, t, p = 0.08 + 0.005 * val, 0.96 - 0.004 * val, 0.56
+            r, t, p, st = 0.08 + 0.005 * val, 0.96 - 0.004 * val, 0.56, 1.0
             vocab.add("clear_floor")
         for x0, y0, x1, y1, zkind in zones:
             if x0 <= wx <= x1 and y0 <= wy <= y1:
@@ -186,6 +452,7 @@ def _synthesize_semantic_base(row, grid, config):
                     r = max(r, 0.64)
                     t = min(t, 0.52)
                     p = min(p, 0.22)
+                    st = min(st, 0.72)
                     vocab.add("caution_barrier")
                 else:
                     r = max(r, 0.28)
@@ -201,6 +468,7 @@ def _synthesize_semantic_base(row, grid, config):
                 r = max(r, 0.86)
                 t = min(t, 0.22)
                 p = min(p, 0.08)
+                st = min(st, 0.30)
                 vocab.add("deferred_hazard")
             elif dist <= rad * 1.8:
                 r = max(r, 0.54)
@@ -213,6 +481,7 @@ def _synthesize_semantic_base(row, grid, config):
         risk[idx] = round(min(1.0, max(0.0, r)), 3)
         trav[idx] = round(min(1.0, max(0.0, t)), 3)
         pref[idx] = round(min(1.0, max(0.0, p)), 3)
+        step[idx] = round(min(1.0, max(0.0, st)), 3)
     raw_layers = {
         "stamp_ns": stamp_ns,
         "valid_until_ns": stamp_ns + ttl_ns,
@@ -220,6 +489,10 @@ def _synthesize_semantic_base(row, grid, config):
         "risk": risk,
         "traversable": trav,
         "preferred": pref,
+        "steppable": step,
+        "locomotion_profile": loc_default,
+        "min_steppable": 0.0,
+        "steppable_weight": 0.0,
     }
     validated = validate_semantic_layers(raw_layers, cell_count, now_ns=stamp_ns)
     return {
@@ -229,10 +502,14 @@ def _synthesize_semantic_base(row, grid, config):
         "risk": risk,
         "traversable": trav,
         "preferred": pref,
+        "steppable": step,
+        "locomotion_profile": validated["locomotion_profile"],
         "risk_block": validated["risk_block"],
         "min_traversable": validated["min_traversable"],
+        "min_steppable": validated["min_steppable"],
         "risk_weight": validated["risk_weight"],
         "pref_weight": validated["pref_weight"],
+        "steppable_weight": validated["steppable_weight"],
         "origin_mode": "map_semantic_synthesis",
         "vocabulary_labels": sorted(vocab) or ["clear_floor"],
     }
@@ -281,18 +558,19 @@ def _build_mission_scene(row, grid, source_ref, stamp_ns):
     place_nodes = []
     dest_entity = (row.get("destination") or {}).get("entity_id") if isinstance(row.get("destination"), dict) else None
     for idx, mark in enumerate((row.get("markers") or [])[:4]):
+        mark_id = mark.get("id") or mark.get("entity_id")
         if not isinstance(mark, dict) or not finite(mark.get("x")) or not finite(mark.get("y")) or len(nodes) >= 10:
             continue
-        pid = f"place.{mark.get('id') or idx}"[:48]
+        pid = f"place.{mark_id or idx}"[:48]
         state = "confirmed" if mark.get("status") == "confirmed" else "proposed"
-        pnode = {"id": pid, "label": str(mark.get("label") or mark.get("id") or pid)[:64],
+        pnode = {"id": pid, "label": str(mark.get("label") or mark_id or pid)[:64],
                  "kind": "place", "state": state,
                  "position_m": [round(mark["x"], 3), round(mark["y"], 3)]}
         nodes.append(pnode)
-        place_nodes.append((mark.get("id"), pnode))
+        place_nodes.append((mark_id, pnode))
         _, attached_edges = attach_sign_entities(pnode, regions, max_distance_m=18.0, relation="attached_to", max_links=1)
         edges.extend(attached_edges)
-        if dest_entity and mark.get("id") == dest_entity and any(n["id"] == "robot" for n in nodes):
+        if dest_entity and mark_id == dest_entity and any(n["id"] == "robot" for n in nodes):
             edges.append(["robot", "approach_to", pid])
     hazards = []
     anomaly = row.get("anomaly") if isinstance(row.get("anomaly"), dict) else None
@@ -345,12 +623,13 @@ class Survey:
         sequence = row["events"][-1]["seq"]+1 if row["events"] else 1
         row["updated"] = time.time()
         row["events"].append(dict(seq=sequence, stamp=row["updated"], kind=kind, detail=detail, data=data))
-        row["events"] = row["events"][-150:]
+        row["events"] = row["events"][-180:]
         self.save()
 
     def service(self, row, name, body):
+        timeout_s = 25.0 if name == TOPOLOGY_PATROL else 4.5
         pin = ServiceSnapshot(self.directory).pin(name)
-        reply = request(pin["endpoint"], body)
+        reply = request(pin["endpoint"], body, timeout=timeout_s)
         latest = ServiceSnapshot(self.directory).pin(name)
         if latest["binding"] != pin["binding"]:
             raise ValueError("provider_binding_changed")
@@ -367,7 +646,7 @@ class Survey:
         except (KeyError, TypeError, ValueError):
             return None, None
         cell_count = len(grid.cells)
-        if not 1 <= cell_count <= 65536:
+        if not 1 <= cell_count <= 131072:
             return None, None
         sig = (
             selected.get("id"),
@@ -399,7 +678,8 @@ class Survey:
         ttl_remaining_s = (0.0 if stale else round(max(0.0, (base["valid_until_ns"] - now_ns) / 1_000_000_000), 1))
         admitted_cells = geom_blocked = sem_vetoed = preferred_cells = known_free = 0
         risk_arr, trav_arr, pref_arr = base["risk"], base["traversable"], base["preferred"]
-        r_block, min_trav = base["risk_block"], base["min_traversable"]
+        step_arr = base["steppable"]
+        r_block, min_trav, min_step = base["risk_block"], base["min_traversable"], base["min_steppable"]
         for idx, val in enumerate(grid.cells):
             if val > 49:
                 geom_blocked += 1
@@ -408,8 +688,8 @@ class Survey:
                 continue
             known_free += 1
             ok = monotonic_cell_admitted(
-                True, risk=risk_arr[idx], traversable=trav_arr[idx],
-                stale=stale, risk_block=r_block, min_traversable=min_trav,
+                True, risk=risk_arr[idx], traversable=trav_arr[idx], steppable=step_arr[idx],
+                stale=stale, risk_block=r_block, min_traversable=min_trav, min_steppable=min_step,
             )
             if ok:
                 admitted_cells += 1
@@ -423,11 +703,16 @@ class Survey:
                      else -1)
         robot_pref = pref_arr[robot_idx] if 0 <= robot_idx < cell_count else 0.0
         robot_risk = risk_arr[robot_idx] if 0 <= robot_idx < cell_count else 0.0
+        robot_step = step_arr[robot_idx] if 0 <= robot_idx < cell_count else 1.0
         robot_mult = round(conditional_preference_cost(
             risk=robot_risk, preferred=robot_pref,
             robot_preferred=robot_pref if not stale else 0.0,
+            steppable=robot_step,
             risk_weight=base["risk_weight"], pref_weight=base["pref_weight"],
+            steppable_weight=base["steppable_weight"],
         ), 2) if not stale else 1.0
+        loc_id = base["locomotion_profile"]
+        loc_prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
         costmap = {
             "frame": grid.frame,
             "source_ref": base["source_ref"],
@@ -438,13 +723,18 @@ class Survey:
             "ttl_remaining_s": ttl_remaining_s,
             "origin_mode": base["origin_mode"],
             "vocabulary": base["vocabulary_labels"],
+            "locomotion_profile": loc_id,
+            "locomotion_label": loc_prof["label"],
             "risk_block": r_block,
             "min_traversable": min_trav,
+            "min_steppable": min_step,
             "risk_weight": base["risk_weight"],
             "pref_weight": base["pref_weight"],
+            "steppable_weight": base["steppable_weight"],
             "risk": risk_arr,
             "traversable": trav_arr,
             "preferred": pref_arr,
+            "steppable": step_arr,
             "summary": {
                 "known_free_cells": known_free,
                 "admitted_cells": admitted_cells,
@@ -453,25 +743,453 @@ class Survey:
                 "preferred_cells": preferred_cells,
                 "robot_on_preferred": bool(not stale and robot_pref >= 0.5),
                 "robot_preferred": round(robot_pref, 3),
+                "robot_steppable": round(robot_step, 3),
                 "robot_cost_multiplier": robot_mult,
             },
         }
         scene = _build_mission_scene(selected, grid, base["source_ref"], base["stamp_ns"])
         return costmap, scene
 
+    def _long_horizon_summary(self, selected):
+        if selected.get("kind") == "map_import":
+            loc_id = (selected.get("evidence") or {}).get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
+            prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
+            return {
+                "locomotion_profile": loc_id,
+                "locomotion_label": prof["label"],
+                "kinematics": prof["kinematics"],
+                "ground_clearance_m": prof["ground_clearance_m"],
+                "min_steppable": prof["min_steppable"],
+                "distance_traveled_m": 0.0,
+                "planned_total_m": 0.0,
+                "remaining_m": 0.0,
+                "progress_pct": 0.0,
+                "elapsed_s": 0.0,
+                "completed_legs": 0,
+                "remaining_legs": 0,
+                "current_surface": "paved",
+                "planner_source": "map_import",
+                "tour_stops": [],
+            }
+        loc_id = selected.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
+        prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
+        traveled = round(float(selected.get("distance_traveled_m", 0.0)), 2)
+        planned = round(float(selected.get("planned_total_m", 0.0)), 2)
+        end_ts = selected.get("finished_at") or (selected.get("updated") if selected.get("status") in TERMINAL else time.time())
+        created = selected.get("created") or end_ts
+        elapsed_s = round(max(0.0, float(end_ts) - float(created)), 1)
+        rem_legs = len(selected.get("relay_queue") or []) + (1 if selected.get("status") not in TERMINAL and selected.get("goal") else 0)
+        if selected.get("status") == "SUCCEEDED":
+            remaining_m = 0.0
+            progress_pct = 100.0
+        else:
+            gpath = (selected.get("global_path") or {}).get("points")
+            if isinstance(gpath, list) and len(gpath) >= 2:
+                pose = selected.get("pose")
+                rem_pts = [xy(pose), *gpath[1:]] if isinstance(pose, dict) and finite(pose.get("x")) and finite(pose.get("y")) else gpath
+                remaining_m = round(_polyline_length(rem_pts), 2)
+            else:
+                remaining_m = round(max(0.0, planned - traveled), 2)
+            denom = max(planned, traveled + remaining_m, 0.01)
+            progress_pct = round(min(99.5, max(0.0, 100.0 * traveled / denom)), 1) if planned > 0 or traveled > 0 else 0.0
+        return {
+            "locomotion_profile": loc_id,
+            "locomotion_label": prof["label"],
+            "kinematics": prof["kinematics"],
+            "ground_clearance_m": prof["ground_clearance_m"],
+            "min_steppable": prof["min_steppable"],
+            "distance_traveled_m": traveled,
+            "planned_total_m": planned,
+            "remaining_m": remaining_m,
+            "progress_pct": progress_pct,
+            "elapsed_s": elapsed_s,
+            "completed_legs": int(selected.get("steps", 0)),
+            "remaining_legs": rem_legs,
+            "current_surface": selected.get("current_surface", "paved"),
+            "planner_source": selected.get("planner_source", "local"),
+            "tour_stops": deepcopy(selected.get("tour_stops") or []),
+            **({"topology_plan": deepcopy(selected["topology_plan"])} if isinstance(selected.get("topology_plan"), dict) else {}),
+            **({"localization": deepcopy(selected["localization"])} if isinstance(selected.get("localization"), dict) else {}),
+        }
+
+    def _build_diagnosis(self, selected):
+        if not selected or selected.get("kind") == "map_import":
+            return None
+        status = selected.get("status")
+        phase = selected.get("phase")
+        override = selected.get("diagnosis_override")
+        is_dynamic_hold = phase in ("RECHECKING_CLEARANCE", "DYNAMIC_HOLD", "DYNAMIC_RECHECK")
+        if status not in ("BLOCKED", "RECOVERY_REQUIRED", "WAITING_OPERATOR") and not is_dynamic_hold and not override:
+            return None
+        pose = selected.get("pose") if isinstance(selected.get("pose"), dict) else None
+        pose_str = f"({pose['x']:.2f}, {pose['y']:.2f}) m" if pose and finite(pose.get("x")) and finite(pose.get("y")) else "未知"
+        speed_str = f"{pose['speed']:.2f} m/s" if pose and finite(pose.get("speed")) else "0.00 m/s"
+        loc_id = selected.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
+        prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
+        stops = selected.get("tour_stops") or []
+        arrived_count = sum(1 for s in stops if s.get("status") == "arrived")
+        sys_state = {
+            "pose": pose_str,
+            "speed": speed_str,
+            "locomotion": prof["label"],
+            "distance_traveled_m": round(float(selected.get("distance_traveled_m", 0.0)), 2),
+            "stops_progress": f"{arrived_count} / {len(stops)}" if stops else "—",
+            "map_revision": (selected.get("map_ref") or {}).get("revision", "")[:12] or "—",
+        }
+        if isinstance(override, dict):
+            return {**deepcopy(override), "system_state": sys_state}
+        dest = selected.get("destination") if isinstance(selected.get("destination"), dict) else {}
+        reason = selected.get("reason") or "任务触碰系统安全或能力边界"
+        if is_dynamic_hold:
+            return {
+                "severity": "warning",
+                "boundary_kind": "dynamic_obstacle_hold",
+                "title": "动态行人/障碍净空复查保护中",
+                "summary": "局部激光跟踪到通道净距不足（要求 ≥ 0.55 m），机体已按原操作安全刹停并等待连续净空证据。",
+                "system_state": sys_state,
+                "suggestions": [
+                    "保持观察：通道清空并累计 5 帧（≥ 650 ms）连续净空后将自动沿原地图续跑",
+                    "若障碍长期封堵超过复查预算，系统将自动保留停稳状态并转入受阻上报",
+                ],
+                "candidate_commands": [],
+            }
+        if status == "WAITING_OPERATOR":
+            return {
+                "severity": "warning",
+                "boundary_kind": "operator_review_required",
+                "title": "自主补扫已达上限 · 请求值班员决策",
+                "summary": reason,
+                "system_state": sys_state,
+                "suggestions": [
+                    "在右侧「需要现场判断」卡片点击「标记待复核并继续」跳过局部盲区，或点击「允许再补扫」重试",
+                ],
+                "candidate_commands": [],
+            }
+        if status == "RECOVERY_REQUIRED":
+            return {
+                "severity": "error",
+                "boundary_kind": "stop_verification_required",
+                "title": "物理控制权停稳回执待核验 · 禁止盲目重发",
+                "summary": reason,
+                "system_state": sys_state,
+                "suggestions": [
+                    "检查 edge_core / edge_gateway 与激光里程计链路，确认车体物理静止后再下发后续任务",
+                    "DSH 物理轨安全门禁已锁定新动作，防止结果未知时重复叠加运动副作用",
+                ],
+                "candidate_commands": [],
+            }
+        d_state = dest.get("state")
+        if d_state == "ambiguous":
+            cands = [c.get("name") for c in (dest.get("candidates") or []) if isinstance(c, dict) and c.get("name")]
+            return {
+                "severity": "warning",
+                "boundary_kind": "ambiguous_place",
+                "title": "任务边界上报：目标地点名称存在歧义（零误动作拦截）",
+                "summary": reason,
+                "system_state": sys_state,
+                "suggestions": [
+                    "未向底盘下发任何速度指令；请补充室内/室外区域限定词或点击下方候选指令直接重发",
+                ],
+                "candidate_commands": [f"前往{name}" for name in cands[:6]],
+            }
+        if d_state == "unknown":
+            known_names = [m.get("label") or m.get("name") for m in (selected.get("markers") or []) if m.get("status") == "confirmed"]
+            return {
+                "severity": "warning",
+                "boundary_kind": "unknown_place",
+                "title": "任务边界上报：请求地点超出当前已登记语义地图",
+                "summary": reason,
+                "system_state": sys_state,
+                "suggestions": [
+                    "未向底盘下发任何速度指令；请从当前地图已核验地标中选择目的地，或先对新区域执行自主探索建图",
+                ],
+                "candidate_commands": [f"前往{name}" for name in known_names[:5] if name],
+            }
+        if "新鲜位姿" in reason or "观测" in reason:
+            bkind, title = "sensor_freshness_boundary", "任务边界上报：传感器同步或新鲜度门禁触发"
+        elif "预算" in reason or "超时" in reason:
+            bkind, title = "budget_exhausted", "任务边界上报：运行时间预算或单段时限耗尽"
+        else:
+            bkind, title = "corridor_blocked", "任务边界上报：可通行走廊受阻并已安全停车"
+        return {
+            "severity": "warning",
+            "boundary_kind": bkind,
+            "title": title,
+            "summary": reason,
+            "system_state": sys_state,
+            "suggestions": [
+                "核对当前地图局部三维激光点云与障碍分布，确认走廊净距满足车身包络后再重新规划",
+                "若需绕行其他地标，可在任务输入框指定分段途经点重新下发",
+            ],
+            "candidate_commands": [],
+        }
+
+    def _source_map_row(self, selected):
+        if not selected:
+            return None
+        if selected.get("kind") in ("survey", "map_import"):
+            return selected
+        ref = selected.get("map_ref")
+        if isinstance(ref, dict) and ref.get("id"):
+            for row in reversed(list(self.rows.values())):
+                if row.get("kind") in ("survey", "map_import") and row.get("map_ref") == ref:
+                    return row
+        return None
+
+    def _build_map_atlas(self, selected, sem_costmap):
+        if not selected:
+            return None
+        source_row = self._source_map_row(selected) or selected
+        evidence = selected.get("evidence") if isinstance(selected.get("evidence"), dict) else {}
+        src_evidence = source_row.get("evidence") if isinstance(source_row.get("evidence"), dict) else {}
+        cal_id = (
+            evidence.get("calibration_id")
+            or src_evidence.get("calibration_id")
+            or (selected.get("publish_input") or {}).get("calibration_id")
+            or self.config.get("calibration_id")
+            or "uncalibrated"
+        )
+        raw_grid = selected.get("grid")
+        known_free = occupied_cnt = unknown_cnt = 0
+        if isinstance(raw_grid, dict) and isinstance(raw_grid.get("cells"), list):
+            for c in raw_grid["cells"]:
+                if c < 0:
+                    unknown_cnt += 1
+                elif c > 49:
+                    occupied_cnt += 1
+                else:
+                    known_free += 1
+
+        # 2. Multi-view semantic landmarks with deduplicated camera viewpoints & entrance poses
+        obs_by_label = {}
+        for obs in (source_row.get("observations") or selected.get("observations") or []):
+            if isinstance(obs, dict) and obs.get("label") and isinstance(obs.get("pose"), list) and len(obs["pose"]) >= 2:
+                pts = obs_by_label.setdefault(obs["label"], [])
+                px, py = round(float(obs["pose"][0]), 3), round(float(obs["pose"][1]), 3)
+                if not pts or math.dist(pts[-1][:2], (px, py)) >= 0.16:
+                    pts.append([px, py, round(float(obs["pose"][2]), 3) if len(obs["pose"]) >= 3 else 0.0])
+        cand_by_id = {}
+        for c in (source_row.get("candidates") or selected.get("candidates") or []):
+            if isinstance(c, dict) and c.get("entity_id"):
+                cand_by_id[c["entity_id"]] = c
+
+        landmarks_detail = []
+        raw_markers = selected.get("markers") or source_row.get("markers") or []
+        for m in raw_markers[:48]:
+            if not isinstance(m, dict):
+                continue
+            mid = m.get("id") or m.get("entity_id") or ""
+            label = m.get("label") or m.get("name") or mid
+            cand = cand_by_id.get(mid, {})
+            anchor = cand.get("anchor") or [m.get("x", 0.0), m.get("y", 0.0)]
+            entrance = m.get("entrance") or cand.get("entrance_pose")
+            views = obs_by_label.get(label, [])[-10:]
+            if not views and isinstance(cand.get("observations"), list):
+                for co in cand["observations"][-10:]:
+                    if isinstance(co, dict) and isinstance(co.get("pose"), list) and len(co["pose"]) >= 2:
+                        vp = [round(float(co["pose"][0]), 3), round(float(co["pose"][1]), 3),
+                              round(float(co["pose"][2]), 3) if len(co["pose"]) >= 3 else 0.0]
+                        if not views or math.dist(views[-1][:2], vp[:2]) >= 0.16:
+                            views.append(vp)
+            baseline_m = 0.0
+            if len(views) >= 2:
+                baseline_m = round(max(math.dist(a[:2], b[:2]) for i, a in enumerate(views) for b in views[i + 1:]), 3)
+            landmarks_detail.append({
+                "id": mid,
+                "name": label,
+                "status": m.get("status") or cand.get("state") or "proposed",
+                "anchor": [round(float(anchor[0]), 3), round(float(anchor[1]), 3)],
+                "entrance_pose": [round(float(v), 4) for v in entrance[:3]] if isinstance(entrance, list) and len(entrance) >= 3 else None,
+                "environment": m.get("environment") or cand.get("environment") or "indoor",
+                "zone_label": m.get("zone_label") or cand.get("zone_label") or "",
+                "aliases": list((m.get("aliases") or cand.get("aliases") or [])[:6]),
+                "viewpoints": views[:8],
+                "view_count": len(views),
+                "baseline_m": baseline_m,
+            })
+
+        # 3. Safety envelope, avoid masks & calibration provenance
+        avoid_src = selected.get("avoid") or source_row.get("avoid") or []
+        avoid_regions = [
+            {"center": [round(float(a["center"][0]), 3), round(float(a["center"][1]), 3)],
+             "radius": round(float(a["radius"]), 3)}
+            for a in avoid_src[:48]
+            if isinstance(a, dict) and isinstance(a.get("center"), list) and len(a["center"]) == 2 and finite(a.get("radius"))
+        ]
+        rad_m = float(self.config.get("radius", 0.30))
+        margin_m = float(self.config.get("clearance_margin_m", 0.25) or 0.0)
+
+        # 6. Topological walk_graph + structures (published or auto-derived from confirmed landmarks)
+        wg = (
+            selected.get("walk_graph")
+            or src_evidence.get("walk_graph")
+            or evidence.get("walk_graph")
+        )
+        raw_structs = (
+            (wg.get("structures") if isinstance(wg, dict) else None)
+            or src_evidence.get("structures")
+            or evidence.get("structures")
+            or []
+        )
+        topo_nodes = []
+        topo_edges = []
+        topo_structures = []
+        topo_derived = False
+        if isinstance(wg, dict) and isinstance(wg.get("nodes"), dict):
+            node_items = list(wg["nodes"].items())[:96]
+            node_xy_map = {}
+            marker_by_xy = {}
+            for lm in landmarks_detail:
+                pt = lm["entrance_pose"][:2] if lm.get("entrance_pose") else lm["anchor"]
+                marker_by_xy[lm["name"]] = pt
+            for nid, coords in node_items:
+                if isinstance(coords, list) and len(coords) >= 2:
+                    pt = [round(float(coords[0]), 3), round(float(coords[1]), 3)]
+                    node_xy_map[nid] = pt
+                    matched_name = next((name for name, mpt in marker_by_xy.items() if math.dist(pt, mpt) <= 1.8), None)
+                    topo_nodes.append({
+                        "id": str(nid),
+                        "label": matched_name or str(nid),
+                        "xy": pt,
+                        "is_landmark": bool(matched_name),
+                    })
+            seen_edges = set()
+            raw_edges = wg.get("edges") or []
+            for edge in raw_edges:
+                if isinstance(edge, dict):
+                    u, v = str(edge.get("u") or edge.get("from") or ""), str(edge.get("v") or edge.get("to") or "")
+                    surf = str(edge.get("surface") or "paved")
+                elif isinstance(edge, list) and len(edge) >= 2:
+                    u, v = str(edge[0]), str(edge[1])
+                    surf = str(edge[2]) if len(edge) >= 3 and isinstance(edge[2], str) else "paved"
+                else:
+                    continue
+                if u in node_xy_map and v in node_xy_map and u != v:
+                    pair_k = tuple(sorted((u, v)))
+                    if pair_k in seen_edges or len(topo_edges) >= 192:
+                        continue
+                    seen_edges.add(pair_k)
+                    pa, pb = node_xy_map[u], node_xy_map[v]
+                    step_val = round(float(SURFACE_STEPPABLE.get(surf, 1.0)), 2)
+                    topo_edges.append({
+                        "from": u,
+                        "to": v,
+                        "a": pa,
+                        "b": pb,
+                        "surface": surf,
+                        "steppable": step_val,
+                        "length_m": round(math.dist(pa, pb), 2),
+                    })
+            for st in raw_structs[:32]:
+                if not isinstance(st, dict) or not st.get("id"):
+                    continue
+                b = st.get("bounds")
+                center = st.get("center")
+                if not (isinstance(center, list) and len(center) == 2) and isinstance(b, list) and len(b) == 4:
+                    center = [round((b[0] + b[2]) * 0.5, 2), round((b[1] + b[3]) * 0.5, 2)]
+                topo_structures.append({
+                    "id": str(st["id"]),
+                    "name": str(st.get("name") or st.get("label") or st["id"]),
+                    "aliases": list((st.get("aliases") or [])[:4]),
+                    "center": center,
+                    "bounds": [round(float(x), 2) for x in b[:4]] if isinstance(b, list) and len(b) >= 4 else None,
+                    "loopable": bool(st.get("loopable", True)),
+                })
+        elif landmarks_detail:
+            topo_derived = True
+            confirmed_lms = [lm for lm in landmarks_detail if lm["status"] == "confirmed"] or landmarks_detail
+            for idx, lm in enumerate(confirmed_lms[:24]):
+                pt = lm["entrance_pose"][:2] if lm.get("entrance_pose") else lm["anchor"]
+                topo_nodes.append({
+                    "id": lm["id"] or f"node.{idx + 1}",
+                    "label": lm["name"],
+                    "xy": [round(float(pt[0]), 3), round(float(pt[1]), 3)],
+                    "is_landmark": True,
+                })
+            for i in range(len(topo_nodes) - 1):
+                na, nb = topo_nodes[i], topo_nodes[i + 1]
+                topo_edges.append({
+                    "from": na["id"],
+                    "to": nb["id"],
+                    "a": na["xy"],
+                    "b": nb["xy"],
+                    "surface": "indoor",
+                    "steppable": 1.0,
+                    "length_m": round(math.dist(na["xy"], nb["xy"]), 2),
+                })
+
+        return {
+            "schema_version": 1,
+            "calibration_id": str(cal_id),
+            "robot_id": str(self.config.get("robot_id", "lingao.wheeled")),
+            "occupancy_stats": {
+                "free_cells": known_free,
+                "occupied_cells": occupied_cnt,
+                "unknown_cells": unknown_cnt,
+                "resolution_m": round(float(raw_grid["resolution"]), 3) if isinstance(raw_grid, dict) and finite(raw_grid.get("resolution")) else 0.10,
+            },
+            "landmarks": landmarks_detail,
+            "safety_envelope": {
+                "calibration_id": str(cal_id),
+                "footprint_radius_m": round(rad_m, 3),
+                "clearance_margin_m": round(margin_m, 3),
+                "preferred_corridor_m": round(rad_m + margin_m, 3),
+                "avoid_regions": avoid_regions,
+            },
+            "roam_profiles": {
+                k: {
+                    "id": v["id"],
+                    "label": v["label"],
+                    "ground_clearance_m": v["ground_clearance_m"],
+                    "min_steppable": v["min_steppable"],
+                    "steppable_weight": v["steppable_weight"],
+                }
+                for k, v in LOCOMOTION_PROFILES.items()
+            },
+            "orthophoto": {
+                "has_campus_atlas": bool(src_evidence.get("source") == "campus_large.layout" or evidence.get("source") == "campus_large.layout"),
+                "has_local_3d": bool(selected.get("local_observation")),
+            },
+            "topology": {
+                "derived": topo_derived,
+                "node_count": len(topo_nodes),
+                "edge_count": len(topo_edges),
+                "structure_count": len(topo_structures),
+                "nodes": topo_nodes,
+                "edges": topo_edges,
+                "structures": topo_structures,
+            },
+        }
+
     def show(self, key=None):
         private = {"observations", "candidates", "resume_after", "area", "active", "visited", "avoid",
                    "last_plan", "pending_seen", "retries", "loaded", "publish_input",
-                   "semantic_layers", "last_route_semantic"}
+                   "semantic_layers", "last_route_semantic", "relay_queue", "walk_graph",
+                   "corridor_graph_mode", "diagnosis_override", "promoted_navigation_map"}
         with self.lock:
-            selected = self.rows.get(key) if key else (
-                next((row for row in self.rows.values() if row["status"] not in TERMINAL), None)
-                or next(iter(reversed(self.rows.values())), None))
+            if key:
+                selected = self.rows.get(key)
+                group = [r for r in self.rows.values() if r.get("task_id") == key]
+                if len(group) > 1 or (selected is None and group):
+                    selected = (
+                        next((r for r in group if r["status"] not in TERMINAL), None)
+                        or group[-1]
+                    )
+            else:
+                selected = (
+                    next((row for row in self.rows.values() if row["status"] not in TERMINAL), None)
+                    or next(iter(reversed(self.rows.values())), None)
+                )
             mission = None
             if selected:
                 sem_costmap, sem_scene = self._semantic_projection(selected)
                 mission = deepcopy({k: v for k, v in selected.items() if k not in private})
                 mission["bounds"] = selected.get("area")
+                mission["long_horizon"] = self._long_horizon_summary(selected)
+                mission["map_atlas"] = self._build_map_atlas(selected, sem_costmap)
+                diagnosis = self._build_diagnosis(selected)
+                if diagnosis is not None:
+                    mission["diagnosis"] = diagnosis
                 if sem_costmap is not None:
                     mission["semantic_costmap"] = sem_costmap
                 if sem_scene is not None:
@@ -484,7 +1202,8 @@ class Survey:
                     g["origin_x"], g["origin_y"], g["origin_yaw"] = g.pop("origin")
             tasks = [{k: row[k] for k in ("id", "text", "status")} for row in reversed(self.rows.values())]
             aliases = self.config.get("area", {}).get("aliases", [])
-            return dict(environment="simulation", area=next(iter(aliases), None), mission=mission, tasks=tasks)
+            env_name = self.config.get("environment", "simulation")
+            return dict(environment=env_name, area=next(iter(aliases), None), mission=mission, tasks=tasks)
 
     def poll(self, kind, body):
         op = body["operation_id"]
@@ -494,28 +1213,36 @@ class Survey:
         field = "area" if kind == "survey" else "place"
         target = args.get(field)
         version = body["version"]
-        supported = ("1","2") if kind == "navigate" else ("1",)
-        if (version not in supported or not ID.fullmatch(key) or not separator or step != "1"
+        supported = ("1", "2", "3", "4", "5", "6") if kind == "navigate" else ("1", "2")
+        max_len = 360 if kind == "navigate" else 120
+        step_num = int(step) if step.isdecimal() else 0
+        row_key = key if step_num == 1 else f"{key}.step.{step_num}"
+        if (version not in supported or not ID.fullmatch(key) or not ID.fullmatch(row_key)
+                or not separator or not (1 <= step_num <= 16)
                 or trace.get("task_id") != key or not trace.get("parent_event_id")
-                or set(args) != {field} or not isinstance(target, str) or not 0 < len(target) <= 120):
+                or set(args) != {field} or not isinstance(target, str) or not 0 < len(target) <= max_len):
             raise ValueError("invalid_task_binding")
         with self.lock:
-            existing = self.rows.get(key)
+            existing = self.rows.get(row_key)
         if not existing:
             source = request(self.agent+"/agent/tasks?"+urlencode({"id":key, "limit":1}))
             steps = source.get("steps", [])
             tool = "survey_area" if kind == "survey" else "navigate_survey_place"
-            if (source.get("id") != key or len(steps) != 1 or steps[0].get("operation_id") != op
-                    or steps[0].get("tool") != tool or steps[0].get("args") != args or steps[0].get("version") != version
+            step_item = steps[step_num - 1] if isinstance(steps, list) and len(steps) >= step_num else {}
+            if (source.get("id") != key or not isinstance(step_item, dict)
+                    or step_item.get("operation_id") != op
+                    or step_item.get("tool") != tool or step_item.get("args") != args or step_item.get("version") != version
                     or source.get("state") not in {"RUNNING", "WAITING"}):
                 raise ValueError("agent_intent_unavailable")
+            planner_source = source.get("provider") or source.get("planner") or "local"
             with self.lock:
-                existing = self.rows.get(key)
+                existing = self.rows.get(row_key)
                 if not existing:
                     if any(row["status"] not in TERMINAL or row.get("active")
                            for row in self.rows.values()):
                         return self.reply(op, "BLOCKED", "该机体已有任务或尚在对账")
-                    existing = self.create(key, op, source["text"], trace, kind, target, version)
+                    existing = self.create(row_key, op, source["text"], trace, kind, target, version,
+                                           planner_source=planner_source, task_id=key)
         with self.lock:
             if (existing["operation_id"], existing["kind"], existing["target"], existing.get("tool_version","1")) != (op, kind, target, version):
                 raise ValueError("operation_identity_conflict")
@@ -535,14 +1262,18 @@ class Survey:
             result.update(detail=detail, error={"code":"exploration.operation_incomplete", "message":detail})
         return result
 
-    def create(self, key, op, text, trace, kind, target, version="1"):
-        row = dict(id=key, operation_id=op, text=text, kind=kind, target=target, tool_version=version, trace=trace,
+    def create(self, key, op, text, trace, kind, target, version="1", *, planner_source="local", task_id=None):
+        loc_profile = self.config.get("locomotion_profile", "lingao_wheeled")
+        row = dict(id=key, task_id=task_id or key, operation_id=op, text=text, kind=kind, target=target, tool_version=version, trace=trace,
                    status="RUNNING", phase="ADMITTED", created=time.time(), updated=time.time(), events=[],
                    coverage={"known":0, "total":0, "unknown":0}, grid=None, pose=None, map_ref=None, frontier=None,
                    path=[], markers=[], candidates=[], observations=[], active=None, anomaly=None, history=[],
-                   visited=[], avoid=[], sequence=0, steps=0, bindings={}, retries=0, stagnant=0)
+                   visited=[], avoid=[], sequence=0, steps=0, bindings={}, retries=0, stagnant=0,
+                   distance_traveled_m=0.0, planned_total_m=0.0, locomotion_profile=loc_profile,
+                   current_surface="paved", planner_source=planner_source, tour_stops=[])
         self.rows[key] = row
-        self.event(row, "task_admitted", "Agent 已绑定原任务与工具", operation_id=op, tool=kind)
+        self.event(row, "task_admitted", "Agent 已绑定原任务与工具", operation_id=op, tool=kind,
+                   planner_source=planner_source, locomotion_profile=loc_profile)
         return row
 
     def intervene(self, body):
@@ -573,7 +1304,8 @@ class Survey:
             return self.show(key)
 
     def finish(self, row, status, phase, reason, **evidence):
-        row.update(status=status, phase=phase, reason=reason, path=[], route_curve=None, frontier=None)
+        row.update(status=status, phase=phase, reason=reason, path=[], route_curve=None, frontier=None,
+                   finished_at=time.time())
         if evidence:
             row["evidence"] = evidence
         self.event(row, "finished", reason, status=status, **evidence)
@@ -607,17 +1339,23 @@ class Survey:
         row["local_observation"] = snapshot.get("local_observation") if snapshot else None
         if snapshot:
             row["pose"], row["scan_m"] = snapshot["pose"], snapshot["scan_m"]
+            if isinstance(snapshot.get("localization"), dict):
+                row["localization"] = snapshot["localization"]
+            t_mo = _active_t_map_odom(snapshot)
             pose_stamp = snapshot.get("pose_stamp_ns")
             speeds = row.setdefault("measured_speeds", [])
             if type(pose_stamp) is int and (not speeds or pose_stamp-speeds[-1][0] >= 200_000_000):
                 speeds.append([pose_stamp, snapshot["pose"]["speed"]])
-                del speeds[:-180]
-            # Preserve measured positions with the task so a browser reload can replay its trail.
+                del speeds[:-240]
+            # Preserve start-to-finish measured positions with bounded adaptive downsampling.
             trail = row.setdefault("trajectory", [])
             position = xy(snapshot["pose"])
-            if not trail or math.dist(trail[-1], position) >= .025:
-                trail.append(position)
-                del trail[:-600]
+            step_dist = _append_bounded_trail(trail, position)
+            if not t_mo.is_identity():
+                map_trail = row.setdefault("map_trajectory", [])
+                _append_bounded_trail(map_trail, [round(v, 4) for v in t_mo.apply_point(position)])
+            if step_dist > 0.0:
+                row["distance_traveled_m"] = round(float(row.get("distance_traveled_m", 0.0)) + step_dist, 3)
         if row["active"]:
             if not snapshot:
                 self.reconcile(row, "观测失效，核对原动作并停车", cancel=True,
@@ -655,7 +1393,6 @@ class Survey:
         area = self.config["area"]
         if normalize(row["target"]) not in {normalize(alias) for alias in area["aliases"]}:
             return self.finish(row, "BLOCKED", "BLOCKED", "该区域没有探索授权")
-        # Persist the intent before the reset. A crash here cannot reset a partly built map.
         if row.get("reset_prepared"):
             return self.finish(row, "RECOVERY_REQUIRED", "BLOCKED", "空图初始化结果未知，禁止重复清空")
         row["reset_prepared"] = True
@@ -680,10 +1417,17 @@ class Survey:
     def update_semantic(self, row, snap, pose):
         for sampled in self.rover.observations:
             previous = row["observations"][-1] if row["observations"] else None
-            if sampled["stamp_s"]*1e9 <= row["epoch_ns"] or previous and (
-                sampled["stamp_s"] <= previous["stamp_s"] or
-                sampled.get("label") == previous.get("label") and
-                math.dist(sampled["pose"][:2],previous["pose"][:2]) < .11 and sampled["stamp_s"]-previous["stamp_s"] < 4
+            last_same = next((o for o in reversed(row["observations"]) if o.get("label") == sampled.get("label")), None)
+            if (
+                sampled["stamp_s"] * 1e9 <= row["epoch_ns"]
+                or (
+                    previous
+                    and (
+                        sampled["stamp_s"] < previous["stamp_s"]
+                        or (sampled["stamp_s"] == previous["stamp_s"] and sampled.get("source_id") == previous.get("source_id"))
+                    )
+                )
+                or (last_same and math.dist(sampled["pose"][:2], last_same["pose"][:2]) < 0.16)
             ):
                 continue
             row["observations"] = [*row["observations"][-94:], sampled]
@@ -726,7 +1470,9 @@ class Survey:
             return self.publish(row, snap)
         if row["coverage"]["unknown"] == 0:
             return self.publish(row, snap)
-        args = dict(grid=raw, pose=pose, bounds=row["area"], footprint_radius=self.config["radius"],
+        explore_radius = self.config["radius"] + float(self.config.get("clearance_margin_m", 0.0) or 0.0)
+        args = dict(grid=raw, pose=pose, bounds=row["area"], footprint_radius=explore_radius,
+                    clearance_margin_m=0.0,
                     min_step=.17, max_step=self.config["max_step"], visited=row["visited"], avoid=row["avoid"])
         if row["anomaly"]:
             return self.review(row, snap, args)
@@ -780,6 +1526,15 @@ class Survey:
             return
         if any(item["id"] == anomaly["id"] for item in row["history"]):
             anomaly["id"] = f"review-{len(row['history'])+1}"
+        if self.config.get("autonomous_skip_unreachable") is True and anomaly.get("area_kind") == "coverage":
+            row["history"].append({"id": anomaly["id"], "decision": "skip", "xy": anomaly["xy"], "autonomous": True})
+            row["avoid"].append({"center": anomaly["xy"], "radius": .33})
+            row["anomaly"] = None
+            row.update(status="RUNNING", phase="RESUMED", stagnant=0, resume_after=snap["stamp"])
+            self.event(row, "resumed", "自动补扫确认该处为墙体或不可达遮挡，自动标记待复核并继续建图",
+                       decision="skip", anomaly_id=anomaly["id"], autonomous=True,
+                       operation_id=row["operation_id"], xy=anomaly["xy"])
+            return
         anomaly.update(status="waiting",actions=[{"id":"skip","label":"标记待复核并继续"},{"id":"retry","label":"允许再补扫"}])
         row.update(status="WAITING_OPERATOR", phase="WAITING_OPERATOR", path=[], route_curve=None, frontier=None)
         self.event(row, "intervention_requested", "自动补扫仍无法确认，等待区域处理决定",
@@ -788,6 +1543,33 @@ class Survey:
     def publish(self, row, snap):
         if row["coverage"]["known"] <= 0:
             return self.finish(row, "BLOCKED", "BLOCKED", "地图没有有效观测")
+        margin = float(self.config.get("clearance_margin_m", 0.0) or 0.0)
+        if (
+            margin > 0.0
+            and not row.get("publish_input")
+            and not row.get("returned_to_staging")
+            and row.get("return_legs", 0) < 6
+            and isinstance(row.get("initial_pose"), dict)
+        ):
+            pose_xy = xy(snap["pose"])
+            home_xy = [float(row["initial_pose"]["x"]), float(row["initial_pose"]["y"])]
+            live_g = Grid(snap["grid"])
+            p_idx = live_g.index(pose_xy)
+            staging_clear = p_idx >= 0 and clearance_mask(live_g, self.config["radius"] + margin)[0][p_idx]
+            if not staging_clear and math.dist(pose_xy, home_xy) > 0.25:
+                try:
+                    ret_plan = self.service(row, ROUTE, dict(
+                        published_grid=row["grid"], live_grid=snap["grid"], pose=pose_xy,
+                        goal=home_xy, bounds=row["area"], footprint_radius=self.config["radius"],
+                        clearance_margin_m=0.0, max_step=self.config["max_step"],
+                        avoid=row["avoid"], execution_mode="waypoint", rejected=[],
+                    ))
+                    if ret_plan.get("state") == "WAYPOINT":
+                        row["return_legs"] = row.get("return_legs", 0) + 1
+                        return self.start_leg(row, snap, ret_plan, "frontier")
+                except (OSError, ValueError, KeyError, PluginUnavailable):
+                    pass
+            row["returned_to_staging"] = True
         outcome = "PARTIAL" if row["coverage"]["unknown"] or row["avoid"] else "COMPLETE"
         publication = row.get("publish_input")
         if publication is None:
@@ -801,30 +1583,138 @@ class Survey:
         ref = reply["map_ref"]
         if reply.get("status")!="ok" or ref["frame"]!=publication["grid"]["frame"] or ref["id"] != row["id"]:
             raise ValueError("publication_binding_mismatch")
-        row.update(map_ref=ref, grid=publication["grid"], coverage=self.coverage(publication["grid"],row["area"]))
+        for prior in self.rows.values():
+            prior.pop("promoted_navigation_map", None)
+        row.update(map_ref=ref, grid=publication["grid"], coverage=self.coverage(publication["grid"],row["area"]),
+                   promoted_navigation_map=True)
         self.finish(row, "SUCCEEDED", "MAP_PUBLISHED", "已发布"+("部分地图，待复核区域仍保留" if outcome=="PARTIAL" else "探索地图"),
-                    map_ref=ref, coverage=row["coverage"], map_status=outcome, markers=row["markers"],
+                    map_ref=ref, calibration_id=publication["calibration_id"],
+                    coverage=row["coverage"], map_status=outcome, markers=row["markers"],
                     initial_pose=row["initial_pose"], final_pose=snap["pose"], deferred=row["history"], bindings=row["bindings"])
 
+    def _activate_next_corridor_leg(self, row, snap):
+        queue = row.get("relay_queue") or []
+        if not queue:
+            return False
+        leg = queue[0]
+        t_mo = _active_t_map_odom(snap)
+        t_om = t_mo.inverse()
+        pose_odom_xy = xy(snap["pose"])
+        pose_map_xy = t_mo.apply_point(pose_odom_xy) if not t_mo.is_identity() else pose_odom_xy
+        map_goal_xy = list(leg.get("map_goal") or leg["goal"])
+        goal_xy = list(map_goal_xy)
+        sub_grid = None
+        sub_layers = None
+        if row.get("corridor_graph_mode"):
+            cbounds = _corridor_box(pose_map_xy, map_goal_xy, row["map_area"], pad=4.2)
+            ref = row["map_ref"]
+            loc_id = row.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
+            loaded_reply = self.service(row, LOAD, {
+                "map_id": ref["id"],
+                "revision": ref["revision"],
+                "corridor_bounds": cbounds,
+                "locomotion_profile": loc_id,
+            })
+            if loaded_reply.get("status") != "ok" or loaded_reply.get("map_ref") != ref:
+                raise ValueError("map_load_binding_mismatch")
+            sub_grid = loaded_reply.get("corridor_grid") or loaded_reply.get("grid")
+            sub_layers = loaded_reply.get("corridor_semantic_layers") or loaded_reply.get("semantic_layers")
+            if leg.get("stop_index") is None and isinstance(sub_grid, dict):
+                # Nudge intermediate chord waypoint onto nearest high-clearance cell if centerline is obstructed
+                g_obj = Grid(sub_grid)
+                safe_mask, _ = clearance_mask(g_obj, self.config["radius"] + 0.15)
+                g_idx = g_obj.index(map_goal_xy)
+                if g_idx < 0 or not safe_mask[g_idx]:
+                    best = None
+                    for idx, ok in enumerate(safe_mask):
+                        if not ok:
+                            continue
+                        pt = g_obj.center(idx)
+                        d = math.dist(pt, map_goal_xy)
+                        if d <= 1.6 and (best is None or d < best[0]):
+                            best = (d, pt)
+                    if best is not None:
+                        map_goal_xy = [round(best[1][0], 3), round(best[1][1], 3)]
+            if not t_mo.is_identity():
+                goal_xy = [round(v, 4) for v in t_om.apply_point(map_goal_xy)]
+                if isinstance(sub_grid, dict):
+                    sub_grid = {
+                        **sub_grid,
+                        "origin": t_om.transform_grid_origin(sub_grid["origin"]),
+                    }
+                row["last_t_map_odom"] = t_mo.to_list()
+            else:
+                goal_xy = list(map_goal_xy)
+        prev_verified = row.get("terminal_verified")
+        queue.pop(0)
+        row["active_stop_index"] = leg.get("stop_index")
+        row["current_surface"] = leg.get("surface", "paved")
+        row["active_map_goal"] = map_goal_xy
+        if not (prev_verified and math.dist(pose_odom_xy, goal_xy) <= 0.085):
+            row.pop("terminal_verified", None)
+        row["rejected_nav"] = []
+        row["navigation_failures"] = 0
+        if isinstance(sub_grid, dict):
+            row["loaded"] = sub_grid
+            row["grid"] = sub_grid
+        if isinstance(sub_layers, dict):
+            row["semantic_layers"] = sub_layers
+        row["goal"] = goal_xy
+        stops = row.get("tour_stops") or []
+        s_idx = leg.get("stop_index")
+        if s_idx is not None and 0 <= s_idx < len(stops):
+            for idx, st in enumerate(stops):
+                if st.get("status") != "arrived":
+                    st["status"] = "active" if idx == s_idx else "pending"
+            row["destination"] = stops[s_idx]["resolution"]
+        else:
+            next_stop = next((i for i, st in enumerate(stops) if st.get("status") != "arrived"), None)
+            if next_stop is not None:
+                stops[next_stop]["status"] = "active"
+                row["destination"] = stops[next_stop]["resolution"]
+        return True
+
     def nav_step(self, row, snap, recovery=None, proposed_plan=None):
-        active_id = self.config.get("navigation_map_id")
-        sources = [r for r in self.rows.values() if r["kind"] in ("survey","map_import")
-                   and r["status"] == "SUCCEEDED" and r.get("map_ref")
-                   and (active_id is None or r["map_ref"]["id"] == active_id)]
+        promoted = [r for r in self.rows.values()
+                    if r.get("kind") == "survey" and r.get("status") == "SUCCEEDED"
+                    and r.get("map_ref") and r.get("promoted_navigation_map") is True]
+        if len(promoted) == 1 and (row.get("map_ref") is None or row["map_ref"]["id"] == promoted[0]["map_ref"]["id"]):
+            sources = promoted
+        else:
+            active_id = self.config.get("navigation_map_id")
+            sources = [r for r in self.rows.values() if r["kind"] in ("survey","map_import")
+                       and r["status"] == "SUCCEEDED" and r.get("map_ref")
+                       and (active_id is None or r["map_ref"]["id"] == active_id)]
         if len(sources) != 1:
-            row["destination"] = dict(state="unavailable", query=row["target"], map_ref=row.get("map_ref"), candidates=[])
-            return self.finish(row, "BLOCKED", "BLOCKED", "未找到唯一的已发布导航地图，请核对站点地图配置")
-        source, = sources
-        if row.get("map_ref") and row["map_ref"] != source["map_ref"]:
-            return self.finish(row, "BLOCKED", "BLOCKED", "地图版本发生变化，需要重新解析地点")
-        if not row.get("loaded"):
-            if not self.resolve_navigation_goal(row, snap, source):
-                return
+            if not sources and self.config.get("allow_mapless_navigation"):
+                if not row.get("loaded"):
+                    if not self._resolve_mapless_live_goal(row, snap):
+                        return
+                else:
+                    row["loaded"] = snap["grid"]
+            else:
+                row["destination"] = dict(state="unavailable", query=row["target"], map_ref=row.get("map_ref"), candidates=[])
+                return self.finish(row, "BLOCKED", "BLOCKED", "未找到唯一的已发布导航地图，请核对站点地图配置")
+        else:
+            source, = sources
+            if row.get("map_ref") and not row.get("mapless_live") and row["map_ref"] != source["map_ref"]:
+                return self.finish(row, "BLOCKED", "BLOCKED", "地图版本发生变化，需要重新解析地点")
+            if not row.get("loaded"):
+                if not self.resolve_navigation_goal(row, snap, source):
+                    return
         if row["map_ref"]["frame"] != snap["pose"].get("frame") or row["map_ref"]["frame"] != snap["grid"]["frame"]:
             return self.finish(row,"BLOCKED","BLOCKED","现场定位或占用栅格与目标地图的坐标系不一致")
         if snap["stamp"] <= row.get("resume_after", 0):
             return
         row["grid"] = row["loaded"]
+        has_more_legs = bool(row.get("relay_queue"))
+        stop_idx = row.get("active_stop_index")
+        if has_more_legs and stop_idx is None and row.get("terminal_verified") and math.dist(xy(snap["pose"]), row["goal"]) <= 0.12:
+            self._activate_next_corridor_leg(row, snap)
+            row["grid"] = row["loaded"]
+            has_more_legs = bool(row.get("relay_queue"))
+            stop_idx = row.get("active_stop_index")
+
         plan = proposed_plan if proposed_plan is not None else self.navigation_plan(row, snap)
         row["retries"] = 0
         if recovery and "previous_goal" in recovery and plan.get("state") == "WAYPOINT":
@@ -842,14 +1732,51 @@ class Survey:
                                 result="waiting",reason="review_segment_changed")
             return
         if plan["state"]=="COMPLETE":
+            if has_more_legs:
+                if stop_idx is not None:
+                    if (math.dist(xy(snap["pose"]), row["goal"]) > .12
+                            or (self.config.get("execution_mode") == "continuous_path" and row["sequence"] > 0
+                                and not row.get("terminal_verified"))):
+                        return self.finish(row, "RECOVERY_REQUIRED", "BLOCKED", "途经站点位姿与本机停靠回执尚未共同核验")
+                    if abs(snap["pose"]["speed"]) > .025 or abs(snap["pose"]["yaw_rate"]) > .05:
+                        return
+                    stops = row.get("tour_stops") or []
+                    if 0 <= stop_idx < len(stops):
+                        stops[stop_idx].update(status="arrived", arrived_at=time.time(),
+                                               observed_xy=xy(snap["pose"]), operation_id=row.get("terminal_verified"))
+                        self.event(row, "stop_arrived",
+                                   f"已核验到达第 {stop_idx + 1}/{len(stops)} 站：{stops[stop_idx]['name']}，继续前往下一站",
+                                   stop_index=stop_idx + 1, total_stops=len(stops),
+                                   place=stops[stop_idx]["name"], observed_xy=xy(snap["pose"]))
+                self._activate_next_corridor_leg(row, snap)
+                row["grid"] = row["loaded"]
+                self.save()
+                return
             if (math.dist(xy(snap["pose"]), row["goal"]) > .085 or
                     self.config.get("execution_mode") == "continuous_path" and row["sequence"] > 0
                     and not row.get("terminal_verified")):
                 return self.finish(row, "RECOVERY_REQUIRED", "BLOCKED", "终点位姿与本机停靠回执尚未共同核验")
             if abs(snap["pose"]["speed"]) <= .02 and abs(snap["pose"]["yaw_rate"]) <= .05:
-                self.finish(row,"SUCCEEDED","ARRIVED","到达地图中的地点入口并停稳", observed_xy=xy(snap["pose"]),
-                            map_ref=row["map_ref"], goal=row["goal"], initial_pose=row["initial_pose"],
+                t_mo = _active_t_map_odom(snap)
+                obs_map_xy = [round(v, 4) for v in t_mo.apply_point(xy(snap["pose"]))] if not t_mo.is_identity() else xy(snap["pose"])
+                stops = row.get("tour_stops") or []
+                if stops:
+                    stops[-1].update(status="arrived", arrived_at=time.time(),
+                                     observed_xy=xy(snap["pose"]), observed_map_xy=obs_map_xy,
+                                     operation_id=row.get("terminal_verified"))
+                summary_msg = (f"已完成 {len(stops)} 站长程巡航并在终点停稳"
+                               if len(stops) > 1 else "到达地图中的地点入口并停稳")
+                self.finish(row,"SUCCEEDED","ARRIVED",summary_msg, observed_xy=obs_map_xy,
+                            odom_observed_xy=xy(snap["pose"]),
+                            t_map_odom=t_mo.to_list(),
+                            map_ref=row["map_ref"], goal=row.get("active_map_goal", row["goal"]),
+                            initial_pose=row["initial_pose"],
                             final_pose=snap["pose"], bindings=row["bindings"],
+                            distance_traveled_m=round(float(row.get("distance_traveled_m", 0.0)), 3),
+                            locomotion_profile=row.get("locomotion_profile"),
+                            planner_source=row.get("planner_source", "local"),
+                            **({"topology_plan": deepcopy(row["topology_plan"])} if isinstance(row.get("topology_plan"), dict) else {}),
+                            **({"tour_stops": [{k: v for k, v in s.items() if k != "resolution"} for s in stops]} if len(stops) > 1 else {}),
                             **({"destination":row["destination"]} if row.get("destination") else {}))
         elif (plan["state"]=="WAYPOINT" and row["sequence"] < self.config["max_goals"]
                 and row.get("navigation_failures",0) < 3):
@@ -858,9 +1785,128 @@ class Survey:
         elif not recovery and time.monotonic()-row.setdefault("blocked_since",time.monotonic()) > 12:
             self.finish(row, "BLOCKED", "BLOCKED", "发布地图与当前观测之间没有可通行的局部路线")
 
+    def _resolve_mapless_live_goal(self, row, snap):
+        """Resolve coordinate/GNSS targets directly against the live rolling grid when no map is published (ROAM mode)."""
+        frame = snap["grid"]["frame"]
+        ref = {"id": "live-rolling-window", "revision": "0" * 64, "frame": frame, "digest": "0" * 64}
+        area = list(self.config["area"]["bounds"])
+        x0, y0, x1, y1 = area
+        enu_origin = self.config.get("enu_origin")
+        live_g = Grid(snap["grid"])
+        t_mo = _active_t_map_odom(snap)
+        start_xy = t_mo.apply_point(xy(snap["pose"])) if not t_mo.is_identity() else xy(snap["pose"])
+        queries = _parse_tour_queries(row["target"])
+        resolved_stops = []
+        relay_queue = []
+        total_planned_m = 0.0
+        cursor_xy = start_xy
+
+        for idx, query in enumerate(queries):
+            gnss_pair = _parse_gnss_query(query)
+            local_pair = None if gnss_pair is not None else _parse_local_xy_query(query)
+            if gnss_pair is not None:
+                if not (isinstance(enu_origin, list) and len(enu_origin) == 3):
+                    return self.finish(row, "BLOCKED", "BLOCKED", "无预建图模式下解析经纬度需配置站点 enu_origin", map_ref=ref) or False
+                lat_deg, lon_deg = gnss_pair
+                east_m, north_m, _ = lla_to_enu(lat_deg, lon_deg, float(enu_origin[2]), enu_origin)
+                goal = [round(float(east_m), 3), round(float(north_m), 3)]
+                label = f"GPS({lat_deg:.5f},{lon_deg:.5f})"
+                zone = "mapless_gnss"
+                zone_label = "无预建图 GPS/ENU 直航"
+            elif local_pair is not None:
+                goal = [round(float(local_pair[0]), 3), round(float(local_pair[1]), 3)]
+                label = f"坐标({goal[0]:.2f},{goal[1]:.2f})"
+                zone = "mapless_local_xy"
+                zone_label = "无预建图局部滚动坐标"
+            else:
+                area_alias = next(iter(self.config.get("area", {}).get("aliases", [])), "当前试验区")
+                reason = (
+                    f"当前尚未建立持久化语义地图，无法在未知区域直接定位纯语义名称「{query}」；"
+                    f"可先执行「探索{area_alias}并建图」，或直接下发 GPS 经纬度 / 局部坐标 (x, y) 进行 ROAM 在线滚动导航"
+                )
+                row["diagnosis_override"] = {
+                    "severity": "warning",
+                    "boundary_kind": "mapless_semantic_unknown",
+                    "title": "任务边界上报：无预建图模式下缺少先验语义地标（零误动作拦截）",
+                    "summary": reason,
+                    "suggestions": [
+                        f"若在室内无 GPS 场景，建议先下发「探索{area_alias}并建图」建立多视角语义地标",
+                        "若在室外或已知相对方位，可直接下发「前往经纬度: lat, lon」或「前往局部坐标 (3.0, 0.0)」利用实时滚动局部代价图直航",
+                    ],
+                    "candidate_commands": [f"探索{area_alias}并建图", "前往局部坐标 (2.5, 0.0)"],
+                }
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
+                return False
+
+            if not (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1):
+                reason = f"无预建图目标 {label} ({goal[0]:.2f}, {goal[1]:.2f}) 超出站点允许安全边界 {area}"
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
+                return False
+            cell_idx = live_g.index(goal)
+            if cell_idx >= 0 and live_g.cells[cell_idx] == 100:
+                reason = f"无预建图目标 {label} 在当前实时激光栅格中位于已知障碍物内"
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
+                return False
+
+            res = {
+                "state": "resolved",
+                "query": query,
+                "entity_id": f"mapless.target.{idx + 1}",
+                "name": label,
+                "environment": self.config.get("environment", "hardware"),
+                "zone": zone,
+                "zone_label": zone_label,
+                "entrance_pose": [goal[0], goal[1], 0.0],
+                "map_ref": ref,
+                "candidates": [{"name": label, "state": "confirmed"}],
+            }
+            row["destination"] = res
+            resolved_stops.append({
+                "index": idx + 1,
+                "query": query,
+                "entity_id": res["entity_id"],
+                "name": label,
+                "zone_label": zone_label,
+                "environment": res["environment"],
+                "goal": goal,
+                "status": "pending",
+                "resolution": res,
+            })
+            total_planned_m += math.dist(cursor_xy, goal)
+            relay_queue.append({"goal": goal, "map_goal": goal, "surface": "paved", "stop_index": idx})
+            cursor_xy = goal
+
+        row.update(
+            mapless_live=True,
+            map_ref=ref,
+            loaded=snap["grid"],
+            grid=snap["grid"],
+            area=area,
+            map_area=area,
+            initial_pose=snap["pose"],
+            markers=[],
+            phase="NAVIGATING",
+            avoid=[],
+            tour_stops=resolved_stops,
+            relay_queue=relay_queue,
+            planned_total_m=round(total_planned_m, 2),
+        )
+        self._activate_next_corridor_leg(row, snap)
+        self.event(
+            row,
+            "destination_resolved",
+            "无预建图在线滚动模式：已解析目标坐标，基于实时局部占据栅格滚动规划推进",
+            goal=row["goal"],
+            map_ref=ref,
+            destination=resolved_stops[0]["resolution"],
+            mapless=True,
+        )
+        return True
+
     def navigation_plan(self, row, snap):
         body = dict(published_grid=row["loaded"], live_grid=snap["grid"], pose=xy(snap["pose"]),
                     observed_prefix=self.config.get("observed_prefix",False),
+                    allow_live_window=bool(self.config.get("allow_live_window", False) or row.get("mapless_live", False)),
                     goal=row["goal"], bounds=row["area"], footprint_radius=self.config["radius"],
                     clearance_margin_m=self.config.get("clearance_margin_m",0.),
                     departure_lookahead_m=(row.get("recovery") or {}).get("departure_lookahead_m",0.),
@@ -885,48 +1931,305 @@ class Survey:
         publication = self.service(row, LOAD, {"map_id":ref["id"], "revision":ref["revision"]})
         if publication.get("status") != "ok" or publication.get("map_ref") != ref or publication["grid"]["frame"] != ref["frame"]:
             raise ValueError("map_load_binding_mismatch")
-        row.update(map_ref=ref, grid=publication["grid"], area=source["area"], initial_pose=snap["pose"],
-                   markers=source["markers"], scene_geometry=publication.get("scene_geometry"), coverage=source["coverage"])
-        resolution = self.service(row, RESOLVE, {"map_ref":ref, "query":row["target"], "semantic":publication["semantic"]})
+        corridor_graph_mode = bool((publication.get("manifest") or {}).get("corridor_graph"))
+        walk_graph = (publication.get("manifest") or {}).get("walk_graph")
+        map_area = list(source["area"])
+        exec_area = (
+            [map_area[0] - 25.0, map_area[1] - 25.0, map_area[2] + 25.0, map_area[3] + 25.0]
+            if corridor_graph_mode
+            else map_area
+        )
+        row.update(map_ref=ref, grid=publication["grid"], area=exec_area, map_area=map_area,
+                   initial_pose=snap["pose"], markers=source["markers"],
+                   scene_geometry=publication.get("scene_geometry"),
+                   coverage=source["coverage"], corridor_graph_mode=corridor_graph_mode, walk_graph=walk_graph)
+        if isinstance(publication.get("semantic_layers"), dict):
+            row["semantic_layers"] = publication["semantic_layers"]
+
+        if self.config.get("require_global_alignment"):
+            loc = snap.get("localization") if isinstance(snap, dict) else None
+            if not (isinstance(loc, dict) and loc.get("aligned") is True):
+                mode_label = (loc or {}).get("mode", "UNALIGNED")
+                reason = f"全局定位尚未完成对齐（当前状态：{mode_label}），单天线 RTK 需在开阔区行驶 ≥1.2m 锁定航向或加载室内先验重定位"
+                row["diagnosis_override"] = {
+                    "severity": "warning",
+                    "boundary_kind": "localization_unaligned",
+                    "title": "任务边界上报：全局 map↔odom 定位尚未收敛（零误动作拦截）",
+                    "summary": reason,
+                    "suggestions": [
+                        "未向底盘下发任何运动指令；若在室外，请确认 /rtk/gngga 进入 RTK Fixed (quality=4)",
+                        "若在室内无 GPS 门厅启动，请提供初始站点对齐初值或使用近场先验点云匹配后再下发全局任务",
+                    ],
+                    "candidate_commands": [],
+                }
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
+                return False
+
+        queries = _parse_tour_queries(row["target"])
         reasons = {"unknown":"地图中没有与该名称匹配的地点","ambiguous":"该名称对应多个地点，请指定室内、室外或完整名称",
                    "unconfirmed":"匹配到的地点尚未核验", "unavailable":"地点的坐标系或停靠位尚未核验"}
-        if (resolution.get("query") != row["target"] or resolution.get("map_ref") != ref or
-                resolution.get("state") not in {*reasons,"resolved"} or not isinstance(resolution.get("candidates"),list)):
-            raise ValueError("semantic_resolution_binding_mismatch")
-        if resolution["state"] != "resolved":
+        x0, y0, x1, y1 = map_area
+        pub_grid = Grid(publication["grid"])
+        pub_safe = None if corridor_graph_mode else clearance_mask(pub_grid, self.config["radius"])[0]
+        loc_id = row.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
+        prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
+        min_step = float(prof["min_steppable"]) if corridor_graph_mode else 0.0
+        enu_origin = self.config.get("enu_origin") or (publication.get("manifest") or {}).get("enu_origin")
+        max_snap_m = float(self.config.get("max_gnss_snap_m", 12.0))
+        t_mo = _active_t_map_odom(snap)
+        start_map_xy = t_mo.apply_point(xy(snap["pose"])) if not t_mo.is_identity() else xy(snap["pose"])
+        resolved_stops = []
+        patrol_text = (
+            row.get("text")
+            if is_topological_patrol_query(row.get("text", ""))
+            else (row["target"] if is_topological_patrol_query(row.get("target", "")) else None)
+        )
+        if patrol_text is not None and corridor_graph_mode and isinstance(walk_graph, dict):
+            topo_reply = self.service(row, TOPOLOGY_PATROL, {
+                "query": patrol_text,
+                "walk_graph": walk_graph,
+                "structures": walk_graph.get("structures") or (publication.get("manifest") or {}).get("structures") or [],
+                "semantic": publication["semantic"],
+                "pose": [round(float(start_map_xy[0]), 3), round(float(start_map_xy[1]), 3)],
+                "locomotion_profile": loc_id,
+                "min_steppable": min_step,
+            })
+            if topo_reply.get("status") != "ok":
+                raise ValueError("topological_patrol_invalid_reply")
+            row["topology_plan"] = {k: v for k, v in topo_reply.items() if k not in ("status", "stops")}
+            if topo_reply.get("state") != "resolved":
+                reason = topo_reply.get("reason") or "目标建筑或区域无法构成闭合可通行拓扑环路"
+                b_kind = topo_reply.get("boundary_kind") or "topology_loop_disconnected"
+                row["diagnosis_override"] = {
+                    "severity": "warning",
+                    "boundary_kind": b_kind,
+                    "title": "任务边界上报：拓扑环路不可闭合或越障受阻（零误动作拦截）",
+                    "summary": reason,
+                    "suggestions": topo_reply.get("suggestions") or [
+                        "未向底盘下发任何运动指令；请检查目标建筑外围是否存在完整连通的可通行步道环",
+                    ],
+                    "candidate_commands": topo_reply.get("candidate_commands") or [],
+                }
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref, topology_plan=row["topology_plan"])
+                return False
+            raw_topo_stops = list(topo_reply.get("stops") or [])
+            if len(raw_topo_stops) >= 3 and math.dist(start_map_xy, raw_topo_stops[0]["goal"]) <= 0.45:
+                raw_topo_stops = raw_topo_stops[1:]
+            for idx, item in enumerate(raw_topo_stops):
+                goal = [float(item["goal"][0]), float(item["goal"][1])]
+                index = pub_grid.index(goal)
+                in_bounds = (
+                    snap["pose"].get("frame") == ref["frame"]
+                    and snap["grid"]["frame"] == ref["frame"]
+                    and index >= 0
+                    and (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1)
+                )
+                if not in_bounds or pub_grid.cells[index] != 0:
+                    self.finish(row, "BLOCKED", "BLOCKED", f"拓扑锚点 {item['name']} 未通过本机区域或净距核验",
+                                map_ref=ref, topology_plan=row["topology_plan"])
+                    return False
+                topo_res = {
+                    "state": "resolved",
+                    "query": item["name"],
+                    "entity_id": item["entity_id"],
+                    "name": item["name"],
+                    "environment": item.get("environment", "outdoor"),
+                    "zone": "topology_patrol",
+                    "zone_label": item.get("zone_label", "拓扑环路锚点"),
+                    "entrance_pose": [goal[0], goal[1], 0.0],
+                    "node_id": item["node_id"],
+                    "map_ref": ref,
+                    "candidates": [{"name": item["name"], "state": "confirmed"}],
+                }
+                row["destination"] = topo_res
+                resolved_stops.append({
+                    "index": idx + 1,
+                    "query": item["name"],
+                    "node_id": item["node_id"],
+                    "entity_id": item["entity_id"],
+                    "name": item["name"],
+                    "zone_label": topo_res["zone_label"],
+                    "environment": topo_res["environment"],
+                    "goal": goal,
+                    "status": "pending",
+                    "resolution": topo_res,
+                })
+            queries = []
+        else:
+            queries = _parse_tour_queries(row["target"])
+        for idx, query in enumerate(queries):
+            gnss_pair = _parse_gnss_query(query)
+            if gnss_pair is not None:
+                if not (isinstance(enu_origin, list) and len(enu_origin) == 3 and isinstance(walk_graph, dict)):
+                    reason = "当前站点未配置 WGS84 ENU 基准站原点或可吸附拓扑路网"
+                    self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
+                    return False
+                lat_deg, lon_deg = gnss_pair
+                east_m, north_m, _ = lla_to_enu(lat_deg, lon_deg, float(enu_origin[2]), enu_origin)
+                snap_res = snap_enu_to_walk_graph(
+                    east_m, north_m, walk_graph, min_steppable=min_step, max_snap_m=max_snap_m,
+                    surface_steppable=SURFACE_STEPPABLE,
+                )
+                if not snap_res["admitted"]:
+                    known_names = [m.get("label") or m.get("name") for m in (source.get("markers") or []) if m.get("status") == "confirmed"]
+                    dist_txt = f"{snap_res['snap_distance_m']:.1f} m" if snap_res["snap_distance_m"] is not None else "未知"
+                    reason = (
+                        f"经纬度目标 ({lat_deg:.6f}, {lon_deg:.6f}) 投射至站心 ENU ({east_m:.1f}, {north_m:.1f}) m，"
+                        f"距最近可通行步道 {dist_txt}（超出安全吸附门限 {max_snap_m:.1f} m 或落入建筑/禁行地形）"
+                    )
+                    row["diagnosis_override"] = {
+                        "severity": "warning",
+                        "boundary_kind": "gnss_off_network",
+                        "title": "任务边界上报：GPS 经纬度目标偏离可通行步道网（零误动作拦截）",
+                        "summary": reason,
+                        "suggestions": [
+                            "未向底盘下发任何速度指令；严禁机器人直线横穿楼宇、花坛或未探明草坪",
+                            "请核对经纬度是否位于已建图步道 12m 吸附范围内，或改发下方邻近语义地标指令",
+                        ],
+                        "candidate_commands": [f"前往{name}" for name in known_names[:5] if name],
+                    }
+                    row["tour_stops"] = resolved_stops + [{"index": idx + 1, "query": query, "name": query, "status": "blocked"}]
+                    self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref, gnss_rejection=snap_res)
+                    return False
+                goal = snap_res["snapped_xy"]
+                gnss_label = f"GPS({lat_deg:.5f},{lon_deg:.5f})"
+                gnss_res = {
+                    "state": "resolved",
+                    "query": query,
+                    "entity_id": f"gnss.waypoint.{idx + 1}",
+                    "name": gnss_label,
+                    "environment": "outdoor",
+                    "zone": "gnss_enu",
+                    "zone_label": f"RTK-ENU 吸附 ({snap_res['snap_distance_m']:.2f}m)",
+                    "entrance_pose": [goal[0], goal[1], 0.0],
+                    "gnss_wgs84": [lat_deg, lon_deg],
+                    "raw_enu": snap_res["raw_enu"],
+                    "snap_distance_m": snap_res["snap_distance_m"],
+                    "map_ref": ref,
+                    "candidates": [{"name": gnss_label, "state": "confirmed"}],
+                }
+                row["destination"] = gnss_res
+                resolved_stops.append({
+                    "index": idx + 1,
+                    "query": query,
+                    "entity_id": gnss_res["entity_id"],
+                    "name": gnss_label,
+                    "zone_label": gnss_res["zone_label"],
+                    "environment": "outdoor",
+                    "goal": [float(goal[0]), float(goal[1])],
+                    "gnss_wgs84": [lat_deg, lon_deg],
+                    "snap_distance_m": snap_res["snap_distance_m"],
+                    "status": "pending",
+                    "resolution": gnss_res,
+                })
+                continue
+
+            resolution = self.service(row, RESOLVE, {"map_ref":ref, "query":query, "semantic":publication["semantic"]})
+            if (resolution.get("query") != query or resolution.get("map_ref") != ref or
+                    resolution.get("state") not in {*reasons,"resolved"} or not isinstance(resolution.get("candidates"),list)):
+                raise ValueError("semantic_resolution_binding_mismatch")
+            if resolution["state"] != "resolved":
+                row["destination"] = resolution
+                row["tour_stops"] = resolved_stops + [{"index": idx + 1, "query": query, "name": query, "status": "blocked"}]
+                prefix = f"第 {idx + 1} 站（{query}）" if len(queries) > 1 else ""
+                reason = (prefix + "：" if prefix else "") + reasons[resolution["state"]]
+                if resolution["state"] == "ambiguous":
+                    reason += "：" + "、".join(m["name"] for m in resolution["candidates"][:8])
+                self.finish(row, "BLOCKED", "BLOCKED", reason, destination=resolution, map_ref=ref)
+                return False
+            matches = [m for m in publication["semantic"] if m.get("entity_id") == resolution.get("entity_id")]
+            if len(matches) != 1 or len(resolution["candidates"]) != 1:
+                raise ValueError("semantic_destination_not_in_publication")
+            marker, = matches
+            candidate, = resolution["candidates"]
+            facts = ("entity_id","name","environment","zone","zone_label")
+            if (marker["state"] != "confirmed" or candidate.get("state") != "confirmed"
+                    or any(marker.get(k) != candidate.get(k) or marker.get(k) != resolution.get(k) for k in facts)
+                    or marker.get("entrance_pose") != resolution.get("entrance_pose")):
+                raise ValueError("semantic_destination_not_in_publication")
+            goal = marker["entrance_pose"][:2]
+            index = pub_grid.index(goal)
             row["destination"] = resolution
-            reason = reasons[resolution["state"]]
-            if resolution["state"] == "ambiguous":
-                reason += "：" + "、".join(m["name"] for m in resolution["candidates"][:8])
-            self.finish(row, "BLOCKED", "BLOCKED", reason, destination=resolution, map_ref=ref)
-            return False
-        # Use only the confirmed stop from the frozen publication, even if a provider is misconfigured.
-        matches = [m for m in publication["semantic"] if m.get("entity_id") == resolution.get("entity_id")]
-        if len(matches) != 1 or len(resolution["candidates"]) != 1:
-            raise ValueError("semantic_destination_not_in_publication")
-        marker, = matches
-        candidate, = resolution["candidates"]
-        facts = ("entity_id","name","environment","zone","zone_label")
-        if (marker["state"] != "confirmed" or candidate.get("state") != "confirmed"
-                or any(marker.get(k) != candidate.get(k) or marker.get(k) != resolution.get(k) for k in facts)
-                or marker.get("entrance_pose") != resolution.get("entrance_pose")):
-            raise ValueError("semantic_destination_not_in_publication")
-        goal = marker["entrance_pose"][:2]
-        x0, y0, x1, y1 = row["area"]
-        grid = Grid(publication["grid"])
-        index = grid.index(goal)
-        row["destination"] = resolution
-        if (marker.get("frame",ref["frame"]) != ref["frame"] or snap["pose"].get("frame") != ref["frame"]
-                or snap["grid"]["frame"] != ref["frame"] or index < 0
-                or not (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1)
-                or not clearance_mask(grid,self.config["radius"])[0][index]):
-            resolution["state"] = "unavailable"
-            self.finish(row, "BLOCKED", "BLOCKED", "地点停靠位未通过本机坐标系、区域或车身净距核验",
-                        destination=resolution, map_ref=ref)
-            return False
-        row.update(loaded=publication["grid"], goal=goal, phase="NAVIGATING", avoid=publication.get("avoid",[]))
-        self.event(row, "destination_resolved", "从已发布地图解析到核验过的入口", goal=goal,
-                   marker_id=resolution["entity_id"], map_ref=ref, destination=resolution)
+            in_bounds = (marker.get("frame",ref["frame"]) == ref["frame"]
+                         and snap["pose"].get("frame") == ref["frame"]
+                         and snap["grid"]["frame"] == ref["frame"]
+                         and index >= 0 and (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1))
+            clear_ok = in_bounds and (pub_grid.cells[index] == 0 if corridor_graph_mode else pub_safe[index])
+            if not clear_ok:
+                resolution["state"] = "unavailable"
+                self.finish(row, "BLOCKED", "BLOCKED", "地点停靠位未通过本机坐标系、区域或车身净距核验",
+                            destination=resolution, map_ref=ref)
+                return False
+            resolved_stops.append({
+                "index": idx + 1,
+                "query": query,
+                "entity_id": resolution["entity_id"],
+                "name": resolution["name"],
+                "zone_label": resolution.get("zone_label") or "",
+                "environment": resolution.get("environment") or "",
+                "goal": [float(goal[0]), float(goal[1])],
+                "status": "pending",
+                "resolution": resolution,
+            })
+
+        t_mo = _active_t_map_odom(snap)
+        start_map_xy = t_mo.apply_point(xy(snap["pose"])) if not t_mo.is_identity() else xy(snap["pose"])
+        relay_queue = []
+        planned_points = [start_map_xy]
+        total_planned_m = 0.0
+        cursor_xy = start_map_xy
+        for s_idx, stop in enumerate(resolved_stops):
+            if corridor_graph_mode and isinstance(walk_graph, dict):
+                segs, seg_len, rejected_surf = _topological_walk_route(
+                    walk_graph, cursor_xy, stop["goal"], min_steppable=min_step,
+                )
+                if segs is None:
+                    row["tour_stops"] = [{k: v for k, v in s.items() if k != "resolution"} for s in resolved_stops]
+                    surf_text = "、".join(sorted(rejected_surf)) or "高路缘/台阶地形"
+                    reason = (f"地形越障边界拦截：前往「{stop['name']}」需经过 {surf_text}，"
+                              f"低于当前 {prof['label']} 准入门限（steppable < {min_step:.2f}）")
+                    row["diagnosis_override"] = {
+                        "severity": "warning",
+                        "boundary_kind": "locomotion_terrain_boundary",
+                        "title": "任务边界上报：超出轮式底盘地形越障边界（零误动作拦截）",
+                        "summary": reason,
+                        "suggestions": [
+                            f"当前底盘为 {prof['label']}（离地间隙 {prof['ground_clearance_m']*1000:.0f} mm），已拒绝驶入不可越障路段",
+                            "若在四足机器人（Unitree Go1 / quadruped_legged）部署，切换 locomotion_profile 即可放行 steppable ≥ 0.35 路段",
+                        ],
+                        "candidate_commands": [],
+                    }
+                    self.finish(row, "BLOCKED", "BLOCKED", reason, destination=stop["resolution"], map_ref=ref)
+                    return False
+                total_planned_m += seg_len
+                for k_idx, (wp, surf) in enumerate(segs):
+                    is_stop_end = k_idx == len(segs) - 1
+                    relay_queue.append({
+                        "goal": wp,
+                        "map_goal": wp,
+                        "surface": surf,
+                        "stop_index": s_idx if is_stop_end else None,
+                    })
+                    planned_points.append(wp)
+                stop["surface"] = segs[-1][1]
+            else:
+                total_planned_m += math.dist(cursor_xy, stop["goal"])
+                relay_queue.append({"goal": stop["goal"], "map_goal": stop["goal"], "surface": "paved", "stop_index": s_idx})
+                planned_points.append(stop["goal"])
+                stop["surface"] = "paved"
+            cursor_xy = stop["goal"]
+
+        row.update(loaded=publication["grid"], phase="NAVIGATING", avoid=publication.get("avoid", []),
+                   tour_stops=resolved_stops, relay_queue=relay_queue,
+                   planned_total_m=round(total_planned_m, 2))
+        self._activate_next_corridor_leg(row, snap)
+        first_res = resolved_stops[0]["resolution"]
+        detail = (f"已解析全链路 {len(resolved_stops)} 个巡航站点（总规划约 {total_planned_m:.1f} m），启动走廊接力导航"
+                  if len(resolved_stops) > 1 or len(relay_queue) > 0
+                  else "从已发布地图解析到核验过的入口")
+        self.event(row, "destination_resolved", detail, goal=row["goal"],
+                   marker_id=first_res["entity_id"], map_ref=ref, destination=first_res,
+                   total_stops=len(resolved_stops), planned_total_m=round(total_planned_m, 2))
         return True
 
     def recovery_event(self, row, recovery, kind, message, **proof):
@@ -960,8 +2263,6 @@ class Survey:
                 recovery.update(goal=proposed_plan["goal"],departure_options=fresh,after_ns=snapshot["scan_stamp_ns"])
                 return
         samples,clock = self.rover.review_window()
-        # Scan references embed the native Gateway's boot identity. A different
-        # observer instance cannot clear the old operation by replaying its scan.
         samples = [item for item in samples if item["dynamic"].get("scan_ref","").startswith(recovery["boot"]+"-")]
         probe = dict(goal=recovery["goal"],samples=samples,after_ns=recovery["after_ns"],clock_ns=clock)
         if "previous_goal" in recovery:
@@ -1025,7 +2326,8 @@ class Survey:
             return
         review = active.get("dynamic_review")
         if review is None and code != "navigation.dynamic_clear":
-            limit = min(active["started"]+70,time.time()+self.config["clearance_timeout_s"])
+            leg_limit = float(self.config.get("leg_timeout_s", 75 if active.get("continuous") else 43))
+            limit = min(active["started"] + leg_limit - 5, time.time() + self.config["clearance_timeout_s"])
             review = active["dynamic_review"] = dict(operation_id=active["id"],boot=boot,deadline=limit,
                                                      started=time.time(),last_native_stamp=0)
             row["phase"] = "RECHECKING_CLEARANCE"
@@ -1086,6 +2388,7 @@ class Survey:
         origin = xy(snap["pose"])
         continuous = mode == "navigate" and self.config.get("execution_mode") == "continuous_path"
         points = plan.get("through_points") if continuous else None
+        allow_window = bool(self.config.get("allow_live_window", False))
         if continuous:
             global_points = plan.get("global_path",points)
             area = row["area"]
@@ -1100,7 +2403,14 @@ class Survey:
                     or not (area[0]<=p[0]<=area[2] and area[1]<=p[1]<=area[3])
                     or not prefix_mode and any(abs(v)>4 for v in p) for p in global_points)):
                 raise ValueError("provider_continuous_path_invalid")
-            grid, admitted = route_admission(row["loaded"], snap["grid"], row["area"], self.config["radius"], row["avoid"])
+            sem_layers = row.get("semantic_layers") or self.config.get("semantic_layers")
+            sem_validated = (validate_semantic_layers(sem_layers, len(row["loaded"]["cells"]),
+                                                      now_ns=snap.get("stamp") if type(snap.get("stamp")) is int else None)
+                             if isinstance(sem_layers, dict) else None)
+            grid, admitted = route_admission(
+                row["loaded"], snap["grid"], row["area"], self.config["radius"], row["avoid"],
+                semantic=sem_validated, allow_live_window=allow_window,
+            )
             if any(not 1e-7 < math.dist(a,b) <= self.config["max_step"]+1e-8 or not segment_admitted(a,b,grid,admitted)
                    for a,b in zip(points,points[1:])):
                 raise ValueError("provider_continuous_path_outside_corridor")
@@ -1119,9 +2429,10 @@ class Survey:
                         else "从已发布地图生成路径并校验实时净距"),
         }[mode]
         if continuous and self.config.get("observed_prefix"):
+            has_relay = bool(row.get("relay_queue"))
             detail = ("本次观测已覆盖余下路线，连续跟踪至目的地并核验停稳"
-                      if terminal == row["goal"] else
-                      "全局路线已生成，沿实时观测确认的路段行驶，到观测边界后复核后续路线")
+                      if terminal == row["goal"] and not has_relay else
+                      "全局长程路线已就绪，沿当前走廊实时激光确认的路段行驶并滚动接力")
         row.update(phase=phase, frontier=plan.get("frontier") or goal, path=points if continuous else plan.get("path",[]),
                    route_curve=plan.get("route_curve") if plan.get("frame")==snap["grid"]["frame"] else None,
                    active=dict(id=op, goal=terminal, mode=mode, estimated=row["coverage"]["known"],
@@ -1129,10 +2440,15 @@ class Survey:
         if recovery:
             row.pop("recovery",None)
             row.pop("recovery_deadline",None)
+        full_global = (
+            [*global_points, *[item["goal"] for item in (row.get("relay_queue") or [])]]
+            if continuous else []
+        )
         self.event(row,event,detail,goal=terminal, operation_id=op, view_yaw_rad=plan.get("view_yaw_rad"),
                    reason=plan["reason"], covered=row["coverage"]["known"],
                    **({"semantic_goal":row["goal"],"admitted_endpoint":terminal,
-                       "admitted_points":len(points),"global_points":len(global_points)}
+                       "admitted_points":len(points),"global_points":len(full_global),
+                       "surface":row.get("current_surface","paved")}
                       if continuous and self.config.get("observed_prefix") else {}),
                    **({"clearance_proof":recovery["proof"]} if recovery else {}),
                    binding=row["bindings"][ROUTE if mode=="navigate" else FRONTIER]["binding"])
@@ -1149,7 +2465,7 @@ class Survey:
                                 next_operation_id=op,**recovery["proof"])
         if reply.accepted and continuous:
             row["last_navigation_path"] = dict(frame=plan["frame"], operation_id=op, points=points)
-            reference = dict(frame=plan["frame"], operation_id=op, points=global_points, map_ref=row["map_ref"])
+            reference = dict(frame=plan["frame"], operation_id=op, points=full_global, map_ref=row["map_ref"])
             row["global_path"] = reference
             row.setdefault("initial_global_path",reference)
             self.save()
@@ -1163,7 +2479,9 @@ class Survey:
 
     def check_local_goal(self, origin, goal, snap, row):
         x0,y0,x1,y1 = row["area"]
-        if (not isinstance(goal,list) or len(goal)!=2 or not all(math.isfinite(v) and abs(v) <= 4 for v in goal)
+        extended_bounds = bool(self.config.get("observed_prefix") or self.config.get("allow_live_window"))
+        if (not isinstance(goal,list) or len(goal)!=2
+                or not all(math.isfinite(v) and (extended_bounds or abs(v) <= 4) for v in goal)
                 or not x0 <= goal[0] <= x1 or not y0 <= goal[1] <= y1
                 or not .08 <= math.dist(origin,goal) <= self.config["max_step"]+.01):
             raise ValueError("provider_goal_out_of_envelope")
@@ -1222,12 +2540,13 @@ class Survey:
                 self.event(row, "obstacle", labels[code], operation_id=op, code=code, source=ident,
                            clearance_m=row.get("scan_m"))
         review = active.get("dynamic_review")
+        leg_limit = float(self.config.get("leg_timeout_s", 75 if active.get("continuous") else 43))
         if active.get("boot_changed"):
             cancel,reason = True,"网关实例变化，停止并核对原运动"
         elif review and (time.time()>=review["deadline"] or review.get("unverified")):
             cancel,reason = True,"复查期结束或净空回执无法核对，保留停车"
             active["clearance_expired"] = True
-        elif not review and time.time()-active["started"]>(75 if active.get("continuous") else 43):
+        elif not review and time.time()-active["started"] > leg_limit:
             cancel,reason = True,"本段运动超时，按原操作请求停止"
         try:
             if cancel and not active.get("cancel_requested"):
@@ -1265,9 +2584,6 @@ class Survey:
                     return self.finish(row,"RECOVERY_REQUIRED","BLOCKED","无法核对持续阻塞后的停稳")
                 row.update(active=None,frontier=None)
                 return self.recovery_blocked(row,review,"通道在复查期内未清空，已按原动作停车")
-            # A terminal result proves the native action ended. A previously
-            # observed dynamic hold still needs fresh clearance, even if the
-            # action exited for sensor staleness or was canceled for lost data.
             if review or code in RECOVERABLE_CODES:
                 snap = self.rover.snapshot()
                 if not self.enter_stationary_review(row,active,result,snap):

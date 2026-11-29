@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "profile_id": "lingao.vehicle1.mid360_4wd",
+  "footprint_id": "lingao.vehicle1.mid360_4wd",
+  "kinematics": "differential_drive",
+  "reference_frame": "base_link",
+  "robot_base_frame": "base_foot",
+  "reference_point": "drive_center",
+  "front_m": 0.234,
+  "rear_m": 0.234,
+  "left_m": 0.165,
+  "right_m": 0.165,
+  "track_m": 0.281,
+  "wheelbase_m": 0.240,
+  "wheel_radius_m": 0.075,
+  "ground_clearance_m": 0.065,
+  "max_speed_mps": 0.65,
+  "locomotion_profile": "lingao_wheeled"
+}

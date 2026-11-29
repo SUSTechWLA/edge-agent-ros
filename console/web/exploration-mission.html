@@ -28,9 +28,15 @@
   <section class="panel command">
     <form id="task-form">
       <input id="task-key" type="hidden" name="task_id">
-      <label for="task-text">自然语言任务</label>
-      <div class="form-row"><input id="task-text" maxlength="512" autocomplete="off" placeholder="输入探索或导航任务" required><button id="submit-task" disabled>下发任务 <span aria-hidden="true">↗</span></button></div>
-      <div class="form-hint"><button id="explore-example" type="button" class="text-button" hidden></button><button id="navigate-example" type="button" class="text-button" hidden></button><span id="request-status" role="status"></span></div>
+      <label for="task-text">自然语言任务（支持单地点、多站点连续巡航与超边界自动拦截上报）</label>
+      <div class="form-row"><input id="task-text" maxlength="512" autocomplete="off" placeholder="输入探索或长程多站巡航指令，如：依次前往校园前广场、球场西向步道、八道运动场入口" required><button id="submit-task" disabled>下发任务 <span aria-hidden="true">↗</span></button></div>
+      <div class="form-hint">
+        <button id="explore-example" type="button" class="text-button" hidden></button>
+        <button id="navigate-example" type="button" class="text-button" hidden></button>
+        <button id="tour-example" type="button" class="text-button" hidden></button>
+        <button id="boundary-example" type="button" class="text-button" hidden></button>
+        <span id="request-status" role="status"></span>
+      </div>
     </form>
     <div class="command-status">
       <span id="mission-status" class="badge" data-tone="neutral">等待下发</span>
@@ -41,14 +47,59 @@
   <div class="workspace">
     <section class="panel map-panel">
       <div class="section-head"><div><h2>实时探索地图</h2><p id="map-source">等待观测帧</p></div><span id="coverage" class="map-metric">—</span></div>
-      <div class="map-controls"><button id="view-global" type="button" aria-pressed="false">全局地图</button><button id="view-campus-3d" type="button" aria-pressed="false" hidden>校园三维</button><button id="view-local" type="button" aria-pressed="true">局部三维</button><button id="view-task" type="button" hidden>聚焦任务</button><button id="view-rotate" type="button" aria-pressed="false" title="开启后，单指或鼠标左键拖动可旋转视角">旋转模式</button><button id="view-reset" type="button">复位视角</button></div>
+      <div class="map-controls"><button id="view-global" type="button" aria-pressed="false">全局地图</button><button id="view-campus-3d" type="button" aria-pressed="false" hidden>校园三维</button><button id="view-local" type="button" aria-pressed="true">局部三维</button><button id="view-task" type="button" hidden>聚焦任务</button><button id="view-follow" type="button" aria-pressed="false" hidden title="在全局校园地图中自动锁定并跟随车体实时坐标">跟随车体</button><button id="view-rotate" type="button" aria-pressed="false" title="开启后，单指或鼠标左键拖动可旋转视角">旋转模式</button><button id="view-reset" type="button">复位视角</button></div>
+      <div id="six-map-deck" class="six-map-deck" role="tablist" aria-label="六层多模态地图直观切换">
+        <button id="atlas-card-occupancy" class="atlas-card" type="button" role="tab" data-atlas-map="occupancy" aria-selected="true">
+          <span class="atlas-card-head"><span class="atlas-idx">①</span><strong>占据栅格图</strong></span>
+          <span class="atlas-card-sub" id="atlas-meta-occupancy">0.10m 概率栅格</span>
+        </button>
+        <button id="atlas-card-landmarks" class="atlas-card" type="button" role="tab" data-atlas-map="landmarks" aria-selected="false">
+          <span class="atlas-card-head"><span class="atlas-idx">②</span><strong>多视角语义图</strong></span>
+          <span class="atlas-card-sub" id="atlas-meta-landmarks">视线基线与入口</span>
+        </button>
+        <button id="atlas-card-safety" class="atlas-card" type="button" role="tab" data-atlas-map="safety_envelope" aria-selected="false">
+          <span class="atlas-card-head"><span class="atlas-idx">③</span><strong>安全包络与溯源</strong></span>
+          <span class="atlas-card-sub" id="atlas-meta-safety">净距场 · 标定外参</span>
+        </button>
+        <button id="atlas-card-roam" class="atlas-card" type="button" role="tab" data-atlas-map="roam" aria-selected="false">
+          <span class="atlas-card-head"><span class="atlas-idx">④</span><strong>ROAM 四通道图</strong></span>
+          <span class="atlas-card-sub" id="atlas-meta-roam">轮/足越障与偏好</span>
+        </button>
+        <button id="atlas-card-orthophoto" class="atlas-card" type="button" role="tab" data-atlas-map="orthophoto" aria-selected="false">
+          <span class="atlas-card-head"><span class="atlas-idx">⑤</span><strong>真彩正射与点云</strong></span>
+          <span class="atlas-card-sub" id="atlas-meta-orthophoto">航拍正射 · 3D 测点</span>
+        </button>
+        <button id="atlas-card-topology" class="atlas-card" type="button" role="tab" data-atlas-map="topology" aria-selected="false">
+          <span class="atlas-card-head"><span class="atlas-idx">⑥</span><strong>拓扑与建筑环绕</strong></span>
+          <span class="atlas-card-sub" id="atlas-meta-topology">路网边 · 360° 绕楼</span>
+        </button>
+      </div>
       <div id="semantic-layer-bar" class="semantic-layer-bar" role="group" aria-label="地图语义图层切换">
-        <span class="layer-bar-label">地图表达</span>
+        <span class="layer-bar-label">子通道</span>
         <button id="layer-mode-occupancy" type="button" data-layer-mode="occupancy" aria-pressed="true">占据几何图</button>
         <button id="layer-mode-risk" type="button" data-layer-mode="risk" aria-pressed="false">语义风险图</button>
         <button id="layer-mode-preferred" type="button" data-layer-mode="preferred" aria-pressed="false">通行偏好图</button>
+        <button id="layer-mode-steppable" type="button" data-layer-mode="steppable" aria-pressed="false">越障台阶层</button>
         <button id="layer-mode-admitted" type="button" data-layer-mode="admitted" aria-pressed="false">单调安全准入图</button>
         <span id="semantic-ttl-pill" class="badge semantic-ttl-pill" data-tone="neutral" hidden>仅几何观测</span>
+      </div>
+      <div id="atlas-interactive-bar" class="atlas-interactive-bar">
+        <span id="atlas-mode-explain" class="atlas-explain">① 2D 占据几何图：移动光标测量到最近障碍物的实时激光净距，点击栅格检视占据证据。</span>
+        <div id="roam-locomotion-switch" class="atlas-ctrl-group" hidden>
+          <span class="ctrl-label">异构越障交互对比</span>
+          <button id="preview-loco-wheeled" type="button" data-preview-loco="lingao_wheeled" aria-pressed="true">轮式 LingAo (Step≥0.70)</button>
+          <button id="preview-loco-quadruped" type="button" data-preview-loco="quadruped_legged" aria-pressed="false">四足 Go1 预览 (Step≥0.35)</button>
+        </div>
+        <div id="safety-envelope-controls" class="atlas-ctrl-group" hidden>
+          <label for="envelope-radius-slider" class="ctrl-label">包络探针半径 <strong id="envelope-radius-val">0.55 m</strong></label>
+          <input id="envelope-radius-slider" type="range" min="30" max="95" step="5" value="55">
+          <span id="calibration-provenance-pill" class="badge" data-tone="good">标定溯源 —</span>
+        </div>
+        <div id="orthophoto-controls" class="atlas-ctrl-group" hidden>
+          <label for="ortho-alpha-slider" class="ctrl-label">栅格叠透率 <strong id="ortho-alpha-val">25%</strong></label>
+          <input id="ortho-alpha-slider" type="range" min="0" max="100" step="5" value="25">
+        </div>
+        <div id="atlas-entity-actions" class="atlas-entity-actions" hidden></div>
       </div>
       <div class="map-viewport">
         <canvas id="map" tabindex="0" role="img" aria-label="交互地图、现场观测与执行路线。拖动或方向键平移，滚轮、双指或加减键缩放。局部视图用右键拖动、Shift 加拖动或旋转模式转动，Home 复位。"></canvas>
@@ -57,7 +108,7 @@
         <span id="local-hint" hidden></span>
         <p id="map-empty">等待探索任务开始</p>
       </div>
-      <p id="map-cell-inspect" class="cell-inspect" aria-live="polite">移动光标或点击地图检视栅格坐标、几何占据与 ROAM 三通道语义代价</p>
+      <p id="map-cell-inspect" class="cell-inspect" aria-live="polite">移动光标或点击地图检视栅格坐标、几何占据与 ROAM 四通道（含轮式/四足越障层）语义代价</p>
       <div id="campus-caption" hidden><span id="campus-extent"></span><span id="campus-credits"></span></div>
       <div class="speed-strip" id="speed-strip" hidden><span>里程计速度<br><b id="speed-window"></b></span><canvas id="speed-trace" role="img" aria-label="当前任务最近实测线速度随仿真时间的变化"></canvas></div>
       <div class="legend" aria-label="地图图例">
@@ -67,6 +118,29 @@
       <div id="tracking-facts" class="facts-strip" hidden><div><span>局部跟踪</span><strong id="tracking-mode"></strong></div><div><span>指令线速度</span><strong id="tracking-v"></strong></div><div><span>指令角速度</span><strong id="tracking-w"></strong></div><div><span>里程计角速度</span><strong id="measured-w"></strong></div></div>
     </section>
     <aside class="side">
+      <section id="boundary-panel" class="panel boundary-panel" hidden aria-labelledby="boundary-title">
+        <div class="section-head"><h2 id="boundary-title">系统状态与任务边界上报</h2><span id="boundary-badge" class="badge"></span></div>
+        <div class="boundary-content">
+          <p id="boundary-summary" class="boundary-summary"></p>
+          <dl id="boundary-state" class="recovery-facts"></dl>
+          <ul id="boundary-suggestions" class="boundary-suggestions"></ul>
+          <div id="boundary-candidates" class="boundary-candidates" hidden></div>
+        </div>
+      </section>
+      <section id="long-horizon-panel" class="panel lh-panel" hidden aria-labelledby="lh-title">
+        <div class="section-head">
+          <div><h2 id="lh-title">长程巡航与底盘态势</h2><p id="lh-chassis">LingAo LAUGV-50C · 4WD 轮式差速</p></div>
+          <span id="lh-surface-badge" class="badge" data-tone="good">铺装步道</span>
+        </div>
+        <div class="lh-content">
+          <div class="lh-progress-wrap">
+            <div class="lh-progress-labels"><span id="lh-progress-label">行程进度</span><strong id="lh-progress-pct">0.0%</strong></div>
+            <div class="lh-progress-track"><div id="lh-progress-fill" class="lh-progress-fill" style="width:0%"></div></div>
+          </div>
+          <dl id="lh-metrics" class="recovery-facts"></dl>
+          <ol id="tour-stops-list" class="tour-stops-list" hidden></ol>
+        </div>
+      </section>
       <section id="semantic-scene-panel" class="panel semantic-panel" hidden aria-labelledby="semantic-panel-title">
         <div class="section-head"><h2 id="semantic-panel-title">语义代价与场景拓扑</h2><span id="semantic-prior-badge" class="badge"></span></div>
         <div class="semantic-content">

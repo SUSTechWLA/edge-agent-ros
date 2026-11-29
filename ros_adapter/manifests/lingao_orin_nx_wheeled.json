@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "embodiment_id": "lingao.orin_nx.wheeled",
+  "label": "LingAo Differential Rover (NVIDIA Jetson Orin NX Super 16GB)",
+  "morphology": "wheeled_differential",
+  "hardware_platform": {
+    "compute": "NVIDIA Jetson Orin NX Super 16GB (aarch64)",
+    "chassis": "LingAo 4WD Differential Base",
+    "sensors": ["Front Livox MID-360 (tilted)", "Rear Livox MID-360", "Intel RealSense D435 RGB-D", "GPS-RTK"],
+    "commissioned_control_profile": "scripts/lingao_control/lingao-chassis-control.json",
+    "commissioned_profile_sha256": "aea5049dc75e34a6acc03634016a89a01821bf3d4b683085afd1efd790386836"
+  },
+  "safe_hold_policy": "ZERO_TWIST_LATCH",
+  "locomotion_profile": "lingao_wheeled",
+  "footprint": {
+    "radius_m": 0.30,
+    "half_extents_xyz_m": [0.234, 0.166, 0.22],
+    "ground_clearance_m": 0.045,
+    "emergency_stop_distance_m": 0.16
+  },
+  "default_operating_mode": "campus_autonomy",
+  "kinematic_limits": {
+    "max_linear_x_mps": 0.85,
+    "max_reverse_x_mps": 0.25,
+    "max_linear_y_mps": 0.0,
+    "max_angular_z_radps": 1.80,
+    "max_linear_accel_mps2": 2.50,
+    "max_angular_accel_radps2": 4.50
+  },
+  "operating_modes": {
+    "campus_autonomy": {
+      "kinematic_limits": {
+        "max_linear_x_mps": 0.85,
+        "max_reverse_x_mps": 0.25,
+        "max_angular_z_radps": 1.80,
+        "max_linear_accel_mps2": 2.50,
+        "max_angular_accel_radps2": 4.50
+      }
+    },
+    "attended_micro_motion": {
+      "kinematic_limits": {
+        "max_linear_x_mps": 0.10,
+        "max_reverse_x_mps": 0.08,
+        "max_angular_z_radps": 0.12,
+        "max_linear_accel_mps2": 0.60,
+        "max_angular_accel_radps2": 0.80
+      }
+    }
+  },
+  "watchdog": {
+    "command_timeout_ms": 250,
+    "stationary_seconds": 0.6,
+    "max_stationary_linear_mps": 0.025,
+    "max_stationary_angular_radps": 0.05
+  },
+  "ros_endpoints": {
+    "command": "/edge/cmd_vel_raw",
+    "safe_command": "/cmd_vel",
+    "odometry": "/odom",
+    "scan": "/scan",
+    "stop": "/stop_cmd_vel",
+    "body_command": "/edge/body/command",
+    "body_state": "/edge/body/state",
+    "status": "/edge/adapter/status"
+  }
+}

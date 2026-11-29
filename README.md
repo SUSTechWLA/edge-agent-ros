@@ -111,9 +111,35 @@ sh scripts/robot.sh calibration-status
 
 标定版本与机体、设备身份和工装观测绑定。更换支架或传感器后重新采集。查阅同一研发提交的 `docs/rover-commissioning.md` 可以获得工位文件格式、探索仿真及真机接入说明。首次运动需安装并验收本车定位、导航和急停适配。此版本默认交付硬件只读启动。
 
-## 启动完整 Agent
+## 启动完整 Agent 与实车自主闭环（LingAo + Jetson Orin NX）
 
-现场验收通过后，`sh scripts/robot.sh start` 启动 Core、Agent、工作台、Session 与取证等服务。可用 `sh scripts/robot.sh status` 和 `sh scripts/robot.sh logs` 查看所选部署。停稳并完成任务交接后，可执行 `sh scripts/robot.sh stop` 停止服务，数据卷保留。切换回只读观测时重新执行 `observe`。工厂标定结果需要由具体的探索适配器检查，完整 Agent 的通用任务入口没有全局标定联锁。
+现场只读验收通过后，`sh scripts/robot.sh start` 启动基础 Core、Agent、工作台、Session 与取证服务。可用 `sh scripts/robot.sh status` 和 `sh scripts/robot.sh logs` 查看所选部署。停稳并完成任务交接后，可执行 `sh scripts/robot.sh stop` 停止服务，数据卷保留。切换回只读观测时重新执行 `observe`。
+
+当实车（如灵遨四驱底盘 + NVIDIA Jetson Orin NX，Ubuntu 22.04 + ROS 2 Humble，`ROS_DOMAIN_ID=61`、`ROS_LOCALHOST_ONLY=1`）已启动原厂底盘驱动、双 Livox MID-360 与相机驱动，需要开启**空白探索建图、六层交互式语义地图工作台与 ROAM 自然语言导航**时，叠加 `compose/hardware-autonomy.yaml` 启动实车自主闭环栈：
+
+```sh
+# 1. 以与宿主机一致的 ROS 2 Humble 发行版构建板端镜像（离线车端可直接 docker load 已构建镜像）
+EDGE_ROS_DISTRO=humble EDGE_ROS_DOMAIN_ID=61 \
+  docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml build core
+
+# 2. 确认底盘遥控器处于可随时抢占档位（:7070 vehicle_mode_mux -> vehicle_web_remote 保持在线），显式确认 attended_hardware 后拉起全栈
+EDGE_ROS_DISTRO=humble \
+EDGE_ROS_DOMAIN_ID=61 \
+EDGE_ROS_LOCALHOST_ONLY=1 \
+EDGE_HARDWARE_AUTONOMY_ACK=1 \
+EDGE_OLLAMA_URL="http://127.0.0.1:11434" \
+  docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml up -d
+
+# 3. 执行 ROS 2 计算图、QoS、服务与 TF 在线自省预检（或访问 http://127.0.0.1:8137/graph）
+docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml \
+  exec edge-adapter-wheeled python3 -B -m ros_adapter.graph_inspector
+```
+
+预检输出 `"ready": true` 后，打开 `http://<板端IP>:8765/exploration-mission.html`（页面顶栏显示 `实车在线`）：
+- **无预建图在线导航（类似 ROAM 野外模式）**：直接下发局部相对坐标或室外 WGS84 经纬度指令（如 `前往 经纬度: 30.26381, 120.12154`），系统在 `live-rolling-window` 实时滚动栅格上边避障边推进。
+- **空白场地自主探索与六层语义地图晋升**：在室内或园区首次进场时下发 `自主探索当前区域并发布地图`，`survey-session` 自动执行前沿探索、多视角语义地标确认并持久化标准地图，随后即可直接下发纯自然语言地点与绕楼拓扑巡检指令。
+- **任意 SLAM 后端零侵入切换**：上层导航不耦合具体 SLAM 节点，默认读取 `ros_adapter/slam_manifests/fast_livo2.json`，亦可通过 `--slam-backend lio_sam|rtabmap|slam_toolbox|wheel_imu_local` 切换。
+- **一键急停与安全回退**：遥控手柄拨杆或 `:7070` 急停优先抢占底盘；软件侧执行 `docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml down` 后运行 `sh scripts/robot.sh observe`，即可撤下全部运动与网关容器，回到零控制权只读观测模式。
 
 ## 在板端录制一个任务
 
@@ -137,13 +163,13 @@ sh scripts/record-task.sh hardware export lobby-01 /data/exports/lobby-01
 
 | 路径 | 现场用途 |
 |---|---|
-| `scripts/robot.sh`、`compose.hardware.yaml`、`compose/`、`docker/` | 板端主入口、分层 Compose 覆盖文件、容器启动环境 |
+| `scripts/robot.sh`、`compose.hardware.yaml`、`compose/`、`docker/` | 板端主入口、分层 Compose 覆盖文件（含 `compose/hardware-autonomy.yaml` 实车自主闭环层）、容器启动环境 |
 | `scripts/calibration_station.py`、`compose/calibration-*.yaml` | 实机传感器自动标定预检与工位编排 |
-| `src/`、`edge_contracts/`、`agent/`、`client/` | ROS 接口、零依赖公共契约、任务内核与插件管理 |
-| `navigation/`、`calibration/`、`exploration/`、`perception/` | 走廊与路线规划、标定、探索算法与传感器处理 |
-| `console/`、`sessions_plugin/`、`evidence/` | 本机工作台、会话与取证 |
+| `src/`、`edge_contracts/`、`agent/`、`client/`、`ros_adapter/` | ROS 接口、零依赖公共契约、任务内核、插件管理及异构底盘/SLAM 标准适配层 |
+| `navigation/`、`calibration/`、`exploration/`、`perception/` | 四通道 ROAM 走廊与拓扑路线规划、标定、空白探索会话与 SLAM/RTK 融合感知 |
+| `console/`、`sessions_plugin/`、`evidence/` | 本机工作台（含六层交互式语义地图）、会话与取证 |
 | `task_recorder/`、`scripts/record-task.sh`、`compose/task-recorder.yaml` | 可选的按任务录制、独立采集、实时累计地图与归档 |
-| `capabilities/`、`profiles/`、`contracts/`、`policies/`、`model_provider/` | 站点能力包与锁、运行契约、恢复策略和模型适配 |
+| `capabilities/`、`profiles/`、`contracts/`、`policies/`、`model_provider/` | 站点能力包与锁（含 `capabilities/hardware-autonomy/`）、运行契约、恢复策略和模型适配 |
 
 要在一次现场探索中看地图，先运行 `sh scripts/record-task.sh hardware start survey-01 take-01`，随后按正常授权入口提交同名任务。终端会显示实时地图地址；只读访问即可看到新发现、已知格修订与定位重置。没有外部相机时使用相同命令。车载图像可用 `--camera /现场图像话题` 选取，已授权的场地相机可用 `--external-overview` 单独加入。导出录制到工作站后，选择 `--layout map` 生成回放和各段地图。这些步骤不授予运动控制权限。
 

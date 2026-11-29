@@ -68,11 +68,33 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 #campus-credits a { color:inherit; }
 .map-controls button { color: var(--muted); border: 1px solid #385749; background: transparent; border-radius: 6px; padding: 3px 9px; font-size: 12px; }
 .map-controls button[aria-pressed="true"] { color: var(--text); background: #244235; border-color: #699c82; }
-.semantic-layer-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; min-width: 0; }
+.semantic-layer-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0 16px 8px; min-width: 0; }
 .layer-bar-label { font-size: 11px; color: var(--muted); margin-right: 2px; }
 .semantic-layer-bar button { color: var(--muted); border: 1px solid #335043; background: #0e1d17; border-radius: 99px; padding: 2px 10px; font-size: 12px; }
 .semantic-layer-bar button[aria-pressed="true"] { color: #0c2318; background: var(--accent); border-color: var(--accent); font-weight: 650; }
 .semantic-ttl-pill { margin-left: auto; }
+.six-map-deck { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; padding: 0 16px 9px; }
+.atlas-card { display: grid; gap: 3px; text-align: left; padding: 7px 9px; border-radius: 9px; border: 1px solid #2b473a; background: #0d1c16; color: var(--muted); transition: border-color .16s ease, background .16s ease, transform .12s ease; }
+.atlas-card:hover { border-color: #55886f; background: #13271f; }
+.atlas-card[aria-selected="true"] { border-color: var(--accent); background: linear-gradient(180deg, #1a382b 0%, #11251c 100%); color: var(--text); box-shadow: 0 0 0 1px #9de5b238 inset; }
+.atlas-card-head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.atlas-card-head strong { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.atlas-idx { color: var(--accent); font-size: 12px; font-weight: 750; flex-shrink: 0; }
+.atlas-card-sub { font-size: 11px; color: #90a89b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.atlas-card[aria-selected="true"] .atlas-card-sub { color: #c7e6d1; }
+.atlas-interactive-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; padding: 6px 16px 9px; background: #0e1d17; border-top: 1px solid #20372d; font-size: 12px; }
+.atlas-explain { color: #cfe2d5; font-size: 12px; flex: 1 1 280px; min-width: 0; }
+.atlas-ctrl-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ctrl-label { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.ctrl-label strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.atlas-ctrl-group button, .atlas-entity-actions button { font-size: 11.5px; padding: 3px 9px; border-radius: 99px; border: 1px solid #3c6250; background: #13281f; color: #d5ece0; }
+.atlas-ctrl-group button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #082229; font-weight: 700; }
+.atlas-entity-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.atlas-entity-actions button { border-color: #6ea886; background: #183528; color: var(--accent); font-weight: 650; }
+.atlas-entity-actions button:hover { background: #224a38; }
+.atlas-ctrl-group input[type="range"] { width: 105px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 1180px) { .six-map-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .six-map-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cell-inspect { padding: 6px 16px; background: #0e1e18; border-bottom: 1px solid var(--line); color: #bed0c5; font: 12px/1.45 ui-monospace, Consolas, "Microsoft YaHei", monospace; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .semantic-content { padding: 0 16px 14px; display: grid; gap: 9px; min-width: 0; }
 .semantic-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -81,6 +103,26 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .semantic-rel-row { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: #0e1d17; border-left: 2px solid #598f73; color: #d8e6dc; overflow-wrap: anywhere; }
 .semantic-rel-row[data-relation="guards"] { border-left-color: var(--amber); color: #f7dfc0; }
 .semantic-rel-row[data-relation="attached_to"] { border-left-color: var(--blue); }
+.boundary-panel { border-color: #9e673b; background: linear-gradient(180deg, #281d14 0%, #171f1a 100%); }
+.boundary-panel[data-severity="error"] { border-color: #b4564e; background: linear-gradient(180deg, #2d1818 0%, #171e1a 100%); }
+.boundary-content, .lh-content { padding: 0 16px 14px; display: grid; gap: 10px; min-width: 0; }
+.boundary-summary { font-size: 13px; color: #f7e4cb; line-height: 1.5; overflow-wrap: anywhere; }
+.boundary-suggestions { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12px; color: #d6dfd8; }
+.boundary-candidates { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+.boundary-candidates button { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid #6b9e82; background: #163024; color: var(--accent); }
+.boundary-candidates button:hover { background: #204534; }
+.lh-progress-wrap { display: grid; gap: 5px; }
+.lh-progress-labels { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); }
+.lh-progress-labels strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.lh-progress-track { height: 7px; border-radius: 99px; background: #0b1712; border: 1px solid #294539; overflow: hidden; }
+.lh-progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #69d4e3 0%, #9de5b2 100%); transition: width .28s ease; }
+.tour-stops-list { list-style: none; padding: 4px 0 0; margin: 0; display: grid; gap: 5px; border-top: 1px solid var(--line); }
+.tour-stops-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; border-radius: 7px; background: #0e1d17; border: 1px solid #243d32; font-size: 12px; }
+.tour-stops-list li[data-stop-status="arrived"] { border-color: #467859; background: #13291e; color: #d9f3df; }
+.tour-stops-list li[data-stop-status="active"] { border-color: #5ca6b8; background: #12282d; color: #e2f7fb; }
+.tour-stops-list li[data-stop-status="blocked"] { border-color: #9e673b; background: #261c14; color: #ffd9b3; }
+.tour-stop-idx { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 99px; background: #213a2f; font-size: 11px; font-weight: 700; margin-right: 6px; flex-shrink: 0; }
+.tour-stop-meta { color: var(--muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .map-viewport { position: relative; height: clamp(320px, 41vh, 590px); background: #0b1813; border-block: 1px solid var(--line); }
 #map { display: block; width: 100%; height: 100%; }
 #route-inset { width:100%; overflow:hidden; padding:0; color:var(--text); text-align:left; }

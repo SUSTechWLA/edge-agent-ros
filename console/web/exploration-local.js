@@ -5,10 +5,87 @@ function initialCamera(local) {
 const cameras = {local: initialCamera(true), global: initialCamera(false)};
 let cameraView = null;
 let lastTiles;
+let lastClearanceCache = null;
 
-function semanticCellColor(cell, index, semantic, mode) {
+function computeGridClearanceMeters(grid) {
+  if (!grid || !Number.isInteger(grid.width) || !Number.isInteger(grid.height) || !Array.isArray(grid.cells)) {
+    return null;
+  }
+  if (lastClearanceCache?.grid === grid) return lastClearanceCache;
+  const w = grid.width, h = grid.height, res = Number(grid.resolution) || 0.1;
+  const inf = w + h + 4;
+  const dist = new Float32Array(w * h);
+  const nearestIdx = new Int32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (grid.cells[i] > 49) {
+      dist[i] = 0;
+      nearestIdx[i] = i;
+    } else {
+      dist[i] = inf;
+      nearestIdx[i] = -1;
+    }
+  }
+  const relax = (idx, nIdx, stepCost) => {
+    const cand = dist[nIdx] + stepCost;
+    if (cand < dist[idx]) {
+      dist[idx] = cand;
+      nearestIdx[idx] = nearestIdx[nIdx];
+    }
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (x > 0) relax(i, i - 1, 1);
+      if (y > 0) relax(i, i - w, 1);
+      if (x > 0 && y > 0) relax(i, i - w - 1, Math.SQRT2);
+      if (x + 1 < w && y > 0) relax(i, i - w + 1, Math.SQRT2);
+    }
+  }
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      if (x + 1 < w) relax(i, i + 1, 1);
+      if (y + 1 < h) relax(i, i + w, 1);
+      if (x + 1 < w && y + 1 < h) relax(i, i + w + 1, Math.SQRT2);
+      if (x > 0 && y + 1 < h) relax(i, i + w - 1, Math.SQRT2);
+    }
+  }
+  const meters = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    meters[i] = dist[i] >= inf ? 9.99 : Math.max(0, (dist[i] - 0.5) * res);
+  }
+  lastClearanceCache = {grid, meters, nearestIdx};
+  return lastClearanceCache;
+}
+
+function applyPreviewLocomotionProfile(semantic, previewProfileId) {
+  if (!semantic || !previewProfileId) return semantic;
+  const presets = {
+    lingao_wheeled: {locomotion_profile: 'lingao_wheeled', min_steppable: 0.70, steppable_weight: 3.0},
+    quadruped_legged: {locomotion_profile: 'quadruped_legged', min_steppable: 0.35, steppable_weight: 0.8},
+  };
+  const chosen = presets[previewProfileId];
+  return chosen ? {...semantic, ...chosen} : semantic;
+}
+
+function semanticCellColor(cell, index, semantic, mode, clearanceMeters = null, envelopeRadiusM = 0.55) {
   const unknown = !Number.isFinite(cell) || cell < 0;
   const occupied = Number.isFinite(cell) && cell > 49;
+  if (mode === 'landmarks' || mode === 'topology') {
+    return unknown ? [22, 36, 31, 240] : occupied ? [168, 184, 172, 245] : [42, 66, 56, 222];
+  }
+  if (mode === 'orthophoto') {
+    return occupied ? [216, 226, 204, 220] : unknown ? [18, 30, 25, 95] : [48, 86, 68, 55];
+  }
+  if (mode === 'safety_envelope') {
+    if (occupied) return [206, 114, 98, 255];
+    if (unknown) return [28, 44, 38, 245];
+    const gap = clearanceMeters && index < clearanceMeters.length ? clearanceMeters[index] : 1.0;
+    if (gap < 0.30) return [186, 68, 62, 255];
+    if (gap < envelopeRadiusM) return [214, 150, 62, 255];
+    const boost = Math.min(1, (gap - envelopeRadiusM) / 0.8);
+    return [Math.round(58 - boost * 14), Math.round(146 + boost * 36), Math.round(104 + boost * 22), 255];
+  }
   const validSem = semantic && Array.isArray(semantic.risk) && semantic.risk.length > index &&
     Array.isArray(semantic.traversable) && semantic.traversable.length > index &&
     Array.isArray(semantic.preferred) && semantic.preferred.length > index;
@@ -17,7 +94,7 @@ function semanticCellColor(cell, index, semantic, mode) {
   }
   // Monotonic obstacle veto: geometric occupancy always dominates visual semantic channels.
   if (occupied) {
-    return mode === 'admitted' ? [198, 112, 98, 255] : [191, 202, 182, 255];
+    return (mode === 'admitted' || mode === 'steppable') ? [198, 112, 98, 255] : [191, 202, 182, 255];
   }
   const r = Math.max(0, Math.min(1, Number(semantic.risk[index]) || 0));
   const t = Math.max(0, Math.min(1, Number(semantic.traversable[index]) ?? 1));
@@ -35,11 +112,21 @@ function semanticCellColor(cell, index, semantic, mode) {
     const blue = 84 + p * 48;
     return [Math.round(red * dim), Math.round(green * dim), Math.round(blue * dim), 255];
   }
+  if (mode === 'steppable') {
+    const minStep = Number.isFinite(semantic.min_steppable) ? semantic.min_steppable : 0.70;
+    const s = Math.max(0, Math.min(1, Number(semantic.steppable?.[index]) ?? 1));
+    if (unknown) return [34, 52, 46, 255];
+    if (s < minStep) return [226, 124, 54, 255];
+    if (s < 0.85) return [88, 164, 148, 255];
+    return [68, 180, 122, 255];
+  }
   if (mode === 'admitted') {
     if (unknown) return [34, 52, 46, 255];
     const riskBlock = Number.isFinite(semantic.risk_block) ? semantic.risk_block : 0.80;
     const minTrav = Number.isFinite(semantic.min_traversable) ? semantic.min_traversable : 0.35;
-    const semBlocked = r >= riskBlock || t < minTrav;
+    const minStep = Number.isFinite(semantic.min_steppable) ? semantic.min_steppable : 0.0;
+    const s = Math.max(0, Math.min(1, Number(semantic.steppable?.[index]) ?? 1));
+    const semBlocked = r >= riskBlock || t < minTrav || s < minStep;
     if (!semantic.stale && semBlocked) return [222, 146, 62, 255];
     if (semantic.stale && semBlocked) return [118, 148, 136, 255];
     return p >= 0.65 ? [74, 178, 128, 255] : [96, 132, 116, 255];
@@ -47,7 +134,7 @@ function semanticCellColor(cell, index, semantic, mode) {
   return unknown ? [34, 52, 46, 255] : [100, 127, 110, 255];
 }
 
-function inspectSemanticCell(worldXY, mission, gridSpace) {
+function inspectSemanticCell(worldXY, mission, gridSpace, options = {}) {
   const grid = mission?.grid;
   if (!Array.isArray(worldXY) || worldXY.length < 2 || !worldXY.slice(0, 2).every(Number.isFinite) || !grid || !gridSpace) {
     return null;
@@ -61,27 +148,41 @@ function inspectSemanticCell(worldXY, mission, gridSpace) {
   const idx = v * grid.width + u;
   const occ = grid.cells[idx];
   const geomState = !Number.isFinite(occ) || occ < 0 ? '未知' : occ > 49 ? '几何占据' : '几何自由';
-  const sem = mission?.semantic_costmap;
+  const clearanceInfo = computeGridClearanceMeters(grid);
+  const clearanceM = clearanceInfo ? Number(clearanceInfo.meters[idx]) : null;
+  const nearestWallIdx = clearanceInfo ? clearanceInfo.nearestIdx[idx] : -1;
+  const clearanceTxt = Number.isFinite(clearanceM) && clearanceM < 9.5 ? ` · 净距 ${clearanceM.toFixed(2)}m` : '';
+  const sem = applyPreviewLocomotionProfile(mission?.semantic_costmap, options.previewLocomotion);
   if (!sem || !Array.isArray(sem.risk) || sem.risk.length !== grid.cells.length) {
-    return {inBounds: true, u, v, occ, text: `${coords} · 栅格 (${u}, ${v}) · ${geomState} (${occ})`};
+    return {
+      inBounds: true, u, v, occ, clearanceM, nearestWallIdx,
+      text: `${coords} · 栅格 (${u}, ${v}) · ${geomState} (${occ})${clearanceTxt}`,
+    };
   }
-  const r = Number(sem.risk[idx]) || 0;
-  const t = Number(sem.traversable?.[idx]) ?? 1;
-  const p = Number(sem.preferred?.[idx]) ?? 0.5;
+  const r = Number.isFinite(sem.risk[idx]) ? Number(sem.risk[idx]) : 0;
+  const t = Number.isFinite(sem.traversable?.[idx]) ? Number(sem.traversable[idx]) : 1;
+  const p = Number.isFinite(sem.preferred?.[idx]) ? Number(sem.preferred[idx]) : 0.5;
+  const s = Number.isFinite(sem.steppable?.[idx]) ? Number(sem.steppable[idx]) : 1;
   const riskBlock = Number.isFinite(sem.risk_block) ? sem.risk_block : 0.80;
   const minTrav = Number.isFinite(sem.min_traversable) ? sem.min_traversable : 0.35;
+  const minStep = Number.isFinite(sem.min_steppable) ? sem.min_steppable : 0.0;
   const geomClear = Number.isFinite(occ) && occ >= 0 && occ <= 49;
-  const admitted = geomClear && (sem.stale || (t >= minTrav && r < riskBlock));
+  const admitted = geomClear && (sem.stale || (t >= minTrav && r < riskBlock && s >= minStep));
   const onPref = !sem.stale && sem.summary?.robot_on_preferred ? 1 : 0;
   const rWeight = Number.isFinite(sem.risk_weight) ? sem.risk_weight : 4.0;
   const pWeight = Number.isFinite(sem.pref_weight) ? sem.pref_weight : 2.5;
-  const mult = sem.stale ? 1.0 : 1.0 + rWeight * r + onPref * pWeight * (1.0 - p);
+  const sWeight = Number.isFinite(sem.steppable_weight) ? sem.steppable_weight : 0.0;
+  const mult = sem.stale ? 1.0 : 1.0 + rWeight * r + onPref * pWeight * (1.0 - p) + sWeight * Math.max(0, 1.0 - s);
+  const semBlocked = r >= riskBlock || t < minTrav || s < minStep;
   const verdict = occ > 49 ? '几何一票否决' : occ < 0 ? '待观测' : admitted
-    ? (sem.stale && (r >= riskBlock || t < minTrav) ? '先验过期降级放行' : (p >= 0.65 ? '优选走廊准入' : '普通自由准入'))
-    : '语义高危禁入';
+    ? (sem.stale && semBlocked ? '先验过期降级放行' : (p >= 0.65 ? '优选走廊准入' : '普通自由准入'))
+    : (s < minStep && r < riskBlock && t >= minTrav ? '地形越障禁入' : '语义高危禁入');
+  const stepText = Array.isArray(sem.steppable) ? ` · Step ${s.toFixed(2)}` : '';
+  const previewTag = options.previewLocomotion === 'quadruped_legged' ? ' [四足Go1预览]' : '';
   return {
-    inBounds: true, u, v, occ, risk: r, traversable: t, preferred: p, admitted, multiplier: mult, verdict,
-    text: `${coords} · 栅格 (${u}, ${v}) · ${verdict} · Risk ${r.toFixed(2)} · Trav ${t.toFixed(2)} · Pref ${p.toFixed(2)} · 代价倍率 ×${mult.toFixed(2)}`,
+    inBounds: true, u, v, occ, clearanceM, nearestWallIdx,
+    risk: r, traversable: t, preferred: p, steppable: s, admitted, multiplier: mult, verdict,
+    text: `${coords} · 栅格 (${u}, ${v}) · ${verdict}${previewTag}${clearanceTxt} · Risk ${r.toFixed(2)} · Trav ${t.toFixed(2)} · Pref ${p.toFixed(2)}${stepText} · 代价倍率 ×${mult.toFixed(2)}`,
   };
 }
 
@@ -94,24 +195,32 @@ function pickWorldOnCanvas(canvas, clientX, clientY) {
   return [center[0] + dx, center[1] + dy];
 }
 
-function gridTiles(grid, semantic = null, mode = 'occupancy') {
-  const effectiveMode = semantic && Array.isArray(semantic.risk) && semantic.risk.length === grid.cells.length ? mode : 'occupancy';
-  const sourceRef = effectiveMode === 'occupancy' ? '' : (semantic?.source_ref || '');
-  const stale = effectiveMode === 'occupancy' ? false : Boolean(semantic?.stale);
+function gridTiles(grid, semantic = null, mode = 'occupancy', options = {}) {
+  const nonSemModes = new Set(['occupancy', 'safety_envelope', 'landmarks', 'topology', 'orthophoto']);
+  const sem = applyPreviewLocomotionProfile(semantic, options.previewLocomotion);
+  const hasSem = sem && Array.isArray(sem.risk) && sem.risk.length === grid.cells.length;
+  const effectiveMode = nonSemModes.has(mode) ? mode : (hasSem ? mode : 'occupancy');
+  const envRadius = Number.isFinite(options.envelopeRadiusM) ? Number(options.envelopeRadiusM) : 0.55;
+  const sourceRef = nonSemModes.has(effectiveMode) ? '' : (sem?.source_ref || '');
+  const stale = nonSemModes.has(effectiveMode) ? false : Boolean(sem?.stale);
+  const locProf = nonSemModes.has(effectiveMode) ? '' : `${sem?.locomotion_profile || ''}:${sem?.min_steppable ?? ''}`;
+  const envKey = effectiveMode === 'safety_envelope' ? envRadius.toFixed(2) : '';
   if (grid === lastTiles?.grid && effectiveMode === lastTiles?.mode &&
-      sourceRef === lastTiles?.sourceRef && stale === lastTiles?.stale) {
+      sourceRef === lastTiles?.sourceRef && stale === lastTiles?.stale &&
+      locProf === lastTiles?.locProf && envKey === lastTiles?.envKey) {
     return lastTiles.canvas;
   }
+  const clearance = effectiveMode === 'safety_envelope' ? computeGridClearanceMeters(grid)?.meters : null;
   const canvas = document.createElement('canvas');
   canvas.width = grid.width;
   canvas.height = grid.height;
   const ctx = canvas.getContext('2d');
   const pixels = ctx.createImageData(grid.width, grid.height);
   for (let i = 0; i < grid.cells.length; i++) {
-    pixels.data.set(semanticCellColor(grid.cells[i], i, semantic, effectiveMode), 4 * i);
+    pixels.data.set(semanticCellColor(grid.cells[i], i, sem, effectiveMode, clearance, envRadius), 4 * i);
   }
   ctx.putImageData(pixels, 0, 0);
-  lastTiles = {grid, mode: effectiveMode, sourceRef, stale, canvas};
+  lastTiles = {grid, mode: effectiveMode, sourceRef, stale, locProf, envKey, canvas};
   return canvas;
 }
 
@@ -253,9 +362,12 @@ function renderLocalMap(ctx, width, height, mission, gridSpace, tiles) {
   const base = project(gridSpace.toWorld(0,0)), u = project(gridSpace.toWorld(1,0)), v = project(gridSpace.toWorld(0,1));
   ctx.save();
   ctx.transform(u[0]-base[0],u[1]-base[1],v[0]-base[0],v[1]-base[1],...base);
-  ctx.imageSmoothingEnabled=false; ctx.globalAlpha=.54; ctx.drawImage(tiles,0,0); ctx.restore();
+  ctx.imageSmoothingEnabled=false; ctx.globalAlpha = typeof activeGridOpacity === 'function' ? activeGridOpacity(.58) : .54; ctx.drawImage(tiles,0,0); ctx.restore();
   for (let x=Math.ceil(cx-radius);x<=cx+radius;x++) pathLine(ctx,[[x,cy-radius],[x,cy+radius]],project,'#8eafa737',1);
   for (let y=Math.ceil(cy-radius);y<=cy+radius;y++) pathLine(ctx,[[cx-radius,y],[cx+radius,y]],project,'#8eafa737',1);
+  if (typeof paintSixMapInteractiveLayers === 'function') {
+    paintSixMapInteractiveLayers(ctx, mission, gridSpace, project, scale, width);
+  }
   ctx.restore();
 
   const scene = mission.scene_geometry;
@@ -366,5 +478,11 @@ function paintSpeedTrace(samples) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {semanticCellColor, inspectSemanticCell, gridTiles};
+  module.exports = {
+    semanticCellColor,
+    inspectSemanticCell,
+    gridTiles,
+    computeGridClearanceMeters,
+    applyPreviewLocomotionProfile,
+  };
 }

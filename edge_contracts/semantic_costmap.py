@@ -14,7 +14,37 @@ NOISE_LABELS = frozenset({
     "sky", "cloud", "clouds", "shadow", "shadows", "sunlight", "glare",
 })
 OTHER_FALLBACK = {"risk": 1.0, "traversable": 0.0, "preferred": 0.0}
+OTHER_FALLBACK_STEPPABLE = {"risk": 1.0, "traversable": 0.0, "preferred": 0.0, "steppable": 0.0}
 CHANNELS = ("risk", "traversable", "preferred")
+OPTIONAL_CHANNELS = ("steppable",)
+LOCOMOTION_PROFILES = {
+    "lingao_wheeled": {
+        "id": "lingao_wheeled",
+        "label": "LingAo LAUGV-50C · 4WD 轮式差速",
+        "kinematics": "differential_drive",
+        "length_m": 0.702,
+        "width_m": 0.495,
+        "wheelbase_m": 0.300,
+        "track_m": 0.440,
+        "ground_clearance_m": 0.057,
+        "max_speed_mps": 1.60,
+        "min_steppable": 0.70,
+        "steppable_weight": 3.0,
+    },
+    "quadruped_legged": {
+        "id": "quadruped_legged",
+        "label": "Unitree Go1 · 四足步态扩展",
+        "kinematics": "quadruped_legged",
+        "length_m": 0.645,
+        "width_m": 0.280,
+        "wheelbase_m": 0.376,
+        "track_m": 0.220,
+        "ground_clearance_m": 0.280,
+        "max_speed_mps": 1.50,
+        "min_steppable": 0.35,
+        "steppable_weight": 0.8,
+    },
+}
 
 
 def _unit_scalar(value):
@@ -36,14 +66,18 @@ def validate_semantic_prior(vocabulary, *, max_labels=16):
             raise ValueError(f"directional_label_forbidden:{raw_label}")
         if raw_label in NOISE_LABELS or any(tok in NOISE_LABELS for tok in tokens):
             raise ValueError(f"non_surface_noise_label_forbidden:{raw_label}")
-        if not isinstance(spec, dict) or set(spec) != set(CHANNELS):
+        if not isinstance(spec, dict) or not set(CHANNELS).issubset(spec) or not set(spec).issubset((*CHANNELS, *OPTIONAL_CHANNELS)):
             raise ValueError(f"invalid_semantic_channels:{raw_label}")
-        if not all(_unit_scalar(spec[ch]) for ch in CHANNELS):
+        if not all(_unit_scalar(spec[ch]) for ch in spec):
             raise ValueError(f"semantic_scalar_out_of_range:{raw_label}")
-        cleaned[raw_label] = {ch: round(float(spec[ch]), 4) for ch in CHANNELS}
+        entry = {ch: round(float(spec[ch]), 4) for ch in CHANNELS}
+        if "steppable" in spec:
+            entry["steppable"] = round(float(spec["steppable"]), 4)
+        cleaned[raw_label] = entry
     if not 1 <= len(cleaned) <= max_labels:
         raise ValueError("semantic_label_budget_exceeded")
-    cleaned["other"] = dict(OTHER_FALLBACK)
+    has_steppable = any("steppable" in v for v in cleaned.values())
+    cleaned["other"] = dict(OTHER_FALLBACK_STEPPABLE) if has_steppable else dict(OTHER_FALLBACK)
     return cleaned
 
 
@@ -94,14 +128,20 @@ class SemanticPriorMemory:
         valid_until = latest["stamp_ns"] + self.ttl_ns
         stale = now_ns > valid_until or now_ns < latest["stamp_ns"]
         labels = sorted({k for f in self._frames for k in f["vocabulary"] if k != "other"})
+        has_steppable = any("steppable" in f["vocabulary"].get(k, {}) for f in self._frames for k in labels)
         smoothed = {}
         for label in labels:
             appearances = [f["vocabulary"][label] for f in self._frames if label in f["vocabulary"]]
-            smoothed[label] = {
+            entry = {
                 ch: round(sum(item[ch] for item in appearances) / len(appearances), 4)
                 for ch in CHANNELS
             }
-        smoothed["other"] = dict(OTHER_FALLBACK)
+            if has_steppable:
+                entry["steppable"] = round(
+                    sum(item.get("steppable", 1.0) for item in appearances) / len(appearances), 4
+                )
+            smoothed[label] = entry
+        smoothed["other"] = dict(OTHER_FALLBACK_STEPPABLE) if has_steppable else dict(OTHER_FALLBACK)
         return {
             "active": not stale,
             "stale": stale,
@@ -119,9 +159,10 @@ def synthesize_semantic_field(logits_by_cell, vocabulary, *, temperature=1.0):
         raise ValueError("invalid_softmax_temperature")
     vocab = validate_semantic_prior(vocabulary)
     labels = tuple(vocab.keys())
+    has_steppable = "steppable" in vocab["other"] and any("steppable" in vocab[l] for l in labels if l != "other")
     if not isinstance(logits_by_cell, list) or not 1 <= len(logits_by_cell) <= 262144:
         raise ValueError("invalid_logits_grid")
-    risk_out, trav_out, pref_out = [], [], []
+    risk_out, trav_out, pref_out, step_out = [], [], [], []
     inv_t = 1.0 / float(temperature)
     for cell_logits in logits_by_cell:
         if not isinstance(cell_logits, dict):
@@ -139,7 +180,12 @@ def synthesize_semantic_field(logits_by_cell, vocabulary, *, temperature=1.0):
         risk_out.append(round(sum(p * vocab[l]["risk"] for p, l in zip(probs, labels)), 4))
         trav_out.append(round(sum(p * vocab[l]["traversable"] for p, l in zip(probs, labels)), 4))
         pref_out.append(round(sum(p * vocab[l]["preferred"] for p, l in zip(probs, labels)), 4))
-    return {"risk": risk_out, "traversable": trav_out, "preferred": pref_out}
+        if has_steppable:
+            step_out.append(round(sum(p * vocab[l].get("steppable", 1.0) for p, l in zip(probs, labels)), 4))
+    out = {"risk": risk_out, "traversable": trav_out, "preferred": pref_out}
+    if has_steppable:
+        out["steppable"] = step_out
+    return out
 
 
 def validate_semantic_layers(layers, cell_count, *, now_ns=None):
@@ -165,12 +211,21 @@ def validate_semantic_layers(layers, cell_count, *, now_ns=None):
     risk = _channel("risk")
     traversable = _channel("traversable", default=1.0)
     preferred = _channel("preferred", default=0.5)
+    steppable = _channel("steppable", default=1.0)
+    locomotion_id = layers.get("locomotion_profile", "lingao_wheeled")
+    if locomotion_id not in LOCOMOTION_PROFILES:
+        raise ValueError("semantic_locomotion_profile_invalid")
+    profile = LOCOMOTION_PROFILES[locomotion_id]
     risk_block = float(layers.get("risk_block", 0.80))
     min_traversable = float(layers.get("min_traversable", 0.35))
+    min_steppable = float(layers.get("min_steppable", profile["min_steppable"] if "steppable" in layers or "locomotion_profile" in layers else 0.0))
     risk_weight = float(layers.get("risk_weight", 4.0))
     pref_weight = float(layers.get("pref_weight", 2.5))
+    steppable_weight = float(layers.get("steppable_weight", profile["steppable_weight"] if "steppable" in layers or "locomotion_profile" in layers else 0.0))
     if (not 0.05 <= risk_block <= 1.0 or not 0.0 <= min_traversable <= 1.0
-            or not 0.0 <= risk_weight <= 32.0 or not 0.0 <= pref_weight <= 32.0):
+            or not 0.0 <= min_steppable <= 1.0
+            or not 0.0 <= risk_weight <= 32.0 or not 0.0 <= pref_weight <= 32.0
+            or not 0.0 <= steppable_weight <= 32.0):
         raise ValueError("semantic_layer_thresholds_invalid")
     stale = bool(now_ns is not None and (type(now_ns) is not int or now_ns > valid_until or now_ns < stamp))
     if now_ns is not None and type(now_ns) is not int:
@@ -183,28 +238,33 @@ def validate_semantic_layers(layers, cell_count, *, now_ns=None):
         "risk": risk,
         "traversable": traversable,
         "preferred": preferred,
+        "steppable": steppable,
+        "locomotion_profile": locomotion_id,
         "risk_block": risk_block,
         "min_traversable": min_traversable,
+        "min_steppable": min_steppable,
         "risk_weight": risk_weight,
         "pref_weight": pref_weight,
+        "steppable_weight": steppable_weight,
     }
 
 
-def monotonic_cell_admitted(geometric_clear, *, risk=0.0, traversable=1.0, stale=False,
-                            risk_block=0.80, min_traversable=0.35):
+def monotonic_cell_admitted(geometric_clear, *, risk=0.0, traversable=1.0, steppable=1.0, stale=False,
+                            risk_block=0.80, min_traversable=0.35, min_steppable=0.0):
     """Monotonic safety floor: visual semantics never erase a geometric obstacle."""
     if not geometric_clear:
         return False
     if stale:
         return True
-    return traversable >= min_traversable and risk < risk_block
+    return traversable >= min_traversable and risk < risk_block and steppable >= min_steppable
 
 
-def conditional_preference_cost(*, risk, preferred, robot_preferred,
-                                risk_weight=4.0, pref_weight=2.5, pref_threshold=0.5):
+def conditional_preference_cost(*, risk, preferred, robot_preferred, steppable=1.0,
+                                risk_weight=4.0, pref_weight=2.5, steppable_weight=0.0, pref_threshold=0.5):
     """ROAM conditional virtual height/cost increment: lifts off-trail penalty during detours."""
     on_preferred = 1.0 if robot_preferred >= pref_threshold else 0.0
-    return 1.0 + risk_weight * float(risk) + on_preferred * pref_weight * (1.0 - float(preferred))
+    step_penalty = steppable_weight * max(0.0, 1.0 - float(steppable))
+    return 1.0 + risk_weight * float(risk) + on_preferred * pref_weight * (1.0 - float(preferred)) + step_penalty
 
 
 def corridor_semantic_score(*, clearance_margin_m, path_margin_px, lidar_gap=0.0,

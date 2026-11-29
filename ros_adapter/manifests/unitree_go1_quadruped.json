@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "embodiment_id": "unitree.go1.quadruped",
+  "label": "Unitree Go1 Quadruped Legged Robot",
+  "morphology": "quadruped_legged",
+  "hardware_platform": {
+    "compute": "NVIDIA Jetson Orin NX / Xavier NX",
+    "chassis": "12-DOF Torque-Controlled Quadruped",
+    "sensors": ["Livox MID-360", "Stereo/RGB-D Camera", "Foot Contact Force Sensors", "IMU"]
+  },
+  "safe_hold_policy": "STAND_LOCK",
+  "locomotion_profile": "quadruped_legged",
+  "footprint": {
+    "radius_m": 0.34,
+    "half_extents_xyz_m": [0.32, 0.18, 0.40],
+    "ground_clearance_m": 0.18,
+    "emergency_stop_distance_m": 0.22
+  },
+  "kinematic_limits": {
+    "max_linear_x_mps": 1.20,
+    "max_reverse_x_mps": 0.60,
+    "max_linear_y_mps": 0.45,
+    "max_angular_z_radps": 1.60,
+    "max_step_height_m": 0.16
+  },
+  "watchdog": {
+    "command_timeout_ms": 200,
+    "stationary_seconds": 0.8
+  },
+  "ros_endpoints": {
+    "command": "/edge/cmd_vel_raw",
+    "safe_command": "/quadruped/cmd_vel_safe",
+    "odometry": "/quadruped/odom",
+    "stop": "/quadruped/stand_lock",
+    "status": "/edge/adapter/status"
+  }
+}

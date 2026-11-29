@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>edge_core</name>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <description>Persistent single-robot inspection executive</description>
   <maintainer email="maintainers@example.org">Edge Agent ROS maintainers</maintainer>
   <license>Unspecified</license>

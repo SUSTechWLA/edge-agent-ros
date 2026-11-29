@@ -41,11 +41,12 @@ def _masked(raw, deferred):
 def frontier(body):
     raw, pose, bounds = body["grid"], body["pose"], _bounds(body["bounds"])
     radius = body.get("footprint_radius", .28)
+    pref_clearance = float(body.get("clearance_margin_m", 0.0) or 0.0)
     minimum, maximum = body.get("min_step", 0), body.get("max_step", .65)
     visited, deferred = body.get("visited", []), validate_avoid_regions(body.get("avoid", []))
     mode = body.get("mode", "frontier")
-    if (not xy(pose) or not all(finite(v) for v in (radius, minimum, maximum))
-            or not 0 <= radius <= 5 or not 0 <= minimum <= maximum <= 10 or maximum <= 0
+    if (not xy(pose) or not all(finite(v) for v in (radius, pref_clearance, minimum, maximum))
+            or not 0 <= radius <= 5 or not 0 <= pref_clearance <= 5 or not 0 <= minimum <= maximum <= 10 or maximum <= 0
             or not isinstance(visited, (list, tuple)) or len(visited) > 4096 or not all(xy(p) for p in visited)):
         raise ValueError("invalid_limits_or_pose")
     if mode not in ("frontier", "refocus"):
@@ -54,7 +55,8 @@ def frontier(body):
     result = plan_frontier(adjusted, pose, bounds=bounds, footprint_radius=radius,
                            min_step=minimum, max_step=maximum, visited=visited)
     if mode == "refocus":
-        result = _refocus(adjusted, pose, bounds, radius, minimum, maximum, body.get("review"), result)
+        result = _refocus(adjusted, pose, bounds, radius, minimum, maximum, body.get("review"), result,
+                          preferred_clearance=(radius + pref_clearance + 0.12) if pref_clearance > 0 else radius)
     if deferred:
         # Existing evidence and coverage do not change when an area is deferred.
         grid = Grid(raw)
@@ -67,13 +69,14 @@ def frontier(body):
     return {"mode": mode, **result}
 
 
-def _refocus(raw, pose, bounds, radius, minimum, maximum, review, baseline):
+def _refocus(raw, pose, bounds, radius, minimum, maximum, review, baseline, *, preferred_clearance=0.0):
     if (not isinstance(review, dict) or not xy(review.get("point"))
             or not isinstance(review.get("viewpoints", []), list)
             or len(review.get("viewpoints", [])) > 16 or not all(xy(p) for p in review.get("viewpoints", []))):
         raise ValueError("invalid_review_target")
     grid = Grid(raw)
     safe, _ = clearance_mask(grid, radius)
+    wide_safe, _ = clearance_mask(grid, max(radius, preferred_clearance)) if preferred_clearance > radius else (safe, None)
     source = grid.index(pose)
     x0, y0, x1, y1 = bounds
     reference = review["point"]
@@ -102,8 +105,8 @@ def _refocus(raw, pose, bounds, radius, minimum, maximum, review, baseline):
             diversity = min(_angle_separation(angle, math.atan2(reference[1]-p[1], reference[0]-p[0])) for p in prior)
             if diversity < math.radians(9) or not _ray_allowed(grid, safe, pose, candidate):
                 continue
-            # Use clearance-checked goals with a distinct viewing ray. Lower travel cost breaks ties.
-            rank = (diversity, -step, -index)
+            # Prefer viewpoints that also preserve departure corridor margin when available.
+            rank = (bool(wide_safe[index]), diversity, -step, -index)
             if best is None or rank > best:
                 winner, best = candidate, rank
     if winner is None:

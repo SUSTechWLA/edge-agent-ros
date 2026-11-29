@@ -17,14 +17,16 @@ from exploration.corridor_review import review_corridor
 from exploration.survey_route import route
 from exploration.survey_semantic import assess_semantics, identity, is_evidenced_marker, resolve_place
 from exploration.survey_strategy import frontier, validate_avoid_regions, xy
+from navigation.topological_patrol import plan_topological_patrol
 
 
 MAP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,119}")
 REVISION = re.compile(r"[0-9a-f]{64}")
 REQUEST_LIMIT = 2_000_000
 ROLES = {"frontier": ("/frontier",), "semantic": ("/semantic","/resolve"),
-         "maps": ("/publish", "/load", "/scene"), "route": ("/route",), "corridor": ("/corridor-review",)}
-ROLES["readonly"] = tuple(path for role in ("frontier", "semantic", "route", "corridor") for path in ROLES[role])
+         "maps": ("/publish", "/load", "/scene"), "route": ("/route",), "corridor": ("/corridor-review",),
+         "topology": ("/topological-patrol",)}
+ROLES["readonly"] = tuple(path for role in ("frontier", "semantic", "route", "corridor", "topology") for path in ROLES[role])
 
 
 def match(pattern, value):
@@ -211,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(bind, port, state, role):
     endpoints = {"/frontier": frontier, "/semantic": assess_semantics, "/resolve": resolve_place, "/route": route,
-                 "/corridor-review": review_corridor}
+                 "/corridor-review": review_corridor, "/topological-patrol": plan_topological_patrol}
     if role in ("all", "maps"):
         maps = MapStore(state)
         endpoints.update({"/publish": maps.publish, "/load": maps.load, "/scene": maps.scene})

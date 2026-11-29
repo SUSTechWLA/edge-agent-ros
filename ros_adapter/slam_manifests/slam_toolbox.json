@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "slam_id": "slam_toolbox",
+  "label": "ROS 2 SLAM Toolbox 2D Pose-Graph Occupancy SLAM",
+  "family": "lidar_2d_slam",
+  "frames": {
+    "global_frame": "map",
+    "odom_frame": "odom",
+    "base_frame": "base_foot"
+  },
+  "ros_endpoints": {
+    "odometry": "/odom",
+    "occupancy_grid": "/map",
+    "map_reset_service": "/slam_toolbox/reset",
+    "map_save_service": "/slam_toolbox/save_map",
+    "localization_status": "/edge/localization/status"
+  },
+  "watchdog": {
+    "odometry_timeout_ms": 1200
+  },
+  "node_signatures": ["slam_toolbox", "async_slam_toolbox_node", "sync_slam_toolbox_node"]
+}

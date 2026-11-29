@@ -27,6 +27,10 @@
 !evidence/**
 !sessions_plugin
 !sessions_plugin/**
+!ros_adapter
+!ros_adapter/**
+!model_provider
+!model_provider/**
 **/__pycache__
 !docker
 !docker/**
