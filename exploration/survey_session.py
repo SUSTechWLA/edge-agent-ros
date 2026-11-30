@@ -23,7 +23,11 @@ from edge_contracts.semantic_costmap import (
 )
 from edge_contracts.semantic_scene import attach_sign_entities, compact_scene
 from edge_contracts.service_directory import PluginUnavailable, ServiceSnapshot
-from exploration.ros_sim import checkpoint
+try:
+    from exploration.ros_sim import checkpoint
+except ModuleNotFoundError:  # deploy/robot hardware projection omits simulation-only ros_sim.py
+    def checkpoint(*_args, **_kwargs):
+        return None
 from navigation.grid_corridor import route_admission, segment_admitted
 from navigation.topological_patrol import is_topological_patrol_query
 
