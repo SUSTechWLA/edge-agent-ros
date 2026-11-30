@@ -6,7 +6,10 @@ from pathlib import Path
 import unittest
 
 from ros_adapter.bringup_selftest import (
+    ClearanceReading,
+    ContainerStatus,
     EndpointHeartbeat,
+    HostResources,
     PoseReading,
     TopicProbeResult,
     build_config_from_manifest,
@@ -25,12 +28,30 @@ class _FakeRos2Backend:
         topics: dict[str, TopicProbeResult] | None = None,
         http_ok: bool = True,
         poses: list[PoseReading] | None = None,
+        clearance: ClearanceReading | None = None,
+        containers: list[ContainerStatus] | None = None,
+        resources: HostResources | None = None,
     ) -> None:
         self._nodes = nodes if nodes is not None else ["/lingao_base_driver", "/vehicle_mode_mux", "/edge_core_node"]
         self._topics = topics or {}
         self._http_ok = http_ok
         self._poses = list(poses or [PoseReading(0.0, 0.0, 0.0, True), PoseReading(0.03, 0.0, 0.04, True)])
+        self._clearance = clearance if clearance is not None else ClearanceReading(front_m=1.5, min_m=1.5, source="/scan", valid=True)
+        self._containers = containers if containers is not None else [
+            ContainerStatus("edge-agent-hardware-core-1", "running"),
+            ContainerStatus("edge-agent-hardware-console-1", "running"),
+        ]
+        self._resources = resources if resources is not None else HostResources(mem_available_mib=4096.0, valid=True)
         self.published: list[dict] = []
+
+    def read_clearance(self, timeout_s: float = 1.5) -> ClearanceReading:
+        return self._clearance
+
+    def list_containers(self, prefix: str = "edge-agent-hardware-") -> list[ContainerStatus]:
+        return list(self._containers)
+
+    def read_host_resources(self) -> HostResources:
+        return self._resources
 
     def list_nodes(self) -> list[str]:
         return list(self._nodes)
@@ -167,6 +188,48 @@ class BringupSelfTestSuite(unittest.TestCase):
         self.assertEqual(rep_u.morphology, "uav")
         self.assertEqual(rep_u.status, "DEGRADED")  # micro-pulse safely skipped for UAV rotors
         self.assertTrue(rep_u.nl_task_ready)
+
+    def test_unhealthy_container_or_oom_blocks_nl_tasks(self) -> None:
+        cfg = build_config_from_manifest(
+            REPO_ROOT / "ros_adapter/manifests/lingao_orin_nx_wheeled.json",
+            motion_mode="dry_run",
+        )
+        backend = _FakeRos2Backend(
+            topics=_nominal_topics("/lingao/odom"),
+            containers=[
+                ContainerStatus("edge-agent-hardware-core-1", "running"),
+                ContainerStatus("edge-agent-hardware-agent-1", "restarting", restarting=True, oom_killed=True),
+            ],
+        )
+        rep = run_bringup_selftest(cfg, backend)
+        self.assertEqual(rep.status, "BLOCKED")
+        self.assertFalse(rep.nl_task_ready)
+
+    def test_complex_environment_obstacle_clearance_gates_micro_pulse(self) -> None:
+        cfg = build_config_from_manifest(
+            REPO_ROOT / "ros_adapter/manifests/lingao_orin_nx_wheeled.json",
+            motion_mode="micro_pulse",
+            allow_motion=True,
+            operator_ack=True,
+        )
+        # 1. Too close (< 0.45 m): ALL non-zero motion vetoed
+        b_close = _FakeRos2Backend(
+            topics=_nominal_topics("/lingao/odom"),
+            clearance=ClearanceReading(front_m=0.30, min_m=0.30, source="/camera/depth", valid=True),
+        )
+        rep_close = run_bringup_selftest(cfg, b_close)
+        self.assertTrue(all(p["linear_x"] == 0.0 and p["angular_z"] == 0.0 for p in b_close.published))
+        self.assertIn("vetoed", rep_close.checks[-1].summary.lower())
+
+        # 2. Tight front (0.45 m <= 0.60 m < 0.80 m): linear vetoed, yaw-only wiggle allowed
+        b_tight = _FakeRos2Backend(
+            topics=_nominal_topics("/lingao/odom"),
+            clearance=ClearanceReading(front_m=0.60, min_m=0.60, source="/camera/depth", valid=True),
+        )
+        run_bringup_selftest(cfg, b_tight)
+        self.assertTrue(all(p["linear_x"] == 0.0 for p in b_tight.published))
+        self.assertTrue(any(p["angular_z"] != 0.0 for p in b_tight.published))
+        self.assertEqual(b_tight.published[-1]["angular_z"], 0.0)
 
 
 if __name__ == "__main__":
