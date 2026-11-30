@@ -60,9 +60,12 @@ ROAM 论文（*Bridging vision-language reasoning and learned control for legged
 
 四通道语义代价函数严格保证**物理不可通行障碍的单调硬否决（Monotonic Geometric Veto）**，绝不因模型给了高 `preferred` 分数而撞墙或冲下台阶：
 
-$$
-C_{\text{total}}(p) = \begin{cases} +\infty, & \text{if } O_{\text{geom}}(p) = \text{occupied} \;\lor\; \big(S_{\text{step}}(p) > 0 \land \neg \text{allow\_step}(M)\big) \\ C_{\text{base}}(p) + w_r R(p) + w_p \cdot \mathbb{I}[\text{has\_preferred}] \cdot \big(1 - P(p)\big), & \text{otherwise} \end{cases}
-$$
+```math
+C_{\text{total}}(p) = \begin{cases}
++\infty, & \text{if } O_{\text{geom}}(p) = \text{occupied} \;\lor\; \big(S_{\text{step}}(p) > 0 \land \neg \text{allow\_step}(M)\big) \\
+C_{\text{base}}(p) + w_r R(p) + w_p \cdot \mathbb{I}[\text{has\_preferred}] \cdot \big(1 - P(p)\big), & \text{otherwise}
+\end{cases}
+```
 
 且当语义层超过 `TTL` 未刷新时，规划器自动无感退回纯几何 `A*`（标记 `semantic_prior_stale`），确保通信或推理卡顿时底盘依然绝对安全。
 
