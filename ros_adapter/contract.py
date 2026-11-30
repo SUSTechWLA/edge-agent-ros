@@ -207,6 +207,7 @@ class TelemetrySample:
     frame_id: str = "odom"
     child_frame_id: str = "base_link"
     min_perimeter_range_m: float | None = None
+    sector_clearances_m: dict[str, float] | None = None
 
 
 @dataclass(frozen=True)

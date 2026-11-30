@@ -57,10 +57,19 @@ def site_config(base):
             "enu_origin",
             "max_gnss_snap_m",
             "require_global_alignment",
+            "cloud_escalation",
         ):
             if optional_key in site:
                 config[optional_key] = site[optional_key]
     if os.environ.get("EDGE_SURVEY_AUTONOMOUS_SKIP") == "1":
         config["autonomous_skip_unreachable"] = True
+    if os.environ.get("EDGE_CLOUD_ESCALATION_ENABLED") == "1":
+        esc = dict(config.get("cloud_escalation") or {})
+        esc["enabled"] = True
+        if os.environ.get("EDGE_CLOUD_ESCALATION_URL"):
+            esc["url"] = os.environ["EDGE_CLOUD_ESCALATION_URL"]
+        if os.environ.get("EDGE_CLOUD_ESCALATION_MODEL"):
+            esc["model"] = os.environ["EDGE_CLOUD_ESCALATION_MODEL"]
+        config["cloud_escalation"] = esc
     _resolve_calibration_override(config)
     return config

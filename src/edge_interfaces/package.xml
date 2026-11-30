@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>edge_interfaces</name><version>1.0.0</version>
+  <name>edge_interfaces</name><version>1.1.0</version>
   <description>Public mission services and the robot navigation action.</description>
   <maintainer email="maintainers@example.invalid">Edge Agent maintainers</maintainer>
   <license>Unspecified</license>
