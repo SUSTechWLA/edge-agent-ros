@@ -1,6 +1,7 @@
 ### Edge Agent ROS (`v1.0.0`)
 
 * [项目概览 (Home)](Home.md)
+* [边缘端首次部署与自检 QA](Edge-First-Deployment-and-Self-Test-Guide.md)
 * [ROAM 交互展示主页](../project-page/index.html)
 
 #### 核心设计与理论

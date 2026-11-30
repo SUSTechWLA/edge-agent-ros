@@ -45,6 +45,7 @@ FILES.update({"compose/calibration-board.yaml", "compose/calibration-console.yam
               "scripts/edge-agent-console-online.service", "scripts/ensure-console-gateway.sh",
               "scripts/field-perception-compose.sh", "scripts/prepare_review_site.py",
               "scripts/verify_review_comparison.py", "scripts/lingao_chassis_preflight.py",
+              "scripts/robot_bringup_selftest.py",
               "scripts/lingao_control/CMakeLists.txt", "scripts/lingao_control/brake.py",
               "scripts/lingao_control/chassis.py", "scripts/lingao_control/control_profile.py",
               "scripts/lingao_control/field_raw_gid.cpp", "scripts/lingao_control/lingao-chassis-control.json"})
