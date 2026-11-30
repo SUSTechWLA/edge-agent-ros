@@ -139,6 +139,7 @@ docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml \
 - **无预建图在线导航（类似 ROAM 野外模式）**：直接下发局部相对坐标或室外 WGS84 经纬度指令（如 `前往 经纬度: 30.26381, 120.12154`），系统在 `live-rolling-window` 实时滚动栅格上边避障边推进。
 - **空白场地自主探索与六层语义地图晋升**：在室内或园区首次进场时下发 `自主探索当前区域并发布地图`，`survey-session` 自动执行前沿探索、多视角语义地标确认并持久化标准地图，随后即可直接下发纯自然语言地点与绕楼拓扑巡检指令。
 - **任意 SLAM 后端零侵入切换**：上层导航不耦合具体 SLAM 节点，默认读取 `ros_adapter/slam_manifests/fast_livo2.json`，亦可通过 `--slam-backend lio_sam|rtabmap|slam_toolbox|wheel_imu_local` 切换。
+- **云端高智商大模型自修复与有界直接控车（可选）**：叠加 `-f compose/model-provider.yaml -f compose/frontier-brain.yaml` 并提供对应厂商密钥文件（`EDGE_ANTHROPIC_KEY_FILE` / `EDGE_OPENAI_KEY_FILE` / `EDGE_GEMINI_KEY_FILE` / `EDGE_DEEPSEEK_KEY_FILE`），可在边缘端遇到复杂受阻时请求 Claude / GPT-Astra / Gemini 生成受控修复方案，或在 `20 Hz` 本地 `SafetyShield` 激光净空硬否决与脉冲自动驻留保护下启用前沿大模型直接控制。
 - **一键急停与安全回退**：遥控手柄拨杆或 `:7070` 急停优先抢占底盘；软件侧执行 `docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml down` 后运行 `sh scripts/robot.sh observe`，即可撤下全部运动与网关容器，回到零控制权只读观测模式。
 
 ## 在板端录制一个任务

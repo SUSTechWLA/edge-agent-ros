@@ -6,15 +6,15 @@
 
 **自然语言任务规划 · 六层交互式 ROAM 语义图谱 · 异构底盘与 SLAM 无关适配 · 后置独立见证 · 实车自主闭环就绪**
 
-[**ROAM 风格交互主页**](../project-page/index.html) · [**系统核心架构**](Architecture-and-DSH-Harness.md) · [**六层语义地图与 ROAM 对比**](Six-Layer-Semantic-Atlas-and-ROAM.md) · [**三阶段全自主闭环**](Three-Stage-Autonomy-Closed-Loop.md) · [**异构 ROS 与 SLAM 适配**](Heterogeneous-ROS-Adapter-and-SLAM.md) · [**实车上车与工程规范**](Real-Robot-Field-Bringup-and-Governance.md)
+[**ROAM 风格交互主页**](../project-page/index.html) · [**系统核心架构**](Architecture-and-DSH-Harness.md) · [**六层语义地图与 ROAM 对比**](Six-Layer-Semantic-Atlas-and-ROAM.md) · [**三阶段全自主闭环**](Three-Stage-Autonomy-Closed-Loop.md) · [**异构 ROS 与 SLAM 适配**](Heterogeneous-ROS-Adapter-and-SLAM.md) · [**云端智脑自修复与直接控车**](Cloud-Frontier-Brain-and-Direct-Control.md) · [**实车上车与工程规范**](Real-Robot-Field-Bringup-and-Governance.md)
 
 </div>
 
 ---
 
-## TL;DR（一句话读懂本项目）
+## 一句话读懂本项目
 
-**Edge Agent ROS** 是一套面向单机边缘计算单元（如 **NVIDIA Jetson Orin NX** / RK3588）的生产级具身智能机器人系统。它将 *Science Robotics* **ROAM（Robust Open-world Autonomous Mobility）** 的**“语义-空间解耦委托”**思想与 **dsh（DeepSeek Harness）/ Cordis** 的**可验证双轨运行时架构**深度融合：大模型仅负责高层拓扑推理与低频语义规则委托，高频几何避障、双帧在线消漂（`SLAM + RTK`）与连续停稳见证由确定性 C++20/ROS 2 内核与异构 `ros_adapter` 闭环执行，既支持**室外无预建图在线滚动/GPS 导航**，也支持**室内外零先验空白探索与六层语义地图晋升**。
+**Edge Agent ROS** 是一套面向单机边缘计算单元（如 **NVIDIA Jetson Orin NX** / RK3588）的生产级具身智能机器人系统。它将 *Science Robotics* **ROAM（Robust Open-world Autonomous Mobility）** 的“**语义-空间解耦委托**”思想与 **dsh（DeepSeek Harness）/ Cordis** 的**可验证双轨运行时架构**深度融合：大模型仅负责高层拓扑推理与低频语义规则委托，高频几何避障、双帧在线消漂（`SLAM + RTK`）与连续停稳见证由确定性 C++20/ROS 2 内核与异构 `ros_adapter` 闭环执行，既支持**室外无预建图在线滚动/GPS 导航**，也支持**室内外零先验空白探索与六层语义地图晋升**。
 
 ![Edge Agent ROS 核心架构全景](../architecture/core-architecture.svg)
 
@@ -50,7 +50,7 @@
 | ⑤ 真彩正射底图与局部 3D RGB-D 点云 | ⑥ 室内外拓扑路网与建筑有向环绕 |
 |---|---|
 | ![局部 3D RGB-D 点云](../../artifacts/verification/sdd068-six-map-workbench-20261128/05b-map-local-3d-rgbd-pointcloud.png) | ![拓扑路网建筑环绕](../../artifacts/verification/sdd068-six-map-workbench-20261128/06-map-topology-building-loop.png) |
-| **室外航拍正射对齐 + 室内外机载真彩三维点云旋转检视** | **点击建筑一键生成顺/逆时针闭合环路（`|ΣΔθ| ≥ 315°`）** |
+| **室外航拍正射对齐 + 室内外机载真彩三维点云旋转检视** | **点击建筑一键生成顺/逆时针闭合环路（`\|ΣΔθ\| ≥ 315°`）** |
 
 ---
 
@@ -60,4 +60,5 @@
 2. **[六层交互式语义图谱与 ROAM 论文深度对比](Six-Layer-Semantic-Atlas-and-ROAM.md)**：为什么 ROAM 原论文在野外无需预建图？为什么室内外一体化机器人采用“三级渐进地图策略”？详解四通道代价数学公式与多视角语义晋升机制。
 3. **[三阶段全自然语言自主闭环实录](Three-Stage-Autonomy-Closed-Loop.md)**：从传感器移动自标定、空白场地探索建图到口语化园区长程与拓扑环绕巡检的完整复现指南。
 4. **[异构机器人 ROS 控制适配层与 SLAM 无关架构](Heterogeneous-ROS-Adapter-and-SLAM.md)**：`BaseRosControlAdapter`（五类本体形态）、`SafeHoldStateMachine`、`BaseSlamAdapter`（`FAST-LIVO2 / LIO-SAM / RTAB-Map / slam_toolbox` 零侵入切换）与 `graph_inspector` 在线自省。
-5. **[实车上车指南、分支版本 Tag 治理与多 AI 开发规范](Real-Robot-Field-Bringup-and-Governance.md)**：`LingAo 4WD + Jetson Orin NX`（ROS 2 Humble）一键上车清单、遥控器 `:7070` 仲裁安全链、`v1.0.0` 大版本 Tag 规范以及面向团队所有 AI Agent 的工程硬红线。
+5. **[云端前沿大模型协同：受阻自修复与有界直接控制护盾](Cloud-Frontier-Brain-and-Direct-Control.md)**：原生接入 Claude、GPT-Astra、Gemini 与 DeepSeek；当边缘端遇到瓶颈时自动升级云端智脑自修复，并通过 `20 Hz` `SafetyShield` + `Move-Settle-Think` 微步脉冲支持慢速前沿模型安全直接控车。
+6. **[实车上车指南、分支版本 Tag 治理与多 AI 开发规范](Real-Robot-Field-Bringup-and-Governance.md)**：`LingAo 4WD + Jetson Orin NX`（ROS 2 Humble）一键上车清单、遥控器 `:7070` 仲裁安全链、`v1.0.0` 大版本 Tag 规范以及面向团队所有 AI Agent 的工程硬红线。

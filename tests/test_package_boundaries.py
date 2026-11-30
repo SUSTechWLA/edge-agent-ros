@@ -7,7 +7,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_ROOTS = {"calibration", "evidence", "exploration", "model_provider",
+PLUGIN_ROOTS = {"calibration", "evidence", "exploration", "frontier_harness", "model_provider",
                 "ros_adapter", "scene", "sessions_plugin", "task_recorder"}
 GROUPS = {"examples", "perception", "plugins"}
 LAYERS = {"agent", "console", "edge_contracts", "analysis"}

@@ -26,7 +26,7 @@ flowchart LR
 - **核心机制**：
   1. 本地 `Qwen3` 模型消费带来源的语义场景切片（`semantic_scene`），调用 `plan_capture_views` v6 在 ROAM 安全走廊内规划覆盖远近与左右视差基线的候选观测位姿。
   2. 底盘经 `edge_adapter_wheeled` 平滑换位并由 `edge_core` 确认完全静止后，录制相机与双 Livox MID-360 同步点云帧。
-  3. 自动去重求解外参（及可选相机内参/软件时钟偏移），并在**未参与拟合的独立留出样本（Holdout Set）**上核验四孔板圆心重投影误差。
+  3. 自动去重求解外参（及可选相机内参/软件时钟偏移），并在**未参与拟合的独立留出样本**（Holdout Set）上核验四孔板圆心重投影误差。
 - **Gazebo 闭环实测结果**：8 次自主换位全部一次停稳，留出集圆心 **RMS `5.80 mm`**，相对 SDF 物理安装真值平移误差 **`5.25 mm`**、旋转误差 **`0.132°`**。[查看实测摘要](../../artifacts/verification/sdd067-autocal-explore-nav-20261128/stage1-calibration-summary.json)
 
 ---

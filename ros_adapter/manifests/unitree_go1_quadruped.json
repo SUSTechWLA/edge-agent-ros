@@ -23,6 +23,18 @@
     "max_angular_z_radps": 1.60,
     "max_step_height_m": 0.16
   },
+  "operating_modes": {
+    "frontier_direct_control": {
+      "kinematic_limits": {
+        "max_linear_x_mps": 0.35,
+        "max_reverse_x_mps": 0.18,
+        "max_linear_y_mps": 0.20,
+        "max_angular_z_radps": 0.55,
+        "max_linear_accel_mps2": 1.20,
+        "max_angular_accel_radps2": 1.80
+      }
+    }
+  },
   "watchdog": {
     "command_timeout_ms": 200,
     "stationary_seconds": 0.8

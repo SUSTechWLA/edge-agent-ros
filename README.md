@@ -37,7 +37,7 @@
 | 六层交互地图、边界诊断与多视角录制 | 实时渲染 `#six-map-deck` 六层多模态交互图谱、车体跟随、`#boundary-panel` 零误动作诊断面板；`PromoStudio` 自动多视角切镜与倍速生成宣传视频 | [六层地图规格](docs/specs/SDD-068-six-layer-interactive-map-workbench.md) · [实时工作台](docs/specs/SDD-063-semantic-map-live-workbench.md) · [录制插件](task_recorder/README.md) |
 | 插件扩展 | 注册 HTTP Tool；添加不暴露 Tool 的共享 Service，例如独立结果验收器或 Session 提供者 | [插件开发规范](docs/plugin-development.md) |
 | 有界恢复 | 暂态错误退避重试；候选结果已保存时可续办验收；对未知物理结果保留待核查状态 | [任务账本与恢复](agent/README.md) |
-| 模型与能力演进 | 管理器可从里程计或用户数列任务的缺口自动发布受限只读工具并续办。需要新算法时，设计插件生成草案，编码 Agent 或本地 Ollama 可为纯文本 Tool 生成受限表达式，经独立样本验收与部署者批准后热装。 | [插件作者](docs/plugin-authoring.md) · [插件管理](docs/plugin-manager.md) · [源码候选的验收和发布](docs/specs/SDD-014-authored-software-provider.md) |
+| 模型路由、云端自修复与直接控车 | 本地 `Qwen3` 快脑 + 云端 `Claude / GPT-Astra / Gemini / DeepSeek` 慢脑分层协同：边缘受阻自动升级云端生成有界绕行/重观测修复方案（硬安全故障零绕过），并通过 `20 Hz` `SafetyShield` + 微步脉冲自动驻留支持前沿大模型安全直接控制五类机器人；软件缺口支持 0-Tool 受管演进 | [云端前沿协同规格 (`SDD-070`)](docs/specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [Wiki 专题](docs/wiki/Cloud-Frontier-Brain-and-Direct-Control.md) · [插件作者](docs/plugin-authoring.md) |
 | 运行巡检 | 可选的独立 Watchdog 直接读取 Agent 与 Console。归档失联期间保存事故，恢复后从持久游标补收任务受阻证据。重试预算耗尽时给出原因与人工步骤。 | [Watchdog 运行手册](docs/watchdog.md) · [架构评价与演进计划](docs/architecture/plugin-evolution.md) |
 
 具名地点任务有不依赖模型的解析路径；自由表述的能力取决于模型及已注册工具。当前 Agent 同时支持一次性持久化步骤计划与受站点策略约束的多步闭环反馈计划（`feedback_plan`），尚不是无边界的通用开放世界自主循环。模型自写查询的实验也保留了失败记录，见 [Session 验收报告](docs/testing/session-evidence.md)。

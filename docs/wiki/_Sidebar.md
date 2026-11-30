@@ -11,6 +11,7 @@
 #### 自主闭环与硬件适配
 * [三阶段全自然语言闭环](Three-Stage-Autonomy-Closed-Loop.md)
 * [异构 ROS 与 SLAM 无关适配](Heterogeneous-ROS-Adapter-and-SLAM.md)
+* [云端智脑自修复与直接控车](Cloud-Frontier-Brain-and-Direct-Control.md)
 * [实车上车与工程治理规范](Real-Robot-Field-Bringup-and-Governance.md)
 
 #### 研发速查入口

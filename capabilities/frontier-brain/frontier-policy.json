@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "pack_id": "frontier-brain",
+  "version": "1.1.0",
+  "description": "Universal Multi-Cloud Routing (Path 1 & Path 2) + Restricted Open-Ended Takeover Policy & 20 Hz SafetyShield (SDD-070)",
+  "takeover_policy": {
+    "freedom_tier": "SANDBOXED_SCRIPT",
+    "max_spatial_radius_m": 5.0,
+    "max_wall_time_s": 60.0,
+    "max_turns": 8,
+    "max_consecutive_vetoes": 3,
+    "max_motion_calls_per_skill": 12,
+    "max_speed_scale": 0.30,
+    "require_attended_hardware_ack": true
+  },
+  "cloud_escalation": {
+    "enabled": true,
+    "default_model": "claude-sonnet-4-5",
+    "fallback_models": ["gpt-astra", "gemini-2.5-pro", "deepseek-reasoner"],
+    "max_escalations_per_task": 2,
+    "max_detour_radius_m": 120.0
+  },
+  "direct_control_shield": {
+    "tick_hz": 20.0,
+    "max_telemetry_age_s": 0.50,
+    "pulse_duration_bounds_ms": [100, 1500],
+    "max_pulse_displacement_m": 0.50,
+    "auto_settle_safe_hold": true
+  }
+}

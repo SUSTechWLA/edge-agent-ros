@@ -19,7 +19,7 @@
 | 给一台新车交付精简代码、工厂标定，验证第一次进场建图 | [无人车出厂、首次进场与板端交付](rover-commissioning.md) |
 | 准备真机首测，复盘多机体故障，判断哪些问题能自动恢复 | [首测预检与只读任务](testing/hardware-first-run.md) · [现场验收与升级记录](testing/edge-field-readiness.md) · [首次上板](board-first-boot.md) |
 | 启动校园，查看四种机体、具名任务、关节测量和连通步道 | [校园部署](../scene/campus_large/README.md) · [机器人近景与验收](testing/campus-robot-view.md) · [插件边界](testing/campus-plugin.md) |
-| 给工作台加 3D 地图、相机、MID-360 或 RealSense 输入，切换本地/云端模型 | [全栈快速上手与逐项撤下](perception-model-quickstart.md) · [隔离实验](testing/map-and-model-plugins.md) · [真实模型选工具记录](evidence/workbench-model-routing.json) |
+| 给工作台加 3D 地图、相机、MID-360 或 RealSense 输入，切换本地 Qwen3 或云端 Claude / GPT-Astra / Gemini / DeepSeek 自修复与直接控车 | [云端智脑自修复与直接控车 (`SDD-070`)](specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [Wiki 专题](wiki/Cloud-Frontier-Brain-and-Direct-Control.md) · [全栈快速上手与逐项撤下](perception-model-quickstart.md) · [真实模型选工具记录](evidence/workbench-model-routing.json) |
 | 部署仿真、模型或板端，知道哪些平台已有实测 | [部署](deployment.md) · [模型配置](model.md) · [板卡验收](architecture/board-validation.md) |
 | 在观测台下发任务，交互切换全部六种多模态地图（占据/多视角语义/安全包络/ROAM 轮足越障/真彩正射/拓扑环绕），追查失败步骤 | [观测台](console.md) · [六层交互地图图谱规格](specs/SDD-068-six-layer-interactive-map-workbench.md) · [语义地图](semantic-scene.md) · [会话与按需取证](sessions.md) |
 | 看懂任务执行、资源占用、停车与重启 | [ROS 接口](v1/interfaces.md) · [任务内核](v1/core.md) · [执行网关](v1/gateway.md) |

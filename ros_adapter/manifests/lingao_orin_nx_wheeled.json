@@ -45,6 +45,15 @@
         "max_linear_accel_mps2": 0.60,
         "max_angular_accel_radps2": 0.80
       }
+    },
+    "frontier_direct_control": {
+      "kinematic_limits": {
+        "max_linear_x_mps": 0.25,
+        "max_reverse_x_mps": 0.12,
+        "max_angular_z_radps": 0.45,
+        "max_linear_accel_mps2": 1.00,
+        "max_angular_accel_radps2": 1.50
+      }
     }
   },
   "watchdog": {

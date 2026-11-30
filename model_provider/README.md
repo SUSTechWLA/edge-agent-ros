@@ -1,6 +1,6 @@
-# 本地 Qwen 与 DeepSeek Model Adapter
+# 本地 Qwen 与多云前沿大模型适配器（Claude · GPT-Astra · Gemini · DeepSeek）
 
-Agent、工具作者、设计作者和编码作者原来都能使用非流式 Ollama chat。这个进程提供同一 HTTP 接口，可以将明确选择 DeepSeek 的请求转换为官方 HTTPS chat。Agent 自己解析并验证计划，ROS 内核继续决定能否执行。默认路由中，`qwen2.5:1.5b` 只调用本地 Ollama，`deepseek-flash` 只调用官方 API。更换模型不需要修改提示、执行器或 Agent 代码。[开发规格](../docs/specs/SDD-021-model-provider.md)
+Agent、工具作者、设计作者、编码作者、边缘受阻自修复协调器（`agent/cloud_escalation.py`）与前沿模型直接控制会话（`ros_adapter/frontier_direct_control.py`）均通过统一的 Ollama 非流式 HTTP `/api/chat` 与 `/api/generate` 接口调用本服务。本进程按 `routes.json` 严格前缀隔离将请求路由至边缘本地 Ollama，或转换为 **Anthropic Claude（`claude-*`）、OpenAI / GPT-Astra（`gpt-*` / `astra-*`）、Google Gemini（`gemini-*`）与 DeepSeek（`deepseek-*`）** 官方 HTTPS 接口，并在本地强制执行 `structured.matches` JSON Schema 校验。更换模型不需要修改提示、执行器或 Agent 代码，物理动作权限仍完全由 C++20 ROS 内核与 `ros_adapter` `SafetyShield` 决定。[SDD-021 基础规格](../docs/specs/SDD-021-model-provider.md) · [SDD-070 云端前沿协同规格](../docs/specs/SDD-070-cloud-frontier-escalation-and-direct-control.md)
 
 ## 在 Docker 中启动
 

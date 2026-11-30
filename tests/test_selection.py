@@ -142,10 +142,13 @@ RULES = [
       "navigation/topological_patrol.py", "compose/campus-llm-patrol.yaml",
       "tests/test_topological_patrol.py",
       "ros_adapter/*", "ros_adapter/**/*",
+      "frontier_harness/*", "frontier_harness/**/*",
+      "agent/cloud_escalation.py",
       "compose/ros-adapter-wheeled.yaml", "compose/calibration-ros-adapter.yaml",
       "compose/hardware-autonomy.yaml", "capabilities/hardware-autonomy/*", "capabilities/hardware-autonomy/**/*",
+      "compose/frontier-brain.yaml", "capabilities/frontier-brain/*", "capabilities/frontier-brain/**/*",
       "tests/test_ros_control_adapter.py", "tests/test_end_to_end_autonomy_loop.py",
-      "tests/test_hardware_autonomy_readiness.py"),
+      "tests/test_hardware_autonomy_readiness.py", "tests/test_frontier_brain_and_direct_control.py"),
      ("planner", "observations", "board", "ui", "campus-world", "rover-commissioning")),
     (("perception/map3d/*", "perception/sim_station.py", "map-inputs/*", "tests/test_map3d_ros.py", "tests/test_map3d.py", "tests/test_lidar_inputs_ros.py",
       "perception/camera/*", "compose/camera*.yaml", "perception/rgbd/*", "compose/rgbd*.yaml", "tests/test_rgbd.py"),
@@ -480,7 +483,7 @@ class TestSelection(unittest.TestCase):
                              "ros_adapter/graph_inspector.py", "compose/hardware-autonomy.yaml",
                              "capabilities/hardware-autonomy/site-default.json",
                              "compose/ros-adapter-wheeled.yaml", "tests/test_ros_control_adapter.py",
-                             "tests/test_end_to_end_autonomy_loop.py", "tests/test_hardware_autonomy_readiness.py"):
+                             "tests/test_end_to_end_autonomy_loop.py", "tests/test_hardware_autonomy_readiness.py", "agent/cloud_escalation.py", "ros_adapter/frontier_direct_control.py", "frontier_harness/agent_loop.py", "frontier_harness/sandbox.py", "frontier_harness/mcp_server.py", "compose/frontier-brain.yaml", "capabilities/frontier-brain/frontier-policy.json", "tests/test_frontier_brain_and_direct_control.py"):
             self.assertIn("planner", selection([adapter_path])[0], adapter_path)
         self.assertEqual(selection(["docs/specs/example.md"])[0], [R])
         self.assertEqual(selection(["CHANGELOG.md", "compose/README.md", "scripts/publish_wiki.py",

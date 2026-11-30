@@ -1,0 +1,30 @@
+# Cloud Frontier Brain Overlay (SDD-070)
+# Enables multi-provider frontier cloud models (Claude / GPT-Astra / Gemini / DeepSeek)
+# for System-2 edge-bottleneck self-healing and 20 Hz shielded direct robot control.
+services:
+  model-provider:
+    secrets:
+      - source: deepseek-model-key
+        target: deepseek-api-key
+      - source: anthropic-model-key
+        target: anthropic-api-key
+      - source: openai-model-key
+        target: openai-api-key
+      - source: gemini-model-key
+        target: gemini-api-key
+
+  agent:
+    environment:
+      EDGE_CLOUD_ESCALATION_ENABLED: "${EDGE_CLOUD_ESCALATION_ENABLED:-1}"
+      EDGE_CLOUD_ESCALATION_URL: "${EDGE_CLOUD_ESCALATION_URL:-http://model-provider:8134}"
+      EDGE_CLOUD_ESCALATION_MODEL: "${EDGE_CLOUD_ESCALATION_MODEL:-claude-sonnet-4-5}"
+
+secrets:
+  deepseek-model-key:
+    file: ${EDGE_DEEPSEEK_KEY_FILE:-/dev/null}
+  anthropic-model-key:
+    file: ${EDGE_ANTHROPIC_KEY_FILE:-/dev/null}
+  openai-model-key:
+    file: ${EDGE_OPENAI_KEY_FILE:-/dev/null}
+  gemini-model-key:
+    file: ${EDGE_GEMINI_KEY_FILE:-/dev/null}

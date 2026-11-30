@@ -608,13 +608,51 @@ def _build_mission_scene(row, grid, source_ref, stamp_ns):
 
 
 class Survey:
-    def __init__(self, rover, config, state, directory, agent):
+    def __init__(self, rover, config, state, directory, agent, *, cloud_escalator=None):
         self.rover, self.config, self.path, self.directory, self.agent = rover, config, Path(state), directory, agent
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = RLock()
         self.rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.is_file() else {}
         self.next_tick = self.missing_since = 0.0
         self._semantic_cache = {}
+        self.cloud_escalator = cloud_escalator
+        if self.cloud_escalator is None and isinstance(config.get("cloud_escalation"), dict) and config["cloud_escalation"].get("enabled"):
+            from agent.cloud_escalation import CloudEscalationCoordinator
+            esc_cfg = config["cloud_escalation"]
+            self.cloud_escalator = CloudEscalationCoordinator(
+                model_url=esc_cfg.get("url") or os.environ.get("EDGE_CLOUD_ESCALATION_URL", ""),
+                cloud_model=esc_cfg.get("model") or os.environ.get("EDGE_CLOUD_ESCALATION_MODEL", "claude-sonnet-4-5"),
+                max_escalations_per_task=int(esc_cfg.get("max_escalations_per_task", 2)),
+            )
+
+    def _try_cloud_mapless_escalation(self, row, query: str, snap: dict):
+        if self.cloud_escalator is None:
+            return None
+        from edge_contracts.frontier_brain import IncidentSnapshot
+        pose = snap.get("pose") or {}
+        px, py = xy(pose)
+        pyaw = float(pose.get("yaw", 0.0)) if isinstance(pose, dict) else 0.0
+        loc_prof = str(self.config.get("locomotion_profile") or "lingao_wheeled")
+        incident = IncidentSnapshot(
+            task_id=str(row.get("id") or "survey-task"),
+            operation_id=f"{row.get('id', 'survey')}/mapless_escalate",
+            fault_code="mapless_semantic_unknown",
+            goal_text=query,
+            pose_xy_yaw=(px, py, pyaw),
+            locomotion_profile=loc_prof,
+            allow_steppable=(loc_prof != "lingao_wheeled"),
+            slam_state=str((snap.get("global_alignment") or {}).get("state") or "INDOOR_ODOM_HOLD"),
+            min_clearance_m=float(snap.get("min_clearance_m", 1.0)),
+            known_places=(),
+            extra_context={"mode": "live-rolling-window", "area_bounds": self.config.get("area", {}).get("bounds")},
+        )
+        outcome = self.cloud_escalator.escalate(incident)
+        row["cloud_escalation"] = outcome.to_dict()
+        if outcome.status == "REPAIRED" and outcome.proposal and outcome.proposal.kind == "REPLAN_SUBGOALS" and outcome.proposal.detour_waypoints_xy:
+            wx, wy = outcome.proposal.detour_waypoints_xy[0]
+            goal = [round(float(wx), 3), round(float(wy), 3)]
+            return goal, f"云端规划({goal[0]:.2f},{goal[1]:.2f})", f"云端智脑自修复 ({outcome.cloud_model})"
+        return None
 
     def save(self):
         checkpoint(self.path, self.rows)
@@ -1819,24 +1857,32 @@ class Survey:
                 zone = "mapless_local_xy"
                 zone_label = "无预建图局部滚动坐标"
             else:
-                area_alias = next(iter(self.config.get("area", {}).get("aliases", [])), "当前试验区")
-                reason = (
-                    f"当前尚未建立持久化语义地图，无法在未知区域直接定位纯语义名称「{query}」；"
-                    f"可先执行「探索{area_alias}并建图」，或直接下发 GPS 经纬度 / 局部坐标 (x, y) 进行 ROAM 在线滚动导航"
-                )
-                row["diagnosis_override"] = {
-                    "severity": "warning",
-                    "boundary_kind": "mapless_semantic_unknown",
-                    "title": "任务边界上报：无预建图模式下缺少先验语义地标（零误动作拦截）",
-                    "summary": reason,
-                    "suggestions": [
-                        f"若在室内无 GPS 场景，建议先下发「探索{area_alias}并建图」建立多视角语义地标",
-                        "若在室外或已知相对方位，可直接下发「前往经纬度: lat, lon」或「前往局部坐标 (3.0, 0.0)」利用实时滚动局部代价图直航",
-                    ],
-                    "candidate_commands": [f"探索{area_alias}并建图", "前往局部坐标 (2.5, 0.0)"],
-                }
-                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
-                return False
+                escalated_goal = self._try_cloud_mapless_escalation(row, query, snap)
+                if escalated_goal is not None:
+                    goal, label, zone_label = escalated_goal
+                    zone = "cloud_escalated_xy"
+                else:
+                    area_alias = next(iter(self.config.get("area", {}).get("aliases", [])), "当前试验区")
+                    reason = (
+                        f"当前尚未建立持久化语义地图，无法在未知区域直接定位纯语义名称「{query}」；"
+                        f"可先执行「探索{area_alias}并建图」，或直接下发 GPS 经纬度 / 局部坐标 (x, y) 进行 ROAM 在线滚动导航"
+                    )
+                    esc_info = row.get("cloud_escalation")
+                    if isinstance(esc_info, dict) and esc_info.get("proposal") and esc_info["proposal"].get("diagnosis"):
+                        reason = f"{reason}（云端诊断：{esc_info['proposal']['diagnosis']}）"
+                    row["diagnosis_override"] = {
+                        "severity": "warning",
+                        "boundary_kind": "mapless_semantic_unknown",
+                        "title": "任务边界上报：无预建图模式下缺少先验语义地标（零误动作拦截）",
+                        "summary": reason,
+                        "suggestions": [
+                            f"若在室内无 GPS 场景，建议先下发「探索{area_alias}并建图」建立多视角语义地标",
+                            "若在室外或已知相对方位，可直接下发「前往经纬度: lat, lon」或「前往局部坐标 (3.0, 0.0)」利用实时滚动局部代价图直航",
+                        ],
+                        "candidate_commands": [f"探索{area_alias}并建图", "前往局部坐标 (2.5, 0.0)"],
+                    }
+                    self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
+                    return False
 
             if not (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1):
                 reason = f"无预建图目标 {label} ({goal[0]:.2f}, {goal[1]:.2f}) 超出站点允许安全边界 {area}"

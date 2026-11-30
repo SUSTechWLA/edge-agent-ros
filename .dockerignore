@@ -29,6 +29,8 @@
 !sessions_plugin/**
 !ros_adapter
 !ros_adapter/**
+!frontier_harness
+!frontier_harness/**
 !model_provider
 !model_provider/**
 **/__pycache__
