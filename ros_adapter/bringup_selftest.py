@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass, field
 import json
 import math
 from pathlib import Path
+import struct
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -152,6 +154,30 @@ class PoseReading:
 
 
 @dataclass(frozen=True)
+class ClearanceReading:
+    front_m: float | None = None
+    min_m: float | None = None
+    source: str = ""
+    valid: bool = False
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class ContainerStatus:
+    name: str
+    state: str  # running | restarting | exited | dead | ...
+    restarting: bool = False
+    oom_killed: bool = False
+    status_text: str = ""
+
+
+@dataclass(frozen=True)
+class HostResources:
+    mem_available_mib: float | None = None
+    valid: bool = False
+
+
+@dataclass(frozen=True)
 class EndpointHeartbeat:
     name: str
     url: str
@@ -188,14 +214,20 @@ class SelfTestConfig:
     motion_mode: str = "dry_run"  # dry_run | micro_pulse
     allow_motion: bool = False
     operator_ack: bool = False
-    micro_linear_x_mps: float = 0.08
-    micro_angular_z_radps: float = 0.12
-    micro_duration_s: float = 0.30
+    micro_linear_x_mps: float = 0.06
+    micro_angular_z_radps: float = 0.15
+    micro_duration_s: float = 0.35
     min_odom_delta_m: float = 0.005
     min_yaw_delta_rad: float = 0.01
     max_linear_x_mps: float = 0.25
     max_angular_z_radps: float = 0.45
     min_obstacle_clearance_m: float = 0.35
+    min_linear_clearance_m: float = 0.80
+    min_yaw_clearance_m: float = 0.45
+    require_clearance_for_motion: bool = True
+    check_containers: bool = True
+    container_prefix: str = "edge-agent-hardware-"
+    min_free_ram_mib: float = 512.0
     manifest: dict[str, Any] = field(default_factory=dict)
 
 
@@ -289,6 +321,12 @@ class Ros2ProbeBackend(Protocol):
     def probe_topic(self, topic: str, timeout_s: float = 1.5) -> TopicProbeResult: ...
 
     def read_pose(self, odom_topic: str, timeout_s: float = 1.0) -> PoseReading: ...
+
+    def read_clearance(self, timeout_s: float = 1.5) -> ClearanceReading: ...
+
+    def list_containers(self, prefix: str = "edge-agent-hardware-") -> Sequence[ContainerStatus]: ...
+
+    def read_host_resources(self) -> HostResources: ...
 
     def publish_twist(
         self,
@@ -609,38 +647,105 @@ def _check_motion_control(cfg: SelfTestConfig, backend: Ros2ProbeBackend) -> tup
         )
 
     before = backend.read_pose(cfg.odom_topic, timeout_s=1.0)
-    shield.reset_slew()
-    lin_check = shield.evaluate_tick(
-        desired_vx=cfg.micro_linear_x_mps,
-        desired_vy=0.0,
-        desired_vz=0.0,
-        desired_wz=0.0,
-        telemetry=nominal_telemetry,
-        now_monotonic_s=now_mono,
+    clearance = backend.read_clearance(timeout_s=1.5)
+    if cfg.require_clearance_for_motion and not clearance.valid:
+        hints.append(
+            "Obstacle clearance could not be verified from LaserScan or Depth camera; "
+            "refusing micro_pulse motion in complex environment."
+        )
+        return (
+            CheckOutcome(
+                name="motion_control",
+                status="WARN",
+                summary="Micro-pulse safely vetoed: no live obstacle clearance sensor reading",
+                details={
+                    "mode": "micro_pulse_vetoed_no_clearance",
+                    "target_topic": target_topic,
+                    "clearance": asdict(clearance),
+                    "safety_shield_verified": True,
+                },
+            ),
+            hints,
+        )
+
+    eff_min_m = clearance.min_m if (clearance.valid and clearance.min_m is not None) else 2.0
+    eff_front_m = clearance.front_m if (clearance.valid and clearance.front_m is not None) else eff_min_m
+
+    if clearance.valid and eff_min_m < cfg.min_yaw_clearance_m:
+        hints.append(
+            f"Obstacle too close ({eff_min_m:.2f}m < {cfg.min_yaw_clearance_m:.2f}m via {clearance.source}); "
+            "all micro-pulse motion vetoed for safety."
+        )
+        return (
+            CheckOutcome(
+                name="motion_control",
+                status="WARN",
+                summary=f"Micro-pulse vetoed: obstacle too close ({eff_min_m:.2f}m via {clearance.source})",
+                details={
+                    "mode": "micro_pulse_vetoed_obstacle",
+                    "target_topic": target_topic,
+                    "clearance": asdict(clearance),
+                    "safety_shield_verified": True,
+                },
+            ),
+            hints,
+        )
+
+    allow_linear = (not clearance.valid) or (eff_front_m >= cfg.min_linear_clearance_m)
+    live_telemetry = TelemetrySample(
+        stamp_ns=int(time.time() * 1e9),
+        monotonic_s=now_mono,
+        x_m=before.x_m,
+        y_m=before.y_m,
+        z_m=0.0,
+        yaw_rad=before.yaw_rad,
+        linear_speed_mps=0.0,
+        angular_speed_radps=0.0,
+        min_perimeter_range_m=eff_min_m,
+        sector_clearances_m={"front": eff_front_m, "back": eff_min_m, "left": eff_min_m, "right": eff_min_m},
     )
+
+    lin_pub: dict[str, Any] | None = None
+    if allow_linear and cfg.micro_linear_x_mps > 0.0:
+        shield.reset_slew()
+        lin_check = shield.evaluate_tick(
+            desired_vx=min(cfg.micro_linear_x_mps, 0.06),
+            desired_vy=0.0,
+            desired_vz=0.0,
+            desired_wz=0.0,
+            telemetry=live_telemetry,
+            now_monotonic_s=now_mono,
+        )
+        if lin_check.admitted and abs(lin_check.actuation.linear_x_mps) > 1e-4:
+            lin_pub = backend.publish_twist(
+                target_topic,
+                lin_check.actuation.linear_x_mps,
+                0.0,
+                0.0,
+                duration_s=min(cfg.micro_duration_s, 0.35),
+            )
+            backend.publish_twist(target_topic, 0.0, 0.0, 0.0, duration_s=0.15)
+    else:
+        hints.append(
+            f"Front clearance {eff_front_m:.2f}m < {cfg.min_linear_clearance_m:.2f}m; "
+            "linear forward creep skipped, running in-place yaw micro-wiggle only."
+        )
+
     shield.reset_slew()
     ang_check = shield.evaluate_tick(
         desired_vx=0.0,
         desired_vy=0.0,
         desired_vz=0.0,
-        desired_wz=cfg.micro_angular_z_radps,
-        telemetry=nominal_telemetry,
+        desired_wz=min(cfg.micro_angular_z_radps, 0.15),
+        telemetry=live_telemetry,
         now_monotonic_s=now_mono,
     )
-    lin_pub = backend.publish_twist(
-        target_topic,
-        lin_check.actuation.linear_x_mps,
-        0.0,
-        0.0,
-        duration_s=cfg.micro_duration_s,
-    )
-    backend.publish_twist(target_topic, 0.0, 0.0, 0.0, duration_s=0.1)
     ang_pub = backend.publish_twist(
         target_topic,
         0.0,
         0.0,
         ang_check.actuation.angular_z_radps,
-        duration_s=cfg.micro_duration_s,
+        duration_s=min(cfg.micro_duration_s, 0.35),
     )
     backend.publish_twist(target_topic, 0.0, 0.0, 0.0, duration_s=0.15)
     after = backend.read_pose(cfg.odom_topic, timeout_s=1.0)
@@ -691,6 +796,57 @@ def _check_motion_control(cfg: SelfTestConfig, backend: Ros2ProbeBackend) -> tup
     )
 
 
+def _check_containers(cfg: SelfTestConfig, backend: Ros2ProbeBackend) -> tuple[CheckOutcome, list[str]]:
+    hints: list[str] = []
+    containers = list(backend.list_containers(cfg.container_prefix))
+    resources = backend.read_host_resources()
+
+    unhealthy = [c for c in containers if c.state != "running" or c.restarting or c.oom_killed]
+    oom = [c for c in containers if c.oom_killed]
+    low_ram = (
+        resources.valid
+        and resources.mem_available_mib is not None
+        and resources.mem_available_mib < cfg.min_free_ram_mib
+    )
+
+    for c in unhealthy:
+        reason = "OOMKilled" if c.oom_killed else ("restarting" if c.restarting else c.state)
+        hints.append(f"Container '{c.name}' is unhealthy ({reason}); inspect with `docker logs --tail 30 {c.name}`.")
+    if low_ram and resources.mem_available_mib is not None:
+        hints.append(
+            f"Low host RAM: {resources.mem_available_mib:.0f} MiB available "
+            f"(< {cfg.min_free_ram_mib:.0f} MiB threshold)."
+        )
+
+    if unhealthy or oom or low_ram:
+        status = "FAIL"
+        summary = (
+            f"{len(unhealthy)}/{len(containers)} containers unhealthy"
+            + (f", low RAM ({resources.mem_available_mib:.0f} MiB)" if low_ram and resources.mem_available_mib is not None else "")
+        )
+    elif not containers:
+        status = "WARN"
+        summary = f"No containers found with prefix '{cfg.container_prefix}' (running natively?)"
+    else:
+        ram_str = f", {resources.mem_available_mib:.0f} MiB RAM free" if (resources.valid and resources.mem_available_mib is not None) else ""
+        status = "PASS"
+        summary = f"All {len(containers)} containers running cleanly (0 restarting, 0 OOM{ram_str})"
+
+    return (
+        CheckOutcome(
+            name="containers",
+            status=status,
+            summary=summary,
+            details={
+                "container_count": len(containers),
+                "unhealthy": [asdict(c) for c in unhealthy],
+                "mem_available_mib": resources.mem_available_mib,
+            },
+        ),
+        hints,
+    )
+
+
 def run_bringup_selftest(
     cfg: SelfTestConfig,
     backend: Ros2ProbeBackend,
@@ -698,12 +854,23 @@ def run_bringup_selftest(
     now_fn: Callable[[], float] = time.time,
 ) -> BringupSelfTestReport:
     """Execute the full heterogeneous robot bringup self-test suite."""
+    checks_list: list[CheckOutcome] = []
+    hints_list: list[str] = []
+
+    if cfg.check_containers:
+        cont_res, cont_hints = _check_containers(cfg, backend)
+        checks_list.append(cont_res)
+        hints_list.extend(cont_hints)
+
     sensor_res, sensor_hints = _check_sensors(cfg, backend)
     hb_res, hb_hints = _check_heartbeat(cfg, backend)
     motion_res, motion_hints = _check_motion_control(cfg, backend)
 
-    checks = (sensor_res, hb_res, motion_res)
-    hints = tuple(sensor_hints + hb_hints + motion_hints)
+    checks_list.extend((sensor_res, hb_res, motion_res))
+    hints_list.extend(sensor_hints + hb_hints + motion_hints)
+
+    checks = tuple(checks_list)
+    hints = tuple(hints_list)
 
     has_fail = any(c.status == "FAIL" for c in checks)
     has_warn = any(c.status == "WARN" for c in checks)
@@ -743,6 +910,10 @@ class LiveRos2ProbeBackend:
         if not rclpy.ok():
             rclpy.init()
         self._node: Node = rclpy.create_node(node_name)
+        # Allow DDS graph discovery to populate topics/nodes before first probe.
+        deadline = time.monotonic() + 0.6
+        while time.monotonic() < deadline:
+            self._rclpy.spin_once(self._node, timeout_sec=0.05)
 
     def close(self) -> None:
         try:
@@ -798,6 +969,147 @@ class LiveRos2ProbeBackend:
         finally:
             self._node.destroy_subscription(sub)
         return received[-1] if received else PoseReading(valid=False)
+
+    def read_clearance(self, timeout_s: float = 1.5) -> ClearanceReading:
+        """Read live front/min obstacle clearance from LaserScan or Depth Image."""
+        topics = dict(self._node.get_topic_names_and_types())
+
+        # 1. Prefer LaserScan if available (/scan or /obstacle_scan)
+        for scan_topic in ("/scan", "/obstacle_scan"):
+            if scan_topic in topics and any("LaserScan" in t for t in topics[scan_topic]):
+                from sensor_msgs.msg import LaserScan  # type: ignore[import-not-found]
+
+                scans: list[Any] = []
+                sub = self._node.create_subscription(LaserScan, scan_topic, scans.append, 10)
+                deadline = time.monotonic() + min(0.8, timeout_s)
+                try:
+                    while time.monotonic() < deadline and not scans:
+                        self._rclpy.spin_once(self._node, timeout_sec=0.05)
+                finally:
+                    self._node.destroy_subscription(sub)
+                if scans:
+                    msg = scans[-1]
+                    valid_all = [r for r in msg.ranges if math.isfinite(r) and msg.range_min < r < msg.range_max]
+                    front_vals = []
+                    for i, r in enumerate(msg.ranges):
+                        if not (math.isfinite(r) and msg.range_min < r < msg.range_max):
+                            continue
+                        ang = msg.angle_min + i * msg.angle_increment
+                        if abs(ang) <= math.radians(35.0):
+                            front_vals.append(r)
+                    if valid_all:
+                        valid_all.sort()
+                        front_vals.sort()
+                        min_m = valid_all[max(0, int(len(valid_all) * 0.02))]
+                        front_m = front_vals[max(0, int(len(front_vals) * 0.05))] if front_vals else min_m
+                        return ClearanceReading(
+                            front_m=round(float(front_m), 3),
+                            min_m=round(float(min_m), 3),
+                            source=scan_topic,
+                            valid=True,
+                        )
+
+        # 2. Fallback to RealSense / RGB-D depth image (16UC1 mm or 32FC1 m)
+        for depth_topic in (
+            "/camera/camera/aligned_depth_to_color/image_raw",
+            "/camera/camera/depth/image_rect_raw",
+            "/camera/depth/image_rect_raw",
+        ):
+            if depth_topic in topics and any("Image" in t for t in topics[depth_topic]):
+                from sensor_msgs.msg import Image  # type: ignore[import-not-found]
+
+                imgs: list[Any] = []
+                sub = self._node.create_subscription(Image, depth_topic, imgs.append, 5)
+                deadline = time.monotonic() + timeout_s
+                try:
+                    while time.monotonic() < deadline and not imgs:
+                        self._rclpy.spin_once(self._node, timeout_sec=0.05)
+                finally:
+                    self._node.destroy_subscription(sub)
+                if imgs:
+                    msg = imgs[-1]
+                    w, h = int(msg.width), int(msg.height)
+                    enc = str(msg.encoding)
+                    data = bytes(msg.data)
+                    samples: list[float] = []
+                    y0, y1 = int(h * 0.35), int(h * 0.72)
+                    x0, x1 = int(w * 0.25), int(w * 0.75)
+                    step_y = max(1, (y1 - y0) // 24)
+                    step_x = max(1, (x1 - x0) // 32)
+                    if enc in ("16UC1", "mono16"):
+                        for y in range(y0, y1, step_y):
+                            row_off = y * int(msg.step)
+                            for x in range(x0, x1, step_x):
+                                off = row_off + x * 2
+                                if off + 2 <= len(data):
+                                    mm = struct.unpack_from("<H", data, off)[0]
+                                    if 150 <= mm <= 6000:
+                                        samples.append(mm / 1000.0)
+                    elif enc == "32FC1":
+                        for y in range(y0, y1, step_y):
+                            row_off = y * int(msg.step)
+                            for x in range(x0, x1, step_x):
+                                off = row_off + x * 4
+                                if off + 4 <= len(data):
+                                    val = struct.unpack_from("<f", data, off)[0]
+                                    if math.isfinite(val) and 0.15 <= val <= 6.0:
+                                        samples.append(float(val))
+                    if len(samples) >= 10:
+                        samples.sort()
+                        p05 = samples[max(0, int(len(samples) * 0.05))]
+                        p50 = samples[len(samples) // 2]
+                        return ClearanceReading(
+                            front_m=round(p05, 3),
+                            min_m=round(p05, 3),
+                            source=depth_topic,
+                            valid=True,
+                            detail=f"p05={p05:.2f}m median={p50:.2f}m samples={len(samples)}",
+                        )
+
+        return ClearanceReading(valid=False, detail="no live LaserScan or Depth image received")
+
+    def list_containers(self, prefix: str = "edge-agent-hardware-") -> Sequence[ContainerStatus]:
+        try:
+            ids = subprocess.check_output(
+                ["docker", "ps", "-aq", "--filter", f"name={prefix}"],
+                text=True,
+                timeout=4,
+            ).split()
+            if not ids:
+                return ()
+            raw = subprocess.check_output(
+                ["docker", "inspect", *ids],
+                text=True,
+                timeout=4,
+            )
+            items = json.loads(raw)
+        except Exception:
+            return ()
+        out: list[ContainerStatus] = []
+        for item in items:
+            name = str(item.get("Name", "")).lstrip("/")
+            st = item.get("State") or {}
+            out.append(
+                ContainerStatus(
+                    name=name,
+                    state=str(st.get("Status", "unknown")),
+                    restarting=bool(st.get("Restarting", False)),
+                    oom_killed=bool(st.get("OOMKilled", False)),
+                    status_text=str(st.get("Status", "")),
+                )
+            )
+        return sorted(out, key=lambda c: c.name)
+
+    def read_host_resources(self) -> HostResources:
+        try:
+            meminfo = Path("/proc/meminfo").read_text(encoding="utf-8")
+            for line in meminfo.splitlines():
+                if line.startswith("MemAvailable:"):
+                    kb = float(line.split()[1])
+                    return HostResources(mem_available_mib=round(kb / 1024.0, 1), valid=True)
+        except OSError:
+            pass
+        return HostResources(valid=False)
 
     def publish_twist(
         self,
