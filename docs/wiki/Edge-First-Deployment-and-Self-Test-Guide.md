@@ -163,7 +163,70 @@ NL Tasks   : READY
 
 ---
 
-## 5. Common QA & Troubleshooting
+## 5. Inside the 13 Containers, DSH Plugin Philosophy & Extending with New Tools/Sensors
+
+### 5.1 Why 13 Containers Instead of One Monolith?
+All 13 containers share the **exact same base image** (`edge-agent-ros/hardware:v1.1.0`) and add only **~0.4 GiB RAM total** on Jetson Orin NX (`3.3 GiB` idle host → `3.7 GiB` with all 13 containers running). Splitting them provides:
+- **Least-privilege fault isolation**: most containers run with `read_only: true` and `cap_drop: [ALL]` and have **zero chassis write access**; a crash in Console, Session, or Exploration cannot take down `core` / `gateway` / `edge-adapter-wheeled` physical safety.
+- **Independent hot-swap & draining**: any plugin provider can be upgraded, drained, or restarted without interrupting in-flight motion or resetting the core ledger.
+
+| Layer | Container | Role & Responsibility |
+|---|---|---|
+| **1. Motion & Physical Safety (3)** | `core` | C++20 `edge_core_node`: owns task terminal states, physical motion lease, navigation Action, and SQLite ledger. |
+| | `gateway` | C++20 `edge_gateway_node`: high-frequency local obstacle/settle gate outputting raw `/edge/cmd_vel_raw`. |
+| | `edge-adapter-wheeled` | Heterogeneous embodiment adapter (`ros_adapter`): enforces manifest kinematic limits & `SafeHold`, outputs `/cmd_vel` to host `/vehicle_mode_mux`. |
+| **2. Perception & ROS Graph (3)** | `perception` | Rolling local occupancy grid & pose publisher (`/edge/perception/map`, `/edge/perception/pose`). |
+| | `slam-gnss-bridge` | Online SLAM + RTK-GNSS dual-frame fusion (`INDOOR_ODOM_HOLD`) + dual Mid-360 pointcloud-to-`/scan` slicer. |
+| | `ros-graph-probe` (`:8137`) | Read-only ROS 2 topic/node/TF/freshness inspector powering bringup self-test & diagnostics. |
+| **3. Cognitive Planning & Exploration (3)** | `agent` (`:8090`) | Natural-language planner, tool/plugin router, retry/recovery coordinator, and cloud escalation entry. |
+| | `survey-providers` (`:8138`) | Frontier exploration, multi-view semantic landmark confirmation, map publish/load, and corridor review provider. |
+| | `survey-session` | Long-horizon blank-map exploration & multi-waypoint patrol orchestrator. |
+| **4. Console, Session & Evidence (4)** | `console` (`:8765`) | Web mission workbench & 6-layer interactive ROAM semantic map UI (`http://<ROBOT_IP>:8765/`), replay & archive. |
+| | `task-facts` (`:8091`) | Read-only task ledger query server (`task-state:ro`), isolating external reads from `agent` writes. |
+| | `session` | Low-noise, token-budgeted session summary plugin for humans and LLMs. |
+| | `evidence` | On-demand provenance & audit query plugin tracing `task_id` / `operation_id` back to raw sensor receipts. |
+
+> **Minimal 6-container subset:** If you only need basic navigation + Web Console without blank-map exploration, the minimal set is `core`, `gateway`, `edge-adapter-wheeled`, `perception`, `agent`, and `console`. On 16 GB boards, running all 13 is recommended (~400 MB total).
+
+---
+
+### 5.2 Where the DSH (DeepSeek Harness) Plugin Philosophy Shows Up
+DSH's core architectural idea is **never turning the robot host into a monolithic "god process"** — instead, every capability follows three strict rules:
+1. **Definition / Provider / Consumer separation**:
+   - **Definition (Contract)**: declared in `edge_contracts/` and plugin/capability manifests (inputs, outputs, permissions, verification rules). The core never hardcodes `if plugin_id == ...` business branches.
+   - **Provider**: an independent HTTP/ROS service (`session`, `evidence`, `survey-providers`, `model_provider`, `perception/sensor_health`) that owns its own private state and event journal; consumers never import its private internals or mutate its ledger.
+   - **Consumer**: `agent`, `console`, and `survey-session` invoke providers solely via service discovery and public contracts.
+2. **Hot-pluggable lifecycle boundaries**: every provider has explicit `install → discover → ready → draining → upgrade/rollback → uninstall` behavior; draining rejects new reads cleanly instead of silently serving stale data.
+3. **Dual-track execution (SoftRuntime vs. Physical Lease)**: read-only/software tools run in isolated sandboxes, while anything with physical motion side effects must pass through `core` physical lease + `gateway` + `ros_adapter` 20 Hz safety shield + independent post-execute witness.
+
+---
+
+### 5.3 How to Design a New Tool or New Sensor
+Follow this 4-step pattern without modifying the host core:
+1. **Define the contract first (don't touch `edge_core` / `agent` kernel)**:
+   - For a **new sensor** (e.g., thermal camera, gas sensor, ultrasonic ring, millimeter-wave radar): confirm its standard ROS 2 message type (`sensor_msgs/*`), wall-clock freshness budget, TF frame, and state owner.
+   - Keep the low-level hardware driver on the **host OS** (publishing standard ROS 2 topics on `ROS_DOMAIN_ID`), and build a dedicated **Provider** in `edge-agent-ros` (following `perception/sensor_health/` or `perception/map3d/`) that subscribes to the standard topic, validates calibration/freshness, and exposes structured facts or a registered read-only Tool.
+   - For a **pure software tool** (data analysis, API lookup, math/planning helper with zero physical side effects): register it declaratively as a read-only/software plugin under `plugins/` or `capabilities/`, reusing `agent`'s existing tool routing.
+2. **Declare its manifest & verification rule**: specify input/output schema, read-only vs. side-effect flag, and idempotent `operation_id` handling for retries.
+3. **Wire it into bringup self-test**: add the sensor's topic as a `required` or `optional` check in `ros_adapter/bringup_selftest.py` (or your embodiment manifest).
+4. **Verify isolation**: confirm that stopping or crashing the new plugin does **not** break unrelated tasks or motion safety.
+
+---
+
+### 5.4 Decision Matrix: When Do You Need a New Container?
+
+| Scenario | Need a New Container? | Why / Recommended Pattern |
+|---|---|---|
+| **New hardware sensor with heavy perception / GPU model** (e.g., thermal detector, 3D pointcloud mapper, VLM worker) | **Yes** | Needs isolated `mem_limit`, GPU/CPU quota, `read_only` sandbox, and independent crash/restart boundary. |
+| **New external-network or secret-bearing gateway** (e.g., cloud LLM adapter, MQTT/cloud bridge) | **Yes** | Keeps API keys and outbound network access strictly isolated from `core` and `gateway`. |
+| **Need independent hot-upgrade / draining** without restarting `agent` or `core` | **Yes** | Dedicated plugin provider container (like `session`, `evidence`, `map3d`). |
+| **New lightweight software tool or query** sharing the same trust/lifecycle domain | **No** | Add an endpoint/tool inside an existing provider (e.g., `survey-providers`) or run inside `frontier_harness` sandbox. |
+| **New robot chassis limits, topic remapping, or cloud model route** | **No** | Declarative config only (`ros_adapter/manifests/*.json`, `~/edge-site/site.env`, `model_provider/config/routes.json`). |
+| **Low-level board hardware driver** (chassis serial/CAN, Mid-360, RealSense, RTK) | **No** | Keep running natively on the host OS publishing standard ROS 2 topics. |
+
+---
+
+## 6. Common QA & Troubleshooting
 
 ### Q1: `docker compose build` times out on `registry-1.docker.io`
 **Cause:** Direct Docker Hub access is slow or blocked in your network region.  
