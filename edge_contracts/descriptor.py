@@ -382,6 +382,8 @@ def binding(cap):
     if "_soft" in cap:
         return cap["_soft"]["binding"]
     fields = {key:cap.get(key) for key in ("id","version","parameters","effect","endpoint")}
+    if cap.get("accepts_entity_binding") is True:
+        fields.update(accepts_entity_binding=True, accepts_trace=cap.get("accepts_trace") is True)
     if cap.get("outcomes"):
         fields["outcomes"] = cap["outcomes"]
     if cap.get("verbatim_argument"):

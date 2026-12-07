@@ -214,10 +214,72 @@ def match_utterances(request,caps, source_text=None):
     return matches or None
 
 
+ROUTE_ORIGIN = r"(?:(?:请问|请|麻烦|帮我|我想知道|问一下)\s*)*(?:从[^，,?？]{1,32}出发[,，\s]*|(?:从)?(?:这里|这儿|当前位置|当前地点|起点|我这儿)\s*)?"
+ROUTE_VERB = r"(?:距离|离|前往|导航到|移动到|驶向|去|到达|抵达|走到|到)"
+ROUTE_QUESTION = (r"(?:的?(?:路线|路径|路程|距离|耗时)(?:是(?:什么|怎样的)|如何|怎样|怎么走|是多少|多少|多长)?|"
+                  r"该?怎么走|如何走|怎么去|该怎么去|还?有?多远|是不是很远|距离(?:是)?多少(?:米|公里)?|"
+                  r"(?:还|大概|大约)?(?:有|需要|要|需)?(?:几|多少)(?:米|公里|千米|分钟|小时)|"
+                  r"(?:大概|大约)?(?:要|得|还要|需|需要)?多久|"
+                  r"(?:需要|要|需)?(?:多少|多长)(?:时间|分钟)|(?:能不能|能否|可不可以)(?:到达|到|去|走|通行)|"
+                  r"(?:能|可以)(?:到达|到|走|去|通行)吗|是否(?:能到达|能到|可达|可通行)|可达吗|能到吗|可行吗|可以吗|行吗|行不行)")
+
+
+def route_preview_target(request):
+    query = request.rstrip("?？").strip()
+    patterns = (
+        r"(?:预览|试算)(?:一下)?(?:前往|去|到|导航到)?(?P<place>.+?)(?:的)?(?:路线|路径|走法)?",
+        ROUTE_VERB + r"(?P<place>.+?)[,，\s]*(?:的路程)?" + ROUTE_QUESTION,
+        r"(?:到达|前往|去|到)?(?P<place>.+?)(?:的)?(?:距离|路程|路线|路径|耗时)(?:是)?(?:多少|多长)?",
+        r"(?:是否可达|是否能到达|是否能到|能否到达|能否抵达)(?P<place>.+)",
+        r"(?:路线|路径|距离|耗时)(?:预览|试算|查询)?\s*[:：]\s*(?:前往|去|到)?(?P<place>.+)",
+        r"(?:能不能|可不可以|能否|是否可以|是否能|怎么|如何|怎样)(?:前往|去|到达|到|走到|导航到)(?P<place>.+)",
+        r"(?:我|我们|机器人)?(?:可以|能)(?:前往|去|到达|到|走到)(?P<place>.+?)(?:吗|么)",
+        r"(?P<place>[^，,?？]{1,64}?)(?:是否可达|可达吗|能到吗|能去吗)",
+    )
+    for pattern in patterns:
+        match = re.fullmatch(ROUTE_ORIGIN + pattern, query, re.I)
+        if match and match["place"].strip():
+            return match["place"].strip()
+    if request.endswith(("?", "？")):
+        match = re.fullmatch(ROUTE_ORIGIN + ROUTE_VERB + r"(?P<place>.+?)(?:吗|么)?", query)
+        if match:
+            return match["place"].strip()
+    return None
+
+
+GEO_COORDS = r"(?:经纬度|GPS(?:坐标|位置)?|WGS84(?:坐标)?)"
+STATUS_QUERY = re.compile(
+    r"(?:(?:请|麻烦|帮我)\s*)?(?:报告|汇报|查询|查看|查一下|查|读取|告诉我|看看)?(?:一下)?"
+    r"(?:机器人|本机|车辆|车|我)?(?:现在|当前)?(?:的)?(?:位置|状态|位姿|坐标|在哪(?:里|儿)?|停在哪(?:里|儿)?|"
+    + GEO_COORDS + r")|status", re.I)
+
+
+def geographic_status_requested(request):
+    query = normalized(request).rstrip("?？").strip()
+    return bool((STATUS_QUERY.fullmatch(query) and re.search(GEO_COORDS, query, re.I))
+                or re.search(r"(?:报告|汇报|查询|查看)(?:一下)?(?:当前)?" + GEO_COORDS + "$", query, re.I))
+
+
 def local_plan(text, caps):
     request = normalized(text)
-    if re.fullmatch(r"(?:请)?(?:报告|查询|查看|读取|告诉我)?(?:一下)?(?:机器人|本机)?(?:当前)?(?:的位置|位置|状态|位姿)|status",request,re.I):
-        return [{"tool":"status","args":{}}]
+    if re.fullmatch(r"为\s+.*试算到.*的路线", request):
+        # The SDD-051 site template carries two opaque references, both checked by its registered read contract.
+        return match_utterances(request, {k: v for k, v in caps.items()
+                                if v.get("effect") == "read" and len(v.get("parameters", {})) == 2}, text)
+    if STATUS_QUERY.fullmatch(request.rstrip("?？").strip()):
+        if caps.get("status", {}).get("effect") == "read":
+            return [{"tool":"status","args":{}}]
+        if geographic_status_requested(request):
+            raise failure(Refused, "当前没有只读经纬度状态提供者，里程计 x/y 表示局部坐标",
+                          "tool.gnss_unavailable", "gnss")
+        if "nav_locate" in caps and not caps["nav_locate"].get("parameters"):
+            return [{"tool":"nav_locate","args":{}}]
+    preview_place = route_preview_target(request)
+    if preview_place:
+        if caps.get("preview_survey_route", {}).get("effect") == "read":
+            return [{"tool": "preview_survey_route", "args": {"place": preview_place}}]
+        raise failure(Refused, "当前站点无法只读试算路线，未派发运动",
+                      "planner.route_preview_only", "planner")
     named = [item for item in caps.values() if item["id"] not in BASE and not item["parameters"]]
     if any(item["id"]==request for item in named):
         return [{"tool":request,"args":{}}]
@@ -232,19 +294,47 @@ def local_plan(text, caps):
     skeleton = PAIR.sub("@",request)
     match = re.fullmatch(
         r"(?:请)?(?:依次)?(?:巡检|巡视|前往|到达|去|移动到|导航到|inspect|visit)\s*"
-        r"@(?:\s*(?:和|再到|再去|然后到|然后去|、|,|and|then)?\s*@)*"
-        r"(?:\s*[,、]?\s*(?:然后|并|再|then)?\s*(报告状态|查询状态|报告位置|report status))?",
+        r"(?:(?P<frame>[A-Za-z0-9_./-]{1,64})\s*坐标系(?:下|中|内)?(?:的)?\s*)?"
+        r"@(?:\s*(?:米|m))?(?:\s*(?:和|再到|再去|然后到|然后去|、|,|and|then)?\s*@(?:\s*(?:米|m))?)*"
+        r"(?:\s*[,、]?\s*(?:(?:然后|并|再|并且|then)\s*)?"
+        r"(?:巡检(?:周边环境|周围环境|周边|周围|附近|现场)?"
+        r"(?:\s*(?:并|然后|再|并且)\s*(?P<report_after>(?:报告|汇报|查询|查看)(?:传感器)?(?:状态|位置|位姿)|report status))?"
+        r"|(?P<report>(?:报告|汇报|查询|查看)(?:传感器)?(?:状态|位置|位姿)|report status)))?",
         skeleton,re.I)
     if match and coordinates:
+        req_frame = (match.group("frame") or "").strip()
+        if req_frame and req_frame.lower().lstrip("/") != "odom":
+            raise failure(Refused,
+                          f"局部坐标巡检仅支持 odom 控制坐标系，当前指令指定了 {req_frame} 坐标系",
+                          "planner.coordinate_frame_mismatch", "planner")
         steps = [{"tool":"inspect","args":{"points":coordinates}}]
-        if match.group(1):
+        if match.group("report") or match.group("report_after"):
             steps.append({"tool":"status","args":{}})
         return steps
+    if not coordinates and "navigate_survey_place" in caps and "status" in caps:
+        nav_then_status = re.fullmatch(
+            r"(?:(?:请|麻烦|帮我|带我)\s*)?(?:从[^，,。；;]{1,32}出发[，,\s]*)?(?:(?:请|麻烦|帮我|带我|先)\s*)?"
+            r"(?:前往|去|到|返回|回到|导航到)(?P<place>[^。；;?？]{1,160}?)"
+            r"[，,；;\s]+(?:到了?(?:以后|之后|后)?|到达(?:以后|之后|后)?|然后|之后|接着|并)\s*(?:请|帮我)?"
+            r"(?:报告|查询|查看|汇报)(?:一下)?(?:当前)?(?:状态|位置|位姿|" + GEO_COORDS + r")[?？]*",
+            request,
+            re.I,
+        )
+        if nav_then_status and nav_then_status.group("place").strip():
+            return [
+                {"tool": "navigate_survey_place", "args": {"place": nav_then_status.group("place").strip()}},
+                {"tool": "status", "args": {}},
+            ]
     if re.search(r"[，,；;]\s*(?:然后|之后|接着|顺便|再(?:帮我|去|到|进行|做)?|并且|并).*(?:标定|校准|探索|建图|报告状态|查看状态)", request):
         return None
     if not coordinates and "navigate_survey_place" in caps and TOPOLOGY_PATROL_UTTERANCE_RE.search(request):
         return [{"tool": "navigate_survey_place", "args": {"place": request}}]
-    matched = match_utterances(request,caps, text)
+    utterance_caps = (
+        {k: v for k, v in caps.items() if k not in ("navigate_survey_place", "preview_survey_route")}
+        if coordinates
+        else caps
+    )
+    matched = match_utterances(request, utterance_caps, text)
     if matched is None and not coordinates and "survey_area" in caps:
         trimmed_survey = re.sub(r"^(?:(?:请|麻烦|帮我|请你)\s*)+", "", request)
         if trimmed_survey and trimmed_survey != request:
@@ -275,6 +365,11 @@ def plan(text, caps, trace=None, *, model_profile=None, model_request=None, oper
                         and not runtime_plugins.requirements(cap, policy)}
             provider, steps = autonomous_read_plan(text, eligible, diagnostic, trace, model_profile, model_request, operator_task)
         for step in steps:
+            if step["tool"] == "status" and geographic_status_requested(text):
+                if caps["status"].get("effect") != "read":
+                    raise failure(Refused, "当前没有只读经纬度状态提供者，里程计 x/y 表示局部坐标",
+                                  "tool.gnss_unavailable", "gnss")
+                step["status_frame"] = "WGS84"
             step["verification"] = verification_plan(caps[step["tool"]], policy)
         return provider, steps
     except runtime_plugins.PolicyError as exc:
@@ -1155,8 +1250,9 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
     provider = "local"
     skill_meta = None
     allow_skill = use_skills is True or (use_skills is None and model_request is None)
-    skill_hit = skill_workflows.trace_direct_match(direct_match, trace) if direct_match is not None else None
-    if skill_hit is None and allow_skill:
+    preview_request = bool(route_preview_target(normalized(text)))
+    skill_hit = skill_workflows.trace_direct_match(direct_match, trace) if direct_match is not None and not preview_request else None
+    if skill_hit is None and allow_skill and not preview_request:
         skill_hit = skill_workflows.match_direct_request(text, caps, trace=trace)
     if skill_hit is not None:
         steps = skill_hit["steps"]
@@ -1164,6 +1260,8 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
         skill_meta = skill_hit["skill"]
     if steps is None:
         steps = local_plan(text,caps)
+    if steps is None and preview_request:
+        raise failure(Refused, "当前无法按已注册的只读契约试算路线", "planner.route_preview_only", "planner")
     if steps is None:
         # Navigation by this adapter requires explicit coordinates. Withhold a
         # capability that could never pass validation for the current request.
@@ -1225,7 +1323,8 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
         if skill_meta is not None:
             row["skill"] = skill_meta
         validated.append(row)
-    check_points=planned_coordinates or (coordinates and (MOVE_TERMS.search(text) or all(s["tool"] in BASE for s in validated)))
+    check_points=planned_coordinates or (coordinates and not preview_request and
+                                         (MOVE_TERMS.search(text) or all(s["tool"] in BASE for s in validated)))
     if check_points and planned_coordinates!=coordinates:
         raise Refused("规划结果遗漏、重复或调整了请求中的坐标顺序")
     covered = {key for step in validated for key in caps[step["tool"]].get("outcomes",{})}

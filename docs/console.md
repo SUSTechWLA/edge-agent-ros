@@ -122,4 +122,6 @@
 
 顶部「模块 n/m」按钮（或按 `m`）打开只读的模块状态对话框，列出插件表、服务表与宿主错误；对话框不提供装载、卸载或换版。键盘快捷键：`1`–`4` 切换任务会话 / 实时监控 / 运行复盘 / 事件记录，`t` 切换主题，`m` 开关模块对话框；焦点在输入框内时不触发。
 
+任务弹窗在不能下发时（只读观测台、历史回放、连接中断）会直接说明原因并禁用提交按钮，不再点了没反应；规格见 [SDD-089](specs/SDD-089-console-task-submit-feedback.md)。
+
 校验入口：`node --test tests/map_semantic_workbench.test.mjs`；对运行中的控制台执行 `node scripts/console_instrument_probe.mjs http://127.0.0.1:8921/ artifacts/verification/console-instruments` 重新采集读数、双主题截图、对话框与回放占位。规格见 [SDD-088](specs/SDD-088-console-instrument-readouts.md)。

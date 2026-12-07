@@ -109,7 +109,7 @@ class _MockSurveyNavHandler(BaseHTTPRequestHandler):
         reply = {
             "operation_id": body.get("operation_id", ""),
             "state": "SUCCEEDED",
-            "detail": f"mock navigated to {body.get('place', '')}",
+            "detail": "mock navigated to " + body["arguments"].get("place", ""),
         }
         raw = json.dumps(reply, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
@@ -285,8 +285,8 @@ def main() -> None:
         assert t_cpp_status["state"] == "SUCCEEDED" and abs(t_cpp_status["result"]["x"] - 3.5) < 1e-4, t_cpp_status
 
         t_cpp_nav = run_cpp_task("cpp-nav", "前往中心开阔广场")
-        assert t_cpp_nav["state"] == "SUCCEEDED" and t_cpp_nav["provider"] == "skill/semantic_navigation@1.2.0", t_cpp_nav
-        assert any(c["body"].get("place") == "中心开阔广场" for c in mock_nav.calls), mock_nav.calls
+        assert t_cpp_nav["state"] == "SUCCEEDED" and t_cpp_nav["provider"] == "skill/semantic_navigation@1.4.0", t_cpp_nav
+        assert any(c["body"]["arguments"].get("place") == "中心开阔广场" for c in mock_nav.calls), mock_nav.calls
 
         t_cpp_comp = run_cpp_task("cpp-compound", "先自主探索建图再前往充电桩")
         assert t_cpp_comp["state"] == "BLOCKED" and t_cpp_comp["provider"] == "cpp20/compound_barrier", t_cpp_comp

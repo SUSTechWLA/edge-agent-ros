@@ -6,6 +6,7 @@ import re
 import sys
 import threading
 import time
+from edge_contracts.scene_graph import validate_entity_binding
 
 
 def _text(value, limit):
@@ -50,6 +51,18 @@ class SemanticObservations:
             return
         item = {k: row[k] for k in ("label", "frame", "point", "source_id", "source_kind",
                                      "stamp_s", "confidence", "evidence_ref")}
+        ref = row.get("map_ref") if isinstance(row.get("map_ref"), dict) else {}
+        claimed = row.get("entity_binding", {
+            "entity_id": row.get("entity_id"), "label": row["label"],
+            "map_id": row.get("map_id", ref.get("id")),
+            "map_revision": row.get("map_revision", ref.get("revision")),
+        })
+        try:
+            binding = validate_entity_binding(claimed)
+        except ValueError:
+            binding = None
+        if binding and binding["label"] == row["label"]:
+            item.update(binding)
         with self._lock:
             if any(previous["evidence_ref"] == item["evidence_ref"] for _, previous in self._recent):
                 return

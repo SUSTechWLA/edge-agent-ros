@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+from threading import Lock
 import time
 
 from edge_contracts.hd_map_tiles import extract_corridor_subgrid
@@ -332,6 +333,42 @@ class MapStore:
         return out
 
 
+class SurveyProviderHTTP(PreviewHTTP):
+    """Keep bounded execution separate from read-only health and fault inspection."""
+
+    def __init__(self, address, endpoints, handler):
+        self.limits = {"work": 8, "lookup": 2}
+        self.active = {}
+        self.busy_rejections = 0
+        self.admission = Lock()
+        super().__init__(address, endpoints, handler, connection_limit=sum(self.limits.values()) + 2)
+
+    @staticmethod
+    def lane(path):
+        return "lookup" if path in ("/resolve", "/scene-query") else "work"
+
+    def start_work(self, path):
+        lane = self.lane(path)
+        with self.admission:
+            count = sum(n for p, n in self.active.items() if self.lane(p) == lane)
+            if count >= self.limits[lane]:
+                self.busy_rejections += 1
+                return False
+            self.active[path] = self.active.get(path, 0) + 1
+            return True
+
+    def finish_work(self, path):
+        with self.admission:
+            self.active[path] -= 1
+            if not self.active[path]:
+                del self.active[path]
+
+    def diagnostics(self):
+        with self.admission:
+            return {"active_by_path": dict(self.active), "limits": dict(self.limits),
+                    "busy_rejections": self.busy_rejections}
+
+
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, value):
         _, media, raw, _ = json_reply(status, value)
@@ -344,6 +381,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.respond(200, {"status": "ok", "paths": sorted(self.server.node)})
+        elif self.path == "/diagnostics" and isinstance(self.server, SurveyProviderHTTP):
+            self.respond(200, self.server.diagnostics())
         else:
             self.respond(404, {"error": "provider_endpoint_unavailable"})
 
@@ -352,6 +391,16 @@ class Handler(BaseHTTPRequestHandler):
         if handler is None:
             self.respond(404, {"error": "provider_endpoint_unavailable"})
             return
+        if not isinstance(self.server, SurveyProviderHTTP):
+            return self.execute(handler)
+        if not self.server.start_work(self.path):
+            return self.respond(503, {"error": "provider_busy", "retryable": True})
+        try:
+            return self.execute(handler)
+        finally:
+            self.server.finish_work(self.path)
+
+    def execute(self, handler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 1 <= length <= REQUEST_LIMIT:
@@ -392,7 +441,7 @@ def build_provider_endpoints(state, role="all"):
 
 def serve(bind, port, state, role):
     endpoints = build_provider_endpoints(state, role)
-    with PreviewHTTP((bind, port), endpoints, Handler) as server:
+    with SurveyProviderHTTP((bind, port), endpoints, Handler) as server:
         server.serve_forever()
 
 

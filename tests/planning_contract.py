@@ -227,5 +227,31 @@ class PlannerContract(unittest.TestCase):
         self.assertEqual([s["tool"] for s in steps],["inspect","camera"])
 
 
+class CockpitGroundPointPlanning(unittest.TestCase):
+    """SDD-089 AC-6: local perception map ground-point prefill must route 0-LLM to inspect+status."""
+
+    def test_cockpit_odom_ground_point_routes_zero_llm_with_or_without_survey_tool(self):
+        nav = json.loads((ROOT / "capabilities/hardware-autonomy/tools/navigate-survey-place.json").read_text(encoding="utf-8"))
+        text = "前往 odom 坐标系下的 (1.04, -1.52) 米，巡检周边环境并汇报传感器状态"
+        for caps in (dict(planning.BASE), {**planning.BASE, nav["id"]: nav}):
+            with patch.object(planning, "model_proposal", side_effect=AssertionError("LLM must not be called")):
+                provider, steps = planning.plan(text, caps, use_skills=True)
+            self.assertEqual(provider, "local")
+            self.assertEqual([(s["tool"], s["args"]) for s in steps], [
+                ("inspect", {"points": [[1.04, -1.52]]}),
+                ("status", {}),
+            ])
+
+    def test_cockpit_non_odom_frame_is_refused_and_coords_never_hijack_survey_place(self):
+        nav = json.loads((ROOT / "capabilities/hardware-autonomy/tools/navigate-survey-place.json").read_text(encoding="utf-8"))
+        caps = {**planning.BASE, nav["id"]: nav}
+        with self.assertRaises(planning.Refused) as err:
+            planning.plan("前往 map 坐标系下的 (1.04, -1.52) 米，巡检周边环境并汇报传感器状态", caps, use_skills=True)
+        self.assertEqual(err.exception.code, "planner.coordinate_frame_mismatch")
+        # Even when a coordinate sentence falls outside the 0-LLM inspect template, match_utterances
+        # must not hijack it into navigate_survey_place.
+        self.assertIsNone(planning.local_plan("前往 (1.04, -1.52) 然后打开补光灯", caps))
+
+
 if __name__ == "__main__":
     unittest.main()

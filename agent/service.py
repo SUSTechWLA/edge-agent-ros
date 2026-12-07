@@ -6,6 +6,7 @@ import os
 import re
 import threading
 import time
+from urllib.request import urlopen
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -103,6 +104,21 @@ class _BaseRobot:
     def odometry(self):
         raise NotImplementedError
 
+    def geographic_position(self):
+        port = os.environ.get("EDGE_CONSOLE_PORT", "8765")
+        url = os.environ.get("EDGE_RTK_FRAME_URL", f"http://127.0.0.1:{port}/api/live-sensor-frame?sensor=rtk")
+        try:
+            with urlopen(url, timeout=1.5) as response:
+                frame = json.loads(response.read(16385))
+            fix = frame.get("rtk") or {}
+            if frame.get("sensor") == "rtk":
+                return {"frame": "WGS84", "source": frame.get("topic"), "latitude": fix.get("latitude"),
+                        "longitude": fix.get("longitude"), "fresh": frame.get("fresh"),
+                        "fix_quality": fix.get("fix_quality"), "age_s": frame.get("age_s")}
+        except (OSError, ValueError, AttributeError):
+            pass
+        return {}
+
     def _get_mission_status(self, op):
         raise NotImplementedError
 
@@ -110,13 +126,29 @@ class _BaseRobot:
         raise NotImplementedError
 
     def run(self, step, op, cap, trace=None, context=None):
+        evidence = self._dispatch(step, op, cap, trace, context)
+        if step["tool"] == "status" and step.get("status_frame") == "WGS84" and evidence is not None:
+            fields = evidence if isinstance(evidence, dict) else {}
+            lat, lon, age = fields.get("latitude"), fields.get("longitude"), fields.get("age_s")
+            if not (fields.get("frame") == "WGS84" and isinstance(fields.get("source"), str) and fields["source"].strip()
+                    and fields.get("fresh") is True and type(fields.get("fix_quality")) is int
+                    and fields["fix_quality"] in (1, 2, 4, 5)
+                    and all(type(n) in (float, int) and math.isfinite(n) for n in (lat, lon, age))
+                    and abs(lat) <= 90 and abs(lon) <= 180 and 0 <= age <= 5):
+                raise failure(Refused, "当前没有新鲜有效的 WGS84 经纬度观测，里程计 x/y 仅表示局部坐标",
+                              "tool.gnss_unavailable", "gnss")
+        return evidence
+
+    def _dispatch(self, step, op, cap, trace, context):
         read_authority.authorize_dispatch([step])
         policy = os.getenv("EDGE_FEEDBACK_POLICY")
         if "feedback" in step and "physical_pin" in step:
             return feedback_admission.poll_or_issue(step, op, cap, policy, registry, owner_status=host.call_for,
                         issue=lambda: host.invoke(step, op, cap, trace, context, http_json))
         feedback_admission.authorize_dispatch(step, op, cap, policy, registry)
-        if step["tool"] == "status" and not cap.get("endpoint"):
+        if step["tool"] == "status" and not cap.get("endpoint") and "soft_pin" not in step and "derived" not in cap:
+            if step.get("status_frame") == "WGS84":
+                return self.geographic_position()
             return self.odometry()
         if "derived" in cap and not cap.get("endpoint") and "soft_pin" not in step:
             if is_series(cap):
@@ -431,7 +463,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(202,self.server.journal.resume(key))
             if not isinstance(text,str) or not 1<=len(text.strip())<=4096:
                 raise ValueError("任务文本长度应为 1–4096 字符")
-            self.send(202,self.server.journal.create(key,text.strip(),request.get("trigger")))
+            kwargs = {"entity_binding": request["entity_binding"]} if "entity_binding" in request else {}
+            if "entity_binding" in kwargs and kwargs["entity_binding"] is None:
+                raise ValueError("entity_binding_mismatch")
+            self.send(202,self.server.journal.create(key,text.strip(),request.get("trigger"),**kwargs))
         except (TypeError,ValueError) as exc:
             self.send(400,{"detail":str(exc)})
         except Refused as exc:

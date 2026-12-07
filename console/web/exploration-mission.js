@@ -428,7 +428,7 @@ function paintBoundaryDiagnosis(mission) {
   const st = diag.system_state || {};
   const stateRows = [
     ['当前位姿', st.pose || '—'],
-    ['当前车速', st.speed || '0.00 m/s'],
+    ['当前车速', st.speed || '未知'],
     ['底盘构型', st.locomotion || '—'],
     ['累计实走', Number.isFinite(st.distance_traveled_m) ? `${number(st.distance_traveled_m, 2)} m` : '—'],
     ['巡航站点', st.stops_progress || '—'],
@@ -1538,8 +1538,12 @@ async function read() {
     activeEnvironment = snapshot.environment || 'simulation';
     const isHardware = activeEnvironment === 'hardware';
     connected = interactiveEnvironment(snapshot.environment);
-    show('connection', !connected ? '自主台未就绪' : (isHardware ? '实车在线' : '实时仿真'));
-    el('connection').dataset.tone = connected ? 'good' : 'warning';
+    const projection = snapshot.projection;
+    const statusTime = projection?.committed_at_s || snapshot.mission?.updated;
+    const connection = projection?.stale ? '状态读取暂忙 · 上次保存' + (statusTime ? ' ' + timestamp(statusTime) : '') :
+      !connected ? '自主台未就绪' : (isHardware ? '实车在线' : '实时仿真');
+    show('connection', connection);
+    el('connection').dataset.tone = connected && !projection?.stale ? 'good' : 'warning';
     knownTasks = Array.isArray(snapshot.tasks) ? snapshot.tasks : [];
     const actual = snapshot.mission?.id ? snapshot.mission : null;
     const confirmedMarkers = (actual?.markers || []).filter(m => m.status === 'confirmed');

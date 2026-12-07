@@ -71,6 +71,7 @@ class VisualDetection:
     environment: str | None = None
     source_kind: str = "local_visual_detector"
     evidence_ref: str | None = None
+    image_sha256: str | None = None
 
 
 class VisualDetectorBackend(Protocol):
@@ -99,6 +100,146 @@ class NullVisualBackend:
         stamp_s: float,
     ) -> list[VisualDetection]:
         return []
+
+
+class OfflineFacilitySignBackend:
+    """Offline board-local facility & doorplate OCR/fiducial detector consuming registered depth + intrinsics."""
+
+    name = "offline_facility_sign_ocr"
+
+    def __init__(
+        self,
+        *,
+        tag_catalog: dict[str, dict[str, Any]] | None = None,
+        min_confidence: float = 0.75,
+        min_depth_m: float = 0.25,
+        max_depth_m: float = 10.0,
+        max_stamp_skew_s: float = 0.60,
+    ) -> None:
+        self.tag_catalog: dict[str, dict[str, Any]] = dict(tag_catalog or {})
+        self.min_confidence = float(min_confidence)
+        self.min_depth_m = float(min_depth_m)
+        self.max_depth_m = float(max_depth_m)
+        self.max_stamp_skew_s = float(max_stamp_skew_s)
+
+    def _project_detection_xy(
+        self,
+        raw: dict[str, Any],
+        viz_snapshot: dict[str, Any],
+        robot_pose: tuple[float, float, float],
+    ) -> tuple[float, float] | None:
+        rx, ry, ryaw = float(robot_pose[0]), float(robot_pose[1]), float(robot_pose[2])
+        cos_r, sin_r = math.cos(ryaw), math.sin(ryaw)
+
+        anchor = raw.get("anchor_xy")
+        if isinstance(anchor, (list, tuple)) and len(anchor) >= 2:
+            wx, wy = float(anchor[0]), float(anchor[1])
+            if math.isfinite(wx) and math.isfinite(wy):
+                return (wx, wy)
+
+        body_xy = raw.get("body_xy")
+        if isinstance(body_xy, (list, tuple)) and len(body_xy) >= 2:
+            bx, by = float(body_xy[0]), float(body_xy[1])
+            if math.isfinite(bx) and math.isfinite(by):
+                dist = math.hypot(bx, by)
+                if self.min_depth_m <= dist <= self.max_depth_m:
+                    return (rx + cos_r * bx - sin_r * by, ry + sin_r * bx + cos_r * by)
+            return None
+
+        uv = raw.get("pixel_uv")
+        depth_m = raw.get("depth_m")
+        intr = raw.get("camera_intrinsics") or viz_snapshot.get("camera_intrinsics")
+        if (
+            isinstance(uv, (list, tuple))
+            and len(uv) >= 2
+            and isinstance(depth_m, (int, float))
+            and math.isfinite(float(depth_m))
+            and self.min_depth_m <= float(depth_m) <= self.max_depth_m
+            and isinstance(intr, dict)
+        ):
+            fx = float(intr.get("fx", 0.0))
+            cx = float(intr.get("cx", 0.0))
+            if fx > 1.0 and math.isfinite(fx) and math.isfinite(cx):
+                u = float(uv[0])
+                z_cam = float(depth_m)
+                x_cam_right = (u - cx) * z_cam / fx
+                ext = raw.get("extrinsic_base_cam") or viz_snapshot.get("extrinsic_base_cam") or {}
+                tx = float(ext.get("tx", 0.0))
+                ty = float(ext.get("ty", 0.0))
+                cam_yaw = float(ext.get("yaw", 0.0))
+                # Optical frame (Z forward, X right) -> ROS base frame (X forward, Y left)
+                bx_local = z_cam
+                by_local = -x_cam_right
+                cb, sb = math.cos(cam_yaw), math.sin(cam_yaw)
+                bx = tx + cb * bx_local - sb * by_local
+                by = ty + sb * bx_local + cb * by_local
+                return (rx + cos_r * bx - sin_r * by, ry + sin_r * bx + cos_r * by)
+        return None
+
+    def detect(
+        self,
+        viz_snapshot: dict[str, Any],
+        robot_pose: tuple[float, float, float],
+        stamp_s: float,
+    ) -> list[VisualDetection]:
+        if not isinstance(viz_snapshot, dict):
+            return []
+        snap_stamp = viz_snapshot.get("stamp_s")
+        img_sha = str(viz_snapshot.get("image_sha256") or "")
+        if (type(snap_stamp) not in (int, float) or not math.isfinite(snap_stamp) or snap_stamp <= 0
+                or not math.isfinite(stamp_s) or abs(stamp_s - snap_stamp) > self.max_stamp_skew_s
+                or len(img_sha) != 64 or any(c not in "0123456789abcdef" for c in img_sha)):
+            return []
+        det_stamp = float(snap_stamp)
+        raw_items: list[dict[str, Any]] = []
+        for key in ("facility_detections", "ocr_signs", "fiducial_detections"):
+            seq = viz_snapshot.get(key)
+            if isinstance(seq, list):
+                raw_items.extend(x for x in seq if isinstance(x, dict))
+
+        outputs: list[VisualDetection] = []
+        for idx, item in enumerate(raw_items):
+            conf = float(item.get("confidence", 0.0)) if isinstance(item.get("confidence"), (int, float)) else 0.0
+            if not math.isfinite(conf) or conf < self.min_confidence:
+                continue
+            tag_key = str(item.get("tag_id") or item.get("ocr_text") or "").strip()
+            catalog_entry = self.tag_catalog.get(tag_key, {}) if tag_key else {}
+            label = str(item.get("label") or catalog_entry.get("label") or "").strip()
+            if not label:
+                continue
+            xy_world = self._project_detection_xy(item, viz_snapshot, robot_pose)
+            if xy_world is None:
+                continue
+            ocr_text = item.get("ocr_text") or catalog_entry.get("ocr_text")
+            category = item.get("category") or catalog_entry.get("category") or canonical_category(label)
+            ev_seed = {
+                "img": img_sha,
+                "idx": idx,
+                "label": label,
+                "ocr": ocr_text,
+            }
+            ev_ref = hashlib.sha256(json.dumps(ev_seed, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+            outputs.append(
+                VisualDetection(
+                    label=label,
+                    anchor_xy=xy_world,
+                    confidence=conf,
+                    stamp_s=det_stamp,
+                    category=str(category) if category else None,
+                    ocr_text=str(ocr_text) if ocr_text else None,
+                    aliases=list(item.get("aliases") or catalog_entry.get("aliases") or []),
+                    attributes=list(item.get("attributes") or catalog_entry.get("attributes") or []),
+                    building=item.get("building") or catalog_entry.get("building"),
+                    floor=item.get("floor") or catalog_entry.get("floor"),
+                    zone=item.get("zone") or catalog_entry.get("zone"),
+                    zone_label=item.get("zone_label") or catalog_entry.get("zone_label"),
+                    environment=item.get("environment") or catalog_entry.get("environment"),
+                    source_kind=str(item.get("source_kind") or "offline_facility_ocr"),
+                    evidence_ref=ev_ref,
+                    image_sha256=img_sha,
+                )
+            )
+        return outputs
 
 
 class SemanticObservationRouter:
@@ -218,6 +359,8 @@ class SemanticObservationRouter:
             }
             if det.ocr_text:
                 g_obs["ocr_text"] = det.ocr_text
+            if det.image_sha256:
+                g_obs["image_sha256"] = det.image_sha256
             if det.aliases:
                 g_obs["aliases"] = list(det.aliases[:16])
             if det.attributes:
@@ -283,6 +426,9 @@ def run_ros_node(argv: list[str] | None = None) -> int:
     parser.add_argument("--global-out-topic", default="/edge/semantic/observation")
     parser.add_argument("--scan-hz", type=float, default=5.0)
     parser.add_argument("--visual-hz", type=float, default=1.5)
+    parser.add_argument("--visual-backend", choices=("none", "offline_facility_sign"),
+                        default=os.getenv("EDGE_VISUAL_BACKEND", "none"))
+    parser.add_argument("--facility-catalog", default=os.getenv("EDGE_FACILITY_CATALOG", ""))
     args = parser.parse_args(argv)
 
     import rclpy
@@ -305,7 +451,14 @@ def run_ros_node(argv: list[str] | None = None) -> int:
     local_pub = node.create_publisher(String, args.local_out_topic, 10)
     global_pub = node.create_publisher(String, args.global_out_topic, 10)
 
-    router = SemanticObservationRouter(frame=args.frame)
+    v_backend: VisualDetectorBackend | None = None
+    if args.visual_backend == "offline_facility_sign":
+        cat_data = {}
+        if args.facility_catalog and os.path.isfile(args.facility_catalog):
+            with open(args.facility_catalog, "rb") as cf:
+                cat_data = json.loads(cf.read().decode("utf-8"))
+        v_backend = OfflineFacilitySignBackend(tag_catalog=cat_data)
+    router = SemanticObservationRouter(frame=args.frame, visual_backend=v_backend)
     latest_pose: list[tuple[float, float, float, float] | None] = [None]
     last_scan_mono = [0.0]
     scan_period = 1.0 / max(1.0, min(10.0, float(args.scan_hz)))

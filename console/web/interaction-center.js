@@ -1020,7 +1020,9 @@ const InteractionCenter = (() => {
       }
       feedbackLevel = 'info';
       feedbackText = route === 'agent_pause'
-        ? '任务已安全暂停，进度已保存。需要继续时可在任务会话或标定面板点击“恢复任务”。'
+        ? (req.source === 'calibration'
+          ? '标定任务已暂停并保存进度，工位已联动锁车。需要继续时可点击“恢复任务”。'
+          : '已停止派发新步骤并保存任务进度；底盘是否已停稳请核对同屏物理运动回执与速度读数。')
         : route === 'agent_followup'
           ? '已提交你的方案并交由 Agent 接续执行。'
           : '已提交确认，系统正在继续执行。';

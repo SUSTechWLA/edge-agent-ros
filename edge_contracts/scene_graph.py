@@ -132,9 +132,11 @@ CATEGORY_SYNONYMS: dict[str, str] = {
     "conference_room": "meeting_room",
     "会议室": "meeting_room",
     "fire_hydrant": "fire_hydrant",
+    "hydrant": "fire_hydrant",
     "消防栓": "fire_hydrant",
     "消火栓": "fire_hydrant",
     "fire_extinguisher": "fire_extinguisher",
+    "extinguisher": "fire_extinguisher",
     "灭火器": "fire_extinguisher",
     "shelf": "shelf",
     "rack": "shelf",
@@ -180,6 +182,10 @@ _NEAREST_TOKENS: tuple[str, ...] = ("最近", "就近", "附近", "旁边", "nea
 _FLOOR_RE = re.compile(r"(?:(B\d+)|(\d{1,2})\s*[fF层楼]|(?:[fF])(\d{1,2})|(负一|负二|地下一|地下二|[一二三四五六七八九十])[层楼])")
 _BUILDING_RE = re.compile(r"([A-Za-z]\s*[栋座区馆]|[一二三四五六七八九十\d]+\s*号[楼栋区]|教学楼|实验楼|办公楼|宿舍楼|仓库[A-Za-z\d]?)")
 _OCR_RE = re.compile(r"(?:(?<![A-Za-z0-9])([A-Za-z]{1,2}[-]?\d{2,4})(?![A-Za-z0-9])|(\d{1,3})\s*号(?:桩|梯|门|位|架|室)?|#(\d{1,4}))")
+_EXPLICIT_ENTITY_ID_RE = re.compile(
+    r"(?:\[\s*#([A-Za-z0-9_.:-]{3,80})\s*\]|\b(poi-[a-f0-9]{8,32}|ent-[A-Za-z0-9_.-]{3,64})\b)",
+    re.I,
+)
 
 
 def _norm_text(value: str) -> str:
@@ -273,8 +279,17 @@ def assign_zone_for_point(
     if not candidates:
         candidates = list(zones)
     for z in candidates:
-        poly = z.get("polygon_xy")
+        poly = z.get("polygon_xy") or z.get("polygon")
         if isinstance(poly, list) and len(poly) >= 3 and _point_in_polygon((px, py), poly):
+            return z
+        b = z.get("bounds")
+        if (
+            isinstance(b, (list, tuple))
+            and len(b) == 4
+            and all(isinstance(v, (int, float)) and math.isfinite(float(v)) for v in b)
+            and float(b[0]) <= px <= float(b[2])
+            and float(b[1]) <= py <= float(b[3])
+        ):
             return z
     best: tuple[float, dict[str, Any]] | None = None
     for z in candidates:
@@ -398,17 +413,22 @@ def parse_natural_language_scene_query(
             parsed["category"] = canonical_category(parsed["category"])
         if parsed.get("scope_floor"):
             parsed["scope_floor"] = normalize_floor(parsed["scope_floor"]) or parsed["scope_floor"]
+        if parsed.get("entity_id") and not parsed.get("explicit_entity_id"):
+            parsed["explicit_entity_id"] = str(parsed["entity_id"]).strip()
         parsed.setdefault("policy", "auto")
         parsed.setdefault("attributes", [])
         return parsed
 
     raw_text = str(query or "").strip()
-    norm = _norm_text(raw_text)
+    id_match = _EXPLICIT_ENTITY_ID_RE.search(raw_text)
+    explicit_entity_id = (id_match.group(1) or id_match.group(2)) if id_match else None
+    cleaned_for_slots = _EXPLICIT_ENTITY_ID_RE.sub(" ", raw_text).strip()
+    norm = _norm_text(cleaned_for_slots)
 
     policy = "auto"
-    if any(tok in norm or tok in raw_text.casefold() for tok in _BATCH_TOKENS):
+    if any(tok in norm or tok in cleaned_for_slots.casefold() for tok in _BATCH_TOKENS):
         policy = "all"
-    elif any(tok in norm or tok in raw_text.casefold() for tok in _NEAREST_TOKENS):
+    elif any(tok in norm or tok in cleaned_for_slots.casefold() for tok in _NEAREST_TOKENS):
         policy = "nearest"
 
     environment = None
@@ -417,18 +437,18 @@ def parse_natural_language_scene_query(
             environment = env_val
             break
 
-    scope_floor = normalize_floor(raw_text)
-    b_match = _BUILDING_RE.search(raw_text)
+    scope_floor = normalize_floor(cleaned_for_slots)
+    b_match = _BUILDING_RE.search(cleaned_for_slots)
     scope_building = b_match.group(1).replace(" ", "") if b_match else None
 
     ocr_code = None
-    o_match = _OCR_RE.search(raw_text)
+    o_match = _OCR_RE.search(cleaned_for_slots)
     if o_match:
         ocr_code = next((g for g in o_match.groups() if g), None)
         if ocr_code:
             ocr_code = ocr_code.upper()
 
-    attributes = [attr for attr in _KNOWN_ATTRIBUTES if attr in raw_text.casefold() or attr in norm]
+    attributes = [attr for attr in _KNOWN_ATTRIBUTES if attr in cleaned_for_slots.casefold() or attr in norm]
 
     # Extract category using synonym table
     category = ""
@@ -441,6 +461,7 @@ def parse_natural_language_scene_query(
     scope_zone = None
     for z_hint in (
         "林荫主干道", "中心广场", "连廊建筑", "北区枢纽",
+        "走廊东侧", "走廊西侧", "走廊南侧", "走廊北侧",
         "东走廊", "西走廊", "南走廊", "北走廊", "东区", "西区", "南区", "北区",
         "门厅", "大厅", "走廊", "仓库", "广场", "林荫", "连廊", "枢纽",
     ):
@@ -450,6 +471,7 @@ def parse_natural_language_scene_query(
 
     return {
         "raw_text": raw_text,
+        "explicit_entity_id": explicit_entity_id,
         "category": category,
         "scope_building": scope_building,
         "scope_floor": scope_floor,
@@ -513,7 +535,7 @@ def build_scene_graph_from_markers(
                 parent_zone_id = zone_obj.get("zone_id")
         floor_val = normalize_floor(row.get("floor") or (zone_obj.get("floor") if zone_obj else None))
         building_val = row.get("building") or (zone_obj.get("building") if zone_obj else None)
-        zone_label = row.get("zone_label") or (zone_obj.get("name") if zone_obj else None)
+        zone_label = row.get("zone_label") or (zone_obj.get("name") or zone_obj.get("label") if zone_obj else None)
         env_val = row.get("environment") or (zone_obj.get("environment") if zone_obj else None)
         ocr_val = row.get("ocr_text")
         if not ocr_val:
@@ -539,11 +561,29 @@ def build_scene_graph_from_markers(
             "entrance_pose": list(row["entrance_pose"]) if row.get("entrance_pose") is not None else None,
             "state": str(row.get("state") or "proposed"),
             "reason": row.get("reason"),
-            "source_kind": row.get("source_kind"),
+            "source_kind": row.get("source_kind") or (
+                row["observations"][0].get("source_kind")
+                if isinstance(row.get("observations"), list) and row["observations"]
+                else None
+            ),
             "evidence_ref": row.get("evidence_ref") or (
                 row["observations"][0].get("evidence_ref")
                 if isinstance(row.get("observations"), list) and row["observations"]
                 else None
+            ),
+            "observation_sources": (
+                list(row["observation_sources"])
+                if isinstance(row.get("observation_sources"), list)
+                else [
+                    {
+                        "source_id": obs.get("source_id"),
+                        "source_kind": obs.get("source_kind"),
+                        "evidence_ref": obs.get("evidence_ref"),
+                        "stamp_s": obs.get("stamp_s"),
+                    }
+                    for obs in (row.get("observations") or [])[:8]
+                    if isinstance(obs, dict)
+                ]
             ),
         }
         entities.append(ent)
@@ -566,6 +606,10 @@ def build_scene_graph_from_markers(
 
 def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool, int]:
     """Return `(matched, specificity_score)` using deterministic lexical/category/scope/OCR/attribute rules."""
+    explicit_id = q.get("explicit_entity_id")
+    if explicit_id:
+        return (True, 200) if explicit_id == ent.get("entity_id") else (False, 0)
+
     raw_norm = _norm_text(q.get("raw_text") or "")
     q_cat = q.get("category") or ""
     q_ocr = (q.get("ocr_code") or "").upper()
@@ -593,14 +637,15 @@ def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool,
 
     # 2. Entity identity / OCR / category match
     labels = [_norm_text(ent.get("name") or ""), *(_norm_text(a) for a in ent.get("aliases") or [])]
-    e_cat = canonical_category(ent.get("category") or ent.get("name"))
+    e_cats = {
+        c for c in (canonical_category(ent.get("category")), canonical_category(ent.get("name"))) if c
+    }
     e_ocr = str(ent.get("ocr_text") or "").upper()
-    e_id_norm = _norm_text(ent.get("entity_id") or "")
 
     score = 0
     matched_core = False
 
-    if raw_norm and (raw_norm == e_id_norm or raw_norm in labels):
+    if raw_norm and (q.get("raw_text") == ent.get("entity_id") or raw_norm in labels):
         matched_core = True
         score += 100
     if q_ocr:
@@ -611,7 +656,7 @@ def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool,
         else:
             return False, 0
     if q_cat:
-        if e_cat == q_cat:
+        if q_cat in e_cats:
             matched_core = True
             score += 50
         elif not matched_core:
@@ -671,6 +716,12 @@ def resolve_scene_query(
     r_pose = q.get("robot_pose")
     unavailable = {str(x) for x in (q.get("unavailable_entity_ids") or [])}
     map_ref = scene_graph.get("map_ref") or {}
+    tags = re.findall(r"\[\s*#", q["raw_text"])
+    if tags:
+        named = [m.group(1) for m in _EXPLICIT_ENTITY_ID_RE.finditer(q["raw_text"]) if m.group(1)]
+        if len(named) != len(tags) or set(named) != {q.get("explicit_entity_id")}:
+            return dict(query=q["raw_text"], parsed_query=q, map_ref=map_ref, llm_used=False,
+                        state="unknown", candidates=[], reason="entity_binding_mismatch")
     entities = scene_graph.get("entities") or []
     cap = max(1, min(int(max_disambiguation), 16))
 
@@ -779,6 +830,7 @@ def _public_candidate(ent: dict[str, Any], dist_m: float, topo_ok: bool) -> dict
         "state": ent.get("state"),
         "source_kind": ent.get("source_kind"),
         "evidence_ref": ent.get("evidence_ref"),
+        "observation_sources": list(ent.get("observation_sources") or []),
         "topo_distance_m": round(dist_m, 3) if math.isfinite(dist_m) else None,
         "topo_connected": bool(topo_ok),
     }
@@ -808,6 +860,8 @@ def _resolved_single(
         zone_label=winner.get("zone_label"),
         environment=winner.get("environment"),
         source_kind=winner.get("source_kind"),
+        evidence_ref=winner.get("evidence_ref"),
+        observation_sources=list(winner.get("observation_sources") or []),
         entrance_pose=winner["entrance_pose"],
         topo_distance_m=cand["topo_distance_m"],
         topo_connected=cand["topo_connected"],
@@ -823,3 +877,20 @@ def stable_entity_id(map_id: str, category: str, anchor_xy: list[float] | tuple[
     gy = round(float(anchor_xy[1]) / 0.5)
     seed = f"{map_id}/{canonical_category(category)}/{(ocr_text or '').upper()}/{gx}/{gy}"
     return "poi-" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
+
+
+def validate_entity_binding(value):
+    """A user's pick in one published map revision. Never infer a missing identity."""
+    keys = {"entity_id", "label", "map_id", "map_revision"}
+    if not isinstance(value, dict) or set(value) != keys:
+        raise ValueError("entity_binding_mismatch: incomplete map selection")
+    for key in ("map_id", "map_revision", "entity_id"):
+        token = value[key]
+        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", token):
+            raise ValueError("entity_binding_mismatch: invalid " + key)
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{3,80}", value["entity_id"]):
+        raise ValueError("entity_binding_mismatch: invalid entity_id")
+    label = value["label"]
+    if not isinstance(label, str) or not 1 <= len(label.strip()) <= 128:
+        raise ValueError("entity_binding_mismatch: invalid label")
+    return dict(value)

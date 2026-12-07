@@ -13,7 +13,17 @@ from threading import Lock,Thread
 import time
 from urllib import request as http
 
-from exploration.public_scope import IDENTITY,NS,TTL,VERSION,View,check_request,classify,digest
+try:
+    from exploration.public_scope import IDENTITY,NS,TTL,VERSION,View,check_request,classify,digest
+except ImportError:  # Host unit tests without OpenCV/NumPy still exercise pure HTTP model receipt validation.
+    VERSION = "1.0.2"
+    NS = 10**9
+    TTL = 90 * NS
+    IDENTITY = ("task_id","robot_id","calibration_id","frame","epoch_ns","pose_source","map_source")
+    View = check_request = classify = None
+
+    def digest(value):
+        return sha256(json.dumps(value,allow_nan=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 
 class NoRedirect(http.HTTPRedirectHandler):
@@ -21,7 +31,17 @@ class NoRedirect(http.HTTPRedirectHandler):
         return None
 
 
-def infer(endpoint,capture):
+def accepted_scope_models(configured=None) -> set[str]:
+    raw = configured if configured is not None else os.getenv("EDGE_PUBLIC_SCOPE_MODELS", "deepseek-flash")
+    if isinstance(raw, (set, list, tuple)):
+        models = {str(m).strip() for m in raw if str(m).strip()}
+    else:
+        models = {item.strip() for item in str(raw).split(",") if item.strip()}
+    return models or {"deepseek-flash"}
+
+
+def infer(endpoint,capture,*,accepted_models=None):
+    allowed = accepted_scope_models(accepted_models)
     body = dict(schema_version=1,capture_sha256=digest(capture.metadata),image_sha256=capture.metadata["image_sha256"],
                 jpeg_b64=base64.b64encode(capture.jpeg).decode("ascii"))
     req = http.Request(endpoint,json.dumps(body).encode(),{"Content-Type":"application/json"})
@@ -31,8 +51,9 @@ def infer(endpoint,capture):
         raise ValueError("visual_reply_size")
     result = json.loads(raw)
     receipt = result["adapter"]
-    if (result.get("model") != "deepseek-flash" or result.get("done_reason") != "stop" or
-            receipt["upstream_model"] != "deepseek-flash" or receipt.get("role_version") != "1.0.0"
+    model_name = result.get("model")
+    if (not isinstance(model_name, str) or model_name not in allowed or result.get("done_reason") != "stop" or
+            receipt.get("upstream_model") != model_name or receipt.get("role_version") != "1.0.0"
             or len(receipt.get("source_sha256","")) != 64 or not all(receipt.get(k) for k in ("event_id","call_id","route_sha256"))):
         raise ValueError("visual_model_receipt_invalid")
     return result["observation"],receipt

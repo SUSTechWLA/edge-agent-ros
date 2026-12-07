@@ -6,6 +6,8 @@ from .errors import OperationCanceled, OutcomeUnknown, Refused, failure, remote_
 
 def request(operation_id, step, context=None):
     body = {"operation_id":operation_id,"arguments":step["args"],"version":step["version"]}
+    if "entity_binding" in step:
+        body["entity_binding"] = step["entity_binding"]
     if context is not None:
         body["trace"] = context
     return body

@@ -2,7 +2,7 @@
   "spec": "SDD-088",
   "console": "http://127.0.0.1:8921/",
   "ready": true,
-  "capturedAt": "2026-12-07T03:35:05.842Z",
+  "capturedAt": "2026-12-07T03:52:49.325Z",
   "live": {
     "hash": "#monitor",
     "theme": "light",
@@ -53,11 +53,11 @@
     ],
     "freshAges": [
       "0.0s",
-      "0.3s",
-      "0.1s",
+      "0.2s",
+      "0.2s",
       "0.0s",
       "0.0s",
-      "0.1s"
+      "1.2s"
     ],
     "chip": "模块 16/16",
     "chipTone": "ok",
@@ -119,11 +119,11 @@
     ],
     "freshAges": [
       "0.0s",
+      "0.3s",
       "0.1s",
-      "0.2s",
       "0.0s",
       "0.0s",
-      "1.2s"
+      "0.7s"
     ],
     "chip": "模块 16/16",
     "chipTone": "ok",
@@ -142,6 +142,13 @@
     "serviceRows": 17,
     "errorRows": 0,
     "writeControls": 0
+  },
+  "taskDialog": {
+    "open": true,
+    "feedback": "当前工作台是只读观测台，未连接任务代理，不能下发任务。",
+    "tone": "warn",
+    "submitDisabled": true,
+    "taskProxyMode": "observe"
   },
   "replay": {
     "hash": "#monitor",
@@ -259,11 +266,11 @@
     ],
     "freshAges": [
       "0.1s",
-      "0.2s",
       "0.1s",
       "0.1s",
       "0.1s",
-      "0.9s"
+      "0.1s",
+      "0.1s"
     ],
     "chip": "模块 16/16",
     "chipTone": "ok",
@@ -275,5 +282,5 @@
     "services": 17,
     "hostErrors": []
   },
-  "eventRows": 30
+  "eventRows": 24
 }

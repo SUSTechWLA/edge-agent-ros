@@ -10,9 +10,9 @@ def json_reply(status,obj):
 
 
 class PreviewHTTP(ThreadingHTTPServer):
-    def __init__(self,address,node,handler):
+    def __init__(self,address,node,handler,*,connection_limit=8):
         self.node=node
-        self.slots=threading.BoundedSemaphore(8)
+        self.slots=threading.BoundedSemaphore(connection_limit)
         super().__init__(address,handler)
 
     def process_request(self,request,address):

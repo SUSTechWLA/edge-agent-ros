@@ -13,6 +13,23 @@ from .catalog import is_series
 from .verification import finish_step, prepare_verification, save_candidate, verify_candidate
 
 
+def bind_map_selection(steps, caps, selection):
+    """Pin the selection only to providers whose actual invocation carries the field."""
+    supported = []
+    for step in steps:
+        cap = caps.get(step["tool"], {})
+        if (cap.get("accepts_entity_binding") is True and cap.get("accepts_trace") is True
+                and cap.get("endpoint") and not any(k in cap for k in ("_soft", "_physical"))
+                and binding(cap) == step.get("binding")):
+            supported.append(step)
+        elif cap.get("effect") != "read":
+            raise failure(Refused, "提供者不支持本次地图修订绑定", "entity_binding_mismatch", "planner")
+    if not supported:
+        raise failure(Refused, "所选地点未绑定到计划", "entity_binding_mismatch", "planner")
+    for step in supported:
+        step["entity_binding"] = selection
+
+
 def task_plan(journal, task, trace, *, registry, planner, read_only_planner, freeze):
     # Persist the exact proposal before crossing the socket. A lost reply can
     # then replay this request without a second LLM call or an alternate route.
@@ -48,6 +65,8 @@ def task_plan(journal, task, trace, *, registry, planner, read_only_planner, fre
             provider, steps = planner(task["text"], caps, trace, operator_task=(journal, task["id"]))
         else:
             provider, steps = planner(task["text"],caps,trace)
+        if task.get("entity_binding"):
+            bind_map_selection(steps, caps, task["entity_binding"])
         managed = False
         for step in steps:
             cap = caps[step["tool"]]
@@ -97,6 +116,9 @@ def worker(journal, robot, planning, verifying=False, *, keep_running, plan_task
         try:
             if planning:
                 t["provider"],t["steps"] = plan_task(journal,t,trace)
+                if t.get("entity_binding") and not any(s.get("entity_binding")==t["entity_binding"] for s in t["steps"]):
+                    # Station-direct and feedback planners may produce steps outside task_plan.
+                    bind_map_selection(t["steps"], registry(), t["entity_binding"])
                 t["retries"]=0
                 journal.save(t,"RUNNING","已验证计划",kind="planned")
                 continue

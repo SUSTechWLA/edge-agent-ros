@@ -24,6 +24,12 @@
   链路条改为 `replay` 状态并显示「快照」。
 - 点击「返回实时」后折线数恢复 `[2, 1, 1]`，占位隐藏，链路条回到 `fresh`。
 
+## 任务弹窗的只读反馈（SDD-089）
+
+- 在只读栈上打开任务弹窗：`#task-feedback` 显示「当前工作台是只读观测台，未连接任务代理，不能下发任务。」，`data-tone="warn"`，`#task-submit` 禁用。
+- 截图 `task-dialog-readonly.png`，结构化结果见 `summary.json` 的 `taskDialog` 段。
+- 可写路径（提交成功、弹窗关闭）未在本栈验证：本栈没有 Agent 服务。
+
 ## 键盘快捷键
 
 - 在 `#task-filter` 输入框内按 `m`：对话框不打开，字符写入输入框。

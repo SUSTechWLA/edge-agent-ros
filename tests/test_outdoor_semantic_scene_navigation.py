@@ -122,6 +122,14 @@ class TestOutdoorSemanticSceneNavigation(unittest.TestCase):
         ref = loaded["map_ref"]
         sg = loaded["scene_graph"]
         semantic = loaded["semantic"]
+        selected = semantic[0]
+        # Even a single candidate with the same label cannot stand in for a missing explicit ID.
+        mixed = dict(selected, entity_id="Door-East")
+        for tag,state in (("Door-East","resolved"),("door-east","unknown"),("obs-门-2","unknown")):
+            result=resolve_place(dict(map_ref=ref, semantic=[mixed],query=f"{mixed['name']} [#{tag}]"))
+            self.assertEqual(result["state"],state)
+            if state=="resolved":
+                self.assertEqual(result["entity_id"],mixed["entity_id"])
 
         # 1) Fungible nearest near courtyard -> CH-03
         res_near = resolve_place({
@@ -196,12 +204,12 @@ class TestOutdoorSemanticSceneNavigation(unittest.TestCase):
             raise AssertionError("LLM must not be called for deterministic semantic navigation skills")
 
         prov1, steps1 = planning.plan("帮我去最近的充电桩", caps, model_request=forbid_llm, use_skills=True)
-        self.assertEqual(prov1, "skill/semantic_navigation@1.2.0")
+        self.assertEqual(prov1, "skill/semantic_navigation@1.4.0")
         self.assertEqual(steps1[0]["tool"], "navigate_survey_place")
         self.assertEqual(steps1[0]["args"], {"place": "最近的充电桩"})
 
         prov2, steps2 = planning.plan("巡检外场所有消防栓", caps, model_request=forbid_llm, use_skills=True)
-        self.assertEqual(prov2, "skill/semantic_navigation@1.2.0")
+        self.assertEqual(prov2, "skill/semantic_navigation@1.4.0")
         self.assertEqual(steps2[0]["tool"], "navigate_survey_place")
         self.assertEqual(steps2[0]["args"], {"place": "巡检外场所有消防栓"})
         self.assertEqual(llm_calls, [])

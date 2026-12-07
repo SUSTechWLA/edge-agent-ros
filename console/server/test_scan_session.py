@@ -11,10 +11,22 @@ from unittest import TestCase, mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from exploration_mission import scan_session
+from exploration_mission import read_mission, scan_session
 
 
 class ScanProxy(TestCase):
+    def test_published_map_and_task_evidence_have_distinct_proxy_queries(self):
+        h = mock.Mock()
+        h.observer.environment = "simulation"
+        with mock.patch.dict(os.environ, {"EDGE_SURVEY_URL":"http://127.0.0.1:8139"}), mock.patch("exploration_mission._relay") as relay:
+            read_mission(h, {"view":["published"]})
+            self.assertEqual(relay.call_args.args[2:], ("GET", "/status?view=published"))
+            read_mission(h, {"task_id":["old-task"]})
+            self.assertEqual(relay.call_args.args[2:], ("GET", "/status?task_id=old-task"))
+            read_mission(h, {"view":["published"], "task_id":["old-task"]})
+            self.assertEqual(h.respond.call_args.args[0], 400)
+            self.assertEqual(relay.call_count, 2)
+
     def test_real_console_http_to_survey_owner_signed_tiles_and_saved_scan(self):
         from main import Handler as Console
         from exploration.scan_store import ScanStore

@@ -144,6 +144,10 @@ RULES = [
     (("perception/sensor_health/*","compose/sensor-health.yaml","tests/system/sensor_health_acceptance.py",
       "tests/system/sensor_health_restart.py","tests/test_sensor_incidents.py"),
      ("plugin-isolation",)),
+    (("tests/system/known_map_acceptance.py", "tests/system/known_map_site.py", "tests/system/known_map_browser.mjs",
+      "tests/system/known_map_chromium.mjs", "tests/system/known_map_cdp_driver.mjs", "tests/system/chromium_cdp.mjs"),
+     ("planner", "agent-contracts", "core", "motion-world", "ui", "rover-commissioning")),
+    (("tests/system/sdd090_native_intents.py","tests/fixtures/sdd090-route-questions.json"), ("planner", "core", "board")),
     (("tests/test_map_texture_pack.py","tests/system/campus_texture_browser.mjs"),("plugin-isolation","campus-world")),
     (("console/web/campus-mission.*","console/server/campus_planning.py","tests/system/campus_mission_browser.cjs",
       "navigation/local_preview.py","tests/test_local_preview.py"), ("planner","ui","campus-world")),
@@ -168,6 +172,7 @@ RULES = [
       "compose/campus-fastlivo2-rtk.yaml", "tests/test_fastlivo2_rtk_fusion.py",
       "tests/test_outdoor_gnss_relocalization.py", "tests/system/outdoor_reloc_end_to_end_sim.py",
       "tests/test_orin_nx_consolidation_and_las_field.py", "tests/test_sdd085_edge_consolidation.py",
+      "tests/test_sdd090_offline_field_autonomy.py",
       "tests/system/real_field_las_orin_nx_sim.py",
       "tests/test_outdoor_resource_accounting.py",
       "navigation/topological_patrol.py", "compose/campus-llm-patrol.yaml",
@@ -257,7 +262,8 @@ RULES = [
     (("console/server/*", "perception/*", "observations/*.json"), (*OBS,"board")),
     (("console/web/review.*","tests/system/review_browser.mjs"), ("ui","console-missions","places")),
     (("console/web/*", "tests/system/console_browser.mjs", "tests/map_console_scan.test.mjs",
-      "tests/cockpit_semantics.test.mjs", "tests/human_interaction.test.mjs", "tests/calibration_studio.test.mjs"), ("ui","console-missions")),
+      "tests/cockpit_semantics.test.mjs", "tests/human_interaction.test.mjs", "tests/calibration_studio.test.mjs",
+      "tests/console_task_dialog.test.mjs", "tests/console_motion_and_atlas.test.mjs"), ("ui","console-missions")),
     (("console/web/theme.css", "console/web/theme.js", "scripts/console_theme_tokens.py",
       "scripts/console_theme_screenshots.mjs", "scripts/console_theme_probe.js",
       "tests/test_console_theme.py"), ("ui",)),
@@ -320,6 +326,15 @@ def selection(files=None):
 
 
 class TestSelection(unittest.TestCase):
+    def test_known_map_acceptance_consumers(self):
+        for filename in ("known_map_acceptance.py", "known_map_site.py", "known_map_browser.mjs", "known_map_chromium.mjs",
+                         "known_map_cdp_driver.mjs","chromium_cdp.mjs"):
+            stages, _ = selection(["tests/system/"+filename])
+            self.assertTrue({"planner", "agent-contracts", "core", "motion-world", "console-missions",
+                             "places", "ui", "rover-commissioning"} <= set(stages))
+        self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/system/sdd090_native_intents.py"])[0]))
+        self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/fixtures/sdd090-route-questions.json"])[0]))
+
     def test_site_sensor_start_selects_board_and_monitor_consumers(self):
         self.assertIn("board", selection(["scripts/robot.sh"])[0])
         for path in ("compose/livox-driver.yaml", "tests/test_livox_startup_quality.py",
@@ -430,6 +445,11 @@ class TestSelection(unittest.TestCase):
                      "console/web/calibration-map.js"):
             self.assertIn("ui", selection([path])[0], path)
             self.assertIn("plugin-isolation", selection([path])[0], path)
+
+    def test_console_task_dialog_selects_the_ui_consumers(self):
+        for path in ("console/web/app.js", "console/web/app.css", "console/web/index.html",
+                     "tests/console_task_dialog.test.mjs"):
+            self.assertIn("ui", selection([path])[0], path)
 
     def test_console_theme_selects_the_ui_consumers(self):
         for path in ("console/web/theme.css", "console/web/theme.js", "scripts/console_theme_tokens.py",
@@ -652,6 +672,13 @@ class TestSelection(unittest.TestCase):
         for path in ("sessions_plugin/provider.py", "client/register_session.py"):
             for consumer in ("observations", "ui", "places", "board"):
                 self.assertIn(consumer, selection([path])[0], path)
+        self.assertTrue(
+            {"planner", "board", "ui", "rover-commissioning"} <= set(selection(["tests/test_sdd090_offline_field_autonomy.py"])[0])
+        )
+        self.assertTrue(
+            {"ui", "console-missions", "places"} <= set(selection(["tests/console_motion_and_atlas.test.mjs"])[0])
+        )
+        self.assertEqual(selection(["analysis/orin_benchmark_gate.py"])[0], [R])
 
 
 if __name__=="__main__":

@@ -84,7 +84,9 @@ def read_mission(handler, params):
         handler.respond(404, {"code": "exploration.disabled", "error": "此站点未开放仿真探索工作台"})
         return
     query = ""
-    if params:
+    if params == {"view": ["published"]}:
+        query = "?view=published"
+    elif params:
         ids = params.get("task_id", [])
         if set(params) != {"task_id"} or len(ids) != 1 or not _task_id(ids[0]):
             handler.respond(400, {"code": "exploration.task_id_invalid", "error": "请提供一个有效任务 ID"})

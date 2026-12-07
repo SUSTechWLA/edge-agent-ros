@@ -357,6 +357,7 @@
 !/console-instruments/monitor-dark.png
 !/console-instruments/module-dialog.png
 !/console-instruments/replay.png
+!/console-instruments/task-dialog-readonly.png
 !/sdd069-orin-lio-perf-20261203/fast-livo2-perf1-arm64.tgz
 !/sdd069-orin-lio-perf-20261203/fast-livo2-perf1-launch.tar
 !/sdd069-orin-lio-perf-20261203/run-orin-perf1.sh
@@ -388,3 +389,7 @@
 !/sdd085-orin-nx-live-optimization-20261207/baseline-before.json
 !/sdd085-orin-nx-live-optimization-20261207/round1-consolidated.json
 !/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json
+!/sdd090-known-map/acceptance.json
+!/sdd090-known-map/native.json
+!/sdd090-known-map/browser-k4.json
+!/sdd090-known-map/query-isolation.json

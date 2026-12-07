@@ -224,7 +224,8 @@ class TopologicalPatrolTest(unittest.TestCase):
 
     def test_ac2_planner_routing_and_survey_session_with_mock_llm_provider(self):
         tool = json.loads((ROOT / "scene/campus_large/navigation/tools/navigate-survey-place.json").read_bytes())
-        self.assertEqual(tool["version"], "6")
+        self.assertEqual(tool["version"], "6.2")
+        self.assertIs(tool["accepts_entity_binding"], True)
         for text in (
             "从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅",
             "逆时针绕着八道运动场跑一圈",

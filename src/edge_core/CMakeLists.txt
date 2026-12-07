@@ -27,11 +27,12 @@ target_link_libraries(edge_core_node SQLite::SQLite3)
 
 # SDD-083: Standalone C++20 zero-ROS / zero-Python top-level Agent Supervisor kernel
 find_package(Threads REQUIRED)
+find_library(JSON_C_LIBRARY json-c REQUIRED)
 add_executable(edge_agent_supervisor src/agent_supervisor_main.cpp)
 target_compile_features(edge_agent_supervisor PRIVATE cxx_std_20)
 target_include_directories(edge_agent_supervisor PRIVATE src)
 target_compile_options(edge_agent_supervisor PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(edge_agent_supervisor PRIVATE SQLite::SQLite3 Threads::Threads)
+target_link_libraries(edge_agent_supervisor PRIVATE SQLite::SQLite3 Threads::Threads ${JSON_C_LIBRARY})
 
 install(TARGETS edge_core_component ARCHIVE DESTINATION lib LIBRARY DESTINATION lib)
 install(TARGETS edge_core_node edge_agent_supervisor DESTINATION lib/${PROJECT_NAME})

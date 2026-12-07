@@ -18,7 +18,71 @@
   let lastSnapshot = null;
   let pollTimer = 0;
   let replayMode = false;
+  let writeState = { enabled: true, reason: '' };
   let cloudModeManual = false;
+
+  function evaluateGroundPointTask(gp, snapshot, opts = {}) {
+    const isReplay = Boolean(opts.replay ?? replayMode);
+    if (isReplay) {
+      return {
+        allowed: false,
+        code: 'replay',
+        reason: opts.reason || '历史回放模式下不能下发任务，请先点击「返回实时」。',
+        controlFrame: '',
+        text: '',
+      };
+    }
+    const observeOnly = snapshot?.task_proxy_mode === 'observe';
+    if (opts.enabled === false || observeOnly) {
+      return {
+        allowed: false,
+        code: observeOnly ? 'observe_only' : 'write_blocked',
+        reason: opts.reason || (observeOnly
+          ? '当前工作台是只读观测台，未连接任务代理，不能下发任务。'
+          : '当前连接不可写，暂时不能下发任务。'),
+        controlFrame: '',
+        text: '',
+      };
+    }
+    const odomSrc = snapshot?.sources?.odom;
+    const controlFrame = typeof odomSrc?.data?.frame === 'string' ? odomSrc.data.frame.trim() : '';
+    const pointFrame = typeof gp?.frame === 'string' ? gp.frame.trim() : '';
+    if (odomSrc?.fresh !== true || !controlFrame) {
+      return {
+        allowed: false,
+        code: 'odom_unavailable',
+        reason: '缺少新鲜里程计坐标系，无法确认落点与底盘控制坐标系一致。',
+        controlFrame,
+        text: '',
+      };
+    }
+    const norm = v => v.toLowerCase().replace(/^\/+/, '');
+    if (!pointFrame || norm(pointFrame) !== norm(controlFrame)) {
+      return {
+        allowed: false,
+        code: 'frame_mismatch',
+        reason: `落点坐标系 (${pointFrame || '未知'}) 与底盘控制坐标系 (${controlFrame}) 不一致，请先对齐坐标系或在已发布地图选择目标。`,
+        controlFrame,
+        text: '',
+      };
+    }
+    if (norm(controlFrame) !== 'odom') {
+      return {
+        allowed: false,
+        code: 'unsupported_control_frame',
+        reason: `局部坐标巡检仅支持 odom 控制坐标系，当前里程计坐标系为 ${controlFrame}。`,
+        controlFrame,
+        text: '',
+      };
+    }
+    return {
+      allowed: true,
+      code: 'ok',
+      reason: '',
+      controlFrame,
+      text: `前往 ${controlFrame} 坐标系下的 (${fmt(gp.wx)}, ${fmt(gp.wy)}) 米，巡检周边环境并汇报传感器状态`,
+    };
+  }
 
   const chaseView = {az: -2.62, el: 0.51, dist: 4.05};
   const cam = {
@@ -2227,6 +2291,11 @@
       const localClr = inspected?.cell?.clearanceM;
       const occ = inspected?.cell?.occ;
       const blocked = (occ != null && occ > 49) || (Number.isFinite(localClr) && localClr < 0.35);
+      const guard = evaluateGroundPointTask(gp, lastSnapshot, {
+        replay: replayMode,
+        enabled: writeState.enabled,
+        reason: writeState.reason,
+      });
 
       topicEl.textContent = `目标落点 (${fmt(gp.wx)}, ${fmt(gp.wy)}) m`;
       ageEl.textContent = blocked ? '邻近障碍' : (occ >= 0 && occ != null ? '已观测栅格' : '未知区域');
@@ -2236,19 +2305,37 @@
         <div><span>目标三维坐标</span><b>(${fmt(gp.wx)}, ${fmt(gp.wy)}, 0.00) m</b></div>
         <div><span>直线距离 / 航向角差</span><b>${fmt(dist)} m · ${fmt(relDeg, 1)}°</b></div>
         <div><span>栅格障碍距离</span><b>${Number.isFinite(localClr) ? fmt(localClr) + ' m' : '未知'}</b></div>
+        <div><span>落点 / 控制坐标系</span><b>${gp.frame || '未知'} / ${guard.controlFrame || (lastSnapshot?.sources?.odom?.data?.frame || '未知')}</b></div>
       `;
       ctaEl.hidden = false;
       const prefillBtn = document.createElement('button');
       prefillBtn.type = 'button';
       prefillBtn.className = 'primary';
-      prefillBtn.textContent = '＋ 填入自然语言巡检任务 →';
+      prefillBtn.disabled = !guard.allowed;
+      prefillBtn.textContent = guard.allowed
+        ? '＋ 填入自然语言巡检任务 →'
+        : (guard.code === 'observe_only' ? '只读观测台，不可下发任务'
+          : guard.code === 'frame_mismatch' || guard.code === 'unsupported_control_frame' ? '坐标系未对齐，不可下发'
+          : '当前不可下发任务');
       prefillBtn.onclick = () => {
+        if (!guard.allowed) return;
+        if (typeof global.openPrefilledTaskDialog === 'function') {
+          global.openPrefilledTaskDialog(guard.text);
+          return;
+        }
         const modal = document.getElementById('task-modal');
         const input = document.getElementById('task-text');
-        if (input) input.value = `前往 ${gp.frame} 坐标系下的 (${fmt(gp.wx)}, ${fmt(gp.wy)}) 米，巡检周边环境并汇报传感器状态`;
+        if (input) input.value = guard.text;
         if (modal && modal.showModal && !modal.open) modal.showModal();
+        if (typeof global.syncTaskDialog === 'function') global.syncTaskDialog();
       };
       ctaEl.appendChild(prefillBtn);
+      if (!guard.allowed && guard.reason) {
+        const note = document.createElement('p');
+        note.className = 'popover-cta-note';
+        note.textContent = guard.reason;
+        ctaEl.appendChild(note);
+      }
       return;
     }
 
@@ -2313,11 +2400,18 @@
     calBtn.type = 'button';
     calBtn.className = 'popover-cta';
     calBtn.textContent = calRev ? '发起定期重新标定任务' : '发起传感器自主标定任务';
+    calBtn.disabled = !writeState.enabled || replayMode;
     calBtn.onclick = () => {
+      if (!writeState.enabled || replayMode) return;
+      if (typeof global.openPrefilledTaskDialog === 'function') {
+        global.openPrefilledTaskDialog('帮我标定当前传感器');
+        return;
+      }
       const modal = document.getElementById('task-modal');
       const input = document.getElementById('task-text');
       if (input) input.value = '帮我标定当前传感器';
       if (modal && modal.showModal && !modal.open) modal.showModal();
+      if (typeof global.syncTaskDialog === 'function') global.syncTaskDialog();
     };
     ctaEl.appendChild(calBtn);
   }
@@ -3158,8 +3252,15 @@
     ]);
   }
 
-  function update(snapshot, {replay = false} = {}) {
+  function update(snapshot, {replay = false, writesEnabled, writeBlockReason = ''} = {}) {
     lastSnapshot = snapshot;
+    const inferredEnabled = !replay && snapshot?.task_proxy_mode !== 'observe';
+    writeState = {
+      enabled: typeof writesEnabled === 'boolean' ? writesEnabled : inferredEnabled,
+      reason: writeBlockReason || (snapshot?.task_proxy_mode === 'observe'
+        ? '当前工作台是只读观测台，未连接任务代理，不能下发任务。'
+        : ''),
+    };
     const stage = ensure3DStage();
     if (!stage) return;
     if (global.EdgeMonitorAtlas?.refreshExplorationAtlas) {
@@ -3329,6 +3430,7 @@
     registeredRgbdPoints: registeredPoints,
     buildVoxelList,
     localPointColor,
+    evaluateGroundPointTask,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 if (typeof window !== 'undefined') window.edgeModules?.register('ui.cockpit', window.EdgeCockpit);

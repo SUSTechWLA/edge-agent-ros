@@ -361,6 +361,8 @@ def read_task(db, key, *, trigger_columns=("task_id", "context", "trace_id"), ha
     item["steps"] = json.loads(item["steps"]) if item.get("steps") is not None else []
     trigger = item.pop("context")
     item["trigger"] = json.loads(trigger) if trigger is not None else None
+    if (item["trigger"] or {}).get("entity_binding"):
+        item["entity_binding"] = item["trigger"]["entity_binding"]
     item["trace_id"] = item["trace_id"] or key
     latest_event = item.pop("latest_event")
     has_payload = has_events and any(col[1] == "payload" for col in db.execute("PRAGMA table_info(events)"))

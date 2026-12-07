@@ -74,6 +74,15 @@
 .module-table td{overflow-wrap:anywhere}
 .module-empty{color:var(--text-2);font-size:.82rem}
 .module-dialog-hint{color:var(--text-2);font-size:.78rem;margin-top:1rem}
+/* SDD-089: the task dialog must say why it cannot submit instead of ignoring the click. */
+#task-feedback{color:var(--text-2);font-size:.85rem}
+#task-feedback[data-tone="warn"]{color:var(--warn-fg)}
+.monitor-task-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem 1rem;padding:.65rem 1rem;margin-bottom:.9rem;border-radius:8px;border:1px solid var(--info-border);background:var(--info-soft);color:var(--info-fg);font-size:.86rem}
+.monitor-task-banner[data-tone="ok"]{border-color:var(--ok-border);background:var(--ok-soft);color:var(--brand-fg)}
+.monitor-task-banner[data-tone="warn"]{border-color:var(--warn-border);background:var(--warn-soft);color:var(--warn-fg)}
+.monitor-task-banner-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.monitor-task-banner-actions button{padding:.26rem .62rem;font-size:.8rem}
+.popover-cta-note{margin:.42rem 0 0;font-size:.76rem;line-height:1.4;color:var(--warn-fg)}
 /* The module chip widens the connection cluster, so the tabs must not squeeze into vertical text. */
 .tabs a{white-space:nowrap}
 @media(max-width:1180px){.topbar{gap:1rem}.tabs{gap:1.05rem}.connection{font-size:.78rem}}

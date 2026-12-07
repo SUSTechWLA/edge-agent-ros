@@ -12,6 +12,7 @@ import uuid
 
 from agent.tracing import artifact
 from edge_contracts.errors import Refused, failure
+from edge_contracts.scene_graph import validate_entity_binding
 from edge_contracts.soft_transport import SoftError
 from edge_contracts.trace_content import clean_text, sanitized
 from .authorization import check_id
@@ -144,10 +145,14 @@ class Journal:
         with self.lock:
             return read_task(self.db, key)
 
-    def create(self,key,text,trigger=None):
+    def create(self,key,text,trigger=None,*,entity_binding=None):
         with self.lock, self.db:
             if trigger is not None:
                 trigger=trigger_input(trigger)
+            if entity_binding is not None:
+                if trigger is not None:
+                    raise ValueError("地图点选须由用户任务发起")
+                entity_binding = validate_entity_binding(entity_binding)
             identity=trigger or {"kind":"user","source":"user","id":key}
             if identity["id"] is not None:
                 origin=self.db.execute("""SELECT task_id FROM task_triggers WHERE kind=? AND source=? AND source_key=?""",
@@ -157,9 +162,12 @@ class Journal:
                         raise Refused("同一触发已绑定其他任务 ID")
                     key=origin[0]
             key=key or uuid.uuid4().hex
+            if entity_binding is not None:
+                trigger = {"kind":"user","source":"user","id":key,"entity_binding":entity_binding}
             existing = self.get(key)
             if existing:
-                if existing["text"]!=text or (trigger is not None and existing["trigger"]!=trigger):
+                if (existing["text"]!=text or existing.get("entity_binding") != entity_binding
+                        or (trigger is not None and existing["trigger"]!=trigger)):
                     raise Refused("同一任务 ID 已用于不同请求或触发来源")
                 return existing
             trigger=trigger or {"kind":"user","source":"user","id":key}

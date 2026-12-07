@@ -71,7 +71,7 @@ class SessionWalStore:
         return rows_wal
 
     def save(self, sanitized_rows: dict, *, force_json: bool = False) -> int:
-        dirty_items: list[tuple[str, str, str]] = []
+        dirty_items: list[tuple[str, str, str, tuple]] = []
         removed_ids = set(self._row_digests) - set(sanitized_rows)
         milestone_changed = bool(removed_ids)
         for sid, row in sanitized_rows.items():
@@ -86,9 +86,7 @@ class SessionWalStore:
             ):
                 milestone_changed = True
             if self._row_digests.get(sid) != digest:
-                dirty_items.append((sid, raw, digest))
-                self._row_digests[sid] = digest
-                self._terminal_seen[sid] = state_sig
+                dirty_items.append((sid, raw, digest, state_sig))
 
         bytes_written = 0
         if dirty_items or removed_ids:
@@ -97,15 +95,20 @@ class SessionWalStore:
                 self.db.execute("UPDATE store_meta SET seq=? WHERE singleton=1", (seq,))
                 for sid in removed_ids:
                     self.db.execute("DELETE FROM session_rows WHERE session_id=?", (sid,))
-                    self._row_digests.pop(sid, None)
-                    self._terminal_seen.pop(sid, None)
-                for sid, raw, digest in dirty_items:
+                for sid, raw, digest, _state_sig in dirty_items:
                     self.db.execute(
                         "INSERT INTO session_rows(session_id, seq, payload, sha256) VALUES(?,?,?,?) "
                         "ON CONFLICT(session_id) DO UPDATE SET seq=excluded.seq, payload=excluded.payload, sha256=excluded.sha256",
                         (sid, seq, raw, digest),
                     )
                     bytes_written += len(raw)
+            # Advance in-memory digest cache ONLY after the SQLite transaction commits cleanly.
+            for sid in removed_ids:
+                self._row_digests.pop(sid, None)
+                self._terminal_seen.pop(sid, None)
+            for sid, _raw, digest, state_sig in dirty_items:
+                self._row_digests[sid] = digest
+                self._terminal_seen[sid] = state_sig
 
         now_m = time.monotonic()
         if force_json or milestone_changed or not self.json_path.is_file() or (

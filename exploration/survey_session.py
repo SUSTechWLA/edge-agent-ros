@@ -1,4 +1,6 @@
 """Durable task-level exploration and long-horizon campus relay. Planning providers have no motion authority."""
+from collections import OrderedDict
+from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
 import heapq
@@ -9,7 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
-from threading import RLock
+from threading import BoundedSemaphore, Event, RLock, Thread
 import time
 import unicodedata
 from urllib.parse import urlencode
@@ -203,11 +205,41 @@ def _odom_exec_area(map_area, t_mo: SE2Transform, *, pad: float = 25.0) -> list[
 _INPROCESS_ENDPOINTS: dict = {}
 
 
-def register_inprocess_endpoints(base_url, endpoints):
-    """Register co-located provider callables while preserving ServiceSnapshot draining/binding checks."""
+def _snapshot_directory_pins(directory) -> dict[str, tuple[str, str, str]]:
+    by_url: dict[str, tuple[str, str, str]] = {}
+    if not directory:
+        return by_url
+    try:
+        snap = ServiceSnapshot(Path(directory))
+    except Exception:
+        return by_url
+    for svc_name in snap.owners:
+        try:
+            pin = snap.pin(svc_name)
+        except Exception:
+            continue
+        ep = pin.get("endpoint")
+        if isinstance(ep, str) and ep:
+            by_url[ep] = (str(pin["plugin_id"]), str(pin["plugin_version"]), str(pin["binding"]))
+    return by_url
+
+
+def register_inprocess_endpoints(base_url, endpoints, *, plugin_id=None, plugin_version=None, binding=None, directory=None):
+    """Register co-located provider callables bound to descriptor identity so version handoffs never call stale code."""
     prefix = str(base_url).rstrip("/")
+    dir_pins = _snapshot_directory_pins(directory)
+    explicit_identity = (
+        (str(plugin_id), str(plugin_version), str(binding or ""))
+        if plugin_id is not None and plugin_version is not None
+        else None
+    )
     for path, handler in dict(endpoints).items():
-        _INPROCESS_ENDPOINTS[f"{prefix}/{str(path).lstrip('/')}"] = handler
+        full_url = f"{prefix}/{str(path).lstrip('/')}"
+        _INPROCESS_ENDPOINTS[full_url] = {
+            "handler": handler,
+            "bound_identity": explicit_identity or dir_pins.get(full_url),
+            "slots": BoundedSemaphore(1),
+        }
 
 
 def clear_inprocess_endpoints():
@@ -215,13 +247,60 @@ def clear_inprocess_endpoints():
     _INPROCESS_ENDPOINTS.clear()
 
 
-def request(url, body=None, timeout=4.5):
-    handler = _INPROCESS_ENDPOINTS.get(url)
-    if handler is not None and body is not None:
+def _invoke_inprocess_bounded(entry, call_body: dict, timeout: float | None):
+    handler = entry["handler"]
+    if timeout is None or not (isinstance(timeout, (int, float)) and math.isfinite(timeout) and timeout > 0):
+        raise ValueError("inprocess_provider_invalid_timeout")
+    deadline = time.monotonic() + timeout
+    slots = entry["slots"]
+    if not slots.acquire(timeout=min(float(timeout), 0.5)):
+        raise TimeoutError("inprocess_provider_pool_saturated")
+    outcome: dict = {}
+    done = Event()
+
+    def _run():
+        try:
+            outcome["value"] = handler(call_body)
+        except BaseException as exc:  # noqa: BLE001
+            outcome["error"] = exc
+        finally:
+            done.set()
+            slots.release()
+
+    worker = Thread(target=_run, name="edge-inproc-call", daemon=True)
+    worker.start()
+    if not done.wait(timeout=max(0.0, deadline - time.monotonic())):
+        raise TimeoutError(f"inprocess_provider_timeout ({timeout}s)")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome.get("value")
+
+
+def _resolve_inprocess_handler(url: str, *, expected_pin: dict | None = None):
+    if os.getenv("EDGE_DISABLE_INPROCESS_PROVIDERS") == "1":
+        return None
+    entry = _INPROCESS_ENDPOINTS.get(url)
+    if not isinstance(entry, dict) or not callable(entry.get("handler")):
+        return None
+    if expected_pin is not None:
+        current_id = (
+            str(expected_pin.get("plugin_id") or ""),
+            str(expected_pin.get("plugin_version") or ""),
+            str(expected_pin.get("binding") or ""),
+        )
+        bound = entry.get("bound_identity")
+        if not all(current_id) or bound != current_id:
+            return None
+    return entry
+
+
+def request(url, body=None, timeout=4.5, *, allow_inprocess=True, expected_pin=None):
+    handler = _resolve_inprocess_handler(url, expected_pin=expected_pin) if (allow_inprocess and body is not None) else None
+    if handler is not None:
         call_body = dict(body)
         if url.endswith("/load"):
             call_body.setdefault("_inprocess", True)
-        value = handler(call_body)
+        value = _invoke_inprocess_bounded(handler, call_body, timeout)
         if not isinstance(value, dict):
             raise ValueError("provider_response_invalid")
         return value
@@ -249,6 +328,43 @@ def finite_stop(stop):
     values = [stop.get(k) for k in ("last_linear_mps","last_angular_rad_s","quiet_acquisition_ms","quiet_arrival_ms")]
     return (all(type(v) in (int,float) and math.isfinite(v) for v in values)
             and abs(values[0])<=.02 and abs(values[1])<=.04 and min(values[2:])>=240)
+
+
+def _bound_query(binding):
+    return f"{binding['label']} [#{binding['entity_id']}]"
+
+
+def _map_selection_message(code):
+    if code == "map_revision_changed":
+        return "已发布地图修订已改变，请在当前地图重新点选目标"
+    return "已确认实体与点选记录不一致，请在当前地图重新点选目标"
+
+
+def _selected_marker(binding, publication):
+    ref = publication.get("map_ref") or {}
+    if (ref.get("id"), ref.get("revision")) != (binding["map_id"], binding["map_revision"]):
+        return False
+    matches = [m for m in publication.get("semantic", []) if m.get("entity_id") == binding["entity_id"]]
+    return (len(matches) == 1 and matches[0].get("state") == "confirmed"
+            and matches[0].get("name") == binding["label"] and bool(matches[0].get("entrance_pose")))
+
+
+def _preview_start(snap, ref, metadata):
+    if not isinstance(snap, dict):
+        return None, "pose_unavailable"
+    pose = snap.get("pose") or {}
+    stamp, now = snap.get("pose_header_ns", snap.get("pose_stamp_ns")), snap.get("ros_now_ns")
+    if (type(stamp) is not int or type(now) is not int or stamp <= 0 or
+            not -250_000_000 <= now - stamp <= 1_200_000_000 or
+            not all(finite(pose.get(k)) for k in ("x", "y", "yaw")) or
+            not isinstance(snap.get("grid"), dict)):
+        return None, "pose_unavailable"
+    ctx = {"alignment_target": {"ref": ref, "enu_origin": metadata.get("enu_origin")}}
+    if not _frames_compatible(ref["frame"], snap, ctx):
+        return None, "frame_mismatch"
+    if pose["frame"] == ref["frame"]:
+        return xy(pose), None
+    return list(_active_t_map_odom(snap, ctx).apply_point(xy(pose))), None
 
 
 def _append_bounded_trail(trail, position, *, max_points=2400):
@@ -779,6 +895,10 @@ def _build_mission_scene(row, grid, source_ref, stamp_ns):
         return None
 
 
+class SurveyWriterBusy(Exception):
+    """The requested projection could not acquire the survey lock within its read budget."""
+
+
 class Survey:
     def __init__(self, rover, config, state, directory, agent, *, cloud_escalator=None):
         self.rover, self.config, self.path, self.directory, self.agent = rover, config, Path(state), directory, agent
@@ -793,6 +913,7 @@ class Survey:
             self.rows = self._wal_store.load()
         else:
             self.rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.is_file() else {}
+        self._remember_committed_status(self.rows, committed_at=None)
         self.next_tick = self.missing_since = 0.0
         self._semantic_cache = {}
         self._floor_accumulator = None
@@ -802,6 +923,7 @@ class Survey:
         self._next_scan_publish = 0.
         self._scan_storage_fault = None
         self.unavailable_entity_ids = set()
+        self._preview_receipts: OrderedDict = OrderedDict()
         self.cloud_escalator = cloud_escalator
         if self.cloud_escalator is None and isinstance(config.get("cloud_escalation"), dict) and config["cloud_escalation"].get("enabled"):
             from agent.cloud_escalation import CloudEscalationCoordinator
@@ -847,6 +969,55 @@ class Survey:
             self._wal_store.save(sanitized, force_json=force_json)
         else:
             checkpoint(self.path, sanitized)
+        self._remember_committed_status(sanitized, committed_at=time.time())
+
+    def _remember_committed_status(self, rows, *, committed_at):
+        # Only scalar facts or explicitly copied small fields cross the writer/reader boundary.
+        facts = {}
+        for key, row in rows.items():
+            fact = {name: row[name] for name in ("id", "task_id", "operation_id", "kind", "text",
+                    "status", "phase", "reason", "updated") if name in row}
+            if row.get("kind") == "map_import":
+                fact["map_ref"] = dict(row.get("map_ref") or {})
+            if isinstance(row.get("destination"), dict):
+                fact["destination"] = {"state": row["destination"].get("state")}
+            if isinstance(row.get("diagnosis_override"), dict):
+                fact["diagnosis_override"] = {k: row["diagnosis_override"][k] for k in
+                    ("boundary_kind", "title", "severity", "summary") if k in row["diagnosis_override"]}
+            facts[key] = fact
+        self._committed_status = (facts, committed_at, time.time())
+
+    @contextmanager
+    def _projection_lock(self, timeout):
+        if not self.lock.acquire(timeout=timeout):
+            raise SurveyWriterBusy
+        try:
+            yield
+        finally:
+            self.lock.release()
+
+    def read_status(self, key=None, *, floor_view=False, published_view=False):
+        try:
+            return 200, self.show(key, floor_view=floor_view, published_view=published_view, lock_timeout=0.03)
+        except SurveyWriterBusy:
+            if floor_view or published_view:
+                return 503, {"code": "survey.writer_busy", "error": "地图读取暂忙", "retryable": True}
+            rows, committed_at, captured_at = self._committed_status
+            projection = {"kind": "last_committed", "code": "survey.writer_busy", "stale": True,
+                          "committed_at_s": committed_at, "captured_at_s": captured_at}
+            selected = self._select_status_row(rows, key)
+            mission = {**deepcopy(selected), "projection": projection} if selected else None
+            if mission:
+                diagnosis = self._build_diagnosis(mission)
+                mission.pop("diagnosis_override", None)
+                if diagnosis:
+                    mission["diagnosis"] = {k: diagnosis[k] for k in
+                        ("boundary_kind", "title", "severity", "summary") if k in diagnosis}
+            tasks = [{k: row[k] for k in ("id", "text", "status") if k in row}
+                     for row in reversed(rows.values())]
+            aliases = self.config.get("area", {}).get("aliases", [])
+            return 200, dict(environment=self.config.get("environment", "simulation"), area=next(iter(aliases), None),
+                             mission=mission, tasks=tasks, projection=projection)
 
     def scan_command(self, body):
         with self.lock:
@@ -944,8 +1115,9 @@ class Survey:
         timeout_s = 25.0 if name == TOPOLOGY_PATROL else (.65 if name == "navigation.public_scope" else 4.5)
         pin = ServiceSnapshot(self.directory).pin(name)
         endpoint = pin["endpoint"]
-        payload = body if endpoint in _INPROCESS_ENDPOINTS else pack_payload_grids_wire(body, use_shm=False)
-        reply = request(endpoint, payload, timeout=timeout_s)
+        use_inproc = _resolve_inprocess_handler(endpoint, expected_pin=pin) is not None
+        payload = body if use_inproc else pack_payload_grids_wire(body, use_shm=False)
+        reply = request(endpoint, payload, timeout=timeout_s, allow_inprocess=use_inproc, expected_pin=pin)
         latest = ServiceSnapshot(self.directory).pin(name)
         if latest["binding"] != pin["binding"]:
             raise ValueError("provider_binding_changed")
@@ -1031,6 +1203,10 @@ class Survey:
         loc_prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
         costmap = {
             "frame": grid.frame,
+            "width": grid.width,
+            "height": grid.height,
+            "resolution": grid.resolution,
+            "origin": [grid.ox, grid.oy, grid.yaw],
             "source_ref": base["source_ref"],
             "stamp_ns": str(base["stamp_ns"]),
             "valid_until_ns": str(base["valid_until_ns"]),
@@ -1139,7 +1315,7 @@ class Survey:
             return None
         pose = selected.get("pose") if isinstance(selected.get("pose"), dict) else None
         pose_str = f"({pose['x']:.2f}, {pose['y']:.2f}) m" if pose and finite(pose.get("x")) and finite(pose.get("y")) else "未知"
-        speed_str = f"{pose['speed']:.2f} m/s" if pose and finite(pose.get("speed")) else "0.00 m/s"
+        speed_str = f"{pose['speed']:.2f} m/s" if pose and finite(pose.get("speed")) else "未知"
         loc_id = selected.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
         prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
         stops = selected.get("tour_stops") or []
@@ -1480,8 +1656,8 @@ class Survey:
             },
         }
 
-    def _floor_view(self, key):
-        with self.lock:
+    def _floor_view(self, key, *, lock_timeout=-1):
+        with self._projection_lock(lock_timeout):
             rows = list(reversed(self.rows.values()))
             tasks = []
             for r in rows:
@@ -1548,31 +1724,35 @@ class Survey:
             mission["grid"] = grid
         return reply
 
-    def show(self, key=None, *, floor_view=False):
+    @staticmethod
+    def _select_status_row(rows, key):
+        if not key:
+            return (next((r for r in rows.values() if r["status"] not in TERMINAL), None)
+                    or next(iter(reversed(rows.values())), None))
+        selected = rows.get(key)
+        if selected is None:
+            selected = next((r for r in reversed(rows.values()) if r.get("kind") == "map_import"
+                             and (r.get("map_ref") or {}).get("id") == key), None)
+        group = [r for r in rows.values() if r.get("task_id") == key]
+        if len(group) > 1 or (selected is None and group):
+            return next((r for r in group if r["status"] not in TERMINAL), None) or group[-1]
+        return selected
+
+    def show(self, key=None, *, floor_view=False, published_view=False, lock_timeout=-1):
         if floor_view:
-            return self._floor_view(key)
+            return self._floor_view(key, lock_timeout=lock_timeout)
         private = {"observations", "candidates", "resume_after", "area", "active", "visited", "avoid",
                    "last_plan", "pending_seen", "retries", "loaded", "publish_input",
                    "semantic_layers", "last_route_semantic", "relay_queue", "walk_graph",
                    "corridor_graph_mode", "diagnosis_override", "promoted_navigation_map",
-                   "raw_map_subgrid", "reloc_matcher_cache", "floor", "pending_navigation_map"}
-        with self.lock:
-            if key:
-                selected = self.rows.get(key)
-                if selected is None:
-                    selected = next((r for r in reversed(self.rows.values()) if r.get("kind")=="map_import"
-                                     and r["map_ref"]["id"]==key),None)
-                group = [r for r in self.rows.values() if r.get("task_id") == key]
-                if len(group) > 1 or (selected is None and group):
-                    selected = (
-                        next((r for r in group if r["status"] not in TERMINAL), None)
-                        or group[-1]
-                    )
+                   "raw_map_subgrid", "reloc_matcher_cache", "floor", "pending_navigation_map",
+                   "scene_graph", "rejected_dynamic"}
+        with self._projection_lock(lock_timeout):
+            if published_view:
+                sources = self._active_map_source({})
+                selected = sources[0] if len(sources) == 1 else None
             else:
-                selected = (
-                    next((row for row in self.rows.values() if row["status"] not in TERMINAL), None)
-                    or next(iter(reversed(self.rows.values())), None)
-                )
+                selected = self._select_status_row(self.rows, key)
             mission = None
             if selected:
                 sem_costmap, sem_scene = self._semantic_projection(selected)
@@ -1600,6 +1780,7 @@ class Survey:
             return dict(environment=env_name, area=next(iter(aliases), None), mission=mission, tasks=tasks)
 
     def poll(self, kind, body):
+        from edge_contracts.scene_graph import validate_entity_binding
         op = body["operation_id"]
         key, separator, step = op.rpartition("/step/")
         trace = body.get("trace", {})
@@ -1607,7 +1788,10 @@ class Survey:
         field = "area" if kind == "survey" else ("mode" if kind == "relocalize" else "place")
         target = args.get(field)
         version = body["version"]
-        supported = ("1", "2", "3", "4", "5", "6", "6.1") if kind == "navigate" else (("1",) if kind == "relocalize" else ("1", "2", "3", "3.1"))
+        supported = ("1", "2", "3", "4", "5", "6", "6.1", "6.2") if kind == "navigate" else (("1",) if kind == "relocalize" else ("1", "2", "3", "3.1"))
+        binding = validate_entity_binding(body["entity_binding"]) if "entity_binding" in body else None
+        if binding and (kind != "navigate" or version != "6.2"):
+            return self.reply(op, "BLOCKED", "所选工具版本不支持地图实体绑定", evidence={"code":"entity_binding_mismatch"})
         max_len = 360 if kind == "navigate" else 120
         step_num = int(step) if step.isdecimal() else 0
         row_key = key if step_num == 1 else f"{key}.step.{step_num}"
@@ -1623,6 +1807,8 @@ class Survey:
             steps = source.get("steps", [])
             tool = {"survey": "survey_area", "navigate": "navigate_survey_place", "relocalize": "relocalize_outdoor_pose"}[kind]
             step_item = steps[step_num - 1] if isinstance(steps, list) and len(steps) >= step_num else {}
+            if kind == "navigate" and source.get("entity_binding") != binding:
+                return self.reply(op, "BLOCKED", "实体绑定与任务所有者的记录不一致", evidence={"code":"entity_binding_mismatch"})
             if (source.get("id") != key or not isinstance(step_item, dict)
                     or step_item.get("operation_id") != op
                     or step_item.get("tool") != tool or step_item.get("args") != args or step_item.get("version") != version
@@ -1636,8 +1822,14 @@ class Survey:
                            for row in self.rows.values()):
                         return self.reply(op, "BLOCKED", "该机体已有任务或尚在对账")
                     existing = self.create(row_key, op, source["text"], trace, kind, target, version,
-                                           planner_source=planner_source, task_id=key)
+                                           planner_source=planner_source, task_id=key, entity_binding=binding,
+                                           monitor_agent=(kind == "navigate" and version == "6.2"))
+                    issue = self._bound_map_issue(existing, check_marker=True)
+                    if issue:
+                        self.finish(existing, "BLOCKED", "BLOCKED", _map_selection_message(issue), code=issue)
         with self.lock:
+            if existing.get("entity_binding") != binding:
+                return self.reply(op, "BLOCKED", "原操作的实体绑定与请求不同", evidence={"code":"entity_binding_mismatch"})
             if (existing["operation_id"], existing["kind"], existing["target"], existing.get("tool_version","1")) != (op, kind, target, version):
                 raise ValueError("operation_identity_conflict")
             if existing["status"] == "SUCCEEDED":
@@ -1646,6 +1838,135 @@ class Survey:
                 return self.reply(op, existing["status"], existing.get("reason", "现场任务未完成"),
                                   evidence=existing.get("evidence"))
             return self.reply(op, "RUNNING")
+
+    def preview(self, body):
+        """Read-only route dry-run over the active published map without creating or dispatching motion."""
+        op = body.get("operation_id")
+        args = body.get("arguments")
+        version = body.get("version", "1")
+        if (version not in ("1", "1.1") or not isinstance(op, str) or not 0 < len(op.strip()) <= 240
+                or not isinstance(args, dict) or set(args) != {"place"}
+                or not isinstance(args.get("place"), str) or not 0 < len(args["place"].strip()) <= 360):
+            raise ValueError("invalid_preview_request")
+        target = args["place"].strip()
+        from edge_contracts.scene_graph import validate_entity_binding
+        binding = validate_entity_binding(body["entity_binding"]) if "entity_binding" in body else None
+        if binding and (version != "1.1" or target not in (binding["label"], _bound_query(binding))):
+            return self.reply(op, "BLOCKED", "点选的地图实体与试算目标不匹配", evidence={"code":"entity_binding_mismatch"})
+        with self.lock:
+            cached = self._preview_receipts.get(op)
+            if cached is not None:
+                if cached["place"] != target or cached.get("entity_binding") != binding:
+                    raise ValueError("preview_operation_conflict")
+                return deepcopy(cached["reply"])
+            sources = self._active_map_source({})
+            unavail_ids = sorted(self.unavailable_entity_ids)
+        if len(sources) != 1:
+            reply = self.reply(op, "BLOCKED", "未找到唯一的已发布导航地图，无法执行只读路线试算")
+            return reply
+        source = sources[0]
+        ref = source["map_ref"]
+        probe = {"bindings": {}}
+        publication = self.service(probe, LOAD, {"map_id": ref["id"], "revision": ref["revision"]})
+        if publication.get("status") != "ok" or publication.get("map_ref") != ref:
+            raise ValueError("map_load_binding_mismatch")
+        snap = self.rover.snapshot()
+        pub_grid = Grid(publication["grid"])
+        manifest = publication.get("manifest") or {}
+        meta = manifest.get("metadata") if isinstance(manifest.get("metadata"), dict) else {}
+        start_xy, issue = _preview_start(snap, ref, meta)
+        if start_xy is None:
+            cause = getattr(self.rover, "observation_issue", None)
+            if not snap and isinstance(cause, dict) and cause.get("reason") == "frame_mismatch":
+                issue = "frame_mismatch"
+            detail = ("定位坐标系与发布地图未配准，无法确定试算起点" if issue == "frame_mismatch"
+                      else "缺少新鲜的定位位姿，无法确定试算起点")
+            return self.reply(op, "BLOCKED", detail,
+                              evidence={"mode":"route_preview","motion_dispatched":False,"map_ref":ref,"code":issue})
+        if binding and not _selected_marker(binding, publication):
+            code = "map_revision_changed" if (binding["map_id"], binding["map_revision"]) != (ref["id"], ref["revision"]) else "entity_binding_mismatch"
+            return self.reply(op, "BLOCKED", _map_selection_message(code), evidence={"code":code,"motion_dispatched":False})
+        walk_graph = manifest.get("walk_graph") or meta.get("walk_graph")
+        resolve_req = {"map_ref": ref, "query": _bound_query(binding) if binding else target, "semantic": publication["semantic"]}
+        if binding or isinstance(publication.get("scene_graph"), dict):
+            resolve_req["use_scene_graph"] = True
+            resolve_req["scene_graph"] = publication.get("scene_graph")
+            resolve_req["robot_pose"] = [float(start_xy[0]), float(start_xy[1])]
+            if isinstance(walk_graph, dict):
+                resolve_req["walk_graph"] = walk_graph
+            if unavail_ids:
+                resolve_req["unavailable_entity_ids"] = unavail_ids
+        resolution = self.service(probe, RESOLVE, resolve_req)
+        if binding and (resolution.get("state") != "resolved" or resolution.get("entity_id") != binding["entity_id"]):
+            return self.reply(op, "BLOCKED", "试算结果与点选实体不符", evidence={"code":"entity_binding_mismatch"})
+        if resolution.get("state") not in ("resolved", "resolved_set"):
+            reason = {
+                "unknown": "地图中没有与该名称匹配的地点",
+                "ambiguous": "该名称对应多个地点，请补充区域或指定编号",
+                "unconfirmed": "匹配到的地点尚未完成多视角核验",
+                "unavailable": "地点停靠位不可用",
+                "all_unavailable": "匹配到的同类设施当前全部不可用",
+            }.get(resolution.get("state"), "目标地点无法解析")
+            return self.reply(op, "BLOCKED", reason, evidence={"mode": "route_preview", "motion_dispatched": False, "map_ref": ref, "destination": resolution})
+        first_cand = (
+            (resolution.get("entities") or resolution.get("candidates") or [None])[0]
+            if resolution["state"] == "resolved_set"
+            else resolution
+        )
+        goal_pose = first_cand.get("entrance_pose") if isinstance(first_cand, dict) else None
+        if not (isinstance(goal_pose, list) and len(goal_pose) >= 2):
+            return self.reply(op, "BLOCKED", "目标缺少已核验入口坐标", evidence={"mode": "route_preview", "motion_dispatched": False, "map_ref": ref, "destination": resolution})
+        goal_xy = [float(goal_pose[0]), float(goal_pose[1])]
+        live_grid = snap["grid"]
+        registered_window = live_grid["frame"] != pub_grid.frame
+        if registered_window:
+            # The live scan remains the owner of present-day obstacles, including after registration.
+            context = {"alignment_target":{"ref":ref, "enu_origin":meta.get("enu_origin")}}
+            transform = _active_t_map_odom(snap, context)
+            live_grid = {**live_grid, "frame":pub_grid.frame, "origin":transform.transform_grid_origin(live_grid["origin"])}
+        route_plan = self.service(probe, ROUTE, dict(
+            published_grid=publication["grid"],
+            live_grid=live_grid,
+            pose=start_xy,
+            observed_prefix=self.config.get("observed_prefix", False),
+            allow_live_window=registered_window or bool(self.config.get("allow_live_window", False)),
+            goal=goal_xy,
+            bounds=list(source.get("area") or [-250.0, -250.0, 250.0, 250.0]),
+            footprint_radius=self.config["radius"],
+            clearance_margin_m=self.config.get("clearance_margin_m", 0.0),
+            max_step=self.config["max_step"],
+            avoid=publication.get("avoid", []),
+            execution_mode=self.config.get("execution_mode", "waypoint"),
+            rejected=[],
+        ))
+        pts = route_plan.get("global_path") or route_plan.get("path") or []
+        evidence = {
+            "mode": "route_preview",
+            "motion_dispatched": False,
+            "start_pose": {"xy": start_xy, "frame": ref["frame"], "stamp_ns": str(snap["pose_stamp_ns"])},
+            "map_ref": ref,
+            "destination": resolution,
+            "route_state": route_plan.get("state"),
+            "planned_path": pts,
+            "through_points": route_plan.get("through_points") or pts,
+            "planned_length_m": round(_polyline_length(pts), 3) if len(pts) >= 2 else 0.0,
+            "estimated_travel_time_s": None,
+            "travel_time_reason": "no_verified_route_speed",
+            "bindings": probe["bindings"],
+        }
+        if route_plan.get("state") not in ("WAYPOINT", "COMPLETE"):
+            reply = self.reply(op, "BLOCKED", "当前地图与净空约束下无可行试算路线", evidence=evidence)
+            return reply
+        reply = self.reply(op, "SUCCEEDED", evidence=evidence)
+        with self.lock:
+            if binding and self._bound_map_issue({"entity_binding": binding, "target": target}):
+                return self.reply(op, "BLOCKED", "试算期间点选地图修订已改变", evidence={"code":"map_revision_changed"})
+            if binding:
+                evidence["entity_binding"] = binding
+            self._preview_receipts[op] = {"place": target, "entity_binding": binding, "reply": deepcopy(reply)}
+            while len(self._preview_receipts) > 64:
+                self._preview_receipts.popitem(last=False)
+        return reply
 
     def register_hd_map(self, body):
         ref_in = body.get("map_ref")
@@ -1754,10 +2075,11 @@ class Survey:
         if evidence is not None:
             result["evidence"] = evidence
         if detail:
-            result.update(detail=detail, error={"code":"exploration.operation_incomplete", "message":detail})
+            result.update(detail=detail, error={"code":(evidence or {}).get("code", "exploration.operation_incomplete"), "message":detail})
         return result
 
-    def create(self, key, op, text, trace, kind, target, version="1", *, planner_source="local", task_id=None):
+    def create(self, key, op, text, trace, kind, target, version="1", *, planner_source="local", task_id=None,
+               entity_binding=None, monitor_agent=False):
         loc_profile = self.config.get("locomotion_profile", "lingao_wheeled")
         row = dict(id=key, task_id=task_id or key, operation_id=op, text=text, kind=kind, target=target, tool_version=version, trace=trace,
                    status="RUNNING", phase="ADMITTED", created=time.time(), updated=time.time(), events=[],
@@ -1767,6 +2089,10 @@ class Survey:
                    distance_traveled_m=0.0, planned_total_m=0.0, locomotion_profile=loc_profile,
                    current_surface="paved", planner_source=planner_source, tour_stops=[])
         self.rows[key] = row
+        if entity_binding:
+            row["entity_binding"] = dict(entity_binding)
+        if monitor_agent:
+            row["monitor_agent"] = True
         self.event(row, "task_admitted", "Agent 已绑定原任务与工具", operation_id=op, tool=kind,
                    planner_source=planner_source, locomotion_profile=loc_profile)
         return row
@@ -1801,6 +2127,9 @@ class Survey:
     def finish(self, row, status, phase, reason, **evidence):
         row.update(status=status, phase=phase, reason=reason, path=[], route_curve=None, frontier=None,
                    finished_at=time.time())
+        for key in ("entity_binding", "stop_witness", "motion_operation_id"):
+            if row.get(key):
+                evidence[key] = deepcopy(row[key])
         if evidence:
             row["evidence"] = evidence
         self.event(row, "finished", reason, status=status, **evidence)
@@ -1841,7 +2170,42 @@ class Survey:
                 elif row["retries"] == 1:
                     self.event(row, "waiting", "等待可用的观测或插件", reason=str(error)[:160])
 
+    def _agent_motion_permitted(self, row):
+        """Poll the task owner even when PAUSED suppresses further tool calls."""
+        if not row.get("monitor_agent"):
+            return True
+        key = row["task_id"]
+        now = time.monotonic()
+        cached = getattr(self, "_last_agent_motion_state", None)
+        if cached is None or cached[0] != row["operation_id"] or now >= cached[1]:
+            try:
+                fact = request(self.agent + "/agent/tasks?" + urlencode({"id": key, "limit": 1}), timeout=.5)
+                steps = fact.get("steps") or []
+                matching = any(s.get("operation_id") == row["operation_id"] for s in steps if isinstance(s, dict))
+                state = fact.get("state") if fact.get("id") == key and matching else None
+            except (TimeoutError, OSError, ValueError):
+                state = None
+            cached = self._last_agent_motion_state = (row["operation_id"], now + .35, state)
+        return cached[2] in ("RUNNING", "WAITING")
+
     def advance(self, row):
+        authorized = self._agent_motion_permitted(row)
+        map_issue = self._bound_map_issue(row)
+        active = row.get("active")
+        if active and (not authorized or map_issue or active.get("agent_hold")):
+            active["agent_hold"] = True
+            return self.reconcile(row, "点选地图已更新" if map_issue else "暂停派发并核对原动作", cancel=True)
+        if map_issue:
+            return self.finish(row, "BLOCKED", "BLOCKED", "点选的地图修订已改变", code=map_issue)
+        if not authorized:
+            row.setdefault("agent_hold_since", time.time())
+            if row["phase"] != "AGENT_HOLD":
+                row["phase"] = "AGENT_HOLD"
+                self.event(row, "agent_hold", "等待任务所有者恢复派发")
+            return
+        if "agent_hold_since" in row:
+            row["agent_hold_seconds"] = row.get("agent_hold_seconds", 0) + max(0, time.time() - row.pop("agent_hold_since"))
+            self.event(row, "agent_resumed", "已核对原操作，依据当前位置恢复剩余路线")
         snapshot = self.rover.snapshot()
         floor = row.get("floor")
         if floor:
@@ -1941,7 +2305,7 @@ class Survey:
                     return self.publish(row,snapshot)
                 return self.start_leg(row,snapshot,wait["plan"],wait["mode"],wait.get("recovery"))
             return
-        if time.time() - row["created"] > self.config["timeout_s"]:
+        if time.time() - row["created"] - row.get("agent_hold_seconds", 0) > self.config["timeout_s"]:
             if floor and floor["track"] and snapshot:
                 floor["return_blocked"] = "mission_time_budget"
                 return self.publish(row, snapshot, reason="mission_time_budget")
@@ -2017,14 +2381,33 @@ class Survey:
     def update_semantic(self, row, snap, pose):
         for sampled in self.rover.observations:
             previous = row["observations"][-1] if row["observations"] else None
-            last_same = next((o for o in reversed(row["observations"]) if o.get("label") == sampled.get("label")), None)
+            sampled_pt = sampled.get("point")
+            last_same = next(
+                (
+                    o for o in reversed(row["observations"])
+                    if o.get("label") == sampled.get("label")
+                    and (
+                        not (
+                            isinstance(sampled_pt, (list, tuple))
+                            and len(sampled_pt) >= 2
+                            and isinstance(o.get("point"), (list, tuple))
+                            and len(o["point"]) >= 2
+                        )
+                        or math.dist(sampled_pt[:2], o["point"][:2]) <= 0.45
+                    )
+                ),
+                None,
+            )
             if (
                 sampled["stamp_s"] * 1e9 <= row["epoch_ns"]
                 or (
                     previous
                     and (
                         sampled["stamp_s"] < previous["stamp_s"]
-                        or (sampled["stamp_s"] == previous["stamp_s"] and sampled.get("source_id") == previous.get("source_id"))
+                        or any(o.get("source_id") == sampled.get("source_id") and
+                               o.get("evidence_ref") == sampled.get("evidence_ref") and
+                               o.get("label") == sampled.get("label") and o.get("point") == sampled_pt
+                               for o in row["observations"])
                     )
                 )
                 or (last_same and math.dist(sampled["pose"][:2], last_same["pose"][:2]) < 0.16)
@@ -2036,10 +2419,24 @@ class Survey:
         if time.time()-row.get("semantic_checked",0) < 1.3:
             return
         row["semantic_checked"] = time.time()
+        multi_instance = bool(self.config.get("multi_instance_semantics", True))
+        sem_req = dict(
+            grid=snap["grid"],
+            map_id=row["id"],
+            frame=snap["grid"]["frame"],
+            observations=row["observations"],
+            pose=pose,
+            bounds=row["area"],
+            footprint_radius=self.config["radius"],
+            multi_instance=multi_instance,
+        )
+        cfg_zones = self.config.get("zones") or (self.config.get("scene_geometry") or {}).get("zones")
+        if isinstance(cfg_zones, list) and cfg_zones:
+            sem_req["zones"] = cfg_zones
+        if isinstance(self.config.get("walk_graph"), dict):
+            sem_req["walk_graph"] = self.config["walk_graph"]
         try:
-            reply = self.service(row, SEMANTIC, dict(grid=snap["grid"], map_id=row["id"], frame=snap["grid"]["frame"],
-                                 observations=row["observations"], pose=pose, bounds=row["area"],
-                                 footprint_radius=self.config["radius"]))
+            reply = self.service(row, SEMANTIC, sem_req)
         except (PluginUnavailable, OSError) as error:
             if not row.get("semantic_unavailable"):
                 row["semantic_unavailable"] = True
@@ -2050,8 +2447,23 @@ class Survey:
             raise ValueError("semantic_binding_mismatch")
         previous = {m["id"]:m["status"] for m in row["markers"]}
         row["candidates"] = reply["candidates"]
-        row["markers"] = [dict(id=p["entity_id"],label=p["name"],x=p["anchor"][0],y=p["anchor"][1],
-                               status=p["state"], entrance=p.get("entrance_pose")) for p in row["candidates"]]
+        if isinstance(reply.get("scene_graph"), dict):
+            row["scene_graph"] = reply["scene_graph"]
+        if isinstance(reply.get("rejected_dynamic"), list):
+            row["rejected_dynamic"] = reply["rejected_dynamic"]
+        row["markers"] = [
+            dict(
+                id=p["entity_id"],
+                entity_id=p["entity_id"],
+                label=p["name"],
+                x=p["anchor"][0],
+                y=p["anchor"][1],
+                status=p["state"],
+                entrance=p.get("entrance_pose"),
+                **({k: p[k] for k in ("zone", "zone_label", "environment", "category", "ocr_text", "source_kind", "evidence_ref") if p.get(k) is not None}),
+            )
+            for p in row["candidates"]
+        ]
         for mark in row["markers"]:
             if previous.get(mark["id"]) != mark["status"]:
                 self.event(row, "semantic_confirmed" if mark["status"]=="confirmed" else "semantic_candidate",
@@ -2257,6 +2669,8 @@ class Survey:
                                calibration_id=floor["calibration_id"] if floor else self.config["calibration_id"],
                                stamp_ns=snap["stamp"], state=outcome, reason=floor["return_reason"] if floor else "coverage_budget",
                                semantic=row["candidates"], avoid=[*row["avoid"], *(floor["policy"]["keepouts"] if floor else [])])
+            if isinstance(row.get("scene_graph"), dict):
+                publication["scene_graph"] = row["scene_graph"]
             if floor:
                 publication["survey_provenance"] = dict(frame=floor["frame"], epoch_ns=floor["epoch_ns"],
                     source_node=floor["policy"]["source_node"], map_source=floor["grid_publisher"],
@@ -2330,11 +2744,35 @@ class Survey:
                 and r["status"] == "SUCCEEDED" and r.get("map_ref")
                 and (active_id is None or r["map_ref"]["id"] == active_id)]
 
+    def _bound_map_issue(self, row, *, check_marker=False):
+        binding = row.get("entity_binding")
+        if not binding:
+            return None
+        sources = self._active_map_source({})
+        if row["target"] not in (binding["label"], _bound_query(binding)):
+            return "entity_binding_mismatch"
+        if len(sources) != 1:
+            return "map_revision_changed"
+        ref = sources[0]["map_ref"]
+        if (ref["id"], ref["revision"]) != (binding["map_id"], binding["map_revision"]):
+            return "map_revision_changed"
+        if check_marker:
+            published = self.service(row, LOAD, {"map_id": ref["id"], "revision": ref["revision"]})
+            if published.get("map_ref") != ref or not _selected_marker(binding, published):
+                return "entity_binding_mismatch"
+        return None
+
     def _dispatch_reloc_bootstrap_leg(self, row, snap, boot_plan):
+        if not self._agent_motion_permitted(row):
+            return
+        if issue := self._bound_map_issue(row):
+            return self.finish(row, "BLOCKED", "BLOCKED", "点选的地图修订已变更", code=issue)
         goal = boot_plan["goal_odom_xy"]
         origin = xy(snap["pose"])
         row["sequence"] += 1
         op = f"{row['id']}/reloc/{row['sequence']}"
+        row["motion_operation_id"] = op
+        row.pop("stop_witness", None)
         row.update(
             phase="RELOCALIZING",
             frontier=goal,
@@ -2775,6 +3213,8 @@ class Survey:
         return True
 
     def nav_step(self, row, snap, recovery=None, proposed_plan=None):
+        if issue := self._bound_map_issue(row, check_marker=not row.get("loaded")):
+            return self.finish(row, "BLOCKED", "BLOCKED", "点选的地图修订或已确认实体不匹配", code=issue)
         sources = self._active_map_source(row)
         if len(sources) != 1:
             if not sources and self.config.get("allow_mapless_navigation"):
@@ -3062,6 +3502,10 @@ class Survey:
         publication = self.service(row, LOAD, {"map_id":ref["id"], "revision":ref["revision"]})
         if publication.get("status") != "ok" or publication.get("map_ref") != ref or publication["grid"]["frame"] != ref["frame"]:
             raise ValueError("map_load_binding_mismatch")
+        binding = row.get("entity_binding")
+        if binding and not _selected_marker(binding, publication):
+            self.finish(row, "BLOCKED", "BLOCKED", "地图缺少点选的已确认实体", map_ref=ref, code="entity_binding_mismatch")
+            return False
         manifest = publication.get("manifest") or {}
         meta = manifest.get("metadata") if isinstance(manifest.get("metadata"), dict) else {}
         corridor_graph_mode = bool(manifest.get("corridor_graph") or meta.get("corridor_graph"))
@@ -3096,7 +3540,7 @@ class Survey:
                 self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=ref)
                 return False
 
-        queries = _parse_tour_queries(row["target"])
+        queries = [_bound_query(binding)] if binding else _parse_tour_queries(row["target"])
         reasons = {"unknown":"地图中没有与该名称匹配的地点","ambiguous":"该名称对应多个地点，请指定室内、室外或完整名称",
                    "unconfirmed":"匹配到的地点尚未核验", "unavailable":"地点的坐标系或停靠位尚未核验",
                    "all_unavailable":"匹配到的同类设施当前全部处于占用或不可用状态"}
@@ -3116,7 +3560,7 @@ class Survey:
             if is_topological_patrol_query(row.get("text", ""))
             else (row["target"] if is_topological_patrol_query(row.get("target", "")) else None)
         )
-        if patrol_text is not None and corridor_graph_mode and isinstance(walk_graph, dict):
+        if not binding and patrol_text is not None and corridor_graph_mode and isinstance(walk_graph, dict):
             topo_reply = self.service(row, TOPOLOGY_PATROL, {
                 "query": patrol_text,
                 "walk_graph": walk_graph,
@@ -3186,8 +3630,6 @@ class Survey:
                     "resolution": topo_res,
                 })
             queries = []
-        else:
-            queries = _parse_tour_queries(row["target"])
         for idx, query in enumerate(queries):
             gnss_pair = _parse_gnss_query(query)
             if gnss_pair is not None:
@@ -3256,8 +3698,9 @@ class Survey:
                 continue
 
             resolve_req = {"map_ref":ref, "query":query, "semantic":publication["semantic"]}
-            if isinstance(publication.get("scene_graph"), dict):
-                resolve_req["scene_graph"] = publication["scene_graph"]
+            if binding or isinstance(publication.get("scene_graph"), dict):
+                resolve_req["use_scene_graph"] = True
+                resolve_req["scene_graph"] = publication.get("scene_graph")
                 resolve_req["robot_pose"] = [float(start_map_xy[0]), float(start_map_xy[1])]
                 if isinstance(walk_graph, dict):
                     resolve_req["walk_graph"] = walk_graph
@@ -3265,6 +3708,9 @@ class Survey:
                     if self.unavailable_entity_ids:
                         resolve_req["unavailable_entity_ids"] = sorted(self.unavailable_entity_ids)
             resolution = self.service(row, RESOLVE, resolve_req)
+            if binding and (resolution.get("state") != "resolved" or resolution.get("entity_id") != binding["entity_id"]):
+                self.finish(row, "BLOCKED", "BLOCKED", "解析结果与点选的已确认实体不符", map_ref=ref, code="entity_binding_mismatch")
+                return False
             if (resolution.get("query") != query or resolution.get("map_ref") != ref or
                     resolution.get("state") not in {*reasons,"resolved","resolved_set"} or not isinstance(resolution.get("candidates"),list)):
                 raise ValueError("semantic_resolution_binding_mismatch")
@@ -3305,6 +3751,16 @@ class Survey:
                         if d_m < best_d:
                             best_d, best_i = d_m, bi
                     mk, ent = rem.pop(best_i)
+                    obs_sources = [
+                        {
+                            "source_id": o.get("source_id"),
+                            "source_kind": o.get("source_kind"),
+                            "evidence_ref": o.get("evidence_ref"),
+                            "stamp_s": o.get("stamp_s"),
+                        }
+                        for o in (mk.get("observations") or [])[:8]
+                        if isinstance(o, dict)
+                    ]
                     stop_res = {
                         **resolution,
                         "state": "resolved",
@@ -3314,6 +3770,9 @@ class Survey:
                         "zone_label": mk.get("zone_label"),
                         "environment": mk.get("environment"),
                         "entrance_pose": mk["entrance_pose"],
+                        "source_kind": mk.get("source_kind") or ent.get("source_kind"),
+                        "evidence_ref": mk.get("evidence_ref") or ent.get("evidence_ref"),
+                        "observation_sources": obs_sources or list(ent.get("observation_sources") or []),
                         "candidates": [ent],
                     }
                     order_cursor = [float(mk["entrance_pose"][0]), float(mk["entrance_pose"][1])]
@@ -3351,6 +3810,29 @@ class Survey:
                 raise ValueError("semantic_destination_not_in_publication")
             goal = marker["entrance_pose"][:2]
             index = pub_grid.index(goal)
+            if not resolution.get("observation_sources") and isinstance(marker.get("observations"), list):
+                resolution["observation_sources"] = [
+                    {
+                        "source_id": o.get("source_id"),
+                        "source_kind": o.get("source_kind"),
+                        "evidence_ref": o.get("evidence_ref"),
+                        "stamp_s": o.get("stamp_s"),
+                    }
+                    for o in marker["observations"][:8]
+                    if isinstance(o, dict)
+                ]
+            if not resolution.get("evidence_ref"):
+                resolution["evidence_ref"] = marker.get("evidence_ref") or (
+                    marker["observations"][0].get("evidence_ref")
+                    if isinstance(marker.get("observations"), list) and marker["observations"]
+                    else None
+                )
+            if not resolution.get("source_kind"):
+                resolution["source_kind"] = marker.get("source_kind") or (
+                    marker["observations"][0].get("source_kind")
+                    if isinstance(marker.get("observations"), list) and marker["observations"]
+                    else None
+                )
             row["destination"] = resolution
             in_bounds = (marker.get("frame",ref["frame"]) == ref["frame"]
                          and _frames_compatible(ref["frame"], snap, row)
@@ -3610,6 +4092,13 @@ class Survey:
         self.event(row,"public_scope_wait","停在原位等待公共区域判定",reason=reason[:180])
 
     def start_leg(self, row, snap, plan, mode, recovery=None):
+        if not self._agent_motion_permitted(row):
+            return
+        if issue := self._bound_map_issue(row):
+            return self.finish(row, "BLOCKED", "BLOCKED", "派发前点选地图修订已改变", code=issue)
+        binding = row.get("entity_binding")
+        if binding and (row.get("destination") or {}).get("entity_id") != binding["entity_id"]:
+            return self.finish(row, "BLOCKED", "BLOCKED", "派发前目标与点选实体不符", code="entity_binding_mismatch")
         goal = plan["goal"]
         origin = xy(snap["pose"])
         scope_receipt = None
@@ -3707,6 +4196,8 @@ class Survey:
             row["floor"]["return_attempts"] = row["floor"].get("return_attempts",0) + 1
         row["sequence"] += 1
         op = f"{row['id']}/leg/{row['sequence']}"
+        row["motion_operation_id"] = op
+        row.pop("stop_witness", None)
         phase, event, detail = {
             "frontier":("EXPLORING","frontier_selected","已选出可达的未知边界观察点"),
             "refocus":("RESCAN","alternate_view","已选出不同视角的补扫点"),
@@ -3874,6 +4365,32 @@ class Survey:
             return
         if result.state == "RECOVERY_REQUIRED":
             return self.finish(row,"RECOVERY_REQUIRED","BLOCKED","机体未核验停止，保留原操作")
+        if row.get("monitor_agent") and (active.get("agent_hold") or result.state == "SUCCEEDED"):
+            receipt = getattr(self.rover, "action_results", {}).get(op + "/waypoint/1") or {}
+            data = receipt.get("data") or {}
+            stop = data.get("stop_evidence") or {}
+            stamp = data.get("odom_stamp_ns")
+            if (receipt.get("operation_id") != op + "/waypoint/1" or receipt.get("module") != "edge.gateway"
+                    or receipt.get("kind") != "action.result" or not self.gateway_boot(receipt)
+                    or active.get("boot_changed") or receipt.get("code") == "navigation.stop_unconfirmed"
+                    or not receipt.get("code") or (result.state == "SUCCEEDED" and receipt["code"] != "navigation.arrived")
+                    or receipt.get("mission_id") != op
+                    or type(stamp) is not int or stamp <= 0 or not finite_stop(stop)
+                    or type(stop.get("quiet_samples")) is not int or stop["quiet_samples"] < 3
+                    or type(stop.get("accepted_samples")) is not int or stop["accepted_samples"] < stop["quiet_samples"]
+                    or stop.get("authority_released") is False):
+                if time.time() - active.setdefault("terminal_seen", time.time()) < 2:
+                    return
+                return self.finish(row,"RECOVERY_REQUIRED","BLOCKED","原网关操作的停稳见证不完整")
+            row["stop_witness"] = dict(verified=True, source="edge.gateway", operation_id=op,
+                gateway_operation_id=receipt["operation_id"], event_id=receipt["event_id"], stamp_ns=str(stamp),
+                tool_operation_id=row["operation_id"], task_id=row["task_id"], core_state=result.state,
+                **{k:stop[k] for k in ("quiet_samples", "quiet_acquisition_ms", "quiet_arrival_ms",
+                                        "last_linear_mps", "last_angular_rad_s")})
+            if active.get("agent_hold"):
+                row.update(active=None, frontier=None, phase="AGENT_HOLD")
+                self.event(row,"agent_hold_stopped","原动作已核验停稳",stop_witness=row["stop_witness"])
+                return
         recovering_nav = self.config.get("clearance_timeout_s") and active["mode"]=="navigate"
         if active.get("boot_changed"):
             return self.finish(row,"RECOVERY_REQUIRED","BLOCKED","原动作跨网关实例，需独立对账")

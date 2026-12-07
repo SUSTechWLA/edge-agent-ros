@@ -1203,7 +1203,7 @@ def run_simulation(las_dir: Path, artifact_dir: Path, *, record_video_data: bool
             "task1_outdoor_multistop_tour",
             "任务1 · 室外三态GNSS多站巡航 (RTK_FIXED→RTK_FLOAT→NO_FIX)",
             "依次前往林荫主干道、建筑连廊入口",
-            "skill/semantic_navigation@1.1.0",
+            "skill/semantic_navigation@1.4.0",
         )
         t0_a = time.monotonic()
         _http_json("POST", "http://127.0.0.1:8090/agent/tasks", {
@@ -1289,7 +1289,7 @@ def run_simulation(las_dir: Path, artifact_dir: Path, *, record_video_data: bool
             "task3_indoor_to_outdoor_rtk_nav",
             "任务3 · 室内无RTK→室外恢复RTK_FIXED跨场景返程导航",
             "前往中心开阔广场",
-            "skill/semantic_navigation@1.1.0",
+            "skill/semantic_navigation@1.4.0",
         )
         t0_b_nav = time.monotonic()
         _http_json("POST", "http://127.0.0.1:8090/agent/tasks", {

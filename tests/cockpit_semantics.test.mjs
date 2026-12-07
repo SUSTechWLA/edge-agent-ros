@@ -34,7 +34,25 @@ test('published survey observation retains ROS time and evidence while authored 
     label: scene.nodes[0].label, kind: 'prior', x: scene.nodes[0].xy[0], y: scene.nodes[0].xy[1],
     frame: scene.frame, source: scene.source, topic: prior.topic, stamp: prior.received_at, timeBasis: 'receipt',
     mapId: scene.id, mapRevision: scene.revision, evidenceRef: scene.digest,
+    entity_id:scene.nodes[0].id,map_id:scene.id,map_revision:scene.revision,
   });
+});
+
+test('same-frame names keep their published identities and only a corroborated observation gains a binding',()=>{
+  const sameName={...prior,data:{...scene,frame:pose.data.frame,nodes:[
+    {id:'door-west',label:'门',xy:[1,2]},{id:'door-east',label:'门',xy:[4,2]}],features:[]}};
+  const observedDoor={...observed,label:'门',point:[4,2],entity_id:'door-east',map_id:scene.id,map_revision:scene.revision};
+  const unverified={...observedDoor,entity_id:'unknown-door',evidence_ref:'a'.repeat(64)};
+  const unlabeled={...observedDoor,map_revision:undefined,evidence_ref:'b'.repeat(64)};
+  const rows=markers(snapshot([observedDoor,unverified,unlabeled],{pose,semantics:sameName}),pose.data.frame);
+  assert.deepEqual(rows.filter(r=>r.kind==='prior').map(r=>r.entity_id).sort(),['door-east','door-west']);
+  const linked=rows.find(r=>r.kind==='observation' && r.evidenceRef===observedDoor.evidence_ref);
+  assert.equal(linked.entity_id,'door-east');assert.equal(linked.map_id,scene.id);assert.equal(linked.map_revision,scene.revision);
+  assert.equal(rows.filter(r=>r.kind==='observation' && !r.entity_id).length,2);
+  const publication={map_ref:{id:scene.id,revision:scene.revision},map_atlas:{landmarks:[{id:'door-east',name:'门',status:'confirmed'}]}};
+  assert.equal(markers(snapshot([observedDoor],{pose}),pose.data.frame,publication)[0].entity_id,'door-east');
+  publication.map_ref.revision='new';
+  assert.equal(markers(snapshot([observedDoor],{pose}),pose.data.frame,publication)[0].entity_id,undefined);
 });
 
 test('future, expired, unregistered and unattributed observations do not enter the layer', () => {

@@ -1,6 +1,7 @@
 {
   "id": "navigate_survey_place",
-  "version": "6",
+  "version": "6.2",
+  "accepts_entity_binding": true,
   "effect": "idempotent",
   "accepts_trace": true,
   "description": "在已发布地图或无预建图实时滚动栅格中解析语义地点入口、局部相对坐标、WGS84 经纬度目标或拓扑巡检指令，沿四通道 ROAM 语义走廊安全到达。",

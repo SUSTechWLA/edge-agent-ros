@@ -1,0 +1,23 @@
+{
+  "scope": "Headless Chromium, production HTML/JS, loopback synthetic HTTP fixture, no ROS or robot",
+  "browser": "Edg/158.0.4370.45",
+  "captured_at": "2026-12-07T05:19:34.613Z",
+  "task_id": "5e270d3d-a0fa-44b0-94f3-03fb307563cd",
+  "logical_task_ids": [
+    "5e270d3d-a0fa-44b0-94f3-03fb307563cd"
+  ],
+  "post_count": 7,
+  "posts_after_refresh": 0,
+  "unavailable_reads": 1,
+  "pause_posts": 1,
+  "low": [
+    "任务派发 · 已停止派发新步骤",
+    "实时里程计 · 实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796620773.173 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+    "原操作回执 · 停稳见证未知 · 原操作 survey-operation-1 · 运动段 survey-leg-1"
+  ],
+  "confirmed": [
+    "任务派发 · 已停止派发新步骤",
+    "实时里程计 · 实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796620774.536 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+    "原操作回执 · 停稳见证已核实 · 原操作 survey-operation-1 · 运动段 survey-leg-1 · survey-leg-1/waypoint/1 · 1796620773235000000 ns"
+  ]
+}

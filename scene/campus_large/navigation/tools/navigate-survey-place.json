@@ -1,6 +1,7 @@
 {
   "id": "navigate_survey_place",
-  "version": "6",
+  "version": "6.2",
+  "accepts_entity_binding": true,
   "effect": "idempotent",
   "accepts_trace": true,
   "description": "在已发布或刚扫描完成的探索地图中解析单个或多个已核验语义地点入口、WGS84 经纬度目标或建筑/区域拓扑环绕与遍历巡检指令，沿 map↔odom 四通道 ROAM 语义走廊接力到达。",

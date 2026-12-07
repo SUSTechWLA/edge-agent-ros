@@ -1290,7 +1290,7 @@ def run_simulation(las_dir: Path, artifact_dir: Path, *, record_video_data: bool
             "stage2_nl_fungible_busy_fallback_and_avoidance",
             "阶段2 · 泛指就近+占用自动切换 + 实时行人穿行让行避障",
             "帮我去最近的充电桩",
-            "skill/semantic_navigation@1.2.0 (0-LLM)",
+            "skill/semantic_navigation@1.4.0 (0-LLM)",
             "CH-02(最近)已占用 → 0-LLM 自动切换至次近 1号充电桩 (CH-01)",
         )
         flash_banner("⚡ 2号充电桩(CH-02)已占用 → 0-LLM 自动切换至次近 1号充电桩(CH-01)", 4.5)
@@ -1364,7 +1364,7 @@ def run_simulation(las_dir: Path, artifact_dir: Path, *, record_video_data: bool
             "stage3_nl_batch_hydrant_patrol",
             "阶段3 · 自然语言批量设施覆盖巡检 (resolved_set 拓扑排序)",
             "巡检外场所有消防栓",
-            "skill/semantic_navigation@1.2.0 (0-LLM)",
+            "skill/semantic_navigation@1.4.0 (0-LLM)",
             "resolved_set: 1号消防栓(FH-01) → 2号消防栓(FH-02) → 3号消防栓(FH-03)",
         )
         flash_banner("🔥 阶段3：自然语言批量巡检「巡检外场所有消防栓」(0-LLM 拓扑排序)", 4.0)
@@ -1402,7 +1402,7 @@ def run_simulation(las_dir: Path, artifact_dir: Path, *, record_video_data: bool
             "stage4_nl_ambiguity_safety_block",
             "阶段4 · 歧义自然语言零误动作安全拦截（Top-K 候选反问）",
             "去消防栓",
-            "skill/semantic_navigation@1.2.0 (0-LLM)",
+            "skill/semantic_navigation@1.4.0 (0-LLM)",
             "ambiguous → 3 个同类特定设施，零猜盲动安全拦截 (BLOCKED)",
         )
         flash_banner("🛡 阶段4：歧义指令「去消防栓」→ 拒绝盲猜，0.000 m 零误动作安全拦截", 4.0)
@@ -1425,7 +1425,7 @@ def run_simulation(las_dir: Path, artifact_dir: Path, *, record_video_data: bool
             "stage5_nl_ocr_specific_navigation",
             "阶段5 · OCR 编号精确消歧导航 (CH-02 → 2号充电桩)",
             "前往CH-02充电桩",
-            "skill/semantic_navigation@1.2.0 (0-LLM)",
+            "skill/semantic_navigation@1.4.0 (0-LLM)",
             "OCR 精确匹配 CH-02 → 唯一锁定 林荫主干道区 2号充电桩",
         )
         flash_banner("🎯 阶段5：OCR 精确指令「前往CH-02充电桩」→ 唯一锁定 2号充电桩", 4.0)

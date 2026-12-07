@@ -6,14 +6,20 @@
     value.length <= limit && value.trim() === value && !/[\u0000-\u001f\u007f]/u.test(value);
   const point = xy => Array.isArray(xy) && xy.length === 2 && xy.every(finite);
   const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  function binding(id,label,mapId,revision){
+    const token=v=>typeof v==='string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(v);
+    return token(id) && id.length>=3 && id.length<=80 && text(label,128) && token(mapId) && token(revision)
+      ?{entity_id:id,label,map_id:mapId,map_revision:revision}:null;
+  }
 
-  function markers(snapshot, frame) {
+  function markers(snapshot, frame, publication=null) {
     if (!text(frame, 128)) return [];
     const sources = snapshot?.sources || {};
     const pose = [sources.pose, sources.odom].find(s => s?.fresh === true && s.data?.frame === frame &&
       finite(s.data.x) && finite(s.data.y) && finite(s.stamp_s) && s.stamp_s > 0);
     if (!pose) return [];
     const result = [];
+    const claims=[];
     const observations = snapshot.cockpit?.semantic_observations;
     const evidence = new Set();
     if (Array.isArray(observations)) {
@@ -24,9 +30,12 @@
             row.confidence < 0 || row.confidence > 1 || !finite(row.stamp_s) ||
             row.stamp_s <= 0 || pose.stamp_s < row.stamp_s || pose.stamp_s - row.stamp_s > 3) continue;
         evidence.add(row.evidence_ref);
-        result.push({label: row.label, kind: 'observation', x: row.point[0], y: row.point[1],
+        const marker={label: row.label, kind: 'observation', x: row.point[0], y: row.point[1],
           frame, source: row.source_id, sourceKind: row.source_kind, topic: row.topic,
-          stamp: row.stamp_s, timeBasis: 'ros', evidenceRef: row.evidence_ref, confidence: row.confidence});
+          stamp: row.stamp_s, timeBasis: 'ros', evidenceRef: row.evidence_ref, confidence: row.confidence};
+        result.push(marker);
+        const b=binding(row.entity_id,row.label,row.map_id,row.map_revision);
+        if(b)claims.push({marker,b});
       }
     }
     const source = sources.semantics, scene = source?.data;
@@ -38,10 +47,20 @@
       const features = Array.isArray(scene.features) ? scene.features.slice(0, 128) : [];
       for (const row of [...places, ...features.filter(f => ['landmark','furniture','barrier'].includes(f?.kind))]) {
         if (!point(row?.xy) || !text(row.label, 64) || !text(row.id, 128)) continue;
+        const status=row.status || row.state;
+        const b=status && status!=='confirmed'?null:binding(row.entity_id || row.id,row.label,scene.id,scene.revision);
         result.push({label: row.label, kind: 'prior', x: row.xy[0], y: row.xy[1], frame,
           source: scene.source, topic: source.topic, stamp: source.received_at, timeBasis: 'receipt',
-          mapId: scene.id, mapRevision: scene.revision, evidenceRef: scene.digest});
+          mapId: scene.id, mapRevision: scene.revision, evidenceRef: scene.digest,...(b||{})});
       }
+    }
+    for(const {marker,b} of claims){
+      const prior=result.some(p=>p.kind==='prior' && p.entity_id===b.entity_id && p.label===b.label &&
+        p.map_id===b.map_id && p.map_revision===b.map_revision);
+      const ref=publication?.map_ref;
+      const registered=ref?.id===b.map_id && ref.revision===b.map_revision &&
+        publication.map_atlas?.landmarks?.some(p=>p.status==='confirmed' && p.id===b.entity_id && p.name===b.label);
+      if(prior || registered)Object.assign(marker,b);
     }
     return result.sort((a, b) => (a.kind === 'prior') - (b.kind === 'prior') ||
       Math.hypot(a.x - pose.data.x, a.y - pose.data.y) - Math.hypot(b.x - pose.data.x, b.y - pose.data.y));

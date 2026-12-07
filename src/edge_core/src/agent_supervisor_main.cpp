@@ -17,6 +17,9 @@ int main(int argc, char** argv) {
   if (const char* v = std::getenv("EDGE_AGENT_BIND")) cfg.bind_host = v;
   if (const char* v = std::getenv("EDGE_AGENT_PORT")) cfg.port = std::atoi(v);
   if (const char* v = std::getenv("EDGE_CORE_BRIDGE_URL")) cfg.core_bridge_url = v;
+  if (const char* v = std::getenv("EDGE_CONSOLE_PORT"))
+    cfg.rtk_frame_url = "http://127.0.0.1:" + std::string(v) + "/api/live-sensor-frame?sensor=rtk";
+  if (const char* v = std::getenv("EDGE_RTK_FRAME_URL")) cfg.rtk_frame_url = v;
   if (const char* v = std::getenv("EDGE_TASK_DIR")) cfg.task_dir = v;
   if (const char* v = std::getenv("EDGE_SKILLS_DIR")) cfg.skills_dir = v;
   if (const char* v = std::getenv("EDGE_EXTRA_PLUGIN_DIR")) cfg.tools_dir = v;

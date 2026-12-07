@@ -124,6 +124,20 @@ await shot('module-dialog.png');
 await evaluate("document.getElementById('module-dialog').close()");
 await sleep(400);
 
+// SDD-089: the task dialog must explain why it cannot submit instead of ignoring the click.
+await evaluate("(() => { const m = document.getElementById('task-modal'); if (m && !m.open) m.showModal(); })()");
+await sleep(1500);
+report.taskDialog = {
+  open: await evaluate("document.getElementById('task-modal').open"),
+  feedback: await evaluate("document.getElementById('task-feedback').textContent"),
+  tone: await evaluate("document.getElementById('task-feedback').dataset.tone || ''"),
+  submitDisabled: await evaluate("document.getElementById('task-submit').disabled"),
+  taskProxyMode: await evaluate("document.getElementById('open-task').hidden ? 'observe' : 'agent'"),
+};
+await shot('task-dialog-readonly.png');
+await evaluate("document.getElementById('task-modal').close()");
+await sleep(400);
+
 await evaluate("location.hash='events'");
 await sleep(2500);
 const eventRows = await evaluate("document.querySelectorAll('#event-rows .event-row').length");

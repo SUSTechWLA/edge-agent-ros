@@ -1,4 +1,4 @@
-"""Single-interpreter embedded Python control plane 1.2.0 for Edge Orin NX / RK3588 (SDD-077 / SDD-084).
+"""Single-interpreter embedded Python control plane 1.3.0 for Edge Orin NX / RK3588 (SDD-077 / SDD-084).
 
 Consolidates the low-frequency orchestration & provider services (`agent`,
 `task-facts`, `session`, `evidence`, `model_provider`, `survey_providers`,
@@ -29,7 +29,7 @@ for extra in (str(ROOT / "model_provider"), str(ROOT / "agent"), str(ROOT)):
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="embedded_control_plane 1.2.0")
+    parser.add_argument("--version", action="version", version="embedded_control_plane 1.3.0")
     parser.add_argument("--agent-bind", default=os.getenv("EDGE_AGENT_BIND", "127.0.0.1"))
     parser.add_argument("--agent-port", type=int, default=int(os.getenv("EDGE_AGENT_PORT", "8090")))
     parser.add_argument("--agent-odom-topic", default=os.getenv("EDGE_AGENT_ODOM_TOPIC", "/edge/perception/pose"))
@@ -79,9 +79,8 @@ def main(argv=None):
     import agent.facts_server as facts_srv
     import agent.service as agent_svc
     from author_tool import writer_lock
-    from edge_contracts.preview_http import PreviewHTTP
     from exploration.site_config import site_config
-    from exploration.survey_providers import Handler as ProvidersHandler, build_provider_endpoints
+    from exploration.survey_providers import Handler as ProvidersHandler, SurveyProviderHTTP, build_provider_endpoints
     from exploration.survey_ros import Rover
     from exploration.survey_service import Handler as SurveyHandler, validate_survey_runtime_env
     from exploration.survey_session import Survey, register_inprocess_endpoints
@@ -105,12 +104,21 @@ def main(argv=None):
         task_dir = Path(args.task_dir)
         task_dir.mkdir(parents=True, exist_ok=True)
 
-        # 1. Planning and MapStore HTTP service (:8138) + zero-serialization in-process table
+        # 1. Planning and MapStore HTTP service (:8138) + identity-bound in-process table
+        survey_reg_dir = os.environ.get("EDGE_SURVEY_REGISTRY") or str(Path(os.getenv("EDGE_PLUGINS_DIR", "/etc/edge/plugins")) / "runtime")
         provider_endpoints = build_provider_endpoints(args.maps_state, role="all")
-        register_inprocess_endpoints(f"http://{args.providers_bind}:{args.providers_port}", provider_endpoints)
+        register_inprocess_endpoints(
+            f"http://{args.providers_bind}:{args.providers_port}",
+            provider_endpoints,
+            directory=survey_reg_dir,
+        )
         if args.providers_bind == "0.0.0.0":
-            register_inprocess_endpoints(f"http://127.0.0.1:{args.providers_port}", provider_endpoints)
-        providers_http = PreviewHTTP((args.providers_bind, args.providers_port), provider_endpoints, ProvidersHandler)
+            register_inprocess_endpoints(
+                f"http://127.0.0.1:{args.providers_port}",
+                provider_endpoints,
+                directory=survey_reg_dir,
+            )
+        providers_http = SurveyProviderHTTP((args.providers_bind, args.providers_port), provider_endpoints, ProvidersHandler)
         servers.append(providers_http)
         threading.Thread(target=providers_http.serve_forever, name="survey-providers-http", daemon=True).start()
 

@@ -6,6 +6,7 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <sqlite3.h>
+#include <json-c/json.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -20,6 +21,8 @@
 #include <fstream>
 #include <iomanip>
 #include <map>
+#include <memory>
+#include <cmath>
 #include <mutex>
 #include <optional>
 #include <queue>
@@ -62,6 +65,25 @@ struct HttpResponse {
   std::string body;
   std::string error;
 };
+
+using JsonDoc = std::unique_ptr<json_object, decltype(&json_object_put)>;
+
+inline json_object* field(json_object* obj, const char* name) {
+  json_object* result = nullptr;
+  return obj && json_object_object_get_ex(obj, name, &result) ? result : nullptr;
+}
+
+inline std::string string_field(json_object* obj, const char* name) {
+  auto value = field(obj, name);
+  return json_object_is_type(value, json_type_string) ? json_object_get_string(value) : "";
+}
+
+inline std::optional<double> number_field(json_object* obj, const char* name) {
+  auto value = field(obj, name);
+  if (!json_object_is_type(value, json_type_double) && !json_object_is_type(value, json_type_int)) return {};
+  double n = json_object_get_double(value);
+  return std::isfinite(n) ? std::optional<double>(n) : std::nullopt;
+}
 
 struct ParsedUrl {
   std::string host;
@@ -174,6 +196,7 @@ struct ToolSpec {
   std::string id;
   std::string version;
   std::string endpoint;
+  std::string effect;
 };
 
 struct SkillSpec {
@@ -292,6 +315,25 @@ class TaskLedgerCpp {
     return find_locked(id);
   }
 
+  std::pair<int, std::string> tool_plan(const std::string& id, const std::string& proposed = "") {
+    std::lock_guard<std::mutex> lk(mu_);
+    sqlite3_stmt* st = nullptr;
+    std::pair<int, std::string> result{0, "[]"};
+    if (sqlite3_prepare_v2(db_, "SELECT seq,payload FROM events WHERE task_id=? AND kind='tool_plan' ORDER BY seq LIMIT 1;",
+                           -1, &st, nullptr) != SQLITE_OK) return result;
+    sqlite3_bind_text(st, 1, id.c_str(), -1, SQLITE_TRANSIENT);
+    if (sqlite3_step(st) == SQLITE_ROW) {
+      result = {sqlite3_column_int(st, 0), reinterpret_cast<const char*>(sqlite3_column_text(st, 1))};
+    }
+    sqlite3_finalize(st);
+    if (result.first == 0 && !proposed.empty()) {
+      append_event_locked(id, "tool_plan", "持久化工具绑定与原操作号", proposed);
+      if (sqlite3_errcode(db_) == SQLITE_OK && sqlite3_changes(db_) == 1)
+        result = {static_cast<int>(sqlite3_last_insert_rowid(db_)), proposed};
+    }
+    return result;
+  }
+
   std::string events_json(const std::string& id, int limit = 64) {
     std::lock_guard<std::mutex> lk(mu_);
     std::ostringstream oss;
@@ -384,6 +426,7 @@ struct SupervisorConfig {
   int port = 8090;
   std::string core_bridge_url = "http://127.0.0.1:8129";
   std::string fallback_planner_url;
+  std::string rtk_frame_url = "http://127.0.0.1:8765/api/live-sensor-frame?sensor=rtk";
   fs::path task_dir = "/var/lib/edge-tasks";
   fs::path skills_dir;
   fs::path tools_dir;
@@ -485,8 +528,12 @@ class EdgeAgentSupervisor {
         std::ifstream f(entry.path());
         std::string raw((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         ToolSpec t;
-        if (extract_json_string(raw, "id", t.id) && extract_json_string(raw, "endpoint", t.endpoint)) {
-          extract_json_string(raw, "version", t.version);
+        JsonDoc doc(json_tokener_parse(raw.c_str()), json_object_put);
+        t.id = string_field(doc.get(), "id");
+        t.endpoint = string_field(doc.get(), "endpoint");
+        t.version = string_field(doc.get(), "version");
+        t.effect = string_field(doc.get(), "effect");
+        if (!t.id.empty() && !t.endpoint.empty()) {
           tools_[t.id] = std::move(t);
         }
       }
@@ -516,6 +563,62 @@ class EdgeAgentSupervisor {
     return cur;
   }
 
+  static bool strip_question_suffix(std::string& text, const std::vector<std::string>& endings) {
+    size_t longest = 0;
+    for (const auto& ending : endings)
+      if (text.ends_with(ending)) longest = std::max(longest, ending.size());
+    if (longest == 0) return false;
+    text.resize(text.size() - longest);
+    return true;
+  }
+
+  static std::optional<std::string> route_preview_target(const std::string& text) {
+    std::string query = strip_prefix(text, {"请问", "请", "麻烦", "帮我", "我想知道", "问一下"});
+    const bool marked = strip_question_suffix(query, {"?", "？"});
+    if (query.starts_with("从") && query.find("出发") != std::string::npos)
+      query = strip_prefix(query.substr(query.find("出发") + std::string("出发").size()), {"，", ",", " "});
+    query = strip_prefix(query, {"从这里", "从当前位置", "从这儿"});
+    const std::string after_question = strip_prefix(query, {
+        "预览", "试算", "路线预览", "路径预览", "路线查询：", "路线查询:", "我能", "能不能", "能否", "可不可以",
+        "是否可达", "是否可以", "是否能", "可以", "怎么", "如何", "怎样"});
+    std::string place = strip_prefix(after_question, {"一下", "距离", "离", "前往", "导航到", "移动到", "驶向", "去", "到达", "抵达", "走到", "到"});
+    bool question = query != after_question || (marked && place != after_question);
+    if (strip_question_suffix(place, {"几米", "几公里", "几千米", "多少米", "多少公里", "几分钟", "几小时",
+                                     "多少分钟", "多少小时", "多少时间", "多长时间", "多远", "多久"})) {
+      strip_question_suffix(place, {"大概需要", "大约需要", "大概要", "大约要", "还需要", "需要", "还有",
+                                    "还要", "大概", "大约", "有", "要", "需", "得"});
+      question = true;
+    } else if (strip_question_suffix(place, {"的路线是什么", "的路径是什么", "路线怎么走", "的路线", "的路径", "的距离", "的路程",
+                      "的耗时", "的距离是多少", "距离是多少", "路线", "路径", "距离", "路程", "耗时",
+                      "怎么走", "如何走", "怎么去", "如何去", "是不是很远", "是否可达", "可达吗",
+                      "能不能去", "能不能到", "能到吗", "能去吗", "可以吗", "行不行", "行吗"})) {
+      question = true;
+    } else if (strip_question_suffix(place, {"吗", "么"})) {
+      question = question || place != after_question;
+    }
+    return question && !place.empty() ? std::optional<std::string>(place) : std::nullopt;
+  }
+
+  std::optional<std::string> read_wgs84() {
+    const auto resp = http_request_json("GET", cfg_.rtk_frame_url, "", 2);
+    JsonDoc doc(json_tokener_parse(resp.body.c_str()), json_object_put);
+    auto rtk = field(doc.get(), "rtk");
+    const auto lat = number_field(rtk, "latitude"), lon = number_field(rtk, "longitude");
+    const auto age = number_field(doc.get(), "age_s");
+    auto quality = field(rtk, "fix_quality");
+    const int q = json_object_get_int(quality);
+    const auto fresh = field(doc.get(), "fresh");
+    const auto source = string_field(doc.get(), "topic");
+    if (resp.status != 200 || string_field(doc.get(), "sensor") != "rtk" || source.empty() ||
+        !json_object_is_type(fresh, json_type_boolean) || !json_object_get_boolean(fresh) ||
+        !json_object_is_type(quality, json_type_int) || !(q == 1 || q == 2 || q == 4 || q == 5) ||
+        !lat || !lon || !age || std::abs(*lat) > 90 || std::abs(*lon) > 180 || *age < 0 || *age > 5)
+      return std::nullopt;
+    json_object_object_add(doc.get(), "frame", json_object_new_string("WGS84"));
+    json_object_object_add(doc.get(), "source", json_object_new_string(source.c_str()));
+    return std::string(json_object_to_json_string_ext(doc.get(), JSON_C_TO_STRING_PLAIN));
+  }
+
   void enqueue_task(const std::string& id) {
     {
       std::lock_guard<std::mutex> lk(task_mu_);
@@ -541,31 +644,87 @@ class EdgeAgentSupervisor {
   void execute_task(const std::string& id) {
     auto opt = ledger_.find(id);
     if (!opt) return;
-    const std::string text = opt->text;
+    std::string text = opt->text;
+    bool has_post_report = false;
+    std::string clause = text;
+    strip_question_suffix(clause, {"?", "？", "。"});
+    const bool geographic_report = strip_question_suffix(clause, {"经纬度", "GPS坐标", "gps坐标", "WGS84坐标", "wgs84坐标",
+                                                               "GPS位置", "gps位置", "GPS", "gps", "WGS84", "wgs84"});
+    if (geographic_report || strip_question_suffix(clause, {"状态", "位置", "位姿"})) {
+      strip_question_suffix(clause, {"当前"});
+      strip_question_suffix(clause, {"一下"});
+      if (strip_question_suffix(clause, {"报告", "查询", "查看", "汇报"}) &&
+          strip_question_suffix(clause, {"到了以后", "到达以后", "到了之后", "到达之后", "到达后", "到了后",
+                                         "然后", "之后", "接着", "并"})) {
+        strip_question_suffix(clause, {"，", ",", "；", ";", " "});
+        text = clause;
+        has_post_report = true;
+      }
+    }
 
-    // 1. Compound task barrier (SDD-074): never guess on multi-domain compound instructions
+    // 1. Compound task barrier (SDD-074 / SDD-090): never guess on multi-domain compound instructions,
+    // and never treat bare HTTP 200 without terminal witness verification as SUCCEEDED.
+    const auto preview = route_preview_target(text);
+    const bool is_preview = preview.has_value();
     const bool has_cal = contains_any(text, {"标定", "校准"});
-    const bool has_nav = contains_any(text, {"前往", "去", "导航", "巡检", "巡视"});
+    const std::string imperative = strip_prefix(text, {"请", "麻烦", "帮我", "带我", "依次"});
+    const bool has_nav = !is_preview && (contains_any(text, {"前往", "去", "导航", "巡检", "巡视"}) ||
+                         imperative.starts_with("到") || imperative.starts_with("返回") || imperative.starts_with("回到"));
     const bool has_exp = contains_any(text, {"自主探索", "探索建图", "扫描建图"});
     const int domains = (has_cal ? 1 : 0) + (has_nav ? 1 : 0) + (has_exp ? 1 : 0);
     if (domains >= 2) {
       if (!cfg_.fallback_planner_url.empty()) {
-        ledger_.update(id, "RUNNING", "委托外部 LLM Planner 规划复合任务", "http/fallback_planner", "{}", "delegated");
+        ledger_.update(id, "RUNNING", "委托外部编排服务执行复合任务并核验见证", "http/fallback_planner", "{}", "delegated");
         auto resp = http_request_json("POST", cfg_.fallback_planner_url,
                                       "{\"task_id\":\"" + json_escape(id) + "\",\"text\":\"" + json_escape(text) + "\"}", 10);
         if (resp.status == 200) {
-          ledger_.update(id, "SUCCEEDED", "外部规划插件已完成复合任务", "http/fallback_planner", resp.body, "succeeded");
+          JsonDoc reply(json_tokener_parse(resp.body.c_str()), json_object_put);
+          const std::string fb_state = string_field(reply.get(), "state");
+          const std::string fb_detail = string_field(reply.get(), "detail");
+          const auto verified = field(reply.get(), "verified");
+          const bool fb_verified = json_object_is_type(verified, json_type_boolean) && json_object_get_boolean(verified);
+          if (fb_state == "SUCCEEDED" && fb_verified) {
+            ledger_.update(id, "SUCCEEDED", fb_detail.empty() ? "外部编排服务已完成复合任务并通过独立核验" : fb_detail,
+                           "http/fallback_planner", resp.body, "succeeded");
+            return;
+          }
+          if (fb_state == "RECOVERY_REQUIRED") {
+            ledger_.update(id, "RECOVERY_REQUIRED", fb_detail.empty() ? "复合任务物理状态待对账" : fb_detail,
+                           "http/fallback_planner", resp.body, "recovery_required");
+            return;
+          }
+          if (fb_state == "RUNNING" || fb_state == "WAITING" || fb_state == "PAUSED") {
+            ledger_.update(id, fb_state, fb_detail.empty() ? "复合任务已受理，等待后续步骤核验" : fb_detail,
+                           "http/fallback_planner", resp.body, "delegated_inflight");
+            return;
+          }
+          ledger_.update(id, "BLOCKED",
+                         fb_detail.empty() ? "外部规划器返回 HTTP 200 但缺少已核验完成见证（verified=true），拒绝误判为成功" : fb_detail,
+                         "http/fallback_planner",
+                         resp.body.empty() ? "{\"code\":\"supervisor.verification_required\"}" : resp.body,
+                         "verification_required");
           return;
         }
       }
       ledger_.update(id, "BLOCKED",
-                     "复合自然语言任务命中确定性屏障且外部 LLM Planner 未就绪，已安全拦截（零误动作）",
+                     "复合自然语言任务命中确定性屏障且外部编排器未就绪，已安全拦截（零误动作）",
                      "cpp20/compound_barrier", "{\"llm_required\":true,\"llm_used\":false}", "blocked");
       return;
     }
 
-    // 2. Built-in 0-LLM deterministic status / odometry read directly via C++20 CoreHttpBridge
-    if (contains_any(text, {"当前位置", "位姿", "状态", "坐标", "速度", "status", "odometry"})) {
+    // 2. Built-in 0-LLM deterministic status / GNSS / odometry read directly via C++20 CoreHttpBridge
+    if (!is_preview && !has_nav && !has_cal && !has_exp &&
+        contains_any(text, {"经纬度", "经度", "纬度", "gps", "GPS", "wgs84", "WGS84"})) {
+      if (const auto fix = read_wgs84()) {
+        ledger_.update(id, "SUCCEEDED", "已读取现场 WGS84 经纬度", "cpp20/builtin_status@2", *fix, "succeeded");
+      } else {
+        ledger_.update(id, "BLOCKED", "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标", "cpp20/builtin_status@2",
+                       "{\"code\":\"tool.gnss_unavailable\"}", "blocked");
+      }
+      return;
+    }
+    if (!is_preview && !has_nav && !has_cal && !has_exp &&
+        contains_any(text, {"当前位置", "位姿", "状态", "坐标", "速度", "经纬度", "我在哪", "停在哪", "status", "odometry", "gps"})) {
       ledger_.update(id, "RUNNING", "经 CoreHttpBridge 读取实时里程计", "cpp20/builtin_status@1.0.0", "{}", "running");
       auto resp = http_request_json("GET", cfg_.core_bridge_url + "/v1/odometry", "", 3);
       if (resp.status == 200) {
@@ -577,41 +736,64 @@ class EdgeAgentSupervisor {
       return;
     }
 
-    // 3. Declarative 0-LLM Skill routing -> registered HTTP tool plugin
+    // 3. Declarative 0-LLM Skill / Read-only Preview routing -> registered HTTP tool plugin
     std::string target_tool;
     std::string skill_provider;
     std::string tool_body;
     const std::string op_id = id + "/step/1";
 
-    if (contains_any(text, {"重定位"})) {
+    if (is_preview) {
+      target_tool = "preview_survey_route";
+      skill_provider = "local/route_preview@1.0.0";
+      tool_body = "{\"place\":\"" + json_escape(*preview) + "\"}";
+    } else if (contains_any(text, {"重定位"})) {
       target_tool = "relocalize_outdoor_pose";
       skill_provider = "skill/outdoor_relocalization@1.0.0";
-      tool_body = "{\"operation_id\":\"" + json_escape(op_id) + "\",\"mode\":\"auto\"}";
+      tool_body = "{\"mode\":\"auto\"}";
     } else if (has_exp) {
       target_tool = "survey_area";
       skill_provider = "skill/autonomous_exploration@1.0.0";
-      tool_body = "{\"operation_id\":\"" + json_escape(op_id) + "\",\"area\":\"当前区域\"}";
+      tool_body = "{\"area\":\"当前区域\"}";
     } else if (has_nav) {
       target_tool = "navigate_survey_place";
-      skill_provider = "skill/semantic_navigation@1.2.0";
+      skill_provider = "skill/semantic_navigation@1.4.0";
       std::string place = strip_prefix(text, {"请", "麻烦", "帮我", "带我", "依次", "前往", "导航到", "去", "到", "返回", "回到"});
       if (contains_any(text, {"所有", "全部", "每个", "巡检"})) place = text;
-      tool_body = "{\"operation_id\":\"" + json_escape(op_id) + "\",\"place\":\"" + json_escape(place) +
-                  "\",\"text\":\"" + json_escape(text) + "\"}";
+      tool_body = "{\"place\":\"" + json_escape(place) + "\"}";
     }
 
     if (!target_tool.empty()) {
-      std::string endpoint;
+      std::string endpoint, version;
       {
         std::lock_guard<std::mutex> lk(cat_mu_);
         auto it = tools_.find(target_tool);
-        if (it != tools_.end()) endpoint = it->second.endpoint;
+        if (it != tools_.end() && (!is_preview || it->second.effect == "read")) {
+          endpoint = it->second.endpoint;
+          version = it->second.version;
+        }
       }
       if (endpoint.empty()) {
-        ledger_.update(id, "BLOCKED", "未注册工具端点: " + target_tool, skill_provider,
-                       "{\"code\":\"tool.unregistered\"}", "blocked");
+        const std::string code = is_preview ? "planner.route_preview_only" : "tool.unregistered";
+        ledger_.update(id, "BLOCKED",
+                       is_preview ? "当前站点未安装只读路线试算工具，已拦截物理运动派发" : ("未注册工具端点: " + target_tool),
+                       skill_provider, "{\"code\":\"" + code + "\"}", "blocked");
         return;
       }
+      const std::string report = std::string(",{\"tool\":\"status\",\"version\":\"1\",\"args\":{},") +
+                                 (geographic_report ? "\"status_frame\":\"WGS84\"," : "") +
+                                 "\"operation_id\":\"" + json_escape(id + "/step/2") + "\"}";
+      const std::string plan = "[{\"tool\":\"" + json_escape(target_tool) + "\",\"version\":\"" + json_escape(version) +
+                               "\",\"operation_id\":\"" + json_escape(op_id) + "\",\"args\":" + tool_body + "}" +
+                               (has_post_report && has_nav ? report : "") + "]";
+      auto [event_seq, saved_plan] = ledger_.tool_plan(id, plan);
+      if (!event_seq || plan != saved_plan) {
+        ledger_.update(id, "RECOVERY_REQUIRED", "需按原操作核实已经保存的工具计划", skill_provider, "{}", "plan_conflict");
+        return;
+      }
+      tool_body = "{\"operation_id\":\"" + json_escape(op_id) + "\",\"version\":\"" + json_escape(version) +
+                  "\",\"trace\":{\"task_id\":\"" + json_escape(id) + "\",\"trace_id\":\"" + json_escape(id) +
+                  "\",\"parent_event_id\":\"" + json_escape(id) + "/event/" + std::to_string(event_seq) +
+                  "\"},\"arguments\":" + tool_body + "}";
       ledger_.update(id, "RUNNING", "0-LLM Skill 直达工具 " + target_tool, skill_provider, "{}", "running");
       for (int attempt = 0; attempt < 120 && running_.load(); ++attempt) {
         auto resp = http_request_json("POST", endpoint, tool_body, 5);
@@ -624,8 +806,36 @@ class EdgeAgentSupervisor {
         std::string detail;
         extract_json_string(resp.body, "state", st);
         extract_json_string(resp.body, "detail", detail);
+        std::string returned_op;
+        if (!extract_json_string(resp.body, "operation_id", returned_op) || returned_op != op_id) {
+          ledger_.update(id, "RECOVERY_REQUIRED", "提供者回执未绑定原操作", skill_provider, "{}", "receipt_mismatch");
+          return;
+        }
+        if (st == "SUCCEEDED" && has_nav && has_post_report) {
+          if (geographic_report) {
+            if (const auto fix = read_wgs84())
+              ledger_.update(id, "SUCCEEDED", "已到达并取得 WGS84 经纬度", skill_provider,
+                             "{\"navigation\":" + resp.body + ",\"status\":" + *fix + "}", "succeeded");
+            else
+              ledger_.update(id, "BLOCKED", "已到达，当前没有新鲜有效 GNSS 观测，里程计 x/y 表示局部坐标", skill_provider,
+                             "{\"code\":\"tool.gnss_unavailable\",\"navigation\":" + resp.body + "}", "status_unavailable");
+            return;
+          }
+          auto status = http_request_json("GET", cfg_.core_bridge_url + "/v1/odometry", "", 3);
+          if (status.status != 200) {
+            ledger_.update(id, "BLOCKED", "已到达，等待新鲜状态观测", skill_provider, resp.body, "status_unavailable");
+          } else {
+            ledger_.update(id, "SUCCEEDED", "已到达并取得后续状态观测", skill_provider,
+                           "{\"navigation\":" + resp.body + ",\"status\":" + status.body + "}", "succeeded");
+          }
+          return;
+        }
         if (st == "SUCCEEDED") {
           ledger_.update(id, "SUCCEEDED", detail.empty() ? "任务完成 (0-LLM)" : detail, skill_provider, resp.body, "succeeded");
+          return;
+        }
+        if (st == "RECOVERY_REQUIRED") {
+          ledger_.update(id, "RECOVERY_REQUIRED", detail.empty() ? "物理执行结果待对账" : detail, skill_provider, resp.body, "recovery_required");
           return;
         }
         if (st == "BLOCKED" || st == "FAILED" || st == "CANCELED") {
@@ -813,6 +1023,7 @@ class EdgeAgentSupervisor {
           << "\",\"detail\":\"" << json_escape(row->detail)
           << "\",\"provider\":\"" << json_escape(row->provider)
           << "\",\"result\":" << (row->result_json.empty() ? "{}" : row->result_json)
+          << ",\"steps\":" << ledger_.tool_plan(id).second
           << ",\"created\":\"" << json_escape(row->created)
           << "\",\"updated\":\"" << json_escape(row->updated)
           << "\",\"events\":" << ledger_.events_json(row->id) << "}";
@@ -821,6 +1032,12 @@ class EdgeAgentSupervisor {
     }
 
     if (method == "POST" && path == "/agent/tasks") {
+      JsonDoc submitted(json_tokener_parse(body.c_str()), json_object_put);
+      if (field(submitted.get(), "entity_binding")) {
+        send_json(cfd, 400, "Bad Request",
+                  "{\"code\":\"supervisor.entity_binding_unsupported\",\"detail\":\"此原生入口尚未支持地图实体绑定，请使用站点 Python Agent\"}");
+        return;
+      }
       std::string id, text;
       if (!extract_json_string(body, "text", text) || text.empty() || text.size() > 4096) {
         send_json(cfd, 400, "Bad Request", "{\"detail\":\"任务文本长度应为 1–4096 字符\"}");

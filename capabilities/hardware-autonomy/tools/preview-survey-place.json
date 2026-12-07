@@ -1,0 +1,25 @@
+{
+  "id": "preview_survey_route",
+  "version": "1.1",
+  "accepts_entity_binding": true,
+  "effect": "read",
+  "accepts_trace": true,
+  "description": "只读试算与预览前往已发布语义地图地点、多实例设施或经纬度目标的可达入口、路线长度与途经点，不下发任何物理运动指令。",
+  "parameters": {
+    "place": "string"
+  },
+  "outcomes": {
+    "route_preview": "planned_path"
+  },
+  "utterances": [
+    "去{place}怎么走",
+    "前往{place}怎么走",
+    "到{place}怎么走",
+    "怎么去{place}",
+    "预览去{place}的路线",
+    "预览前往{place}的路线",
+    "试算去{place}的路线",
+    "试算前往{place}的路线"
+  ],
+  "endpoint": "http://127.0.0.1:8139/preview"
+}

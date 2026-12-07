@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>机器人观测台 · Edge Agent ROS</title><script src="/theme.js?v=1.1.0"></script>
 
-<link rel="stylesheet" href="/app.css?v=1.1.14"><link rel="stylesheet" href="/review.css?v=1.1.5"><link rel="stylesheet" href="/sessions.css?v=1.1.6"><link rel="stylesheet" href="/calibration.css?v=1.1.6"><link rel="stylesheet" href="/cockpit.css?v=1.1.17"><link rel="stylesheet" href="/interaction-center.css?v=1.1.8"><link rel="stylesheet" href="/theme.css?v=1.1.0"><script type="module" src="/plugin-host.js?v=1.1.0"></script><script src="/app.js?v=1.1.16" defer></script>
+<link rel="stylesheet" href="/app.css?v=1.1.14"><link rel="stylesheet" href="/review.css?v=1.1.5"><link rel="stylesheet" href="/sessions.css?v=1.1.6"><link rel="stylesheet" href="/calibration.css?v=1.1.6"><link rel="stylesheet" href="/cockpit.css?v=1.1.17"><link rel="stylesheet" href="/interaction-center.css?v=1.1.8"><link rel="stylesheet" href="/theme.css?v=1.1.0"><script type="module" src="/plugin-host.js?v=1.1.0"></script><script src="/app.js?v=1.1.17" defer></script>
 </head><body>
 <a href="#main" class="skip">跳至工作区</a>
 <header class="topbar"><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="12" fill="#d6fb80"/><path d="m10 26 12-17 12 17-12 8z" fill="#19352c"/><path d="m16 25 6-9 6 9-6 4z" fill="#d6fb80"/></svg><span>Edge Agent <b>ROS</b></span></div>
@@ -194,6 +194,7 @@
 <div class="metric" data-metric="action"><span class="metric-label">当前动作</span><strong class="metric-value op" id="metric-action">—</strong></div>
 </div>
 <div id="source-freshness-strip" class="freshness-strip" aria-label="多传感器实时新鲜度"></div>
+<div id="monitor-task-banner" class="monitor-task-banner" role="status" hidden><span id="monitor-task-banner-text"></span><div class="monitor-task-banner-actions"><button type="button" id="monitor-task-jump">查看任务状态</button><a id="monitor-task-session" class="more" href="#sessions">任务会话 →</a><button type="button" id="monitor-task-dismiss" aria-label="收起任务回执">×</button></div></div>
 <div class="workspace">
 <section class="panel map-panel">
 <div class="panel-header monitor-map-header" data-slot="map"><div class="panel-label"><i class="glyph" data-icon="map"></i><h2>感知地图</h2><span id="map-frame" class="tag mono">—</span></div><div id="monitor-calibration"></div></div>

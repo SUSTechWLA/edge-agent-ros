@@ -44,9 +44,6 @@
     locomotion: 'lingao_wheeled',
     envelopeRadiusM: 0.55,
     orthoOpacity: 0.65,
-    mission: null,
-    missionCheckedAt: 0,
-    missionAvailable: null,
     selectedEntityKey: null,
     lastSnapshot: null,
     lastRobot: null,
@@ -56,6 +53,9 @@
     onChangeCallbacks: [],
   };
   const OBS_HOLD_MS = 12000;
+  const recentMission={data:null,checkedAt:0,sequence:0};
+  const publishedMap={data:null,checkedAt:0,sequence:0};
+  const activeSource=()=>['landmarks','topology'].includes(state.mode)?publishedMap:recentMission;
 
   let derivedCache = { grid: null, sem: null, field: null };
 
@@ -101,13 +101,62 @@
     return out;
   }
 
+  function extractGridOrigin(g) {
+    if (!g || typeof g !== 'object') return null;
+    if (Array.isArray(g.origin) && g.origin.length >= 2 && Number.isFinite(g.origin[0]) && Number.isFinite(g.origin[1])) {
+      return [Number(g.origin[0]), Number(g.origin[1]), Number.isFinite(g.origin[2]) ? Number(g.origin[2]) : 0];
+    }
+    if (Number.isFinite(g.origin_x) && Number.isFinite(g.origin_y)) {
+      return [Number(g.origin_x), Number(g.origin_y), Number.isFinite(g.origin_yaw) ? Number(g.origin_yaw) : 0];
+    }
+    return null;
+  }
+
+  function isRoamOverlayCompatible(pub, grid, missionGrid = null) {
+    if (!pub || !grid || !Array.isArray(grid.cells) || !grid.width || !grid.height) {
+      return { ok: false, reason: 'missing_grid_or_layer' };
+    }
+    if (!Array.isArray(pub.risk) || pub.risk.length !== grid.cells.length ||
+        ![pub.traversable,pub.preferred,pub.steppable].every(layer=>Array.isArray(layer) && layer.length===grid.cells.length)) {
+      return { ok: false, reason: 'cell_count_mismatch' };
+    }
+    if (pub.stale === true || (Number.isFinite(pub.ttl_remaining_s) && pub.ttl_remaining_s<=0 && !pub.archived)) {
+      return { ok: false, reason: 'stale_semantic_costmap' };
+    }
+    const revision=pub.revision || missionGrid?.revision;
+    if(revision && grid.revision && revision!==grid.revision)return {ok:false,reason:'revision_mismatch'};
+    const pubFrame = pub.frame || missionGrid?.frame || null;
+    if (pubFrame && grid.frame && pubFrame !== grid.frame) {
+      return { ok: false, reason: 'frame_mismatch' };
+    }
+    const pubW = Number.isInteger(pub.width) ? pub.width : (Number.isInteger(missionGrid?.width) ? missionGrid.width : null);
+    const pubH = Number.isInteger(pub.height) ? pub.height : (Number.isInteger(missionGrid?.height) ? missionGrid.height : null);
+    if ((pubW !== null && pubW !== grid.width) || (pubH !== null && pubH !== grid.height)) {
+      return { ok: false, reason: 'dimension_mismatch' };
+    }
+    const pubRes = Number.isFinite(pub.resolution) ? pub.resolution : (Number.isFinite(missionGrid?.resolution) ? missionGrid.resolution : null);
+    if (pubRes !== null && Number.isFinite(grid.resolution) && Math.abs(pubRes - grid.resolution) > 1e-5) {
+      return { ok: false, reason: 'resolution_mismatch' };
+    }
+    const pubOrigin = extractGridOrigin(pub) || extractGridOrigin(missionGrid);
+    const gridOrigin = extractGridOrigin(grid);
+    if (pubOrigin && gridOrigin) {
+      const dist = Math.hypot(pubOrigin[0] - gridOrigin[0], pubOrigin[1] - gridOrigin[1]);
+      const dyaw = Math.abs(Math.atan2(Math.sin(pubOrigin[2] - gridOrigin[2]), Math.cos(pubOrigin[2] - gridOrigin[2])));
+      if (dist > 1e-3 || dyaw > 1e-3) {
+        return { ok: false, reason: 'origin_mismatch' };
+      }
+    }
+    return { ok: true, reason: 'compatible' };
+  }
+
   function resolveRoamField(grid, snapshot, missionOverride = undefined) {
     if (!grid || !Array.isArray(grid.cells) || !grid.width || !grid.height) return null;
-    const mission = missionOverride !== undefined ? missionOverride : state.mission;
+    const mission = missionOverride !== undefined ? missionOverride : activeSource().data;
     const pub = mission?.semantic_costmap;
     const profile = LOCOMOTION_PROFILES[state.locomotion] || LOCOMOTION_PROFILES.lingao_wheeled;
-    if (pub && Array.isArray(pub.risk) && pub.risk.length === grid.cells.length &&
-        Array.isArray(pub.traversable) && Array.isArray(pub.preferred)) {
+    const compat = isRoamOverlayCompatible(pub, grid, mission?.grid || null);
+    if (compat.ok) {
       return {
         ...pub,
         locomotion_profile: profile.id,
@@ -283,35 +332,53 @@
     return [sx / poly.length, sy / poly.length];
   }
 
-  function suggestNaturalLanguageTasks(entity) {
+  function publicationBinding(entity) {
+    const current=publishedMap.data;
+    const mapRef=current?.map_ref;
+    const id=entity?.entityId || entity?.id;
+    if(!mapRef?.id || !mapRef.revision || !id)return null;
+    if(!entity.published && (entity.mapRef?.id!==mapRef.id || entity.mapRef.revision!==mapRef.revision))return null;
+    const landmarks=current.map_atlas?.landmarks || current.map_atlas?.landmarks_detail || [];
+    if(!landmarks.some(lm=>lm.status==='confirmed' && lm.id===id && (lm.name || lm.label)===entity.label))return null;
+    return {entityId:id,label:entity.label,mapRef};
+  }
+  function suggestNaturalLanguageTasks(entity, options = undefined) {
     if (!entity || !entity.label) return [];
     const name = entity.label;
+    const targetBinding=publicationBinding(entity);
+    const rawId = targetBinding?.entityId;
+    const needDisambig = Boolean(
+      rawId && (options?.disambiguate === true || /^(?:poi-|ent-)/i.test(String(rawId)))
+    );
+    const targetExpr = needDisambig ? `${name} [#${rawId}]` : name;
     if (entity.entityKind === 'structure' || entity.entityKind === 'zone') {
       if (entity.loop_traversable) {
         return [
-          { label: `顺时针绕${name}转一圈`, prompt: `顺时针绕着${name}转一圈` },
-          { label: `巡检${name}`, prompt: `遍历巡检${name}周边所有可达站点` },
+          { label: `顺时针绕${name}转一圈`, prompt: `顺时针绕着${name}转一圈`, targetBinding },
+          { label: `巡检${name}`, prompt: `遍历巡检${name}周边所有可达站点`, targetBinding },
         ];
       }
       return [
-        { label: `前往${name}`, prompt: `前往${name}` },
-        { label: `巡检${name}`, prompt: `巡检${name}并报告区域状态与障碍` },
+        { label: `前往${name}`, prompt: `前往${targetExpr}`, targetBinding },
+        { label: `去${name}怎么走`, prompt: `去${targetExpr}怎么走`, targetBinding },
+        { label: `巡检${name}`, prompt: `巡检${targetExpr}并报告区域状态与障碍`, targetBinding },
       ];
     }
     if (entity.entityKind === 'observation') {
       return [
-        { label: `靠近查看${name}`, prompt: `靠近${name}并查看报告现场状态` },
+        { label: `靠近查看${name}`, prompt: `靠近${targetExpr}并查看报告现场状态`, targetBinding },
       ];
     }
     // node or landmark
     return [
-      { label: `前往${name}`, prompt: `前往${name}` },
-      { label: `去${name}巡检`, prompt: `前往${name}并查看报告周围环境状态` },
+      { label: `前往${name}`, prompt: `前往${targetExpr}`, targetBinding },
+      { label: `去${name}怎么走`, prompt: `去${targetExpr}怎么走`, targetBinding },
+      { label: `去${name}并报告状态`, prompt: `前往${targetExpr}，到了以后报告状态`, targetBinding },
     ];
   }
 
   function collectAtlasEntities(snapshot, frame, robot = null) {
-    const atlas = state.mission?.map_atlas || {};
+    const atlas = activeSource().data?.map_atlas || {};
     const sem = snapshot?.sources?.semantics?.data;
     const hasSem = Boolean(sem && (!frame || !sem.frame || sem.frame === frame));
     const profile = LOCOMOTION_PROFILES[state.locomotion] || LOCOMOTION_PROFILES.lingao_wheeled;
@@ -395,39 +462,60 @@
       }
     }
 
-    // 3. Live Semantic Observations (deduplicated by label, 12s hold to prevent frame-drop flicker, stable sorted)
+    // 3. Live Semantic Observations (spatial + entity_id cluster deduplication <= 0.45m, 12s hold, stable sorted)
     const nowMs = Date.now();
-    const obsByLabel = new Map();
+    const obsClusters = [];
     if (root?.EdgeCockpitSemantics?.markers && snapshot && frame) {
-      for (const m of root.EdgeCockpitSemantics.markers(snapshot, frame)) {
+      for (const m of root.EdgeCockpitSemantics.markers(snapshot, frame,publishedMap.data)) {
         if (m.kind === 'observation' && Number.isFinite(m.x) && Number.isFinite(m.y) && m.label) {
-          const prev = obsByLabel.get(m.label);
-          if (!prev || (Number(m.confidence) || 0) > (Number(prev.confidence) || 0)) {
-            obsByLabel.set(m.label, {
-              entityKey: `obs:${m.label}`,
+          const explicitId = m.entity_id || '';
+          let existing = null;
+          if (explicitId) {
+            existing = obsClusters.find(c => c.entityId === explicitId);
+          } else {
+            existing = obsClusters.find(c => c.label === m.label && !c.entityId && Math.hypot(c.xy[0] - m.x, c.xy[1] - m.y) <= 0.45);
+          }
+          const conf = Number(m.confidence) || 0;
+          if (!existing) {
+            const cellTag = `${Math.round(m.x / 0.5)}_${Math.round(m.y / 0.5)}`;
+            const instanceId = explicitId || `obs-${m.label}-${cellTag}`;
+            obsClusters.push({
+              entityKey: explicitId ? `obs:${explicitId}` : `obs:${m.label}@${cellTag}`,
               entityKind: 'observation',
-              id: m.label,
+              id: instanceId,
+              entityId: explicitId || null,
+              mapRef:explicitId?{id:m.map_id,revision:m.map_revision}:null,
               label: m.label,
               xy: [m.x, m.y],
               confidence: m.confidence,
               source: m.source,
               kindLabel: '实时观测',
             });
+          } else if (conf > (Number(existing.confidence) || 0)) {
+            existing.xy = [m.x, m.y];
+            existing.confidence = m.confidence;
+            existing.source = m.source;
           }
         }
       }
     }
-    for (const [label, item] of obsByLabel.entries()) {
-      state.obsHold.set(label, { item, seenAt: nowMs });
+    const obsByKey = new Map(obsClusters.map(item => [item.entityKey, item]));
+    for (const [k, item] of obsByKey.entries()) {
+      state.obsHold.set(k, { item, seenAt: nowMs });
     }
-    for (const [label, rec] of state.obsHold.entries()) {
+    for (const [k, rec] of state.obsHold.entries()) {
       if (nowMs - rec.seenAt > OBS_HOLD_MS) {
-        state.obsHold.delete(label);
-      } else if (!obsByLabel.has(label)) {
-        obsByLabel.set(label, rec.item);
+        state.obsHold.delete(k);
+      } else if (!obsByKey.has(k)) {
+        const coveredByFreshCluster = [...obsByKey.values()].some(
+          cur => cur.label === rec.item.label && Math.hypot(cur.xy[0] - rec.item.xy[0], cur.xy[1] - rec.item.xy[1]) <= 0.45
+        );
+        if (!coveredByFreshCluster) obsByKey.set(k, rec.item);
       }
     }
-    const observations = [...obsByLabel.values()].sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'));
+    const observations = [...obsByKey.values()].sort(
+      (a, b) => a.label.localeCompare(b.label, 'zh-CN') || (a.xy[0] - b.xy[0]) || (a.xy[1] - b.xy[1])
+    );
 
     // 4. Topological Nodes (enriched with semantic zone & accessibility)
     const rawTopoNodes = Array.isArray(topo.nodes) && topo.nodes.length
@@ -442,6 +530,8 @@
         entityKey: `node:${n.id || n.label}`,
         entityKind: 'node',
         id: n.id || n.label,
+        entityId:n.entity_id || n.id,
+        mapRef:rawTopoNodes===topo.nodes ? activeSource().data?.map_ref : {id:sem?.id,revision:sem?.revision},
         label: n.label || n.name || n.id || '节点',
         accessible: n.accessible !== false,
         zoneLabel: z?.label || (n.environment === 'outdoor' ? '室外' : n.environment === 'indoor' ? '室内' : ''),
@@ -475,15 +565,19 @@
 
     // 6. Landmarks
     const landmarks = [];
-    if (Array.isArray(atlas.landmarks_detail) && atlas.landmarks_detail.length) {
-      for (const lm of atlas.landmarks_detail) {
-        if (!Array.isArray(lm?.xy) || lm.xy.length < 2) continue;
+    const publishedLandmarks=atlas.landmarks || atlas.landmarks_detail;
+    if (Array.isArray(publishedLandmarks) && publishedLandmarks.length) {
+      for (const lm of publishedLandmarks) {
+        const xy=lm?.anchor || lm?.xy;
+        if (!Array.isArray(xy) || xy.length < 2) continue;
         landmarks.push({
           ...lm,
+          xy,
           entityKey: `landmark:${lm.id || lm.label}`,
           entityKind: 'landmark',
           id: lm.id || lm.label,
-          label: lm.label || lm.id || '地标',
+          label: lm.name || lm.label || lm.id || '地标',
+          published:lm.status==='confirmed' && !!lm.id,
           kindLabel: lm.status === 'proposed' ? '候选地标' : '已核验地标',
           aliases: Array.isArray(lm.aliases) ? lm.aliases : [],
         });
@@ -512,7 +606,7 @@
           id: obs.id,
           label: obs.label,
           xy: obs.xy,
-          status: 'confirmed',
+          status: 'proposed',
           kindLabel: '实时观测',
           viewpoints: [],
           entrance_pose: null,
@@ -530,6 +624,7 @@
       seenKeys.add(item.entityKey);
       semanticItems.push(item);
     };
+    for(const lm of landmarks.filter(l=>l.published))pushItem(lm);
     for (const n of [...topoNodes].sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'))) pushItem(n);
     for (const s of [...structures].sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'))) pushItem(s);
     for (const o of observations) pushItem(o);
@@ -544,7 +639,7 @@
       features,
       observations,
       semanticItems,
-      semanticSource: hasSem ? (sem.source || sem.id || '场景先验') : (state.mission ? 'survey-session' : ''),
+      semanticSource: hasSem ? (sem.source || sem.id || '场景先验') : (activeSource().data ? 'survey-session' : ''),
     };
   }
 
@@ -946,11 +1041,23 @@
     return canvas;
   }
 
-  function openNaturalLanguageDraft(promptText) {
+  function openNaturalLanguageDraft(promptOrTask, bindingOverride = null) {
+    const promptText = typeof promptOrTask === 'object' ? promptOrTask?.prompt : promptOrTask;
+    const binding = bindingOverride || (typeof promptOrTask === 'object' ? promptOrTask?.targetBinding : null);
     if (typeof document === 'undefined' || !promptText) return false;
     const textarea = document.getElementById('task-text');
     const openBtn = document.getElementById('open-task');
-    if (textarea) textarea.value = promptText;
+    if (textarea) {
+      textarea.value = promptText;
+      textarea.dataset.boundText = promptText;
+      if (binding?.entityId) textarea.dataset.entityId = String(binding.entityId);
+      else if (textarea.dataset) delete textarea.dataset.entityId;
+      if (binding?.label && textarea.dataset) textarea.dataset.entityLabel = String(binding.label);
+      if (binding?.mapRef?.revision && textarea.dataset) textarea.dataset.mapRevision = String(binding.mapRef.revision);
+      else if (textarea.dataset) delete textarea.dataset.mapRevision;
+      if(binding?.mapRef?.id)textarea.dataset.mapId=String(binding.mapRef.id);
+      else if(textarea.dataset)delete textarea.dataset.mapId;
+    }
     if (openBtn && !openBtn.disabled) {
       openBtn.click();
       return true;
@@ -981,6 +1088,7 @@
       show: showRibbon,
       mode: state.mode,
       sel: state.selectedEntityKey,
+      map: publishedMap.data?.map_ref,
       cur: entities.currentZone?.label || '',
       items: items.map(it => [it.entityKey, it.label, it.kindLabel, it.isCurrent || false]),
     });
@@ -1037,15 +1145,19 @@
       meta.textContent = `已选「${selected.label}」${coord ? ' ' + coord : ''}${extra}`;
       actionsBar.appendChild(meta);
 
-      const tasks = suggestNaturalLanguageTasks(selected);
+      const sameLabelCount = items.filter(it => it.label === selected.label).length;
+      const tasks = publicationBinding(selected) ? suggestNaturalLanguageTasks(selected,{disambiguate:sameLabelCount>1}) : [];
+      if(!tasks.length)meta.textContent+=' · 等待已发布地图确认实体后可下发任务';
       for (const t of tasks) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'semantic-nl-btn';
         btn.dataset.nlPrompt = t.prompt;
+        if (t.targetBinding?.entityId) btn.dataset.entityId = t.targetBinding.entityId;
+        if (t.targetBinding?.mapRef?.revision) btn.dataset.mapRevision = t.targetBinding.mapRef.revision;
         btn.textContent = `＋ ${t.label}`;
         btn.title = `填入自然语言任务：${t.prompt}`;
-        btn.addEventListener('click', () => openNaturalLanguageDraft(t.prompt));
+        btn.addEventListener('click', () => openNaturalLanguageDraft(t));
         actionsBar.appendChild(btn);
       }
       frag.appendChild(actionsBar);
@@ -1077,7 +1189,7 @@
       locomotion: state.locomotion,
       envelopeRadiusM: state.envelopeRadiusM,
       orthoOpacity: state.orthoOpacity,
-      missionAvailable: state.missionAvailable,
+      missionAvailable: Boolean(activeSource().data),
       selectedEntityKey: state.selectedEntityKey,
     };
   }
@@ -1138,7 +1250,7 @@
       occupancy: '默认三维/二维占据栅格与点云融合视图',
       landmarks: `三维语义地标立柱 · 多视角视线扇区 · 可停靠入口朝向${entities.landmarks.length ? '（共 ' + entities.landmarks.length + ' 个，点选生成指令）' : ''}`,
       safety_envelope: `三维安全净空热力场 · LingAo 硬半径 0.30 m + 走廊裕度 ${state.envelopeRadiusM.toFixed(2)} m`,
-      roam: `ROAM 四通道语义代价（${LOCOMOTION_PROFILES[state.locomotion].label}）· ${state.mission?.semantic_costmap ? 'survey-session 实测语义图' : '实时占据净空派生场'}`,
+      roam: `ROAM 四通道语义代价（${LOCOMOTION_PROFILES[state.locomotion].label}）· ${recentMission.data?.semantic_costmap ? 'survey-session 实测语义图' : '实时占据净空派生场'}`,
       orthophoto: `三维相机真彩点云 + 底格叠透率 ${Math.round(state.orthoOpacity * 100)}%`,
       topology: `三维语义拓扑融合图（室内外分区 · 材质路边 · 实时语义目标）${semStats}`,
     };
@@ -1177,23 +1289,25 @@
     syncSummaryText();
   }
 
-  async function refreshExplorationAtlas() {
+  async function refreshExplorationAtlas(force = false) {
     if (typeof fetch !== 'function') return;
     const now = Date.now();
-    if (now - state.missionCheckedAt < 5000) return;
-    state.missionCheckedAt = now;
+    const source=activeSource();
+    if (!force && now - source.checkedAt < 5000) return;
+    source.checkedAt=now;
+    const sequence=++source.sequence;
     try {
-      const res = await fetch('/api/exploration-mission', { cache: 'no-store' });
-      if (!res.ok) {
-        state.missionAvailable = false;
-        return;
-      }
+      const res = await fetch(source===publishedMap?'/api/exploration-mission?view=published':'/api/exploration-mission', { cache: 'no-store' });
+      if (!res.ok) throw new Error('atlas unavailable');
       const data = await res.json();
-      state.mission = data?.mission || data || null;
-      state.missionAvailable = Boolean(state.mission);
-      if (state.mode !== 'occupancy') emitChange();
+      if(sequence!==source.sequence)return;
+      source.data=data && Object.hasOwn(data,'mission') ? data.mission : data?.map_atlas?data:null;
+      if (activeSource()===source && state.mode !== 'occupancy') emitChange();
     } catch {
-      state.missionAvailable = false;
+      if(sequence!==source.sequence)return;
+      source.data=null;
+      state.lastRibbonSig='';
+      if(activeSource()===source && state.mode!=='occupancy')emitChange();
     }
   }
 
@@ -1204,7 +1318,7 @@
     deck.querySelectorAll('[data-monitor-atlas]').forEach(btn => {
       btn.addEventListener('click', () => {
         setMode(btn.dataset.monitorAtlas);
-        refreshExplorationAtlas();
+        refreshExplorationAtlas(true);
       });
     });
     document.querySelectorAll('[data-roam-sub]').forEach(btn => {
@@ -1246,6 +1360,7 @@
     openNaturalLanguageDraft,
     onChange,
     syncSnapshot,
+    isRoamOverlayCompatible,
     resolveRoamField,
     cellColorRgba,
     tileFillStyle3D,

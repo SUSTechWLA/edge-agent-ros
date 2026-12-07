@@ -36,6 +36,54 @@ const section=()=>{
 };
 const displayed=()=>replay||live;
 const taskWritesEnabled=()=>liveOk && !!live && live.task_proxy_mode!=='observe' && !replay;
+function taskWriteBlockReason(){
+  if(replay)return '历史回放模式下不能下发任务，请先点击「返回实时」。';
+  if(!liveOk)return '数据连接中断，暂时不能下发任务，页面会自动重试。';
+  if(live?.task_proxy_mode==='observe')return '当前工作台是只读观测台，未连接任务代理，不能下发任务。';
+  return '当前不能下发任务。';
+}
+let taskDialogBlockNote='', monitorTaskBannerId=null;
+function syncTaskDialog(){
+  const modal=el('task-modal');if(!modal||!modal.open)return;
+  const reason=taskWritesEnabled()?'':taskWriteBlockReason();
+  const feedback=el('task-feedback');
+  if(reason){
+    if(feedback.textContent!==reason)feedback.textContent=reason;
+    feedback.dataset.tone='warn';taskDialogBlockNote=reason;
+  }else if(taskDialogBlockNote){
+    if(feedback.textContent===taskDialogBlockNote)feedback.textContent='';
+    delete feedback.dataset.tone;taskDialogBlockNote='';
+  }
+  el('task-submit').disabled=!!reason||submitBusy;
+}
+window.syncTaskDialog=syncTaskDialog;
+function syncMonitorTaskBanner(){
+  const bar=el('monitor-task-banner');
+  if(!bar)return;
+  const show=Boolean(!replay && section()==='monitor' && monitorTaskBannerId && taskRecord && taskRecord.id===monitorTaskBannerId);
+  bar.hidden=!show;
+  if(!show)return;
+  const st=taskRecord.state||'PLANNING';
+  const tone=st==='SUCCEEDED'?'ok':['BLOCKED','FAILED','REJECTED','RECOVERY_REQUIRED'].includes(st)?'warn':'info';
+  bar.dataset.tone=tone;
+  const summary=[taskRecord.detail||'',taskRecord.text||''].filter(Boolean).join(' · ');
+  const textEl=el('monitor-task-banner-text');
+  if(textEl)textEl.textContent='任务 '+taskRecord.id+' · '+st+(summary?' · '+summary:'');
+  const link=el('monitor-task-session');
+  if(link)link.href='#sessions?'+new URLSearchParams({task:taskRecord.id});
+}
+function openPrefilledTaskDialog(text){
+  const input=el('task-text'), modal=el('task-modal');
+  if(input){
+    clearSelectedEntity();
+    if(typeof text==='string')input.value=text;
+  }
+  if(modal && modal.showModal && !modal.open)modal.showModal();
+  syncTaskDialog();
+  if(input && taskWritesEnabled())input.focus();
+  if(taskWritesEnabled())capabilities();
+}
+window.openPrefilledTaskDialog=openPrefilledTaskDialog;
 async function readTask(id,limit){
   if(!live)await initialStateRead;
   const query=new URLSearchParams({id});
@@ -289,7 +337,7 @@ function render(){
   el('conn').textContent=replay?'历史回放':liveOk?'服务已连接':live?'服务连接中断':'等待服务';
   el('conn-pip').className='pip '+(replay?'history':liveOk?'ok':live?'bad':'');
   renderMetrics(s,pose,odom);
-  el('history-bar').hidden=!replay;el('open-task').disabled=!taskWritesEnabled();
+  el('history-bar').hidden=!replay;el('open-task').disabled=!taskWritesEnabled();syncTaskDialog();
   el('open-task').hidden=live?.task_proxy_mode==='observe';
   const calAvailable=Boolean(live?.calibration_status_available);
   const onCalTab=section()==='calibration';
@@ -317,13 +365,19 @@ function render(){
     el('history-msg').textContent='历史回放　#'+replayRecord.seq+'　'+clock(replayRecord.utc)+'　'+replayRecord.kind+telemetry;
   }
   el('task-panel').hidden=!!replay||!taskRecord;
+  if(taskRecord && !replay)syncTaskMotionReadout();
   el('recent-title').textContent=replay?'当时的归档事件':'最近状态变化';
   if(section()==='review'){const review=svc('ui.run-review');review?.liveStatus(live,liveOk);review?.syncWriteMode?.(taskWritesEnabled());}
   if(section()==='sessions'){const sessions=svc('ui.sessions');sessions?.liveStatus(live,liveOk);sessions?.syncWriteMode?.(taskWritesEnabled());}
   if(section()!=='monitor')return;
   renderSourceFreshness(s);
   svc('ui.scan-map')?.update(s, Boolean(replay));
-  svc('ui.cockpit')?.update(s, {replay: Boolean(replay)});
+  svc('ui.cockpit')?.update(s, {
+    replay: Boolean(replay),
+    writesEnabled: taskWritesEnabled(),
+    writeBlockReason: taskWritesEnabled() ? '' : taskWriteBlockReason(),
+  });
+  syncMonitorTaskBanner();
   svc('ui.map')?.update(s);renderRaw(s);
   health(el('fusion-health'),src.pose);
   el('fusion-desc').textContent=!pose?'等待融合位姿与建图数据':diag?.mode==='wheel_only'?'当前采用轮式里程计推进位姿，激光观测用于建图。':'轮速估计平移，惯导与轮式航向共同估计朝向。激光观测用于建图。';
@@ -562,6 +616,8 @@ async function poll(){
   if(requestBusy)return;requestBusy=true;
   try{
     const s=await api('/api/state');live=s;liveOk=true;setNotice('');pushMetricHistory(s);render();renderModuleChip();
+    if(taskWritesEnabled() && !submitBusy && pendingTask())await reconcilePendingTask();
+    if(taskRecord && !replay && section()==='monitor')await refreshMotionWitness();
     // Task ledger commits can follow the final archived event. Poll the session projection on its own cadence.
     if(section()==='sessions')svc('ui.sessions')?.refresh();
     if(s.cursor!==lastCursor){
@@ -597,6 +653,87 @@ async function resumeTaskById(id){
   return updated;
 }
 window.pauseTaskById=pauseTaskById;
+let motionMission=null;
+let motionReadAt=0,motionReadId='';
+async function refreshMotionWitness(force=false){
+  const id=taskRecord?.id;
+  if(!id || !taskRecord.steps?.some(step=>step?.tool==='navigate_survey_place'))return;
+  if(!force && id===motionReadId && Date.now()-motionReadAt<1200)return;
+  motionReadId=id;motionReadAt=Date.now();
+  try{
+    const data=await api('/api/exploration-mission?'+new URLSearchParams({task_id:id}));
+    if(taskRecord?.id!==id)return;
+    motionMission=data?.mission?.task_id===id?data.mission:null;
+  }catch{
+    if(taskRecord?.id!==id)return;
+    motionMission=null;
+  }
+  syncTaskMotionReadout();
+}
+function describeTaskMotionState(task, stateSnap, mission=null){
+  if(!task || typeof task!=='object')return null;
+  const steps=Array.isArray(task.steps)?task.steps:[];
+  const motionTools=new Set(['move_to_pose','navigate_survey_place','survey_area','relocalize_outdoor_pose','inspect']);
+  const motionSteps=steps.filter(st=>st && typeof st==='object' && (st.physical_pin || motionTools.has(st.tool)));
+  const activeStep=[...motionSteps].reverse().find(st=>['RUNNING','WAITING'].includes(st.status||st.state)) || motionSteps.at(-1);
+  const opId=activeStep?.operation_id || '';
+  const terminal=['SUCCEEDED','FAILED','CANCELED','REJECTED'].includes(task.state);
+  const blocked=['BLOCKED','RECOVERY_REQUIRED'].includes(task.state);
+  const dispatchStatus=task.state==='PAUSED'?'paused':terminal?'ended':blocked?'blocked':'active';
+  const dispatchText={paused:'已停止派发新步骤',ended:'任务已结束',blocked:'任务受阻，等待处理',active:'允许按计划派发步骤'}[dispatchStatus];
+  const odomSrc=stateSnap?.sources?.odom;
+  const odomData=odomSrc?.data;
+  const pair=Number.isFinite(odomData?.v) && Number.isFinite(odomData?.w)
+    ?[odomData.v,odomData.w]:[odomData?.speed,odomData?.yaw_rate];
+  const seconds=value=>Number.isFinite(value)?value:typeof value==='string'?Date.parse(value)/1000:NaN;
+  const sample=seconds(odomSrc?.stamp_s),received=seconds(odomSrc?.received_at),now=seconds(stateSnap?.now);
+  const ttl=Number.isFinite(odomSrc?.ttl_s)?odomSrc.ttl_s:1;
+  const currentReceipt=!(received>0 && now>0) || (now>=received && now-received<=ttl);
+  const stampBasis=sample>0?'ROS 采样':received>0?'控制台接收':now>0?'状态快照':'';
+  const fresh=odomSrc?.fresh===true && currentReceipt && !!stampBasis && pair.every(Number.isFinite);
+  const speed=fresh?pair[0]:null,yawRate=fresh?pair[1]:null;
+  const linked=!!opId && mission?.projection?.stale!==true && mission?.task_id===task.id && mission.operation_id===opId;
+  const leg=linked?mission.motion_operation_id:null;
+  const receipt=linked?mission.stop_witness:null;
+  const verified=Boolean(leg && receipt?.verified===true && receipt.source==='edge.gateway' &&
+    receipt.task_id===task.id && receipt.tool_operation_id===opId && receipt.operation_id===leg &&
+    receipt.gateway_operation_id===leg+'/waypoint/1' &&
+    /^\d*[1-9]\d*$/.test(String(receipt.stamp_ns)) && receipt.quiet_samples>=3);
+  const moving=fresh && (Math.abs(speed)>0.02 || Math.abs(yawRate)>0.05);
+  const authority=stateSnap?.sources?.operation;
+  const holder=authority?.fresh===true?(authority.data?.id || stateSnap?.active_operation):null;
+  const occupied=Boolean(holder && holder!=='idle');
+  const motionStatus=moving?'moving':fresh && verified && !occupied?'stopped':'unknown';
+  const liveOdometryStatus=fresh?(moving?'moving':'low'):'unknown';
+  const stamp=fresh?String(sample>0?sample:received>0?received:now):'';
+  const liveOdometryText=fresh
+    ?(moving?'底盘正在移动':'实时轮速处于低速阈值内')+' · '+fmt(speed,3)+' m/s · '+fmt(yawRate,3)+' rad/s · '+stampBasis+' '+stamp+
+      ' · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s'
+    :'当前物理运动状态未知，等待新鲜的线速度和角速度';
+  const operationWitnessStatus=verified?'verified':'unknown';
+  const operationWitnessText=[verified?'停稳见证已核实':'停稳见证未知',
+    opId?'原操作 '+opId:'',leg?'运动段 '+leg:'',
+    verified?receipt.gateway_operation_id+' · '+receipt.stamp_ns+' ns':'',
+    occupied?'控制权仍被占用 '+holder:'',
+  ].filter(Boolean).join(' · ');
+  return {dispatchStatus,dispatchText,motionStatus,motionText:liveOdometryText+' ｜ '+operationWitnessText,
+    liveOdometryStatus,liveOdometryText,operationWitnessStatus,operationWitnessText,
+    operationId:opId,legId:leg,speedMps:speed,yawRateRadS:yawRate,stamp,stampBasis,activeHolder:holder||null,
+    stopWitness:verified?receipt:null};
+}
+window.describeTaskMotionState=describeTaskMotionState;
+function syncTaskMotionReadout(){
+  const box=el('task-motion-readout');
+  if(!box || !taskRecord)return;
+  const info=describeTaskMotionState(taskRecord, liveOk?displayed():null, motionMission);
+  if(!info)return;
+  renderMotionReadout(box,info);
+}
+function renderMotionReadout(box,info){
+  box.dataset.motionStatus=info.motionStatus;
+  box.replaceChildren(node('div','','任务派发 · '+info.dispatchText),
+    node('div','','实时里程计 · '+info.liveOdometryText),node('div','','原操作回执 · '+info.operationWitnessText));
+}
 window.resumeTaskById=resumeTaskById;
 function renderTask(task){
   taskRecord=task;el('task-panel').hidden=!!replay;
@@ -606,12 +743,48 @@ function renderTask(task){
   const stateText=task.state==='PAUSED'?'已暂停 · PAUSED':task.state;
   const title=node('p','task-line'),id=node('code','',task.id),badge=node('span','badge'+stateTone,stateText);
   title.append(id,badge);
+  if(section()==='monitor'){
+    const sessLink=node('a','more','任务会话 →');
+    sessLink.href='#sessions?'+new URLSearchParams({task:task.id});
+    title.append(' ',sessLink);
+  }
   const content=node('div','task-detail',[task.detail,task.provider?'规划来源 '+task.provider:''].filter(Boolean).join(' · '));
+  const motionBox=node('div','task-detail');
+  motionBox.id='task-motion-readout';
+  const motionInfo=describeTaskMotionState(task, liveOk?displayed():null, motionMission);
+  if(motionInfo)renderMotionReadout(motionBox,motionInfo);
+  let targetSummary=null;
+  const navStep=[...steps].reverse().find(st=>st && typeof st==='object' && ['navigate_survey_place','preview_survey_route'].includes(st.tool));
+  const dest=navStep?.evidence?.destination;
+  const binding=task.entity_binding;
+  if(binding || dest){
+    const parts=[];
+    if(binding)parts.push('点选实体 '+binding.label+' ['+binding.entity_id+'] · 地图 '+binding.map_id+' @ '+binding.map_revision.slice(0,10));
+    if(dest?.entity_id || dest?.name)parts.push('解析目标 '+(dest.name||'')+(dest.entity_id?' ['+dest.entity_id+']':'')+(dest.zone_label?' ('+dest.zone_label+')':''));
+    if(navStep?.tool==='preview_survey_route' && navStep.evidence?.motion_dispatched===false){
+      const e=navStep.evidence, path=e.planned_path;
+      if(Number.isFinite(e.planned_length_m))parts.push('试算路程 '+fmt(e.planned_length_m,2)+' m');
+      if(Array.isArray(path) && path.length){
+        const point=p=>Array.isArray(p) && p.length>=2 && p.slice(0,2).every(Number.isFinite)?'('+fmt(p[0])+', '+fmt(p[1])+')':null;
+        const start=point(path[0]), end=point(path.at(-1));
+        if(start && end)parts.push('路线 '+start+' → '+end+' m（'+(e.map_ref?.frame||'地图')+'，'+path.length+' 个路径点）');
+      }
+      if(Number.isFinite(e.estimated_travel_time_s))parts.push('预计行驶 '+fmt(e.estimated_travel_time_s,1)+' s');
+      else if(e.travel_time_reason==='no_verified_route_speed')parts.push('缺少已核验行驶速度，耗时未知');
+    }
+    if(Array.isArray(navStep?.evidence?.observed_xy))parts.push('实停 ('+fmt(navStep.evidence.observed_xy[0],2)+', '+fmt(navStep.evidence.observed_xy[1],2)+') m');
+    if(navStep?.evidence?.map_ref?.revision)parts.push('地图 '+String(navStep.evidence.map_ref.revision).slice(0,10));
+    if(parts.length)targetSummary=node('p','task-detail',parts.join(' · '));
+  }
   const list=node('ol','task-steps');
   for(const step of steps){
     const row=node('li','',typeof step==='string'?step:[step.capability||step.tool,step.status||step.state,step.detail].filter(Boolean).join(' · '));
     if(step?.feedback?.rationale)row.append(node('p','task-detail',step.feedback.rationale));
-    if(step?.tool==='status' && step.evidence?.source && Number.isFinite(step.evidence.x) && Number.isFinite(step.evidence.y)){
+    if(step?.tool==='status' && step.status_frame==='WGS84' && step.evidence?.frame==='WGS84' &&
+        Number.isFinite(step.evidence.longitude) && Number.isFinite(step.evidence.latitude)){
+      const e=step.evidence;
+      row.append(node('p','task-detail','WGS84 · 经度 '+fmt(e.longitude,7)+'° · 纬度 '+fmt(e.latitude,7)+'° · '+e.source));
+    }else if(step?.tool==='status' && step.status_frame!=='WGS84' && step.evidence?.source && Number.isFinite(step.evidence.x) && Number.isFinite(step.evidence.y)){
       const e=step.evidence;
       row.append(node('p','task-detail',
         (e.frame||'未知坐标系')+' · 位置 ('+fmt(e.x)+', '+fmt(e.y)+') m · 朝向 '+fmt(e.yaw*180/Math.PI,1)+'° · 速度 '+fmt(e.speed,3)+' m/s'));
@@ -619,7 +792,11 @@ function renderTask(task){
     if(typeof step==='object' && (step.args||step.evidence)){const more=node('details');more.append(node('summary','','参数与证据'),node('pre','',JSON.stringify({args:step.args,evidence:step.evidence,operation_id:step.operation_id},null,2)));row.append(more);}
     list.append(row);
   }
-  el('task-status').replaceChildren(title,node('p','',task.text||''),content,list);
+  const children=[title,node('p','',task.text||''),content,motionBox];
+  if(targetSummary)children.push(targetSummary);
+  children.push(list);
+  el('task-status').replaceChildren(...children);
+  syncMonitorTaskBanner();
   const canPause=Boolean(task.can_pause || ['PLANNING','RUNNING','WAITING','BLOCKED','RECOVERY_REQUIRED'].includes(task.state));
   const canResume=Boolean(task.can_resume || task.state==='PAUSED');
   if(live?.task_proxy_mode!=='observe' && (task.can_retry || canPause || canResume)){
@@ -670,8 +847,12 @@ async function capabilities(){
     el('cap-list').textContent='可用能力　'+(r.capabilities||[]).map(x=>x.id).join(' · ');
   }catch(e){el('cap-list').textContent='能力目录暂不可用 · '+e.message;}
 }
-el('open-task').onclick=()=>{if(!taskWritesEnabled() || el('task-modal').open)return;el('task-modal').showModal();el('task-text').focus();capabilities();};
+el('open-task').onclick=()=>{if(!taskWritesEnabled() || el('task-modal').open)return;el('task-modal').showModal();syncTaskDialog();el('task-text').focus();capabilities();};
 el('close-task').onclick=()=>el('task-modal').close();
+el('monitor-task-jump')?.addEventListener('click',()=>el('task-panel')?.scrollIntoView?.({behavior:'smooth',block:'nearest'}));
+el('monitor-task-dismiss')?.addEventListener('click',()=>{monitorTaskBannerId=null;syncMonitorTaskBanner();});
+// The cockpit ground probe opens this dialog directly, so sync on open instead of waiting for the next poll.
+el('task-modal').addEventListener('toggle',()=>syncTaskDialog());
 const calibrationDraft='请帮我标定当前传感器';
 el('calibration-draft').onclick=()=>{
   if(!taskWritesEnabled())return;
@@ -782,23 +963,78 @@ async function refreshCalibration(force=false){
   if(el('calibration-message').textContent!==message)el('calibration-message').textContent=message;
   el('calibration-draft').hidden=!canStart || !taskWritesEnabled();
 }
-el('task-example').onclick=()=>{el('task-text').value='依次巡检 (0.8,0) 和 (0.8,0.7)，然后报告状态';el('task-text').focus();};
-el('task-form').onsubmit=async e=>{
-  e.preventDefault();if(submitBusy||!taskWritesEnabled())return;const text=el('task-text').value.trim();if(!text)return;
-  if(!taskDraft||taskDraft.text!==text)taskDraft={text,id:taskId()};
-  const hil=svc('ui.interaction-center');
-  const calTask=hil?.isCalibrationTask({text})||false;
-  pendingCalibrationTaskId=taskDraft.id;
-  // Reserve an empty tab during the gesture. Bind the workbench only after the Agent accepts the task.
-  const reserve=calTask && section()!=='calibration' && !calibrationPageResult(taskDraft.id);
-  const calPopup=reserve ? openCalibrationWindow('about:blank',taskDraft.id) : null;
-  submitBusy=true;el('task-submit').disabled=true;el('task-feedback').textContent='正在提交…';
+const pendingKey='edge-pending-task';
+let reconcileRead=null, recoveredDraft=null;
+function pendingTask(){
   try{
+    const row=JSON.parse(localStorage.getItem(pendingKey));
+    return typeof row?.id==='string' && typeof row?.text==='string'?row:null;
+  }catch{return null;}
+}
+function clearPending(id){
+  if(pendingTask()?.id===id)localStorage.removeItem(pendingKey);
+}
+function clearSelectedEntity(){
+  const data=el('task-text').dataset;
+  for(const key of ['entityId','entityLabel','mapId','mapRevision','boundText'])delete data[key];
+}
+function restoreDraft(row){
+  const field=el('task-text');
+  if(field.value && field.value!==row.text)return;
+  field.value=row.text;
+  const bound=row.entity_binding;
+  if(bound)Object.assign(field.dataset,{entityId:bound.entity_id,entityLabel:bound.label,mapId:bound.map_id,mapRevision:bound.map_revision,boundText:row.text});
+}
+function sameCommand(row,text,binding){
+  return row?.text===text && ['entity_id','label','map_id','map_revision'].every(key=>
+    (row.entity_binding?.[key]??null)===(binding?.[key]??null));
+}
+el('task-text').addEventListener('input',clearSelectedEntity);
+el('task-example').onclick=()=>{el('task-text').value='依次巡检 (0.8,0) 和 (0.8,0.7)，然后报告状态';clearSelectedEntity();el('task-text').focus();};
+el('task-form').onsubmit=async e=>{
+  e.preventDefault();if(submitBusy)return;const text=el('task-text').value.trim();if(!text)return;
+  if(!taskWritesEnabled()){const reason=taskWriteBlockReason();el('task-feedback').textContent=reason;el('task-feedback').dataset.tone='warn';taskDialogBlockNote=reason;return;}
+  const data=el('task-text').dataset;
+  if(data.boundText && text!==data.boundText)clearSelectedEntity();
+  const binding=data.entityId?{entity_id:data.entityId,label:data.entityLabel,map_id:data.mapId,map_revision:data.mapRevision}:null;
+  if(binding && !Object.values(binding).every(v=>typeof v==='string' && v.trim())){
+    el('task-feedback').textContent='点选缺少实体或地图修订，请在已发布地图重新选择。';return;
+  }
+  submitBusy=true;el('task-submit').disabled=true;
+  let calPopup=null;
+  try{
+    const pending=pendingTask();
+    if(pending){
+      const result=await reconcilePendingTask();
+      if(result==='accepted'){
+        el('task-feedback').textContent='原任务已受理 '+pending.id;return;
+      }
+      if(result!=='missing' || pendingTask()?.id!==pending.id || pending.text!==text ||
+         (binding && !sameCommand(pending,text,binding))){
+        el('task-feedback').textContent='请先核对上次提交的任务 '+pending.id+'，已保留原任务 ID。';return;
+      }
+      taskDraft={id:pending.id,text:pending.text,...(pending.entity_binding?{entity_binding:pending.entity_binding}:{})};
+    }
+    if(recoveredDraft?.text===text && (!binding || sameCommand(recoveredDraft,text,binding))){
+      el('task-feedback').textContent='原任务已受理 '+recoveredDraft.id;
+      recoveredDraft=null;return;
+    }
+    if(!pending && !sameCommand(taskDraft,text,binding))taskDraft={text,id:taskId(),...(binding?{entity_binding:binding}:{})};
+    localStorage.setItem(pendingKey,JSON.stringify({...taskDraft,savedAt:Date.now()}));
+    const hil=svc('ui.interaction-center');
+    const calTask=hil?.isCalibrationTask({text})||false;
+    pendingCalibrationTaskId=taskDraft.id;
+    // Reserve an empty tab during the gesture. Bind the workbench only after the Agent accepts the task.
+    const reserve=calTask && section()!=='calibration' && !calibrationPageResult(taskDraft.id);
+    calPopup=reserve ? openCalibrationWindow('about:blank',taskDraft.id) : null;
+    el('task-feedback').textContent='正在提交…';
     const r=await api('/agent/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(taskDraft)});
+    if(section()==='monitor')monitorTaskBannerId=r.id;
     renderTask(r);
-    try{localStorage.setItem('edge-last-task',r.id);}catch{}
+    localStorage.setItem('edge-last-task',r.id);clearPending(r.id);
     el('task-modal').close();
-    el('task-text').value='';el('task-feedback').textContent='';taskDraft=null;
+    svc('ui.cockpit')?.closeSensorPopover?.('ground_probe',false);
+    el('task-text').value='';clearSelectedEntity();el('task-feedback').textContent='';taskDraft=null;recoveredDraft=null;
     const detectedCal=(!['FAILED','REJECTED','CANCELED','SUCCEEDED'].includes(r.state) &&
       (calTask || hil?.isCalibrationTask(r)));
     if(detectedCal){
@@ -822,18 +1058,20 @@ el('task-form').onsubmit=async e=>{
     }else{
       if(calPopup && !calPopup.closed){try{calPopup.close();}catch{/* ignore */}}
       if(section()==='calibration')refreshCalibration(true);
-      else location.hash='sessions?'+new URLSearchParams({task:r.id});
+      else if(section()!=='monitor')location.hash='sessions?'+new URLSearchParams({task:r.id});
     }
   }catch(err){
     if(calPopup && !calPopup.closed){try{calPopup.close();}catch{/* ignore */}}
-    el('task-feedback').textContent='下发未确认 · '+err.message+'。重试会沿用任务 ID '+pendingCalibrationTaskId;
+    if([400,413,422].includes(err.status) && taskDraft)clearPending(taskDraft.id);
+    el('task-feedback').textContent='下发未确认 · '+err.message+(pendingTask()?'。待核对任务 ID '+pendingTask().id:'');
   }
   finally{pendingCalibrationTaskId='';submitBusy=false;el('task-submit').disabled=false;}
 };
 let refreshingTask=false;
 async function refreshTask(id,silent=false){
   if(!id||refreshingTask)return;refreshingTask=true;
-  try{const r=await readTask(id);renderTask(r);}
+  const previous=taskRecord;
+  try{const r=await readTask(id);if(taskRecord===previous)renderTask(r);}
   catch(e){if(!silent)setNotice('无法查询任务 · '+e.message);}finally{refreshingTask=false;}
 }
 el('refresh-task').onclick=()=>refreshTask(taskRecord?.id);
@@ -899,7 +1137,40 @@ if(draft && draft.length<=2048)initialStateRead.then(()=>{
   el('task-text').value=draft;
   el('open-task').click();
 });
-modulesReady.then(()=>{renderModuleChip();route();refreshTask(localStorage.getItem('edge-last-task'),true);});
+async function reconcilePendingTask(){
+  if(reconcileRead)return reconcileRead;
+  const pending=pendingTask();
+  if(!pending || !taskWritesEnabled())return 'unknown';
+  const {id,text,entity_binding}=pending;
+  taskDraft={id,text,...(entity_binding?{entity_binding}:{})};
+  restoreDraft(taskDraft);
+  reconcileRead=(async()=>{
+    try{
+      const found=await api('/agent/tasks?'+new URLSearchParams({id}));
+      if(found?.id!==id || !sameCommand(found,text,entity_binding)){
+        setNotice('原任务的命令或地图绑定不匹配，待核对 '+id);
+        return 'unknown';
+      }
+      localStorage.setItem('edge-last-task',id);
+      clearPending(id);
+      recoveredDraft=taskDraft;
+      taskDraft=null;
+      renderTask(found);
+      if(el('task-text').value===text){
+        el('task-text').value='';clearSelectedEntity();
+        if(el('task-modal').open)el('task-modal').close();
+      }
+      setNotice('已找回原任务 '+id);
+      return 'accepted';
+    }catch(err){
+      const missing=err.status===404;
+      setNotice((missing?'后端尚无该任务，可沿用原 ID 重试 ':'提交状态未知，正在按原 ID 对账 ')+id);
+      return missing?'missing':'unknown';
+    }
+  })();
+  try{return await reconcileRead;}finally{reconcileRead=null;}
+}
+modulesReady.then(()=>{renderModuleChip();route();if(!pendingTask())refreshTask(localStorage.getItem('edge-last-task'),true);});
 let pollTick=0;
 setInterval(()=>{
   if(document.hidden||!modulesMounted)return;

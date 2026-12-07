@@ -1,0 +1,4422 @@
+{
+  "tasks": [
+    {
+      "id": "navigation-contract-0",
+      "text": "查询当前GPS坐标",
+      "state": "SUCCEEDED",
+      "detail": "已读取现场 WGS84 经纬度",
+      "provider": "cpp20/builtin_status@2",
+      "result": {
+        "sensor": "rtk",
+        "topic": "/rtk/gngga",
+        "fresh": true,
+        "age_s": 0.2,
+        "rtk": {
+          "fix_quality": 4,
+          "latitude": 31.27,
+          "longitude": 121.5
+        },
+        "frame": "WGS84",
+        "source": "/rtk/gngga"
+      },
+      "steps": [],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 1,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "查询当前GPS坐标"
+        },
+        {
+          "seq": 2,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "已读取现场 WGS84 经纬度"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-1",
+      "text": "查一下当前经纬度",
+      "state": "BLOCKED",
+      "detail": "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标",
+      "provider": "cpp20/builtin_status@2",
+      "result": {
+        "code": "tool.gnss_unavailable"
+      },
+      "steps": [],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 3,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "查一下当前经纬度"
+        },
+        {
+          "seq": 4,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "blocked",
+          "detail": "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-2",
+      "text": "去门有多远",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-2/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-2/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 5,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "去门有多远"
+        },
+        {
+          "seq": 6,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 7,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 8,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-3",
+      "text": "去门的距离",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-3/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-3/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 9,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "去门的距离"
+        },
+        {
+          "seq": 10,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 11,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 12,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-4",
+      "text": "去门多少米",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-4/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-4/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 13,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "去门多少米"
+        },
+        {
+          "seq": 14,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 15,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 16,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-5",
+      "text": "去门有几米",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-5/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-5/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 17,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "去门有几米"
+        },
+        {
+          "seq": 18,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 19,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 20,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-6",
+      "text": "去门几米",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-6/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-6/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 21,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "去门几米"
+        },
+        {
+          "seq": 22,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 23,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 24,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-7",
+      "text": "去门多久",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-7/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-7/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:37Z",
+      "updated": "2026-12-07T05:35:37Z",
+      "events": [
+        {
+          "seq": 25,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "created",
+          "detail": "去门多久"
+        },
+        {
+          "seq": 26,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 27,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 28,
+          "utc": "2026-12-07T05:35:37Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-8",
+      "text": "去门需要多长时间",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-8/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-8/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 29,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门需要多长时间"
+        },
+        {
+          "seq": 30,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 31,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 32,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-9",
+      "text": "去门要多久",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-9/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-9/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 33,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门要多久"
+        },
+        {
+          "seq": 34,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 35,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 36,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-10",
+      "text": "去门怎么走",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-10/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-10/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 37,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门怎么走"
+        },
+        {
+          "seq": 38,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 39,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 40,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-11",
+      "text": "去门如何走",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-11/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-11/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 41,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门如何走"
+        },
+        {
+          "seq": 42,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 43,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 44,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-12",
+      "text": "去门怎么去",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-12/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-12/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 45,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门怎么去"
+        },
+        {
+          "seq": 46,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 47,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 48,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-13",
+      "text": "去门的路线",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-13/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-13/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 49,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门的路线"
+        },
+        {
+          "seq": 50,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 51,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 52,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-14",
+      "text": "去门的路径",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-14/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-14/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 53,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门的路径"
+        },
+        {
+          "seq": 54,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 55,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 56,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-15",
+      "text": "去门能到吗",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-15/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-15/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 57,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门能到吗"
+        },
+        {
+          "seq": 58,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 59,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 60,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-16",
+      "text": "能不能去门",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-16/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-16/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 61,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "能不能去门"
+        },
+        {
+          "seq": 62,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 63,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 64,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-17",
+      "text": "能不能到门",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-17/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-17/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 65,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "能不能到门"
+        },
+        {
+          "seq": 66,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 67,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 68,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-18",
+      "text": "去门能不能去",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-18/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-18/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 69,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门能不能去"
+        },
+        {
+          "seq": 70,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 71,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 72,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-19",
+      "text": "去门能不能到",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-19/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-19/step/1",
+          "args": {
+            "place": "门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 73,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去门能不能到"
+        },
+        {
+          "seq": 74,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 75,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 76,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-20",
+      "text": "是否可达东门",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-20/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-20/step/1",
+          "args": {
+            "place": "东门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 77,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "是否可达东门"
+        },
+        {
+          "seq": 78,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 79,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 80,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-21",
+      "text": "去东门是否可达",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-21/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-21/step/1",
+          "args": {
+            "place": "东门"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 81,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去东门是否可达"
+        },
+        {
+          "seq": 82,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 83,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 84,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-22",
+      "text": "到北纬31.2801,东经121.5002有几米",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-22/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-22/step/1",
+          "args": {
+            "place": "北纬31.2801,东经121.5002"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 85,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "到北纬31.2801,东经121.5002有几米"
+        },
+        {
+          "seq": 86,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 87,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 88,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-23",
+      "text": "去大厅怎么走",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-23/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-23/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 89,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去大厅怎么走"
+        },
+        {
+          "seq": 90,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 91,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 92,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-24",
+      "text": "到大厅要多久",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-24/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-24/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 93,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "到大厅要多久"
+        },
+        {
+          "seq": 94,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 95,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 96,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-25",
+      "text": "去大厅有多远",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-25/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-25/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 97,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "去大厅有多远"
+        },
+        {
+          "seq": 98,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 99,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 100,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-26",
+      "text": "能否去大厅",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-26/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-26/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 101,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "能否去大厅"
+        },
+        {
+          "seq": 102,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 103,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 104,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-27",
+      "text": "是否可以到大厅",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-27/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-27/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 105,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "是否可以到大厅"
+        },
+        {
+          "seq": 106,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 107,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 108,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-28",
+      "text": "从这里到大厅还有多远",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-28/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-28/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:38Z",
+      "events": [
+        {
+          "seq": 109,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "从这里到大厅还有多远"
+        },
+        {
+          "seq": 110,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 111,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 112,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-29",
+      "text": "距离大厅多少米",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-29/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-29/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:38Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 113,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "created",
+          "detail": "距离大厅多少米"
+        },
+        {
+          "seq": 114,
+          "utc": "2026-12-07T05:35:38Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 115,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 116,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-30",
+      "text": "去大厅需要多长时间",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-30/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-30/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 117,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "去大厅需要多长时间"
+        },
+        {
+          "seq": 118,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 119,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 120,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-31",
+      "text": "到大厅是否可达",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-31/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-31/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 121,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "到大厅是否可达"
+        },
+        {
+          "seq": 122,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 123,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 124,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-32",
+      "text": "我能去大厅吗",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-32/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-32/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 125,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "我能去大厅吗"
+        },
+        {
+          "seq": 126,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 127,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 128,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-33",
+      "text": "去大厅能不能到",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-33/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-33/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 129,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "去大厅能不能到"
+        },
+        {
+          "seq": 130,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 131,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 132,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-34",
+      "text": "去东侧消防栓怎么走？",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-34/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-34/step/1",
+          "args": {
+            "place": "东侧消防栓"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 133,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "去东侧消防栓怎么走？"
+        },
+        {
+          "seq": 134,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 135,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 136,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-35",
+      "text": "预览去充电桩的路线",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-35/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-35/step/1",
+          "args": {
+            "place": "充电桩"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 137,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "预览去充电桩的路线"
+        },
+        {
+          "seq": 138,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 139,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 140,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-36",
+      "text": "试算前往门厅路线",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "local/route_preview@1.0.0",
+      "result": {
+        "operation_id": "navigation-contract-36/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "mode": "route_preview"
+        }
+      },
+      "steps": [
+        {
+          "tool": "preview_survey_route",
+          "version": "1.1",
+          "operation_id": "navigation-contract-36/step/1",
+          "args": {
+            "place": "门厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 141,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "试算前往门厅路线"
+        },
+        {
+          "seq": 142,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 143,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 preview_survey_route"
+        },
+        {
+          "seq": 144,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-37",
+      "text": "前往大厅",
+      "state": "SUCCEEDED",
+      "detail": "任务完成 (0-LLM)",
+      "provider": "skill/semantic_navigation@1.4.0",
+      "result": {
+        "operation_id": "navigation-contract-37/step/1",
+        "state": "SUCCEEDED",
+        "evidence": {
+          "arrived": "大厅"
+        }
+      },
+      "steps": [
+        {
+          "tool": "navigate_survey_place",
+          "version": "6.2",
+          "operation_id": "navigation-contract-37/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 145,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "前往大厅"
+        },
+        {
+          "seq": 146,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 147,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 navigate_survey_place"
+        },
+        {
+          "seq": 148,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "任务完成 (0-LLM)"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-38",
+      "text": "去大厅，到了以后报告状态",
+      "state": "SUCCEEDED",
+      "detail": "已到达并取得后续状态观测",
+      "provider": "skill/semantic_navigation@1.4.0",
+      "result": {
+        "navigation": {
+          "operation_id": "navigation-contract-38/step/1",
+          "state": "SUCCEEDED",
+          "evidence": {
+            "arrived": "大厅"
+          }
+        },
+        "status": {
+          "x": 8,
+          "y": 2,
+          "source": "/odom"
+        }
+      },
+      "steps": [
+        {
+          "tool": "navigate_survey_place",
+          "version": "6.2",
+          "operation_id": "navigation-contract-38/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        },
+        {
+          "tool": "status",
+          "version": "1",
+          "args": {},
+          "operation_id": "navigation-contract-38/step/2"
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 149,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "去大厅，到了以后报告状态"
+        },
+        {
+          "seq": 150,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 151,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 navigate_survey_place"
+        },
+        {
+          "seq": 152,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "已到达并取得后续状态观测"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-39",
+      "text": "前往北纬31.2801,东经121.5002，到了以后报告状态",
+      "state": "SUCCEEDED",
+      "detail": "已到达并取得后续状态观测",
+      "provider": "skill/semantic_navigation@1.4.0",
+      "result": {
+        "navigation": {
+          "operation_id": "navigation-contract-39/step/1",
+          "state": "SUCCEEDED",
+          "evidence": {
+            "arrived": "北纬31.2801,东经121.5002"
+          }
+        },
+        "status": {
+          "x": 8,
+          "y": 2,
+          "source": "/odom"
+        }
+      },
+      "steps": [
+        {
+          "tool": "navigate_survey_place",
+          "version": "6.2",
+          "operation_id": "navigation-contract-39/step/1",
+          "args": {
+            "place": "北纬31.2801,东经121.5002"
+          }
+        },
+        {
+          "tool": "status",
+          "version": "1",
+          "args": {},
+          "operation_id": "navigation-contract-39/step/2"
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 153,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "前往北纬31.2801,东经121.5002，到了以后报告状态"
+        },
+        {
+          "seq": 154,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 155,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 navigate_survey_place"
+        },
+        {
+          "seq": 156,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "已到达并取得后续状态观测"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-40",
+      "text": "去大厅，到达后汇报GPS坐标",
+      "state": "BLOCKED",
+      "detail": "已到达，当前没有新鲜有效 GNSS 观测，里程计 x/y 表示局部坐标",
+      "provider": "skill/semantic_navigation@1.4.0",
+      "result": {
+        "code": "tool.gnss_unavailable",
+        "navigation": {
+          "operation_id": "navigation-contract-40/step/1",
+          "state": "SUCCEEDED",
+          "evidence": {
+            "arrived": "大厅"
+          }
+        }
+      },
+      "steps": [
+        {
+          "tool": "navigate_survey_place",
+          "version": "6.2",
+          "operation_id": "navigation-contract-40/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        },
+        {
+          "tool": "status",
+          "version": "1",
+          "args": {},
+          "status_frame": "WGS84",
+          "operation_id": "navigation-contract-40/step/2"
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 157,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "去大厅，到达后汇报GPS坐标"
+        },
+        {
+          "seq": 158,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 159,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 navigate_survey_place"
+        },
+        {
+          "seq": 160,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "status_unavailable",
+          "detail": "已到达，当前没有新鲜有效 GNSS 观测，里程计 x/y 表示局部坐标"
+        }
+      ]
+    },
+    {
+      "id": "navigation-contract-41",
+      "text": "去大厅，到达后汇报GPS坐标",
+      "state": "SUCCEEDED",
+      "detail": "已到达并取得 WGS84 经纬度",
+      "provider": "skill/semantic_navigation@1.4.0",
+      "result": {
+        "navigation": {
+          "operation_id": "navigation-contract-41/step/1",
+          "state": "SUCCEEDED",
+          "evidence": {
+            "arrived": "大厅"
+          }
+        },
+        "status": {
+          "sensor": "rtk",
+          "topic": "/rtk/gngga",
+          "fresh": true,
+          "age_s": 0.2,
+          "rtk": {
+            "fix_quality": 4,
+            "latitude": 31.27,
+            "longitude": 121.5
+          },
+          "frame": "WGS84",
+          "source": "/rtk/gngga"
+        }
+      },
+      "steps": [
+        {
+          "tool": "navigate_survey_place",
+          "version": "6.2",
+          "operation_id": "navigation-contract-41/step/1",
+          "args": {
+            "place": "大厅"
+          }
+        },
+        {
+          "tool": "status",
+          "version": "1",
+          "args": {},
+          "status_frame": "WGS84",
+          "operation_id": "navigation-contract-41/step/2"
+        }
+      ],
+      "created": "2026-12-07T05:35:39Z",
+      "updated": "2026-12-07T05:35:39Z",
+      "events": [
+        {
+          "seq": 161,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "created",
+          "detail": "去大厅，到达后汇报GPS坐标"
+        },
+        {
+          "seq": 162,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "tool_plan",
+          "detail": "持久化工具绑定与原操作号"
+        },
+        {
+          "seq": 163,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "running",
+          "detail": "0-LLM Skill 直达工具 navigate_survey_place"
+        },
+        {
+          "seq": 164,
+          "utc": "2026-12-07T05:35:39Z",
+          "kind": "succeeded",
+          "detail": "已到达并取得 WGS84 经纬度"
+        }
+      ]
+    }
+  ],
+  "consumer_calls": [
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "门"
+    ],
+    [
+      "/preview",
+      "东门"
+    ],
+    [
+      "/preview",
+      "东门"
+    ],
+    [
+      "/preview",
+      "北纬31.2801,东经121.5002"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "大厅"
+    ],
+    [
+      "/preview",
+      "东侧消防栓"
+    ],
+    [
+      "/preview",
+      "充电桩"
+    ],
+    [
+      "/preview",
+      "门厅"
+    ],
+    [
+      "/navigate",
+      "大厅"
+    ],
+    [
+      "/navigate",
+      "大厅"
+    ],
+    [
+      "/navigate",
+      "北纬31.2801,东经121.5002"
+    ],
+    [
+      "/navigate",
+      "大厅"
+    ],
+    [
+      "/navigate",
+      "大厅"
+    ]
+  ],
+  "unsupported_entity_binding": {
+    "code": "supervisor.entity_binding_unsupported",
+    "detail": "此原生入口尚未支持地图实体绑定，请使用站点 Python Agent"
+  },
+  "motion_backend": "none",
+  "scope": "native Supervisor, real Survey task admission, synthetic RTK and tool completion",
+  "without_preview": {
+    "tasks": [
+      {
+        "id": "navigation-contract-0",
+        "text": "查询当前GPS坐标",
+        "state": "SUCCEEDED",
+        "detail": "已读取现场 WGS84 经纬度",
+        "provider": "cpp20/builtin_status@2",
+        "result": {
+          "sensor": "rtk",
+          "topic": "/rtk/gngga",
+          "fresh": true,
+          "age_s": 0.2,
+          "rtk": {
+            "fix_quality": 4,
+            "latitude": 31.27,
+            "longitude": 121.5
+          },
+          "frame": "WGS84",
+          "source": "/rtk/gngga"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 1,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "查询当前GPS坐标"
+          },
+          {
+            "seq": 2,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "succeeded",
+            "detail": "已读取现场 WGS84 经纬度"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-1",
+        "text": "查一下当前经纬度",
+        "state": "BLOCKED",
+        "detail": "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标",
+        "provider": "cpp20/builtin_status@2",
+        "result": {
+          "code": "tool.gnss_unavailable"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 3,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "查一下当前经纬度"
+          },
+          {
+            "seq": 4,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-2",
+        "text": "去门有多远",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 5,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门有多远"
+          },
+          {
+            "seq": 6,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-3",
+        "text": "去门的距离",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 7,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门的距离"
+          },
+          {
+            "seq": 8,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-4",
+        "text": "去门多少米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 9,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门多少米"
+          },
+          {
+            "seq": 10,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-5",
+        "text": "去门有几米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 11,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门有几米"
+          },
+          {
+            "seq": 12,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-6",
+        "text": "去门几米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 13,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门几米"
+          },
+          {
+            "seq": 14,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-7",
+        "text": "去门多久",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 15,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门多久"
+          },
+          {
+            "seq": 16,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-8",
+        "text": "去门需要多长时间",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 17,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门需要多长时间"
+          },
+          {
+            "seq": 18,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-9",
+        "text": "去门要多久",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 19,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门要多久"
+          },
+          {
+            "seq": 20,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-10",
+        "text": "去门怎么走",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 21,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门怎么走"
+          },
+          {
+            "seq": 22,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-11",
+        "text": "去门如何走",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 23,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门如何走"
+          },
+          {
+            "seq": 24,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-12",
+        "text": "去门怎么去",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 25,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门怎么去"
+          },
+          {
+            "seq": 26,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-13",
+        "text": "去门的路线",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 27,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门的路线"
+          },
+          {
+            "seq": 28,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-14",
+        "text": "去门的路径",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 29,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门的路径"
+          },
+          {
+            "seq": 30,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-15",
+        "text": "去门能到吗",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 31,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门能到吗"
+          },
+          {
+            "seq": 32,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-16",
+        "text": "能不能去门",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 33,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "能不能去门"
+          },
+          {
+            "seq": 34,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-17",
+        "text": "能不能到门",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 35,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "能不能到门"
+          },
+          {
+            "seq": 36,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-18",
+        "text": "去门能不能去",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 37,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门能不能去"
+          },
+          {
+            "seq": 38,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-19",
+        "text": "去门能不能到",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 39,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门能不能到"
+          },
+          {
+            "seq": 40,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-20",
+        "text": "是否可达东门",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 41,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "是否可达东门"
+          },
+          {
+            "seq": 42,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-21",
+        "text": "去东门是否可达",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 43,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去东门是否可达"
+          },
+          {
+            "seq": 44,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-22",
+        "text": "到北纬31.2801,东经121.5002有几米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 45,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "到北纬31.2801,东经121.5002有几米"
+          },
+          {
+            "seq": 46,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-23",
+        "text": "去大厅怎么走",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 47,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去大厅怎么走"
+          },
+          {
+            "seq": 48,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-24",
+        "text": "到大厅要多久",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 49,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "到大厅要多久"
+          },
+          {
+            "seq": 50,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-25",
+        "text": "去大厅有多远",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 51,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去大厅有多远"
+          },
+          {
+            "seq": 52,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-26",
+        "text": "能否去大厅",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 53,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "能否去大厅"
+          },
+          {
+            "seq": 54,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-27",
+        "text": "是否可以到大厅",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 55,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "是否可以到大厅"
+          },
+          {
+            "seq": 56,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-28",
+        "text": "从这里到大厅还有多远",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 57,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "从这里到大厅还有多远"
+          },
+          {
+            "seq": 58,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-29",
+        "text": "距离大厅多少米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 59,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "距离大厅多少米"
+          },
+          {
+            "seq": 60,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-30",
+        "text": "去大厅需要多长时间",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 61,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去大厅需要多长时间"
+          },
+          {
+            "seq": 62,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-31",
+        "text": "到大厅是否可达",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 63,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "到大厅是否可达"
+          },
+          {
+            "seq": 64,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-32",
+        "text": "我能去大厅吗",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 65,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "我能去大厅吗"
+          },
+          {
+            "seq": 66,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-33",
+        "text": "去大厅能不能到",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 67,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去大厅能不能到"
+          },
+          {
+            "seq": 68,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-34",
+        "text": "去东侧消防栓怎么走？",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 69,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去东侧消防栓怎么走？"
+          },
+          {
+            "seq": 70,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-35",
+        "text": "预览去充电桩的路线",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 71,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "预览去充电桩的路线"
+          },
+          {
+            "seq": 72,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-36",
+        "text": "试算前往门厅路线",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 73,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "试算前往门厅路线"
+          },
+          {
+            "seq": 74,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      }
+    ],
+    "consumer_calls": [],
+    "preview_effect": null
+  },
+  "unsafe_preview_descriptor": {
+    "tasks": [
+      {
+        "id": "navigation-contract-0",
+        "text": "查询当前GPS坐标",
+        "state": "SUCCEEDED",
+        "detail": "已读取现场 WGS84 经纬度",
+        "provider": "cpp20/builtin_status@2",
+        "result": {
+          "sensor": "rtk",
+          "topic": "/rtk/gngga",
+          "fresh": true,
+          "age_s": 0.2,
+          "rtk": {
+            "fix_quality": 4,
+            "latitude": 31.27,
+            "longitude": 121.5
+          },
+          "frame": "WGS84",
+          "source": "/rtk/gngga"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 1,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "查询当前GPS坐标"
+          },
+          {
+            "seq": 2,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "succeeded",
+            "detail": "已读取现场 WGS84 经纬度"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-1",
+        "text": "查一下当前经纬度",
+        "state": "BLOCKED",
+        "detail": "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标",
+        "provider": "cpp20/builtin_status@2",
+        "result": {
+          "code": "tool.gnss_unavailable"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 3,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "查一下当前经纬度"
+          },
+          {
+            "seq": 4,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前没有新鲜有效的 GNSS 经纬度观测，里程计 x/y 表示局部坐标"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-2",
+        "text": "去门有多远",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 5,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门有多远"
+          },
+          {
+            "seq": 6,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-3",
+        "text": "去门的距离",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 7,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门的距离"
+          },
+          {
+            "seq": 8,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-4",
+        "text": "去门多少米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 9,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门多少米"
+          },
+          {
+            "seq": 10,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-5",
+        "text": "去门有几米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 11,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门有几米"
+          },
+          {
+            "seq": 12,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-6",
+        "text": "去门几米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 13,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门几米"
+          },
+          {
+            "seq": 14,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-7",
+        "text": "去门多久",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 15,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门多久"
+          },
+          {
+            "seq": 16,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-8",
+        "text": "去门需要多长时间",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 17,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门需要多长时间"
+          },
+          {
+            "seq": 18,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-9",
+        "text": "去门要多久",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 19,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门要多久"
+          },
+          {
+            "seq": 20,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-10",
+        "text": "去门怎么走",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 21,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门怎么走"
+          },
+          {
+            "seq": 22,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-11",
+        "text": "去门如何走",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 23,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门如何走"
+          },
+          {
+            "seq": 24,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-12",
+        "text": "去门怎么去",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 25,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门怎么去"
+          },
+          {
+            "seq": 26,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-13",
+        "text": "去门的路线",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 27,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门的路线"
+          },
+          {
+            "seq": 28,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-14",
+        "text": "去门的路径",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 29,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门的路径"
+          },
+          {
+            "seq": 30,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-15",
+        "text": "去门能到吗",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 31,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门能到吗"
+          },
+          {
+            "seq": 32,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-16",
+        "text": "能不能去门",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 33,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "能不能去门"
+          },
+          {
+            "seq": 34,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-17",
+        "text": "能不能到门",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 35,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "能不能到门"
+          },
+          {
+            "seq": 36,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-18",
+        "text": "去门能不能去",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 37,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门能不能去"
+          },
+          {
+            "seq": 38,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-19",
+        "text": "去门能不能到",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:40Z",
+        "updated": "2026-12-07T05:35:40Z",
+        "events": [
+          {
+            "seq": 39,
+            "utc": "2026-12-07T05:35:40Z",
+            "kind": "created",
+            "detail": "去门能不能到"
+          },
+          {
+            "seq": 40,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-20",
+        "text": "是否可达东门",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 41,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "是否可达东门"
+          },
+          {
+            "seq": 42,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-21",
+        "text": "去东门是否可达",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 43,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "去东门是否可达"
+          },
+          {
+            "seq": 44,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-22",
+        "text": "到北纬31.2801,东经121.5002有几米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 45,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "到北纬31.2801,东经121.5002有几米"
+          },
+          {
+            "seq": 46,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-23",
+        "text": "去大厅怎么走",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 47,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "去大厅怎么走"
+          },
+          {
+            "seq": 48,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-24",
+        "text": "到大厅要多久",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 49,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "到大厅要多久"
+          },
+          {
+            "seq": 50,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-25",
+        "text": "去大厅有多远",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 51,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "去大厅有多远"
+          },
+          {
+            "seq": 52,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-26",
+        "text": "能否去大厅",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 53,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "能否去大厅"
+          },
+          {
+            "seq": 54,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-27",
+        "text": "是否可以到大厅",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 55,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "是否可以到大厅"
+          },
+          {
+            "seq": 56,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-28",
+        "text": "从这里到大厅还有多远",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 57,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "从这里到大厅还有多远"
+          },
+          {
+            "seq": 58,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-29",
+        "text": "距离大厅多少米",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 59,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "距离大厅多少米"
+          },
+          {
+            "seq": 60,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-30",
+        "text": "去大厅需要多长时间",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 61,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "去大厅需要多长时间"
+          },
+          {
+            "seq": 62,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-31",
+        "text": "到大厅是否可达",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 63,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "到大厅是否可达"
+          },
+          {
+            "seq": 64,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-32",
+        "text": "我能去大厅吗",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 65,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "我能去大厅吗"
+          },
+          {
+            "seq": 66,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-33",
+        "text": "去大厅能不能到",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 67,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "去大厅能不能到"
+          },
+          {
+            "seq": 68,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-34",
+        "text": "去东侧消防栓怎么走？",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 69,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "去东侧消防栓怎么走？"
+          },
+          {
+            "seq": 70,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-35",
+        "text": "预览去充电桩的路线",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 71,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "预览去充电桩的路线"
+          },
+          {
+            "seq": 72,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      },
+      {
+        "id": "navigation-contract-36",
+        "text": "试算前往门厅路线",
+        "state": "BLOCKED",
+        "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发",
+        "provider": "local/route_preview@1.0.0",
+        "result": {
+          "code": "planner.route_preview_only"
+        },
+        "steps": [],
+        "created": "2026-12-07T05:35:41Z",
+        "updated": "2026-12-07T05:35:41Z",
+        "events": [
+          {
+            "seq": 73,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "created",
+            "detail": "试算前往门厅路线"
+          },
+          {
+            "seq": 74,
+            "utc": "2026-12-07T05:35:41Z",
+            "kind": "blocked",
+            "detail": "当前站点未安装只读路线试算工具，已拦截物理运动派发"
+          }
+        ]
+      }
+    ],
+    "consumer_calls": [],
+    "preview_effect": "idempotent"
+  },
+  "identity": {
+    "architecture": "x86_64",
+    "compiled_binary_sha256": "03deb330e3d6c89befbbc19e63d7fe3d22874dc63ae849850d5ddcf9946eb9f2",
+    "source_sha256": {
+      "src/edge_core/src/agent_supervisor_main.cpp": "21788961d2f7d449c2bbcf8c534938d2457b733499a1dbf5cfbb24835d5b4c59",
+      "src/edge_core/src/agent_supervisor.hpp": "cf0ff38c9cba7c79b08e36bed962004c139f4cdced53c1ac324253b7fcc4b1f2",
+      "src/edge_core/src/core_http_bridge.hpp": "0d38b742341f69b55fe96a06e35e64b97507fecf3aad44abdef1def41bf70173",
+      "exploration/survey_session.py": "a52911cec67f84a06c8330b75d82a815bc3a362032b623c2347f4f6e643a9312",
+      "capabilities/hardware-autonomy/tools/navigate-survey-place.json": "9bc482355063e8738149f40872ff6e1dcc826793219dcd3dfc4bf8a6285f801a",
+      "capabilities/hardware-autonomy/tools/preview-survey-place.json": "587d7ee4b31dbce0ae4bb9564557e10fabe0e3bc36ea535547813ab13b45f3c1",
+      "plugins/skills/semantic-navigation.skill.json": "64bac37af1783ac5490e32d62ac4001722752010f55f046ecc2167bf6a6c4cc9",
+      "tests/system/sdd090_native_intents.py": "348f39fb4333b69f36e0f883d0a90ffe96a1bb5dbb9c61fb78f31be2117d49ea",
+      "tests/fixtures/sdd090-route-questions.json": "21517ac05d4d03bacbd6b2ed9c4cee6c426f7765ed2278668521ce5547154104"
+    },
+    "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "image_id": "sha256:cc9cb45ee56ede624d29fd804e1e4578cbdb623d9bff02c6150fc3610640a714",
+    "flags": "-std=c++20 -O2 -Wall -Wextra -Wpedantic -lsqlite3 -ljson-c -pthread"
+  }
+}

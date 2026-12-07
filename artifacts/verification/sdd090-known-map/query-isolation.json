@@ -1,0 +1,81 @@
+{
+  "test": "test_sdd090_offline_field_autonomy.TestSdd090OfflineFieldAutonomy.test_eight_active_http_calls_preserve_provider_and_locked_survey_reads",
+  "environment": "win32",
+  "python": "3.13.17",
+  "acquisition": "Loopback HTTP using production handlers. Eight registered provider functions wait on an Event; Survey.tick holds its writer lock in /route.",
+  "active_before_release": {
+    "/corridor-review": 1,
+    "/frontier": 1,
+    "/load": 1,
+    "/publish": 1,
+    "/route": 1,
+    "/scene": 1,
+    "/semantic": 1,
+    "/topological-patrol": 1
+  },
+  "busy_rejections": 1,
+  "measurements": [
+    {
+      "server": "providers",
+      "path": "/route",
+      "status": 503,
+      "latency_ms": 1.727
+    },
+    {
+      "server": "providers",
+      "path": "/health",
+      "status": 200,
+      "latency_ms": 1.479
+    },
+    {
+      "server": "providers",
+      "path": "/diagnostics",
+      "status": 200,
+      "latency_ms": 1.223
+    },
+    {
+      "server": "providers",
+      "path": "/resolve",
+      "status": 200,
+      "latency_ms": 1.322
+    },
+    {
+      "server": "survey",
+      "path": "/status?task_id=active",
+      "status": 200,
+      "latency_ms": 40.697
+    },
+    {
+      "server": "survey",
+      "path": "/status?task_id=fault",
+      "status": 200,
+      "latency_ms": 61.187
+    },
+    {
+      "server": "survey",
+      "path": "/status?task_id=absent",
+      "status": 200,
+      "latency_ms": 31.683
+    },
+    {
+      "server": "survey",
+      "path": "/status?view=floor",
+      "status": 503,
+      "latency_ms": 45.722
+    },
+    {
+      "server": "survey",
+      "path": "/status?view=published",
+      "status": 503,
+      "latency_ms": 46.741
+    }
+  ],
+  "limit_ms": 500,
+  "stored_fault": {
+    "boundary_kind": "sensor_freshness_boundary",
+    "title": "任务边界上报：传感器同步或新鲜度门禁触发",
+    "severity": "warning",
+    "summary": "观测超时"
+  },
+  "live_after_release": 0
+}

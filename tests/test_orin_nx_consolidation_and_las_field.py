@@ -186,7 +186,6 @@ class TestOrinNxConsolidationAndLasField(unittest.TestCase):
             maps_dir = root / "maps"
             endpoints = build_provider_endpoints(maps_dir, role="all")
             base_url = "http://127.0.0.1:19999"  # Unbound TCP port proves zero socket traffic!
-            register_inprocess_endpoints(base_url, endpoints)
 
             manifest = {
                 "schema_version": 1,
@@ -198,6 +197,7 @@ class TestOrinNxConsolidationAndLasField(unittest.TestCase):
             }
             manifest_path = reg_dir / "test-route.json"
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            register_inprocess_endpoints(base_url, endpoints, directory=reg_dir)
 
             class _DummyRover:
                 pass

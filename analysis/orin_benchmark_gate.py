@@ -1,0 +1,228 @@
+"""Deterministic Orin NX benchmark & tegrastats gate auditor (SDD-085 / SDD-090).
+
+Evaluates raw board benchmark artifacts (`baseline-before.json`,
+`round2-optimized-final.json`) and optional Jetson `tegrastats` telemetry lines
+against declared acceptance gates without hand-waving prose.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+import re
+from typing import Any
+
+_RAM_RE = re.compile(r"\bRAM\s+(\d+)/(\d+)MB\b", re.I)
+_TEMP_RE = re.compile(r"\b([A-Za-z0-9_]+)@([+-]?\d+(?:\.\d+)?)C\b")
+_POWER_RE = re.compile(r"\b(VDD_IN|POM_5V_IN|VIN_SYS_5V0)\s+(\d+)mW(?:/(\d+)mW)?\b", re.I)
+
+
+def parse_tegrastats_line(line: str) -> dict[str, Any] | None:
+    """Parse one Jetson `tegrastats` output line into RAM, rail power (mW), and sensor temperatures (C)."""
+    if not isinstance(line, str) or not line.strip():
+        return None
+    ram_m = _RAM_RE.search(line)
+    temps = {m.group(1).lower(): float(m.group(2)) for m in _TEMP_RE.finditer(line)}
+    powers = {
+        m.group(1).upper(): {
+            "inst_mw": int(m.group(2)),
+            "avg_mw": int(m.group(3)) if m.group(3) is not None else int(m.group(2)),
+        }
+        for m in _POWER_RE.finditer(line)
+    }
+    if not ram_m and not temps and not powers:
+        return None
+    out: dict[str, Any] = {"temperatures_c": temps, "rails_mw": powers}
+    if ram_m:
+        out["ram_used_mb"] = int(ram_m.group(1))
+        out["ram_total_mb"] = int(ram_m.group(2))
+    return out
+
+
+def summarize_tegrastats(lines: list[str]) -> dict[str, Any]:
+    """Aggregate parsed `tegrastats` samples into peak RAM, peak junction temp, and board power."""
+    samples = [p for p in (parse_tegrastats_line(ln) for ln in (lines or [])) if p is not None]
+    if not samples:
+        return {"sample_count": 0, "available": False}
+    max_ram_mb = max((s.get("ram_used_mb", 0) for s in samples), default=0)
+    total_ram_mb = max((s.get("ram_total_mb", 0) for s in samples), default=0)
+    max_temp_c = max(
+        (temp for s in samples for temp in (s.get("temperatures_c") or {}).values()),
+        default=None,
+    )
+    board_powers = [
+        rail["inst_mw"]
+        for s in samples
+        for name, rail in (s.get("rails_mw") or {}).items()
+        if name in ("VDD_IN", "POM_5V_IN", "VIN_SYS_5V0")
+    ]
+    return {
+        "sample_count": len(samples),
+        "available": True,
+        "peak_ram_used_mb": max_ram_mb,
+        "ram_total_mb": total_ram_mb,
+        "peak_temp_c": round(float(max_temp_c), 2) if max_temp_c is not None else None,
+        "peak_power_mw": max(board_powers) if board_powers else None,
+        "mean_power_mw": round(sum(board_powers) / len(board_powers), 1) if board_powers else None,
+    }
+
+
+_MEM_MIB_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*(KiB|MiB|GiB|kB|MB|GB)", re.I)
+
+
+def _parse_mem_mib(raw: str) -> float:
+    m = _MEM_MIB_RE.search(str(raw or ""))
+    if not m:
+        return 0.0
+    val = float(m.group(1))
+    unit = m.group(2).lower()
+    if unit in ("gib", "gb"):
+        return val * 1024.0
+    if unit in ("kib", "kb"):
+        return val / 1024.0
+    return val
+
+
+def _extract_idle_totals(doc: dict[str, Any]) -> tuple[float, float]:
+    steady = doc.get("idle_steady_state") or {}
+    if "mean_edge_cpu_pct" in steady and "mean_edge_mem_mib" in steady:
+        return float(steady["mean_edge_cpu_pct"]), float(steady["mean_edge_mem_mib"])
+    idle = doc.get("idle_resources") or doc.get("container_resources") or {}
+    if "total_edge_cpu_pct" in idle and "total_edge_mem_mib" in idle:
+        return float(idle["total_edge_cpu_pct"]), float(idle["total_edge_mem_mib"])
+    containers = idle.get("containers") or doc.get("containers")
+    if isinstance(containers, dict):
+        cpu = sum(float(v.get("cpu_pct", 0.0)) for k, v in containers.items() if "livox" not in k)
+        mem = sum(float(v.get("mem_mib", 0.0)) for k, v in containers.items() if "livox" not in k)
+        return cpu, mem
+    if isinstance(containers, list):
+        cpu = 0.0
+        mem = 0.0
+        for row in containers:
+            if not isinstance(row, dict):
+                continue
+            name = str(row.get("Name") or row.get("name") or "")
+            if "livox" in name:
+                continue
+            cpu_raw = str(row.get("CPUPerc") or row.get("cpu_pct") or "0").rstrip("%")
+            cpu += float(cpu_raw or 0.0)
+            mem += _parse_mem_mib(str(row.get("MemUsage") or ""))
+        return round(cpu, 2), round(mem, 2)
+    return 0.0, 0.0
+
+
+def evaluate_orin_benchmark(
+    baseline: dict[str, Any],
+    candidate: dict[str, Any],
+    *,
+    tegrastats_lines: list[str] | None = None,
+    min_cpu_reduction_pct: float = 70.0,
+    min_mem_reduction_pct: float = 50.0,
+    target_scan_hz: float = 10.0,
+    scan_hz_tolerance: float = 1.5,
+    max_route_p95_ms: float = 50.0,
+    max_temp_c: float = 85.0,
+    max_power_mw: int = 25000,
+) -> dict[str, Any]:
+    """Audit raw Orin NX benchmark JSONs against explicit SDD-085/SDD-090 gates."""
+    base_cpu, base_mem = _extract_idle_totals(baseline)
+    cand_cpu, cand_mem = _extract_idle_totals(candidate)
+    cpu_red_pct = round((1.0 - cand_cpu / base_cpu) * 100.0, 2) if base_cpu > 0 else 0.0
+    mem_red_pct = round((1.0 - cand_mem / base_mem) * 100.0, 2) if base_mem > 0 else 0.0
+
+    rates = (candidate.get("topic_audit") or {}).get("rates_hz") or {}
+    scan_hz = float(rates.get("/scan", 0.0))
+    upstream_lidar_hz = float(rates.get("/livox/front_filt", 0.0))
+    scan_pub_cnt = int((candidate.get("topic_audit") or {}).get("scan_publisher_count", 0))
+
+    workload = candidate.get("active_workload") or {}
+    counters = workload.get("counters") or {}
+    raw_errors = counters.get("errors")
+    if type(raw_errors) is not int or raw_errors < 0:
+        raw_errors = None
+    error_breakdown = workload.get("error_breakdown")
+    has_classified_errors = (isinstance(error_breakdown, dict)
+                             and all(type(v) is int and v >= 0 for v in error_breakdown.values())
+                             and sum(error_breakdown.values()) == raw_errors)
+
+    route_p95 = float(((workload.get("latencies_ms") or {}).get("route_400x400_ms") or {}).get("p95", math.inf))
+    tegra = summarize_tegrastats(tegrastats_lines or [])
+    missing = [name for name in ("peak_temp_c", "peak_power_mw") if tegra.get(name) is None]
+    if missing:
+        thermal_status = "FAIL" if tegrastats_lines is not None else "NOT_RECORDED"
+        thermal_reason = "missing " + ", ".join(missing)
+    else:
+        within_limits = tegra["peak_temp_c"] <= max_temp_c and tegra["peak_power_mw"] <= max_power_mw
+        thermal_status = "PASS" if within_limits else "FAIL"
+        thermal_reason = "within board limits" if within_limits else "board limit exceeded"
+
+    gates: dict[str, dict[str, Any]] = {
+        "single_scan_publisher": {
+            "status": "PASS" if scan_pub_cnt == 1 else "FAIL",
+            "observed": scan_pub_cnt,
+            "required": 1,
+        },
+        "scan_rate_hz": {
+            "status": (
+                "PASS"
+                if abs(scan_hz - target_scan_hz) <= scan_hz_tolerance
+                else ("PARTIAL" if upstream_lidar_hz > 0 and abs(scan_hz - upstream_lidar_hz) <= 0.25 else "FAIL")
+            ),
+            "observed_hz": scan_hz,
+            "upstream_lidar_hz": upstream_lidar_hz,
+            "target_hz": target_scan_hz,
+            "note": (
+                "matches_upstream_1_to_1_but_below_target_hz"
+                if abs(scan_hz - target_scan_hz) > scan_hz_tolerance and upstream_lidar_hz > 0 and abs(scan_hz - upstream_lidar_hz) <= 0.25
+                else "ok"
+            ),
+        },
+        "idle_cpu_reduction": {
+            "status": ("NOT_RECORDED" if min(base_cpu, cand_cpu) <= 0 else
+                       "PASS" if cpu_red_pct >= min_cpu_reduction_pct else ("PARTIAL" if cpu_red_pct >= 60.0 else "FAIL")),
+            "observed_pct": cpu_red_pct,
+            "required_pct": min_cpu_reduction_pct,
+            "baseline_cpu_pct": round(base_cpu, 2),
+            "candidate_cpu_pct": round(cand_cpu, 2),
+        },
+        "idle_memory_reduction": {
+            "status": ("NOT_RECORDED" if min(base_mem, cand_mem) <= 0 else
+                       "PASS" if mem_red_pct >= min_mem_reduction_pct else "FAIL"),
+            "observed_pct": mem_red_pct,
+            "required_pct": min_mem_reduction_pct,
+            "baseline_mem_mib": round(base_mem, 2),
+            "candidate_mem_mib": round(cand_mem, 2),
+        },
+        "route_400x400_p95_ms": {
+            "status": "PASS" if math.isfinite(route_p95) and route_p95 <= max_route_p95_ms else "FAIL",
+            "observed_ms": route_p95 if math.isfinite(route_p95) else None,
+            "max_ms": max_route_p95_ms,
+        },
+        "workload_error_accounting": {
+            "status": ("NOT_RECORDED" if raw_errors is None else
+                       "PASS" if raw_errors == 0 else ("PARTIAL" if has_classified_errors else "FAIL")),
+            "observed_errors": raw_errors,
+            "classified": bool(raw_errors == 0 or has_classified_errors),
+        },
+        "board_thermal_and_power": {
+            "status": thermal_status,
+            "reason": thermal_reason,
+            "missing_fields": missing,
+            "summary": tegra,
+        },
+    }
+
+    statuses = [g["status"] for g in gates.values()]
+    overall = "PASS" if all(s == "PASS" for s in statuses) else ("FAIL" if any(s == "FAIL" for s in statuses) else "PARTIAL")
+    return {
+        "overall_verdict": overall,
+        "scope": "edge_containers_plus_tegrastats" if tegra["available"] else "edge_containers_only",
+        "gates": gates,
+    }
+
+
+def evaluate_artifact_files(baseline_path: str | Path, candidate_path: str | Path, tegrastats_path: str | Path | None = None) -> dict[str, Any]:
+    base_doc = json.loads(Path(baseline_path).read_text(encoding="utf-8-sig"))
+    cand_doc = json.loads(Path(candidate_path).read_text(encoding="utf-8-sig"))
+    lines = Path(tegrastats_path).read_text(encoding="utf-8-sig").splitlines() if tegrastats_path is not None else None
+    return evaluate_orin_benchmark(base_doc, cand_doc, tegrastats_lines=lines)

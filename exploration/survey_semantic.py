@@ -40,7 +40,8 @@ def _norm(value):
 def resolve_place(body):
     """Resolve a requested stop against the semantic layer (or HierarchicalSceneGraph, SDD-079/082) of one immutable map."""
     query, ref, markers = body["query"], body["map_ref"], body["semantic"]
-    use_sg = isinstance(body.get("scene_graph"), dict) or bool(body.get("use_scene_graph"))
+    tagged = isinstance(query,str) and bool(re.search(r"\[\s*#",query))
+    use_sg = tagged or isinstance(body.get("scene_graph"), dict) or bool(body.get("use_scene_graph"))
     max_markers = MAX_SCENE_ENTITIES if use_sg else 128
     if (not identity(query) or not isinstance(ref, dict) or not identity(ref.get("id"))
             or not identity(ref.get("frame")) or not isinstance(ref.get("revision"), str)
@@ -50,7 +51,8 @@ def resolve_place(body):
     if use_sg:
         sg_res = resolve_place_scene(body)
         # Preserve legacy exact-alias resolution when scene_graph returns unknown
-        if sg_res.get("state") != "unknown":
+        if (sg_res.get("state") != "unknown" or tagged or
+                (sg_res.get("parsed_query") or {}).get("explicit_entity_id")):
             return sg_res
     def key(label):
         return "".join(_norm(label).split())
@@ -151,7 +153,7 @@ def assess_semantics(body):
     seen = set()
     rejected_dynamic = []
     for item in sorted(source, key=lambda o: (o["stamp_s"], o["source_id"], o["evidence_ref"])):
-        signature = (item["source_id"], item["stamp_s"])
+        signature = (item["source_id"], item["evidence_ref"], item["label"], tuple(item["point"]))
         if signature in seen:
             continue
         seen.add(signature)
@@ -195,6 +197,10 @@ def assess_semantics(body):
             cand = {"entity_id":entity_id,"name":first["label"],"anchor":anchor,
                     "entrance_pose":entrance,"state":"confirmed" if reason == "multi_view_and_reachable" else "proposed",
                     "reason":reason,"observations":group}
+            if first.get("source_kind"):
+                cand["source_kind"] = first["source_kind"]
+            if first.get("evidence_ref"):
+                cand["evidence_ref"] = first["evidence_ref"]
             if aliases:
                 cand["aliases"] = aliases[:16]
             for opt_key in ("environment", "zone", "zone_label", "building", "floor", "ocr_text"):
@@ -210,8 +216,8 @@ def assess_semantics(body):
                 if zones and not cand.get("zone"):
                     z_obj = assign_zone_for_point(anchor, zones, floor=cand.get("floor"))
                     if z_obj is not None:
-                        cand["zone"] = z_obj.get("zone_id")
-                        cand.setdefault("zone_label", z_obj.get("name"))
+                        cand["zone"] = z_obj.get("zone_id") or z_obj.get("id")
+                        cand.setdefault("zone_label", z_obj.get("name") or z_obj.get("label"))
                         if z_obj.get("floor") and not cand.get("floor"):
                             cand["floor"] = normalize_floor(z_obj.get("floor")) or z_obj.get("floor")
                         if z_obj.get("building") and not cand.get("building"):
@@ -274,6 +280,7 @@ def _multiple_views(group):
             continue
         for second in group[j+1:]:
             if (second["confidence"] >= .75 and second["evidence_ref"] != first["evidence_ref"]
+                    and (not first.get("image_sha256") or first["image_sha256"] != second.get("image_sha256"))
                     and second["stamp_s"]-first["stamp_s"] >= .12
                     and math.dist(first["pose"][:2], second["pose"][:2]) >= .18
                     and math.dist(first["point"], second["point"]) <= .30):

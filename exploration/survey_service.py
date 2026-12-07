@@ -111,13 +111,15 @@ class Handler(BaseHTTPRequestHandler):
         if url.path != "/status":
             return self.send(404, {"error":"unknown_endpoint"})
         params = parse_qs(url.query, keep_blank_values=True)
+        if params == {"view":["published"]}:
+            return self.send(*self.server.survey.read_status(published_view=True))
         ids = params.get("task_id", [])
         if (set(params) - {"task_id", "view"} or ("task_id" in params and (len(ids)!=1 or not ID.fullmatch(ids[0])))
                 or ("view" in params and params["view"] not in (["floor"],["scan"]))):
             return self.send(400, {"error":"invalid_status_query"})
         if params.get("view") in (["floor"],["scan"]):
-            return self.send(200, self.server.survey.show(ids[0] if ids else None, floor_view=True))
-        return self.send(200, self.server.survey.show(ids[0] if ids else None))
+            return self.send(*self.server.survey.read_status(ids[0] if ids else None, floor_view=True))
+        return self.send(*self.server.survey.read_status(ids[0] if ids else None))
 
     def do_POST(self):
         op = ""
@@ -142,6 +144,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.server.survey.register_hd_map(body))
             if self.path == "/scene-availability":
                 return self.send(200, self.server.survey.set_scene_availability(body))
+            if self.path == "/preview":
+                op = body.get("operation_id", "")
+                return self.send(200, self.server.survey.preview(body))
             if self.path not in ("/survey", "/navigate", "/relocalize"):
                 return self.send(404, {"error":"unknown_endpoint"})
             op = body["operation_id"]
