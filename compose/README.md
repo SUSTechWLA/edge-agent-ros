@@ -4,14 +4,21 @@
 - [`../compose.yaml`](../compose.yaml)：工作站与 Gazebo 仿真默认主栈（`docker compose up -d` 或 `sh scripts/deploy.sh sim up`）。
 - [`../compose.hardware.yaml`](../compose.hardware.yaml)：Linux / ARM64 边缘板端硬件主栈（`sh scripts/deploy.sh hardware ...` 或 `sh scripts/robot.sh ...`）。
 
-其余 **49 个特性叠加层（overlay）与独立实验台站配置**集中在本目录，按职责分为七组：
+其余 **60 个特性叠加层（overlay）与独立实验台站配置**集中在本目录，按职责分为七组：
 
-## 1. 板端观察与传感器健康
+## 1. 板端观察、实车收敛与传感器健康
 
 | 文件 | 用途与组合方式 |
 |---|---|
 | `hardware-observe.yaml` | 板端只读观察模式（启动 `perception`、`task-facts`、`console`，拒绝任务写入）；配合 `../compose.hardware.yaml` 由 `sh scripts/deploy.sh hardware observe` 调用 |
 | `hardware-autonomy.yaml` | 板端有人值守实车自主建图与 ROAM 语言导航全栈叠加层（启动 `gateway`、`edge-adapter-wheeled`、`slam-gnss-bridge`、`ros-graph-probe`、`survey-providers`、`survey-session` 并开放六层地图工作台，`SDD-069`） |
+| `orin-nx-embedded.yaml` | 面向 Jetson Orin NX 的双服务零拷贝收敛覆盖层（保留外部感知/底盘/急停归属，`SDD-077` / `SDD-085`） |
+| `emulate-orin-nx.yaml` | 本机 Docker 零 Swap 资源受限模拟编排（NVIDIA Jetson Orin NX CPU/内存/SHM 预算模型，`SDD-085`） |
+| `emulate-rk3588.yaml` | 本机 Docker 零 Swap 资源受限模拟编排（Rockchip RK3588 big.LITTLE + 320 MiB 内存与 eMMC IOPS 模型，`SDD-085`） |
+| `lingao-survey-body.yaml` | 灵遨外场测绘实车最终叠加层（保持原厂急停锁止与 `ROS_DOMAIN_ID=61`） |
+| `lingao-survey-vision.yaml` | 外场测绘可选视觉理解叠加层（仅挂载只读 `model-provider` / `public-scope`，无运动控制权） |
+| `livox-driver.yaml` | 灵遨板端双 Livox MID-360 统一驱动容器覆盖层（单一硬件驱动所有者） |
+| `desktop-monitor.yaml` | 桌面独立纯传感器 3D 驾驶舱演示台站（同步模拟相机与灵遨观测，`SDD-071`） |
 | `sensor-health.yaml` | 传感器质量与退化诊断服务基础定义，由 `../compose.yaml` 与 `../compose.hardware.yaml` 通过 `extends` 复用 |
 
 ## 2. 相机与 RGB-D 感知插件
@@ -49,6 +56,7 @@
 | `calibration-fixed-rover.yaml` | 固定地面四孔板 + 灵遨差速车 Gazebo 移动自标定世界（仅仿真） |
 | `calibration-view-motion.yaml` | 自主取景走廊规划（`plan_capture_views` v6）、RGB 目标跟踪与受限底盘换位服务 |
 | `calibration-hardware.yaml` | Jetson / Linux 实车只读标定观察器与时钟偏移校准（`--profile time-calibration`） |
+| `calibration-hardware-mobile.yaml` | 实车有人值守移动自标定覆盖层（仅经 `scripts/calibration_station.py --mode hardware-mobile --attended-motion` 加载） |
 | `calibration-passive-livox.yaml` | 实车无驱动环境下的 Livox MID-360 被动 UDP 点云接收器 |
 | `calibration-extra-source.yaml` | 多路被动雷达扩展模板（继承 `calibration-passive-livox.yaml`） |
 | `calibration-clock-fixture.yaml` | 软件时间偏移标定运动/静止对照测试工装（仅测试） |

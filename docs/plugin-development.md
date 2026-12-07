@@ -19,6 +19,8 @@
 | 观察异常、导出日志、诊断或者根据事实提出后续工作 | **事件消费者**：独立读取并保存游标 | `client/event_sink.py`、[EventBus](module-eventbus.md)；触发执行另走任务入口 |
 | 已有里程计字段的单位换算、阈值判断，或用户数列的只读计算 | **derived Tool**，由模型起草并组合现有算子 | [作者手册](plugin-authoring.md)、[软件工具规格](specs/SDD-012-authored-software-tools.md)、`plugins/derived/`。现场独立样本通过后受管发布。 |
 | 更换模型或提示 | **Model Adapter / 配置**：保持规划输入输出契约 | `contracts/planner-profile.json`、[Agent 接口](../agent/README.md)；配置变化与部署新代码分别处理 |
+| 高频标准流程（标定、探索、语义导航等）实现 0-LLM 稳定闭环 | **声明式 Skill Workflow**：通过确定性规则与已有原子工具组合 | [`plugins/skills/`](../plugins/skills/)、`edge_contracts/skill_workflow.py`、`agent/skill_workflows.py`（[SDD-074](specs/SDD-074-deterministic-skill-workflows.md)） |
+| 控制台前端组件或任务结果动态展示卡片 | **Console UI 插件 / 声明式展示 JSON**：ES 模块挂载至 `data-slot`，或后端工具返回 `edge.task_presentation.v1` | `console/web/plugins/manifest.json`、`edge_contracts/task_presentation.py`（[SDD-086](specs/SDD-086-console-plugin-host.md) · [SDD-092](specs/SDD-092-console-query-task-result-workbench.md)） |
 | 新传感器订阅 | 已安装消息类型的观测清单 | [observations](../observations/README.md)；需要新消息包或融合算法时另行构建和验收 |
 
 同一个插件可以兼具上述角色，但必须逐项声明。例如可设计一个诊断插件消费错误事件、提供证据查询服务，并对模型公开 `diagnose_task`（设计示例，当前没有这个内置 Tool）；它不能因为看到了告警就直接取得运动授权。已有事件消费者不必为了符合形式而伪造一个无人调用的 HTTP 服务。
@@ -37,7 +39,7 @@
 
 当前最小稳定边界包含任务受理与账本、工具/服务身份校验、受管注册、事件信封与持久来源接口，以及 ROS 执行授权、幂等对账、停止和结果确认。它们承载不变量；修改这些共享契约需要覆盖所有消费者。新业务能力优先放到插件，避免继续把业务判断写进这些入口。
 
-这不表示所有模块都可以无状态热插拔，但核心契约与状态所有权已经按包边界显式分层（[SDD-049](specs/SDD-049-kernel-plugin-boundaries.md)）：`edge_contracts/` 存放零外部依赖的事件、v2 描述符、导航、空间事实、语义场景子图、语义空间代价图与一致性校验契约；`agent/kernel/`（`ledger`、`worker`、`verification`、`authorization`、`catalog`、`feedback_admission`、`host`）封装任务账本与准入不变量；`agent/service.py` 负责 HTTP/ROS 装配与编排，模块间导入方向由 `tests/test_package_boundaries.py` 静态守护。若需扩展核心边界，仍须先定义状态所有者和失败语义，再按兼容接口演进。
+这不表示所有模块都可以无状态热插拔，但核心契约与状态所有权已经按包边界显式分层（[SDD-049](specs/SDD-049-kernel-plugin-boundaries.md)）：`edge_contracts/` 存放零外部依赖的事件、v2 描述符、Skill Workflow、人机协同、任务响应展示（`edge.task_presentation.v1`）、导航、空间事实、语义场景子图、语义空间代价图与一致性校验契约；`agent/kernel/`（`ledger`、`worker`、`verification`、`authorization`、`catalog`、`feedback_admission`、`host`）封装任务账本与准入不变量；`agent/service.py` 负责 HTTP/ROS 装配与编排，模块间导入方向由 `tests/test_package_boundaries.py` 静态守护。若需扩展核心边界，仍须先定义状态所有者和失败语义，再按兼容接口演进。
 
 | 当前模块 | 当前可扩展的范围 | 尚不能宣称的能力 |
 |---|---|---|

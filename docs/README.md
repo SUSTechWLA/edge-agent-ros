@@ -4,7 +4,9 @@
 
 | 我想做什么 | 从这里读 |
 |---|---|
-| 浏览项目全景介绍、3D 驾驶舱 UI 升级、ROAM 对比设计、六层交互地图与实测宣传片 | **[ROAM 风格项目展示主页](project-page/index.html)** · **[全景架构技术分享 Deck](architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](wiki/Home.md)** · [版本变更记录 (`v1.1.1`)](../CHANGELOG.md) |
+| 浏览项目全景介绍、3D 驾驶舱 UI 升级、ROAM 对比设计、六层交互地图与实测宣传片 | **[ROAM 风格项目展示主页](project-page/index.html)** · **[全景架构技术分享 Deck](architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](wiki/Home.md)** · **[SDD 规格总索引（62 份）](specs/README.md)** · [版本变更记录](../CHANGELOG.md) |
+| 了解确定性 Skill Workflow（5 份 0-LLM 技能）、离线外场 LAS 32/32 验收与任意自然语言边界拦截 | [Skill Workflow 规格 (`SDD-074`)](specs/SDD-074-deterministic-skill-workflows.md) · [离线外场闭环 (`SDD-090`)](specs/SDD-090-offline-field-autonomy-closing-gaps.md) · [真实外场 LAS 上线前验收报告](testing/sdd091-prelaunch-field-acceptance.md) |
+| 查看 Orin NX 嵌入式运行时收敛、C++20 微包点云聚合/避障加速、实机基准与资源模拟编排 | [Orin NX 实机基准 (`SDD-085`)](specs/SDD-085-edge-runtime-consolidation-and-orin-nx-benchmark.md) · [双容器收敛 (`SDD-077`)](specs/SDD-077-orin-nx-two-container-consolidation-and-real-las-field-autonomy.md) · [C++20 避障加速 (`SDD-080`)](specs/SDD-080-cpp20-local-obstacle-tracker-shm-grid-and-fast-astar.md) · [零-rclpy 桥接 (`SDD-083`)](specs/SDD-083-zero-rclpy-agent-core-bridge-and-cpp-supervisor.md) |
 | 了解团队与多 AI Agent 的代码分层规范、分支治理、语义化大版本 Tag（`v1.0.0`）与发版门禁 | **[代码仓工程规范：代码、分支、版本 Tag 与多 AI 协作准则](engineering-governance.md)** · [参与贡献与发版](../CONTRIBUTING.md) |
 | 从头精读全系统每个模块、进程端口、ROS 2 话题、关键算法阈值与故障定位速查表 | **[全系统细节精读与故障定位手册](architecture/system-study-and-troubleshooting.md)** · [具身智能导航核心架构（L4 → L0）](architecture/navigation-core.md) |
 | 接入异构机器人底层 ROS 控制适配层（轮式/四足/无人机/机械臂/人形），复现三阶段闭环，或将整套自主建图与语言导航部署到实车（LingAo + Orin NX） | [异构 ROS 控制适配指南](../ros_adapter/README.md) · [三阶段全自然语言闭环验收报告](testing/end-to-end-autocal-explore-nav.md) · [SDD-067 规格](specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) · [SDD-069 实车自主就绪与 SLAM 解耦规格](specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md) |
@@ -12,7 +14,7 @@
 | 执行全校数百米多站巡航、LLM 绕楼/跑圈拓扑推理或 `FAST-LIVO2 + RTK` 室内外导航 | [全校超长程多站导航](testing/campus-long-horizon-navigation.md) · [FAST-LIVO2 + 单天线 RTK 融合](testing/fastlivo2-rtk-semantic-fusion.md) · [LLM 拓扑巡圈闭环](testing/llm-topological-patrol.md) |
 | 让机器人在静止或自主换位工位完成相机与雷达标定、时间偏移估计 | [移动四孔板自标定](testing/fixed-rover-calibration.md) · [四孔板与实车采集](testing/four-hole-calibration.md) · [静止棋盘工位](testing/guided-calibration.md) · [软件时间标定](testing/sensor-time-calibration.md) |
 | 看教学楼连续轨迹跟踪、行人动态让行与 ROAM 语义空间代价规划 | [校园平滑导航与日用十服务站](testing/campus-smooth-navigation.md) · [语义场景子图契约](specs/SDD-060-semantic-scene-queries.md) · [ROAM 语义空间代价层](specs/SDD-061-semantic-costmap-corridor.md) |
-| 查看主栈与 49 个分层 Compose 覆盖文件、内核与公共契约边界 | [Docker Compose 分层索引](../compose/README.md) · [内核与契约边界规格](specs/SDD-049-kernel-plugin-boundaries.md) · [仓库结构与文档同步](engineering-governance.md) |
+| 查看主栈与 60 个分层 Compose 覆盖文件、内核与公共契约边界 | [Docker Compose 分层索引](../compose/README.md) · [内核与契约边界规格](specs/SDD-049-kernel-plugin-boundaries.md) · [仓库结构与文档同步](engineering-governance.md) |
 | 看机器人第一次进入陌生环境怎样选点、在哪儿复查、出故障怎样恢复 | [校园录像与逐步核验](testing/unknown-campus.md) |
 | 给仿真、真机或软件任务按需打开和关闭录制，导出时间线与视频 | [通用录制插件](../task_recorder/README.md) |
 | 看一条真实仿真任务如何下发、运动、遇错、恢复与停车 | [完整任务录像与可点击章节](../artifacts/verification/rover-long-mission/continuous-02/video/index.html) · [原始观测与复现方法](testing/rover-mission-video.md) |
@@ -21,16 +23,16 @@
 | 启动校园，查看四种机体、具名任务、关节测量和连通步道 | [校园部署](../scene/campus_large/README.md) · [机器人近景与验收](testing/campus-robot-view.md) · [插件边界](testing/campus-plugin.md) |
 | 给工作台加 3D 地图、相机、MID-360 或 RealSense 输入，切换本地 Qwen3 或云端 Claude / GPT-Astra / Gemini / DeepSeek 自修复与直接控车 | [云端智脑自修复与直接控车 (`SDD-070`)](specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [Wiki 专题](wiki/Cloud-Frontier-Brain-and-Direct-Control.md) · [全栈快速上手与逐项撤下](perception-model-quickstart.md) · [真实模型选工具记录](evidence/workbench-model-routing.json) |
 | 部署仿真、模型或板端，知道哪些平台已有实测 | [部署](deployment.md) · [模型配置](model.md) · [板卡验收](architecture/board-validation.md) |
-| 在观测台使用 3D URDF 数字孪生驾驶舱（`#monitor`）、人机协同中心、一键暂停锁车、独立标定页签（`#calibration`）与六层多模态地图，追查失败步骤 | [观测台与 3D 驾驶舱手册](console.md) · [3D 驾驶舱规格 (`SDD-071`)](specs/SDD-071-interactive-digital-twin-cockpit-and-uncalibrated-local-fusion.md) · [人机协同 (`SDD-072`)](specs/SDD-072-universal-human-in-the-loop-interaction.md) · [任务暂停恢复 (`SDD-073`)](specs/SDD-073-task-pause-and-resume.md) · [六层地图 (`SDD-068`)](specs/SDD-068-six-layer-interactive-map-workbench.md) · [会话与取证](sessions.md) |
+| 在观测台使用 3D URDF 数字孪生驾驶舱（`#monitor`）、声明式任务展示工作台（`edge.task_presentation.v1`）、前端插件宿主、深浅主题、人机协同中心、一键暂停锁车、独立标定页签（`#calibration`）与六层多模态地图 | [观测台与 3D 驾驶舱手册](console.md) · [声明式任务工作台 (`SDD-092`)](specs/SDD-092-console-query-task-result-workbench.md) · [前端插件宿主 (`SDD-086`)](specs/SDD-086-console-plugin-host.md) · [深浅主题 (`SDD-081`)](specs/SDD-081-console-light-dark-theme-tokens.md) · [仪表与只读守卫 (`SDD-088`/`089`)](specs/SDD-088-console-instrument-readouts.md) · [3D 驾驶舱 (`SDD-071`)](specs/SDD-071-interactive-digital-twin-cockpit-and-uncalibrated-local-fusion.md) · [人机协同 (`SDD-072`)](specs/SDD-072-universal-human-in-the-loop-interaction.md) · [任务暂停恢复 (`SDD-073`)](specs/SDD-073-task-pause-and-resume.md) · [会话与取证](sessions.md) |
 | 看懂任务执行、资源占用、停车与重启 | [ROS 接口](v1/interfaces.md) · [任务内核](v1/core.md) · [执行网关](v1/gateway.md) |
 | 给已有系统增加 Tool、Service 或事件消费者 | [插件开发指南](plugin-development.md) · [术语和已实现的扩展点](harness-extensions.md) |
 | 让 Agent 提出工具，检查谁能发布、如何续办原任务 | [插件作者](plugin-authoring.md) · [插件管理](plugin-manager.md) |
-| 让运行中的 Agent 把能力缺口交给设计与编码插件，查每一步为何继续或停止 | [Compose 安装、暂停与取证](plugin-evolution-operations.md) · [设计订阅](specs/SDD-013-plugin-design.md) · [接口快照](specs/SDD-013-plugin-design.md) · [软件编码候选](specs/SDD-014-authored-software-provider.md) |
+| 让运行中的 Agent 把能力缺口交给设计与编码插件，查每一步为何继续或停止 | [Compose 安装、暂停与取证](plugin-evolution-operations.md) · [设计与接口快照](specs/SDD-013-plugin-design.md) · [软件编码候选](specs/SDD-014-authored-software-provider.md) |
 | 让新插件记录异常和版本变化，按来源追查事实 | [模块事件总线](module-eventbus.md) · [ROS 消息与归档读取](module-events.md) |
 | 运行巡检、查看人工介入原因或核对失联后的补收 | [Watchdog 手册](watchdog.md) · [故障窗口的实际记录](evidence/watchdog-acceptance.json) |
 | 把 AI 提出的新算法做成可以热装的文本 Tool | [设计草案](specs/SDD-013-plugin-design.md) · [候选、验收和批准发布](specs/SDD-014-authored-software-provider.md) |
 | 对照语言模型实际写对、写错、修正、交付和撤回的案例 | [系统验收与积压复现](testing/event-driven-evolution.md) · [模型正反样本](evidence/software-author-acceptance.json) |
-| 评估下一步的架构与开发范围 | [单机能力评价、EventBus 与插件演进](architecture/plugin-evolution.md) · [目标架构教材](architecture/index.html) · [首版 PRD](v1/PRD.md) · [各次变更的 SDD](specs/) |
+| 评估下一步的架构与开发范围 | [单机能力评价、EventBus 与插件演进](architecture/plugin-evolution.md) · [目标架构教材](architecture/index.html) · [首版 PRD](v1/PRD.md) · [SDD 规格总索引（62 份）](specs/README.md) |
 | 找到一次测试的输入、运行环境和结论 | [单机故障与选测](testing/single-edge.md) · [Watchdog 与 AI 工具集成实测](testing/plugin-evolution.md) · [实测报告](testing/) · [首版验收](v1/validation.md) · [精选证据](evidence/) |
 
 ## 文档与证据放在哪里

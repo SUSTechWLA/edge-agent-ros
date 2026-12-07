@@ -1,6 +1,6 @@
 # Coding agent 的项目入口
 
-工作单位是一条可验证的行为变化。开始前必读 [README](README.md)、**[代码仓工程规范（代码·分支·版本 Tag·多 AI 准则）](docs/engineering-governance.md)**、[插件开发规范](docs/plugin-development.md)、[贡献约定](CONTRIBUTING.md)，以及 [docs/specs](docs/specs/) 中覆盖相关模块的规格。当前实现以源码和带版本的验收记录为准；目标架构图中的 `PluginHost` 等设计接口不能当作已存在的 SDK。
+工作单位是一条可验证的行为变化。开始前必读 [README](README.md)、**[代码仓工程规范（代码·分支·版本 Tag·多 AI 准则）](docs/engineering-governance.md)**、[插件开发规范](docs/plugin-development.md)、[贡献约定](CONTRIBUTING.md)，以及 [SDD 规格总索引](docs/specs/README.md) 中覆盖相关模块的规格。当前实现以源码和带版本的验收记录为准；目标架构图中的 `PluginHost` 等设计接口不能当作已存在的 SDK。
 
 ## 开发约束
 
@@ -23,6 +23,10 @@
 
 | 需要定位的问题 | 先查什么 | 可用验证 |
 |---|---|---|
+| 前端任务展示卡片、`edge.task_presentation.v1` JSON 协议、3D/2D 试算路线叠图或无法完成任务拦截呈现 | [SDD-092](docs/specs/SDD-092-console-query-task-result-workbench.md)、`edge_contracts/task_presentation.py`、`console/web/task-result-workbench.{js,css}` 与 `agent/planning.py`（`OUTCOME_TERMS`） | `tests/test_task_presentation.py`、`node --test tests/console_task_result_workbench.test.mjs` 与 `scripts/console_theme_tokens.py check` |
+| 离线外场询问/试算/执行分离、地图换版拦截（`map_revision_changed`）、503 防重单或暂停三态见证 | [SDD-090](docs/specs/SDD-090-offline-field-autonomy-closing-gaps.md)、`edge_contracts/scene_graph.py`、`agent/planning.py`、`exploration/survey_session.py` 与 [外场 32/32 验收报告](docs/testing/sdd091-prelaunch-field-acceptance.md) | `tests/test_sdd090_offline_field_autonomy.py`、`tests/planning_contract.py` 与 `tests/system/prelaunch_field_las_site.py` |
+| Console 前端插件宿主、深浅语义主题令牌、仪表趋势读数或只读任务弹窗守卫 | [SDD-081](docs/specs/SDD-081-console-light-dark-theme-tokens.md)、[SDD-086](docs/specs/SDD-086-console-plugin-host.md)、[SDD-088](docs/specs/SDD-088-console-instrument-readouts.md)、[SDD-089](docs/specs/SDD-089-console-task-submit-feedback.md)、`console/web/plugin-host.js` 与 `console/web/plugins/manifest.json` | `node --test tests/console_plugin_host.test.mjs`、`node --test tests/map_semantic_workbench.test.mjs` 与 `scripts/console_theme_tokens.py check` |
+| Orin NX 运行时收敛、C++20 感知微包聚合/SHM 局部避障或板端负载/热功耗门禁 | [SDD-085](docs/specs/SDD-085-edge-runtime-consolidation-and-orin-nx-benchmark.md)、[SDD-077](docs/specs/SDD-077-orin-nx-two-container-consolidation-and-real-las-field-autonomy.md)、[SDD-080](docs/specs/SDD-080-cpp20-local-obstacle-tracker-shm-grid-and-fast-astar.md)、`src/edge_perception_cpp`、`scripts/embedded_control_plane.py` 与 `analysis/orin_benchmark_gate.py` | `tests/test_sdd085_edge_consolidation.py`、`tests/test_package_boundaries.py` 与 `compose/emulate-orin-nx.yaml` |
 | 标定/探索/导航为什么走 Skill 还是回退 LLM，或新增声明式 Skill Workflow | [SDD-074](docs/specs/SDD-074-deterministic-skill-workflows.md)、`edge_contracts/skill_workflow.py`、`agent/skill_workflows.py`、`plugins/skills/*.skill.json` 与 `GET /agent/skills` | `tests/test_skill_workflows.py` 与 `tests/test_feedback_planner.py` |
 | 实车（LingAo + Orin NX）上车联调、异构本体适配或切换 SLAM 后端 | [异构 ROS 适配层](ros_adapter/README.md)、[SDD-067](docs/specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) 与 [SDD-069](docs/specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md)。核查 `ros_adapter.graph_inspector`（话题/QoS/服务/TF）、墙钟新鲜度、`attended_hardware` 双重确认及 `/cmd_vel -> vehicle_mode_mux` 仲裁链 | `tests/test_hardware_autonomy_readiness.py`、`tests/test_ros_control_adapter.py` 与板端 `compose/hardware-autonomy.yaml` 预检 |
 | 六层交互式语义地图、ROAM 四通道越障或室内外双帧融合异常 | [五层导航核心架构](docs/architecture/navigation-core.md)、[SDD-064](docs/specs/SDD-064-campus-long-horizon-agentic-navigation.md)～[SDD-068](docs/specs/SDD-068-six-layer-interactive-map-workbench.md)。核查 `edge_contracts/semantic_costmap.py`、`slam_gnss_bridge.py`（`INDOOR_ODOM_HOLD`）与 `#six-map-deck` | `tests/test_fastlivo2_rtk_fusion.py`、`tests/test_topological_patrol.py`、`node --test tests/map_semantic_workbench.test.mjs` |

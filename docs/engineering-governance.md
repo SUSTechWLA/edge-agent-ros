@@ -41,7 +41,7 @@ flowchart TB
     L0["Layer 0 · 零依赖公共契约层<br/>edge_contracts/ (仅允许 Python 标准库)"]
     L1["Layer 1 · DSH 任务内核层<br/>agent/kernel/ (仅依赖标准库 + edge_contracts/)"]
     L2["Layer 2 · 插件、感知、规划与异构适配层<br/>ros_adapter/ · navigation/ · exploration/ · calibration/ · perception/ · model_provider/ · sessions_plugin/ · evidence/ · task_recorder/"]
-    L3["Layer 3 · C++20 运动控制权威层<br/>src/edge_interfaces · src/edge_core · src/edge_gateway"]
+    L3["Layer 3 · C++20 运动控制与高频感知层<br/>src/edge_interfaces · src/edge_core · src/edge_gateway · src/edge_perception_cpp"]
     L4["Layer 4 · 只读观测台与交互图谱层<br/>console/server/ · console/web/"]
 
     L1 --> L0
@@ -56,7 +56,7 @@ flowchart TB
 | **Layer 0** | `edge_contracts/` | 仅 Python 标准库（`dataclasses`、`typing`、`math`、`json` 等） | 严禁导入 `rclpy`、`numpy`、`agent`、`navigation`、`perception` 或任何第三方库 |
 | **Layer 1** | `agent/kernel/` | Python 标准库 + `edge_contracts/` | 严禁导入具体插件目录、ROS 2、Web 框架或硬编码插件 ID 分支 |
 | **Layer 2** | `ros_adapter/`、`navigation/`、`exploration/`、`calibration/`、`perception/`、`model_provider/` 等 | `edge_contracts/` + 本模块内部实现；跨模块通过公开 `Service` / `Tool` / 标准 ROS 消息通信 | 严禁直接读写其他插件的 SQLite 账本或导入其他提供者的私有内部模块 |
-| **Layer 3** | `src/edge_interfaces/`、`src/edge_core/`、`src/edge_gateway/` | C++20 标准库、`rclcpp`、`rclcpp_action`、`sqlite3`、`json-c`、标准 ROS 消息 | 严禁写死仿真专属坐标系或场地硬限制（须通过 `odom_frame_id`、`base_frame_id`、`scan_frame_id`、`site_bounds_xyxy_m` 参数化） |
+| **Layer 3** | `src/edge_interfaces/`、`src/edge_core/`、`src/edge_gateway/`、`src/edge_perception_cpp/` | C++20 标准库、`rclcpp`、`rclcpp_action`、`sqlite3`、`json-c`、标准 ROS 消息 | 严禁写死仿真专属坐标系或场地硬限制（须通过 `odom_frame_id`、`base_frame_id`、`scan_frame_id`、`site_bounds_xyxy_m` 参数化） |
 | **Layer 4** | `console/server/`、`console/web/` | 标准 ES Module、Canvas 2D、Three.js、公开只读 API | 严禁由前端直接发布运动控制话题或绕过 Agent 内核篡改任务终态 |
 
 ### 2.2 各语言编码细则
@@ -65,7 +65,7 @@ flowchart TB
   - 优先使用 `from __future__ import annotations`、`@dataclass(frozen=True)`、显式类型注解与具名错误码（如 `stale_sensor_frame`、`mapless_semantic_unknown`）。
   - 所有时间戳与新鲜度判断必须同时兼容仿真时钟（`/clock`）与实车系统墙钟（`clock=None`），显式检测跨传感器时间戳偏斜（`inter_sensor_stamp_skew`）。
   - Windows 环境统一通过 `scripts/project-python.ps1` 或经 PSF 签名核验的 Python 解释器带 `-E -s` 执行，防止全局第三方污染。
-- **C++20（`src/edge_core`、`src/edge_gateway`）**：
+- **C++20（`src/edge_core`、`src/edge_gateway`、`src/edge_perception_cpp`）**：
   - 遵循 `ament_cmake` + `-Wall -Wextra -Wpedantic`，无未初始化成员、无裸指针资源泄漏。
   - 任何涉及物理移动的 Action 必须校验：里程计新鲜度、激光扫描新鲜度、前向净空、场地边界以及到点后的**连续多帧零速静止见证（Stop Witness）**；在状态未知（`UNKNOWN`）时必须锁死底盘进入 `RECOVERY_REQUIRED` 并保留原 `operation_id`。
   - 必须同时兼容 **ROS 2 Jazzy（仿真默认）** 与 **ROS 2 Humble（Jetson Orin NX Ubuntu 22.04 实车板端，`EDGE_ROS_DISTRO=humble`）** 编译。

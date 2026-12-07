@@ -1,10 +1,10 @@
-# SDD-091 真实外场 3D RGB LAS 地图全自然语言与全前端上线前验收报告
+# 真实外场 3D RGB LAS 地图全自然语言与全前端上线前验收报告
 
-- **关联规格**：[SDD-091 外场地图与 Console 上线前验收](../specs/SDD-090-offline-field-autonomy-closing-gaps.md) · [SDD-092 查询与自然语言任务结果交互工作台插件](../specs/SDD-092-console-query-task-result-workbench.md) · [SDD-093 声明式任务响应展示协议](../specs/SDD-092-console-query-task-result-workbench.md) · [SDD-089](../specs/SDD-089-console-task-submit-feedback.md) · [SDD-090](../specs/SDD-090-offline-field-autonomy-closing-gaps.md) · [SDD-074](../specs/SDD-074-deterministic-skill-workflows.md) · [SDD-082](../specs/SDD-082-outdoor-semantic-mapping-and-nl-scene-navigation.md)
+- **关联规格**：[SDD-090 真实场地离线自主导航闭环补齐（已合并原 SDD-091）](../specs/SDD-090-offline-field-autonomy-closing-gaps.md) · [SDD-092 声明式任务响应展示协议与可热插拔工作台（已合并原 SDD-093）](../specs/SDD-092-console-query-task-result-workbench.md) · [SDD-089](../specs/SDD-089-console-task-submit-feedback.md) · [SDD-074](../specs/SDD-074-deterministic-skill-workflows.md) · [SDD-082](../specs/SDD-082-outdoor-semantic-mapping-and-nl-scene-navigation.md)
 - **验收时间**：2026-12-07
-- **分支 / 基线**：`test/sdd-091-prelaunch-field`（基于 `main@d61e09a`，叠加 SDD-089/090/091/092/093 修复）
+- **分支 / 基线**：`main@67bebe8`（同步投影至 `deploy/robot@e7e13e4`，已合并 SDD-089/090/092 全部修复并清理临时验收分支 `test/sdd-091-prelaunch-field`）
 - **浏览器执行端**：真实无头 Microsoft Edge `158.0.4370.45`（`1440×960` 桌面视口，通过真实 CDP 鼠标/键盘事件操作生产 `console/web/*`）
-- **交付视频原件**：[prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)（`1440×960`、`H.264 / yuv420p`、`24 fps`、`95.17 s`、`14.91 MB`、`536` 帧实录）
+- **交付视频原件**：[prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)（`1440×960`、`H.264 / yuv420p`、`24 fps`、`100.21 s`、`15.12 MiB` / `15,859,412 B`、`547` 帧实录）
 - **结构化验收原件**：[browser-acceptance-report.json](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/browser-acceptance-report.json) · [site-summary.json](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/site-summary.json) · [las-file-manifest.json](../../artifacts/verification/prelaunch-field-20261207/las-file-manifest.json)
 
 ---
@@ -16,9 +16,9 @@
 | **真实外场 LAS 3D RGB 场景与传感器融合** | **PASS** | 基于 `D:\project\外场模型\0.las..3.las`（`332,019,490` 原始点，`11.29 GB`）完整 `56 m × 56 m` 四分区外场地图（`141×140 @ 0.4 m`）与 `80,144` 真彩 3D RGB 体素；Console 实时渲染 **3,840 点/帧**真彩点云（`3,072` 激光真彩 + `768` RGB-D 真彩）、D435 实时真彩投影、`6 / 6` 传感器新鲜（含实测 GeoTIFF WGS84 RTK `29.9334728°N, 120.5678651°E`）与 360° 真实激光光线投射净距 |
 | **前端模拟用户全自然语言任务闭环（19 组 / 33 条指令）** | **19 / 19 PASS** | 覆盖只读口语/经纬度/多句式试算、缺定位错系拦截、3D 地面落点实走（误差 `4.34 cm`）、口语编号/驾驶/OCR/英文复合、分区批量/跨区导航、泛指就近与占用切换、多站逗号巡访、前端推荐复合按钮、503 断联防重单+暂停三态见证+恢复、全外场批量消防栓巡检、全集安全拦截（0 误动作）；共执行 **18 段实走轨迹**，碰撞 **`0`** |
 | **前端全部注册模块与子页审计** | **13 / 13 PASS** | `17 / 17` 前端插件挂载（含 `task-result-workbench@2.0.0` 声明式动态块渲染引擎）、`18` 项服务、`0` 条宿主错误、`0` 条 JS 未捕获异常、`0` 条 `console.error`；`edge.task_presentation.v1` 多块渲染（指标/量表/表格/键值/芯片/协议 JSON 视图）、3D/2D 琥珀金试算路线叠图、全部 6 层 ROAM 图台、4 种视角含 `2D 栅格` 外场全景、D435 & RTK 浮窗、会话/复盘/回放/事件过滤导出、`#calibration`、`/review-compare.html` 与 `/exploration-mission.html` 实页均通过 |
-| **单元与契约回归** | **PASS** | 59 项 Python 核心与契约测试（含 `test_task_presentation.py` 4 项）与 32 项选择/边界测试全通过；**83 / 83** 前端 Node 测试（含 `console_task_result_workbench.test.mjs` SDD-092/093 全覆盖）全通过；`console_theme_tokens.py check`、`check_sdd.py --base main`、`git diff --check` 全通过 |
-| **本轮发现并修复的生产缺陷** | **7 项已闭环** | 详见第 4 节（均附源码定位与回归用例） |
-| **未验证范围（实机/Linux 容器）** | **显式单列** | 见第 6 节：Windows 沙箱未开放 Docker Desktop 命名管道，Linux 容器 C++20 `edge_realtime_node` 复跑命令与实车 Orin NX + LingAo 上车检查表已单列 |
+| **单元与契约回归** | **PASS** | Python 核心与契约测试（含 `test_task_presentation.py` 5 项、`planning_contract.py`、`test_document_contract`、`test_robot_release`、`test_selection`、`test_package_boundaries`）全通过；**83 / 83** 前端 Node 测试（含 `console_task_result_workbench.test.mjs` SDD-092 全覆盖）全通过；`console_theme_tokens.py check`、`check_sdd.py --base main`、`git diff --check` 全通过 |
+| **本轮发现并修复的生产缺陷** | **7 项已闭环** | 详见第 5 节（均附源码定位与回归用例） |
+| **未验证范围（实机/Linux 容器）** | **显式单列** | 见第 7 节：Windows 沙箱未开放 Docker Desktop 命名管道，Linux 容器 C++20 `edge_realtime_node` 复跑命令与实车 Orin NX + LingAo 上车检查表已单列 |
 
 ---
 
@@ -59,11 +59,12 @@
 
 ---
 
-## 4. 全前端功能模块实测清单（12 / 12 PASS，0 JS/Console 报错）
+## 4. 全前端功能模块实测清单（13 / 13 PASS，0 JS/Console 报错）
 
 | 模块 | 覆盖操作与实测结果 |
 |---|---|
-| `module-dialog` | 打开 `#module-status-btn`：`已挂载 17 / 清单声明 17 个插件，18 个服务，0 条宿主错误。`（含 `task-result-workbench@1.0.0`） |
+| `module-dialog` | 打开 `#module-status-btn`：`已挂载 17 / 清单声明 17 个插件，18 个服务，0 条宿主错误。`（含 `task-result-workbench@2.0.0`） |
+| `dynamic-presentation-protocol` | 校验 `edge.task_presentation.v1` 动态多块渲染引擎（`gauges=2`、`tableRows=3`、`chips=2`、`JSON` 实时协议视图切换与浅/深双主题对比度） |
 | `six-map-deck` | 逐一点击 6 层图台（`1 占据建图` / `2 语义地标(11个)` / `3 安全包络` / `4 ROAM 代价(含轮式↔四足Go1切换)` / `5 实景真彩(65%叠透)` / `6 语义拓扑(117路边/11目标)`），全部切换生效 |
 | `camera-and-view-tools` | 切换 `第一视角` / `3D 俯视` / `2D 栅格`（完整 `56m×56m` 四分区外场全景）/ `3D 跟随`，并验证缩放复位与标称视场 |
 | `cloud-and-raw-sensors` | 切换点云 `来源/高度/相机真彩优先`（3,840 真彩点）、切换 `IMU/里程计/激光` 原始视图、弹出 `RealSense D435` 与 `GPS-RTK 天线`（`RTK_FIXED · 卫星 21 · HDOP 0.68`）实时浮窗 |
@@ -71,7 +72,7 @@
 | `theme-toggle` | 浅色 ↔ 深色主题往返切换正常，令牌检查通过 |
 | `sessions-tab` | `#sessions` 任务列表、状态筛选、自然语言对话摘要与 Markdown 导出链接渲染正常 |
 | `review-and-replay` | `#review` 运行复盘与 `#events` 点击事件进入历史回放（`#history-bar` 出现、禁用写入）及点击 `#resume` 返回实时 |
-| `events-filter-export` | 按真实任务 ID 过滤时间线并验证 `/api/export` NDJSON 导出（`3.66 MB`） |
+| `events-filter-export` | 按真实任务 ID 过滤时间线并验证 `/api/export` NDJSON 导出（`3,684,986 B` / `3.51 MiB`） |
 | `calibration-tab` | `#calibration` 渲染已验证外参留出结果（RMS `13.1 mm`）与标定板表单 |
 | `compare-page` | 真实子页 `/review-compare.html` 加载无错误、标题有效 |
 | `exploration-page` | 真实子页 `/exploration-mission.html` 完整渲染外场真实园区四分区统计（`11/11` 已确认设施、越界安全拦截与一键改发建议） |
@@ -92,13 +93,15 @@
 
 ## 6. 交付举证材料与关键帧索引
 
-- **完整浏览器实录视频（H.264 MP4）**：[prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)（`1440×960`、`90.13 s`、`19.05 MB`、`527` 帧）
-- **精选实测关键帧（均出自同轮真实外场 LAS 实录）**：
+- **完整浏览器实录视频（H.264 MP4）**：[prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)（`1440×960`、`100.21 s`、`15.12 MiB` / `15,859,412 B`、`547` 帧）
+- **精选实测关键帧（均出自同轮真实外场 LAS 实录并随仓归档）**：
   - [001-01-outdoor-las-3d-rgb-connected.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/001-01-outdoor-las-3d-rgb-connected.png)（真实外场 3,840 点 3D RGB 点云 + D435 真彩投影 + `6/6` 传感器新鲜）
   - [038-nl05-las-ground-popover.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/038-nl05-las-ground-popover.png)（外场 3D 广场点击地面落点与通行评估浮窗）
   - [065-nl07-driving-avenue.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/065-nl07-driving-avenue.png)（口语指令驾驶机器人沿林荫主干道实走）
   - [342-nl16-paused-3rows.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/342-nl16-paused-3rows.png)（503 断联恢复后长程任务暂停三态正交见证）
+  - [496-nl18-uncompletable-missing-cap.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/496-nl18-uncompletable-missing-cap.png) 与 [504-nl18-uncompletable-out-of-scope.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/504-nl18-uncompletable-out-of-scope.png)（无法完成任务 2 步安全护栏 + 3 列诊断 + 本机就绪能力示例芯片卡片）
   - [493-nl19-readonly-guard.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/493-nl19-readonly-guard.png)（只读观测台弹窗禁用守卫）
+  - [514-ui-dynamic-presentation-blocks.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/514-ui-dynamic-presentation-blocks.png)、[500-ui-dynamic-presentation-json.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/500-ui-dynamic-presentation-json.png)、[sdd093-dynamic-blocks-light.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/sdd093-dynamic-blocks-light.png) 与 [sdd093-dynamic-blocks-dark.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/sdd093-dynamic-blocks-dark.png)（`edge.task_presentation.v1` 多块动态渲染、实时协议 JSON 视图与浅/深双主题）
   - [504-ui-view-2d-full-las.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/504-ui-view-2d-full-las.png)（`2D 栅格` 完整 `56m×56m` 四分区真实外场 LAS 全景图）
   - [508-ui-d435-and-rtk-popovers.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/508-ui-d435-and-rtk-popovers.png)（`GPS-RTK 天线` `RTK_FIXED · 21星` 与 `D435` 浮窗及 3D 原始雷达）
   - [527-ui-exploration-page.png](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/keyframes/527-ui-exploration-page.png)（`/exploration-mission.html` 自主探索观测台实页与外场边界上报）
@@ -118,4 +121,3 @@
    - 实车低速验证物理刹停与 `edge.gateway` 静止样本见证；
    - 外场实测单天线 GNSS-RTK 与楼宇遮挡 `INDOOR_ODOM_HOLD` 切换；
    - 采集 FAST-LIVO2 + 视觉推理 + 驾驶舱全负载 `tegrastats` 温控与 CPU/内存余量日志。
-3. **本机宿主机 Git 提交前复核**：因沙箱禁止写 `.git/index.lock`，请于宿主机 `git add` 新增精选举证文件后复跑 `python tests/document_contract.py -v`（确保归档索引核对 100% 通过）。
