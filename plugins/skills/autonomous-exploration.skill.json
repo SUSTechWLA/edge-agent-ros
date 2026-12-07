@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "autonomous_exploration",
+  "version": "1.0.0",
+  "name": "自主探索与语义建图工作流",
+  "description": "将空白区域前沿探索、占据建图、多视角语义标注与带标定溯源的地图发布沉淀为 0-LLM 直达 Skill；跨领域复合任务自动交由 LLM 组合原子工具。",
+  "workflow_kind": "direct_workflow",
+  "atomic_tools": [
+    "survey_area"
+  ],
+  "compound_block_pattern": "(?:然后|之后|接着|顺便|同时|再去|再到|再帮我|并且|并前往|并标定|并校准|并导航).*(?:标定|校准|前往|去|导航|绕|巡检|报告状态|查看状态)",
+  "patterns": [
+    {
+      "rule": "explore.named_area",
+      "tool": "survey_area",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|请你|开始|执行)\\s*)*(?:自主)?(?:探索|扫描|测绘)(?P<area>[^，,。；;]{1,40}?)(?:并|来|进行)?(?:自主)?(?:建立|构建|生成|扫描)?(?:语义)?地图$",
+      "arg_map": {
+        "area": "area"
+      }
+    },
+    {
+      "rule": "explore.for_area",
+      "tool": "survey_area",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|请你|开始)\\s*)*(?:为|对)(?P<area>[^，,。；;]{1,40}?)(?:做|进行)?(?:自主)?(?:探索|扫描)?(?:建图|建立语义地图)$",
+      "arg_map": {
+        "area": "area"
+      }
+    },
+    {
+      "rule": "explore.area_build",
+      "tool": "survey_area",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|请你|开始)\\s*)*(?:自主)?(?:探索|扫描)(?P<area>[^，,。；;]{1,40}?)(?:并)?建图$",
+      "arg_map": {
+        "area": "area"
+      }
+    },
+    {
+      "rule": "explore.default_current_area",
+      "tool": "survey_area",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|请你|开始|启动)\\s*)*(?:自主)?(?:探索|前沿探索|探索建图|自主建图|扫描建图|建立语义地图)$",
+      "default_args": {
+        "area": "当前区域"
+      }
+    }
+  ]
+}

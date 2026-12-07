@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "semantic_navigation",
+  "version": "1.2.0",
+  "name": "语义与拓扑长程导航工作流",
+  "description": "将单点语义地点、多实例场景图泛指就近、批量设施巡检、多站巡访、WGS84 经纬度及顺/逆时针拓扑绕楼巡圈沉淀为 0-LLM 直达 Skill（底层自动执行拓扑核验 + ROAM 走廊接力）；跨领域复合任务交由 LLM 组合原子工具。",
+  "workflow_kind": "direct_workflow",
+  "atomic_tools": [
+    "navigate_survey_place"
+  ],
+  "compound_block_pattern": "(?:标定|校准|重定位|自主探索|探索建图|扫描建图)|\\(\\s*[+-]?\\d+(?:\\.\\d+)?\\s*,\\s*[+-]?\\d+(?:\\.\\d+)?\\s*\\)(?!.*(?:经纬度|gps|wgs84))",
+  "patterns": [
+    {
+      "rule": "nav.topological_loop_or_coverage",
+      "tool": "navigate_survey_place",
+      "mode": "search",
+      "regex": "(?:(?:顺时针|逆时针)?(?:绕着?|环绕|围绕)[^，,。；;]{1,40}(?:转|跑|绕|巡|走)(?:一)?圈|遍历(?:巡检|巡视|访问)[^，,。；;]{1,40})",
+      "pass_full_text_as": "place"
+    },
+    {
+      "rule": "nav.scene_batch_inspection",
+      "tool": "navigate_survey_place",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我)\\s*)?(?:巡检|巡视|检查|逐个检查|逐个巡检)[^，,。；;]{0,20}(?:所有|全部|每个|各个)[^，,。；;]{1,36}$",
+      "pass_full_text_as": "place"
+    },
+    {
+      "rule": "nav.gnss_target",
+      "tool": "navigate_survey_place",
+      "mode": "search",
+      "regex": "(?:北纬|南纬|东经|西经|经纬度|\\bgps\\b|\\bwgs84\\b)",
+      "pass_full_text_as": "place"
+    },
+    {
+      "rule": "nav.named_place",
+      "tool": "navigate_survey_place",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|带我)\\s*)?(?:从[^，,。；;]{1,32}出发[，,\\s]*)?(?:(?:请|麻烦|帮我|带我|先)\\s*)?(?:依次)?(?:前往|去|到|返回|回到|导航到|巡航|巡访|靠近查看|靠近)(?P<place>[^，,。；;]{1,64})$",
+      "arg_map": {
+        "place": "place"
+      }
+    }
+  ]
+}

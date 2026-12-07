@@ -1,0 +1,74 @@
+{
+  "spec": "SDD-086",
+  "subject": "Console UI plugin host and declarative component manifest",
+  "verified_at": "2026-12-07",
+  "target": "http://127.0.0.1:8921/ (edge-desktop-monitor-console-1, repo mounted read-only)",
+  "commands": [
+    "node --test tests/console_plugin_host.test.mjs",
+    "python -m unittest tests.test_selection",
+    "python scripts/check_sdd.py --base main",
+    "git diff --check"
+  ],
+  "unit_results": {
+    "console_plugin_host": "13 passed",
+    "test_selection": "28 passed"
+  },
+  "live_evidence": {
+    "method": "in-app Browser page, polling-driven discovery, no page reload",
+    "before": {
+      "plugins": [
+        {
+          "id": "external-views",
+          "version": "1.0.0",
+          "binding": "cf651e26",
+          "state": "mounted"
+        }
+      ],
+      "roots": 2,
+      "host_errors": 0
+    },
+    "manifest_emptied": {
+      "plugins": [],
+      "roots": 0,
+      "page_intact": {
+        "topbar": true,
+        "themeToggle": true,
+        "mapCanvas": true
+      },
+      "host_errors": 0
+    },
+    "version_bumped_to_1_0_1": {
+      "plugins": [
+        {
+          "id": "external-views",
+          "version": "1.0.1",
+          "binding": "6d92ac7d",
+          "state": "mounted"
+        }
+      ],
+      "roots": 2,
+      "host_errors": 0
+    },
+    "restored_to_1_0_0": {
+      "plugins": [
+        {
+          "id": "external-views",
+          "version": "1.0.0",
+          "binding": "cf651e26",
+          "state": "mounted"
+        }
+      ],
+      "roots": 2,
+      "host_errors": 0
+    }
+  },
+  "defects_found_by_live_verification": [
+    "refresh() returned early for a hidden tab and on a manifest failure without rescheduling, so discovery stopped permanently",
+    "boot() created the host without calling start(), so nothing was discovered automatically",
+    "the default timers object detached the native setTimeout/clearTimeout, which throws Illegal invocation in a browser and silently disabled polling"
+  ],
+  "not_verified": [
+    "external view links themselves: no operator-installed view is running on this stack, so link appearance was not observed; the path and the archive+/health identity logic are unchanged",
+    "session and review pages: this stack has no Agent, so their data shapes were not exercised"
+  ]
+}

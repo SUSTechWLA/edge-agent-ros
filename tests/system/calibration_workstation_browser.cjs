@@ -7,7 +7,8 @@ const path = require('node:path');
 const puppeteer = require(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 
 async function main() {
-  const out = process.argv[2];
+  const launchOnly = process.argv.includes('--launch-only');
+  const out = process.argv.slice(2).find(arg=>!arg.startsWith('--'));
   if (out) await fs.mkdir(out, {recursive:true});
   const root = path.resolve(__dirname, '../../console/web');
   const writes = [], failures = [];
@@ -35,6 +36,10 @@ async function main() {
         return send({saved:true});
       }
       if (url.pathname === '/agent/tasks') {
+        if(body.text==='查询标定状态'){
+          task={id:body.id,text:body.text,state:'SUCCEEDED',steps:[{tool:'sensor_calibration_status'}]};
+          return send(task);
+        }
         task = {id:body.id, text:body.text, state:'RUNNING',steps:[]};
         Object.assign(status,{task_id:task.id,state:'CALIBRATING',phase:'OBSERVING'});
         return send(task);
@@ -101,10 +106,83 @@ async function main() {
   let browser;
   try {
     browser = await puppeteer.launch({headless:true,executablePath:process.env.CHROME_PATH});
+    const origin='http://127.0.0.1:'+server.address().port;
+    const ctx=await browser.createBrowserContext();
+    try{
+      const main=await ctx.newPage();
+      main.on('pageerror', error=>failures.push(error.message));
+      await main.evaluateOnNewDocument(()=>{
+        const nativeOpen=window.open;
+        window.openAttempts=[];
+        window.open=(...args)=>{
+          window.openAttempts.push(args);
+          return window.blockStudio ? null : nativeOpen.apply(window,args);
+        };
+      });
+      await main.goto(origin+'/#monitor');
+      const submit=async text=>{
+        await main.waitForSelector('#open-task:not([disabled])',{visible:true});
+        await main.click('#open-task');
+        await main.type('#task-text',text);
+        await main.click('#task-submit');
+        await main.waitForFunction(()=>!document.getElementById('task-modal').open);
+      };
+      assert.equal(await main.$eval('#nav-calibration',e=>e.hidden),true);
+      await submit('查询标定状态');
+      assert.equal(await main.evaluate(()=>window.openAttempts.length),0);
+      await main.evaluate(()=>{location.hash='monitor';});
+      await submit('请帮我标定当前传感器');
+      const popupTarget=await ctx.waitForTarget(t=>t.url().includes('standalone=1'),{timeout:5000}).catch(async error=>{
+        throw new Error('Requested studio missing: '+JSON.stringify({targets:ctx.targets().map(t=>t.url()),
+          attempts:await main.evaluate(()=>window.openAttempts),task,writes,failures}),{cause:error});
+      });
+      const studio=await popupTarget.page();
+      await studio.waitForSelector('#calibration-panel',{visible:true});
+      const submittedId=task.id;
+      assert.equal(new URLSearchParams(new URL(studio.url()).hash.split('?')[1]).get('task'),submittedId);
+      assert.equal(new URL(main.url()).hash,'#monitor');
+      assert.equal(await main.$eval('#calibration-panel',e=>e.hidden),true);
+      await studio.close();
+      await main.bringToFront();
+      await main.evaluate(async()=>{await refreshCalibration(true);await refreshCalibration(true);});
+      assert.equal(await main.evaluate(()=>window.openAttempts.length),1);
+      assert.equal((await ctx.pages()).length,1);
+      task={id:'external-calibration',text:'自主标定',state:'RUNNING',steps:[]};
+      status.task_id=task.id;
+      await main.evaluate(()=>{window.blockStudio=true;});
+      await main.waitForSelector('#calibration-open-notice',{visible:true,timeout:9000});
+      await main.evaluate(async()=>{await poll();await refreshCalibration(true);});
+      assert.equal(await main.evaluate(()=>window.openAttempts.length),2);
+      assert.equal(await main.$eval('#calibration-open-notice',e=>e.hidden),false);
+      await main.reload();
+      await main.waitForSelector('#calibration-open-notice',{visible:true,timeout:9000});
+      assert.equal(await main.evaluate(()=>window.openAttempts.length),0);
+      await main.click('#calibration-open-link');
+      const manualTarget=await ctx.waitForTarget(t=>t.url().includes('task=external-calibration'),{timeout:5000}).catch(async error=>{
+        throw new Error('Manual workbench missing: '+JSON.stringify({targets:ctx.targets().map(t=>t.url()),failures,
+          page:await main.evaluate(()=>{const a=document.getElementById('calibration-open-link'), r=a.getBoundingClientRect();
+            return {attempts:window.openAttempts,link:a.href,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,100)};})}),{cause:error});
+      });
+      const manual=await manualTarget.page();
+      await manual.waitForSelector('#calibration-panel',{visible:true});
+      assert.equal(new URL(main.url()).hash,'#monitor');
+      await manual.close();
+      assert.deepEqual(failures,[]);
+      console.log('PASS: isolated task popup, read-only query, one open per task, persistent blocked-popup link and manual reopening');
+    }finally{
+      await ctx.close();
+      task=undefined;
+      delete status.task_id;
+      delete status.phase;
+      status.state='NEEDS_CALIBRATION';
+      writes.length=0;
+      activeReads=peakReads=historicReads=0;
+    }
+    if(launchOnly)return;
     const page = await browser.newPage();
     page.on('pageerror', err=>failures.push(err.message));
     await page.setViewport({width:1320,height:960});
-    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.goto('http://127.0.0.1:'+server.address().port+'/#calibration');
     // A visibly labelled preview tests browser decoding without impersonating a physical capture.
     image = Buffer.from(await page.evaluate(() => {
       const canvas=document.createElement('canvas');canvas.width=720;canvas.height=400;
@@ -203,7 +281,7 @@ async function main() {
     const inspect={tool:'inspect_calibration_view',status:'RUNNING',operation_id:task.id+'/step/1',
       feedback:{goal:{tool:'verify_sensor_extrinsics'},required_motion_tools:['navigate'],placement_required:true}};
     task.steps=[inspect];
-    await wait('车头正前方','#cal-instruction');
+    await wait('共同视野','#cal-instruction');
     await wait('底边触地','#cal-guidance');
     Object.assign(inspect,{status:'SUCCEEDED',evidence:{front_placement_confirmed:true}});
     await wait('已确认正面板位','#cal-instruction');
@@ -212,7 +290,7 @@ async function main() {
     await wait('底盘正在自主换位','#cal-instruction');
     assert.doesNotMatch(await page.$eval('#cal-guidance',e=>e.innerText),/转动板面/);
     odom={fresh:true,data:{v:0,w:0}};
-    await wait('等待底盘换位回执','#cal-instruction');
+    await wait('独立停稳回执','#cal-instruction');
     Object.assign(move,{status:'SUCCEEDED',evidence:{outcome:'arrived',verifier_id:'pose_witness',
       verification:{operation_id:operation,position_error_m:.015,heading_error_rad:.01}}});
     await wait('底盘已到位','#cal-instruction');
@@ -221,10 +299,14 @@ async function main() {
     odom=undefined;
     await wait('右雷达的孔缘缺失','#cal-guidance');
     await page.evaluate(()=>{location.hash='sessions';});
+    await page.waitForFunction(()=>document.querySelector('#calibration-panel').hidden);
     await page.waitForFunction(id=>new URLSearchParams(location.hash.split('?')[1]).get('task')===id,{},task.id);
     await page.evaluate(()=>{location.hash='sessions?task=older';});
     await page.waitForFunction(()=>document.querySelector('[data-task-id="older"]')?.getAttribute('aria-current')==='true');
     assert.equal(new URL(page.url()).hash,'#sessions?task=older');
+    assert.equal(await page.$eval('#calibration-panel',e=>e.hidden),true);
+    await page.evaluate(()=>{location.hash='calibration';});
+    await page.waitForFunction(()=>!document.querySelector('#calibration-panel').hidden);
     await page.waitForFunction(()=>document.querySelector('#cal-preview').naturalWidth>0);
     await shot('02-retake-guidance');
     Object.assign(status.capture_feedback.clip,{frames:3,duration_s:.8});
@@ -233,7 +315,8 @@ async function main() {
     await wait('3 / 4 帧','#cal-readings');
     Object.assign(status,{phase:'PAUSED_FOR_OPERATOR',state:'PAUSED_FOR_OPERATOR',samples:2});
     Object.assign(task,{state:'BLOCKED',can_retry:true});
-    await wait('原步骤','#cal-guidance');
+    await wait('等待现场配合后继续','#cal-instruction');
+    await wait('请继续举稳板','#cal-guidance');
     await page.click('#cal-resume');
     await page.waitForFunction(()=>document.querySelector('#cal-resume').hidden);
     assert.equal(writes[2].body.id,task.id);

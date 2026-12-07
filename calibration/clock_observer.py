@@ -16,10 +16,17 @@ from calibration.board_provider import Handler
 def validate_environment(profile, *, require_clock=False):
     if profile["environment"] == "simulation":
         return
-    if profile["environment"] != "hardware" or os.getenv("EDGE_CALIBRATION_READONLY_HARDWARE") != "1":
+    if profile["environment"] != "hardware":
         raise ValueError("hardware recording requires explicit read-only commissioning")
-    from calibration.hardware_profile import validate_hardware_profile
-    validate_hardware_profile(profile, require_clock=require_clock)
+    if os.getenv("EDGE_CALIBRATION_READONLY_HARDWARE") == "1":
+        from calibration.hardware_profile import validate_hardware_profile
+        validate_hardware_profile(profile, require_clock=require_clock)
+        return
+    if os.getenv("EDGE_CAL_ATTENDED_MOTION") == "1" and os.getenv("EDGE_CALIBRATION_READONLY_HARDWARE") == "0":
+        from calibration.hardware_profile import validate_hardware_mobile_profile
+        validate_hardware_mobile_profile(profile, require_clock=require_clock)
+        return
+    raise ValueError("hardware recording requires explicit read-only commissioning")
 
 
 def point_window(header_ns, xyz, timestamps, config):

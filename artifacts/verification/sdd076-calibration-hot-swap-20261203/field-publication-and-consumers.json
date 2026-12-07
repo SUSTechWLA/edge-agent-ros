@@ -1,0 +1,118 @@
+{
+  "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+  "state": "SUCCEEDED",
+  "last_step": 53,
+  "epoch": "c9930b3c5846623b9a5601bd4f26feafc034c614698fa7849e15cebf691531a2",
+  "method_sha256": "dc00d6ba59f7b4d062df55de0f198f1a6ecdff15098a941f435a10b9382e1ebf",
+  "method_binding": "38dc3f21f31611f3b6e80e3a88bcd4cbb83c0d171072454c6cfe0d6d76e03897",
+  "revision": "cal.rev.670b16481eb53c82",
+  "publication_sha256": "670b16481eb53c8277d830e731d0e6fe2b38a4cd4555b6c118ba04424093c2e7",
+  "published_utc": "2026-12-03T06:18:12.352996Z",
+  "measurement_scope": "front_mid360 -> camera_color_optical_frame",
+  "accepted_samples": 9,
+  "training_step_numbers": [
+    25,
+    27,
+    30,
+    42,
+    48
+  ],
+  "holdout_step_numbers": [
+    33,
+    39,
+    45,
+    51
+  ],
+  "unique_observation_ids": 9,
+  "unique_manifest_sha256": 9,
+  "left_m": 0.209,
+  "right_m": 0.288,
+  "minimum_each_m": 0.14,
+  "fit": {
+    "count": 5,
+    "max_angle_deg": 1.1302441330253303,
+    "max_hole_error_m": 0.014382961784844996,
+    "max_plane_distance_m": 0.008331288311440588,
+    "rms_hole_error_m": 0.008288008347941732,
+    "rms_plane_distance_m": 0.004866823155413276
+  },
+  "holdout": {
+    "count": 4,
+    "max_angle_deg": 1.3082262730010765,
+    "max_plane_distance_m": 0.01773005597283772,
+    "rms_plane_distance_m": 0.00971141117646975,
+    "max_hole_error_m": 0.024502645847031646,
+    "rms_hole_error_m": 0.013107950172434145
+  },
+  "max_allowed_hole_error_m": 0.025,
+  "other_sensor_scope": "Only front_mid360 to camera_color_optical_frame was validated in this task. Intrinsics came from live CameraInfo. IMU, base, and rear LiDAR extrinsics were not validated.",
+  "station_workbench_revision": "cal.rev.670b16481eb53c82",
+  "consumer_observations": {
+    "before_cockpit": {
+      "state": "uncalibrated_nominal",
+      "reason_code": "no_verified_calibration",
+      "rgb_lidar_fused": false,
+      "endpoint": "/api/state",
+      "revision": null
+    },
+    "access_before": {
+      "file_sha256": "a75cc888e9aeb1fe31f3891b84424aed2e4ce26541737571a60c2b3da2b0a78f",
+      "bridge_can_read": true,
+      "console_can_read": false,
+      "bridge_uid": 0,
+      "mode": "0600",
+      "active_file_group": 0,
+      "console_uid": 1000,
+      "active_file_owner_uid": 0
+    },
+    "ros_localization_status": {
+      "publisher": "edge_slam_gnss_bridge",
+      "slam_backend": "wheel_imu_local",
+      "first_stamp_ns": "1796278855055017303",
+      "observed_frames": 10,
+      "calibration_state": "calibrated",
+      "calibration_revision": "cal.rev.670b16481eb53c82",
+      "topic": "/edge/localization/status",
+      "last_stamp_ns": "1796278856853635231"
+    },
+    "tf_static_observation": {
+      "observed_publishers": [
+        "camera"
+      ],
+      "observed_static_edges": [
+        "camera_link / camera_depth_frame",
+        "camera_depth_frame / camera_depth_optical_frame",
+        "camera_link / camera_color_frame",
+        "camera_color_frame / camera_color_optical_frame"
+      ],
+      "sample_duration_s": 4,
+      "observed_direct_front_lidar_to_camera_transform": false
+    },
+    "after_cockpit": [
+      {
+        "sampled_utc": "2026-12-03T06:24:49.7853115Z",
+        "state": "calibrated",
+        "revision": "cal.rev.670b16481eb53c82",
+        "rgb_lidar_fused": true,
+        "intrinsics_source": "camera_info_live",
+        "source": "lidar_camera_rgb",
+        "points": 456,
+        "registration": "calibrated_extrinsic",
+        "source_stamp_ns": "1796279086909426758",
+        "cloud_revision": "cal.rev.670b16481eb53c82"
+      },
+      {
+        "sampled_utc": "2026-12-03T06:24:53.5716726Z",
+        "state": "calibrated",
+        "revision": "cal.rev.670b16481eb53c82",
+        "rgb_lidar_fused": true,
+        "intrinsics_source": "camera_info_live",
+        "source": "lidar_camera_rgb",
+        "points": 225,
+        "registration": "calibrated_extrinsic",
+        "source_stamp_ns": "1796279091045547852",
+        "cloud_revision": "cal.rev.670b16481eb53c82"
+      }
+    ]
+  }
+}

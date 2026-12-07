@@ -16,7 +16,7 @@ from edge_contracts.soft_transport import SoftError
 from edge_contracts.trace_content import clean_text, sanitized
 from .authorization import check_id
 from . import host
-from .task_facts import read_task, detail_events
+from .task_facts import read_task, detail_events, feedback_block_retryable
 
 
 def utc():
@@ -73,6 +73,7 @@ class Journal:
         self.db.executescript("""
             PRAGMA journal_mode=WAL;
             PRAGMA synchronous=FULL;
+            PRAGMA busy_timeout=5000;
             CREATE TABLE IF NOT EXISTS audit_identity(singleton INTEGER PRIMARY KEY CHECK(singleton=1),id TEXT NOT NULL);
             INSERT OR IGNORE INTO audit_identity VALUES(1,lower(hex(randomblob(16))));
             CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, text TEXT, state TEXT, detail TEXT,
@@ -252,10 +253,100 @@ class Journal:
                       kind="retry_requested",op=op)
             return self.get(key)
 
+    def pause(self, key, reason=None):
+        with self.lock, self.db:
+            task = self.get(key)
+            if task is None:
+                raise KeyError(key)
+            if task["state"] == "PAUSED":
+                return task
+            if not task.get("can_pause"):
+                raise Refused("已结束的任务无法暂停")
+            reason_text = clean_text(reason)[:240] if isinstance(reason, str) and reason.strip() else ""
+            prior = task["state"]
+            pending = task["cursor"] < len(task["steps"])
+            if prior == "PLANNING":
+                resume_state = "PLANNING"
+            elif prior in ("RUNNING", "WAITING"):
+                resume_state = "RUNNING"
+            elif prior == "BLOCKED":
+                resume_state = ("RUNNING" if pending else "PLANNING") if task.get("can_retry") else "BLOCKED"
+            else:
+                resume_state = "RECOVERY_REQUIRED"
+            op = task["steps"][task["cursor"]].get("operation_id") if pending else None
+            now = utc()
+            detail = f"操作员已暂停任务（{reason_text}）" if reason_text else "操作员已暂停任务，当前进度已保存，可随时恢复"
+            self.db.execute("UPDATE tasks SET state='PAUSED', detail=?, updated=? WHERE id=?",
+                            (clean_text(detail)[:1200], now, key))
+            payload = {
+                "provider": task["provider"],
+                "prior_state": prior,
+                "state": "PAUSED",
+                "resume_state": resume_state,
+                "reason": reason_text,
+                "retries": task["retries"],
+                "paused_at": now,
+                "can_retry_before_pause": bool(task.get("can_retry")),
+            }
+            self.append(task, "paused", detail, payload, step=task["cursor"], op=op)
+            return self.get(key)
+
+    def resume(self, key):
+        with self.lock, self.db:
+            task = self.get(key)
+            if task is None:
+                raise KeyError(key)
+            if task["state"] != "PAUSED":
+                raise Refused("仅可恢复处于暂停状态的任务")
+            pending = task["cursor"] < len(task["steps"])
+            target = task.get("resume_state")
+            if target not in ("PLANNING", "RUNNING", "BLOCKED", "RECOVERY_REQUIRED"):
+                target = "RUNNING" if pending else "PLANNING"
+            op = None
+            if pending:
+                step = task["steps"][task["cursor"]]
+                op = step.get("operation_id")
+                if target == "RUNNING" and op:
+                    step["resumed_at"] = time.time()
+            if target in ("PLANNING", "RUNNING"):
+                task["retries"] = 0
+            detail = (
+                "操作员已恢复任务，继续执行"
+                if target in ("PLANNING", "RUNNING")
+                else "操作员已解除暂停，回到暂停前的待处理状态"
+            )
+            self.save(task, target, detail, delay=0, kind="resumed", op=op)
+            return self.get(key)
+
     def save(self,t, state, detail, delay=0, kind=None, op=None, diagnostic=None, tool_response=None, unissued_pins=()):
         now=utc()
         with self.lock,self.db:
             prior=self.db.execute("SELECT state FROM tasks WHERE id=?",(t["id"],)).fetchone()[0]
+            held_paused = False
+            held_resume_state = None
+            if prior == "PAUSED" and kind != "resumed":
+                if state not in ("SUCCEEDED", "CANCELED", "FAILED", "RECOVERY_REQUIRED"):
+                    held_paused = True
+                    if state == "WAITING":
+                        held_resume_state = "RUNNING"
+                    elif state in ("PLANNING", "RUNNING"):
+                        held_resume_state = state
+                    elif state == "BLOCKED":
+                        all_fb_ok = (
+                            bool(t["steps"])
+                            and t["cursor"] == len(t["steps"])
+                            and all(s.get("feedback") and s.get("status") == "SUCCEEDED" for s in t["steps"])
+                        )
+                        code = (diagnostic or {}).get("code")
+                        if all_fb_ok and feedback_block_retryable(t, code):
+                            held_resume_state = "PLANNING"
+                        else:
+                            held_resume_state = "BLOCKED"
+                    else:
+                        held_resume_state = "RUNNING" if t["cursor"] < len(t["steps"]) else "PLANNING"
+                    state = "PAUSED"
+                    detail = f"任务已暂停（在途步骤结果已安全保留：{clean_text(detail)[:200]}）"
+                    delay = 0
             if unissued_pins:
                 saved = self.db.execute("SELECT plan FROM soft_plan_intents WHERE task=?", (t["id"],)).fetchone()
                 dispatched = self.db.execute("SELECT 1 FROM events WHERE task_id=? AND kind='dispatch' LIMIT 1",
@@ -290,6 +381,9 @@ class Journal:
             if kind:
                 index = t["cursor"]-1 if kind=="verified" else t["cursor"]
                 payload = {"provider":t["provider"],"prior_state":prior,"state":state,"retries":t["retries"]}
+                if held_paused:
+                    payload["held_paused"] = True
+                    payload["resume_state"] = held_resume_state
                 if diagnostic:
                     payload["diagnostic"]=sanitized({k:v for k,v in diagnostic.items() if k!="proposal"})
                     if "proposal" in diagnostic:

@@ -1,0 +1,64 @@
+# Explicit final overlay after the field hardware-autonomy and hardware-mobile calibration layers.
+# Keep native stop latched through replacement. Stage the reviewed runtime files in the project root.
+x-survey-dds: &survey-dds
+  ROS_DOMAIN_ID: "61"
+  ROS_LOCALHOST_ONLY: "1"
+  RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  ROS_HOME: /tmp/ros-cas
+  ROS_LOG_DIR: /tmp/ros-cas/log
+
+services:
+  core:
+    user: "1000:1000"
+    environment: *survey-dds
+    command: [ros2, run, edge_core, edge_core_node, --ros-args, --params-file, /etc/edge/hardware-site.yaml,
+              -r, /odom:=/edge/perception/pose, -p, attest_idle_ledger:=true]
+  gateway:
+    user: "1000:1000"
+    environment: *survey-dds
+    command: [ros2, run, edge_gateway, edge_gateway_node, --ros-args, --params-file, /etc/edge/hardware-site.yaml,
+              -r, /odom:=/edge/perception/pose, -r, /scan:=/scan,
+              -p, body_runtime:=true, -p, require_scan:=true, -p, enable_path_action:=true,
+              -p, odom_frame_id:=explore_odom, -p, base_frame_id:=base_foot, -p, scan_frame_id:=laser_link,
+              -p, max_linear_mps:=0.18, -p, max_angular_radps:=0.25,
+              -p, max_linear_accel_mps2:=0.35, -p, max_angular_accel_radps2:=0.80,
+              -p, local_planner:=footprint_follow, -p, trajectory_tracker:=regulated_pursuit,
+              -p, vehicle_profile:=/opt/edge/src/edge_gateway/config/footprints/lingao-archive-v1.json,
+              -p, footprint_margin_m:=0.22, -p, scan_source_id:=lingao.fused.scan,
+              -p, "scan_calibration:=${EDGE_SURVEY_CALIBRATION_ID:?set the field verified revision}",
+              -p, scan_origin_x_m:=0.08, -p, scan_range_resolution_m:=0.02]
+  edge-adapter-wheeled:
+    user: "1000:1000"
+    environment: *survey-dds
+    command: [python3, -B, -m, ros_adapter.edge_adapter_wheeled, --mode, attended_survey,
+              --body-runtime, --guarded-survey, --odom-topic, /lingao/odom, --scan-topic, /scan]
+    volumes:
+      - ./ros_adapter:/opt/edge/ros_adapter:ro
+  view-guard:
+    user: "1000:1000"
+    environment:
+      <<: *survey-dds
+      EDGE_HW_MOTION_OWNER: survey
+      EDGE_CAL_HMI_STATUS_URL: http://127.0.0.1:7070/api/status
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./ros_adapter:/opt/edge/ros_adapter:ro
+  view-controller:
+    user: "1000:1000"
+    environment:
+      EDGE_HW_MOTION_OWNER: survey
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./ros_adapter:/opt/edge/ros_adapter:ro
+  view-executor:
+    scale: 0
+  view-verifier:
+    scale: 0
+  survey-session:
+    user: "1000:1000"
+    environment:
+      <<: *survey-dds
+      EDGE_ODOM_FRAME: explore_odom
+  survey-providers:
+    user: "1000:1000"
+    environment: *survey-dds

@@ -156,10 +156,16 @@ class Perception(Node):
         if reset_service:
             from std_srvs.srv import Trigger
             self.create_service(Trigger, reset_service, self.begin_mapping)
+        map_pub_hz = float(param("map_publish_hz", 1.0))
+        if not math.isfinite(map_pub_hz) or not 0.2 <= map_pub_hz <= 20.0:
+            raise ValueError("map_publish_hz must be in [0.2, 20.0]")
         self.create_timer(0.1, self.process_scans)
+        if map_pub_hz > 1.0:
+            self.create_timer(1.0 / map_pub_hz, self.publish_map_if_updated)
         self.create_timer(1, self.publish_summary)
 
     def reset(self, reason):
+        self.map_epoch = None
         self.gyros = deque(maxlen=256)
         self.poses = deque(maxlen=256)
         self.pending = deque()
@@ -185,6 +191,7 @@ class Perception(Node):
             reply.message = "waiting for a sensor-timed map epoch"
             return reply
         prior_stamp = self.mapped_stamp
+        self.map_epoch = prior_stamp
         self.grid = Grid(self.size, self.res, self.origin)
         self.pending.clear()
         self.mapped_stamp = self.published_map_stamp = None
@@ -323,9 +330,12 @@ class Perception(Node):
             self.mapped_stamp = msg.header.stamp
 
     def publish_grid(self, stamp):
+        if self.map_epoch is None:
+            self.map_epoch = stamp
         m = OccupancyGrid()
         m.header.frame_id = self.odom_frame
         m.header.stamp = stamp
+        m.info.map_load_time = self.map_epoch
         m.info.width = m.info.height = self.size
         m.info.resolution = self.res
         m.info.origin.position.x, m.info.origin.position.y = self.grid.ox, self.grid.oy
@@ -333,15 +343,18 @@ class Perception(Node):
         m.data = self.grid.data
         self.map_pub.publish(m)
 
+    def publish_map_if_updated(self):
+        if self.mapped_stamp and self.mapped_stamp != self.published_map_stamp:
+            self.publish_grid(self.mapped_stamp)
+            self.published_map_stamp = self.mapped_stamp
+
     def publish_summary(self):
         mode = self.mode
         reason = self.reason
         if self.odom_at is not None and time.monotonic()-self.odom_at > 1:
             mode, reason = "stale_odom", "wheel odometry timed out"
         # A delayed/stopped scan stream must not advertise a freshly updated map.
-        if self.mapped_stamp and self.mapped_stamp != self.published_map_stamp:
-            self.publish_grid(self.mapped_stamp)
-            self.published_map_stamp = self.mapped_stamp
+        self.publish_map_if_updated()
         occupied = self.grid.data.count(100)
         free = self.grid.data.count(0)
         report = {"mode": mode, "reason": reason, "matched_scans": self.matched,

@@ -1,4 +1,5 @@
 """SDD-041. Exercise the release procedure on an isolated Git repository."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -127,6 +128,45 @@ class Release(unittest.TestCase):
         actual=set(release_robot.projection("HEAD"))
         self.assertTrue({name.removeprefix("deploy/robot/") for name in shipped}<=actual)
         self.assertFalse({name.removeprefix("deploy/robot/") for name in local}&actual)
+
+    def test_sensor_site_release_ships_driver_and_installer(self):
+        driver = "capabilities/hardware-autonomy/releases/livox-1.2.6-transport1/"
+        site = "capabilities/hardware-autonomy/releases/lingao-sensor-start-1.0.0/"
+        expected = {"compose/livox-driver.yaml"}
+        expected.update(driver + name for name in ("quality.py", "transport.xml", "rollback.sh"))
+        expected.update(site + name for name in (
+            "start.sh", "install.sh", "rollback.sh", "edge-sensors.service", "edge-sensors.desktop"))
+        workstation = site + "start-monitor.ps1"
+        for name in expected | {workstation}:
+            self.write(name, "fixture")
+        self.commit()
+        projected = release_robot.projection("HEAD")
+        self.assertFalse(expected - projected.keys())
+        self.assertNotIn(workstation, projected)
+
+    def test_sensors_delegates_arguments_and_status_to_installed_launcher(self):
+        source = Path(__file__).resolve().parents[1] / "scripts/robot.sh"
+        (self.repo / "scripts/robot.sh").write_bytes(source.read_bytes().replace(b"\r\n", b"\n"))
+        user_dir = self.repo / "site user"
+        default = user_dir / ".local/bin/edge-sensors"
+        override = self.repo / "custom launcher"
+        env = dict(os.environ, HOME=user_dir.as_posix())
+        env.pop("EDGE_SENSOR_LAUNCHER", None)
+        # Git supplies POSIX sh on Windows too; run the real script against an isolated site.
+        cmd = ["git", "-c", "alias.sensor-test=!sh scripts/robot.sh sensors", "sensor-test", "two words", "--check"]
+        for launcher in (default, override):
+            if launcher == override:
+                env["EDGE_SENSOR_LAUNCHER"] = launcher.as_posix()
+            with self.subTest(launcher=launcher.name):
+                missing = subprocess.run(cmd, cwd=self.repo, env=env, capture_output=True, text=True)
+                self.assertEqual(missing.returncode, 2, missing.stderr)
+                self.assertIn("install.sh", missing.stderr)
+                launcher.parent.mkdir(parents=True, exist_ok=True)
+                launcher.write_bytes(b'#!/bin/sh\nprintf "<%s>\\n" "$@"\nexit 19\n')
+                launcher.chmod(0o755)
+                result = subprocess.run(cmd, cwd=self.repo, env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 19, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), ["<two words>", "<--check>"])
 
 
 if __name__=="__main__":

@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "id": "sensor_calibration",
+  "version": "1.0.0",
+  "name": "传感器自主标定工作流",
+  "description": "将状态核查、初始摆板确认、静态多视角采样、ROAM 走廊候选择优换位、人工补姿兜底、外参/内参拟合与独立留出验证沉淀为 0-LLM 确定性 Skill；遇缺权或异常自动回退 LLM。",
+  "workflow_kind": "feedback_workflow",
+  "goals": [
+    "sensor_calibration",
+    "camera_intrinsic_estimation",
+    "clock_calibration",
+    "calibration_status"
+  ],
+  "atomic_tools": [
+    "sensor_calibration_status",
+    "inspect_calibration_view",
+    "plan_capture_views",
+    "move_to_pose",
+    "record_board_sample",
+    "adjust_calibration_board",
+    "fit_sensor_extrinsics",
+    "verify_sensor_extrinsics",
+    "inspect_camera_coverage",
+    "record_camera_calibration_pose",
+    "adjust_camera_calibration_board",
+    "fit_camera_calibration",
+    "verify_camera_intrinsics",
+    "record_clock_motion",
+    "verify_clock_offsets"
+  ],
+  "priority": [
+    {
+      "rule": "cal.initial_status",
+      "tool": "sensor_calibration_status",
+      "when": {
+        "first_step_only": true
+      },
+      "reason": "首先读取工位传感器配置、板尺寸与当前标定状态"
+    },
+    {
+      "rule": "cal.verify_extrinsics",
+      "tool": "verify_sensor_extrinsics",
+      "when": {
+        "requires_history": true
+      },
+      "reason": "已生成待验证外参候选，执行独立留出样本验收"
+    },
+    {
+      "rule": "cal.verify_intrinsics",
+      "tool": "verify_camera_intrinsics",
+      "when": {
+        "requires_history": true
+      },
+      "reason": "已生成相机内参候选，执行独立留出样本验收"
+    },
+    {
+      "rule": "cal.verify_clock",
+      "tool": "verify_clock_offsets",
+      "when": {
+        "requires_history": true
+      },
+      "reason": "已具备运动时间窗口，执行时钟偏移独立验证"
+    },
+    {
+      "rule": "cal.fit_extrinsics",
+      "tool": "fit_sensor_extrinsics",
+      "when": {
+        "requires_history": true
+      },
+      "reason": "独立样本数与几何覆盖已达标，拟合传感器外参"
+    },
+    {
+      "rule": "cal.fit_intrinsics",
+      "tool": "fit_camera_calibration",
+      "when": {
+        "requires_history": true
+      },
+      "reason": "相机姿态与九宫格覆盖已达标，拟合相机内参"
+    },
+    {
+      "rule": "cal.record_board_sample",
+      "tool": "record_board_sample",
+      "reason": "当前位姿靶板可录，先完成静止多帧采样归档"
+    },
+    {
+      "rule": "cal.record_camera_pose",
+      "tool": "record_camera_calibration_pose",
+      "reason": "当前位姿相机画面可录，先采集独立内参姿态"
+    },
+    {
+      "rule": "cal.adjust_board",
+      "tool": "adjust_calibration_board",
+      "reason": "当前机动空间不足，引导现场人工补姿并静止采集"
+    },
+    {
+      "rule": "cal.adjust_camera_board",
+      "tool": "adjust_camera_calibration_board",
+      "reason": "当前缺少俯仰/侧倾角覆盖，引导现场人工补姿"
+    },
+    {
+      "rule": "cal.move_best_view",
+      "tool": "move_to_pose",
+      "arg_selector": {
+        "arg": "goal_ref",
+        "source_tool": "plan_capture_views",
+        "rows": "view_options",
+        "field": "ref",
+        "ranking": [
+          "sweet_spot_approach:desc",
+          "fills_missing_side:desc",
+          "helps_camera_coverage:desc",
+          "new_rgb_cells:desc",
+          "intrinsic_information_gain:desc",
+          "corridor_risk:asc",
+          "semantic_cost:asc",
+          "clearance_margin_m:desc",
+          "displacement_m:asc"
+        ]
+      },
+      "reason": "按补缺侧基线、覆盖增益与 ROAM 走廊风险确定性选择最优取景位并自主换位"
+    },
+    {
+      "rule": "cal.plan_views",
+      "tool": "plan_capture_views",
+      "reason": "基于当前周界净空与靶板法向规划下一组候选取景位"
+    },
+    {
+      "rule": "cal.inspect_front_placement",
+      "tool": "inspect_calibration_view",
+      "reason": "核对相机四方码与前雷达四孔共同视野及初始摆板位姿"
+    },
+    {
+      "rule": "cal.record_clock_motion",
+      "tool": "record_clock_motion",
+      "reason": "录制同步运动窗口以测量相机与雷达时间偏移"
+    },
+    {
+      "rule": "cal.inspect_camera_coverage",
+      "tool": "inspect_camera_coverage",
+      "reason": "读取当前相机九宫格与倾角覆盖缺口"
+    },
+    {
+      "rule": "cal.status_fallback",
+      "tool": "sensor_calibration_status",
+      "reason": "读取当前传感器标定清单与状态"
+    }
+  ]
+}

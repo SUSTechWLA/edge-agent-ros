@@ -1,0 +1,78 @@
+{
+  "schema": "field-upgrade-handoff/1",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "observation_basis": "Transcribed from completed field tool calls before the connection interruption, plus bounded local connection checks. This is not a newly fetched robot snapshot. Raw handoff records remain on the robot.",
+  "connection": {
+    "interrupted_approximately": "2026-12-03T16:17:00+08:00",
+    "last_root_connection_probe": "2026-12-03T16:48:01+08:00",
+    "subsequent_checks": {
+      "ssh": "closed before authentication",
+      "monitor_http": "request failed",
+      "ping": "two timeouts",
+      "physical_wlan_target_neighbor": "incomplete",
+      "physical_wlan_bound_tcp22": "connect timeout at 3500 ms"
+    },
+    "cause": "unknown",
+    "onsite_power_and_stationarity_confirmation": "requested; not received when this record was written"
+  },
+  "last_observed_control_state": {
+    "native_software_estop": true,
+    "operator_upgrade_lock": true,
+    "lock_task_reference": "public-scan-20261203-01",
+    "expected_lock_operation_from_session_record": "public-scan-20261203-01/upgrade",
+    "lock_identity_note": "Operation identity is from the completed-call conversation record. Raw lock-status receipt remains on the robot and must be checked after reconnection. Mismatch must reject maintenance, not rewrite the lock.",
+    "lock_is_not_task_creation": true,
+    "core": "idle",
+    "unsettled_calibration_operations": 0,
+    "linear_velocity_m_s": 0,
+    "angular_velocity_rad_s": 0,
+    "exploration_task_created": false,
+    "scan_session_started": false,
+    "navigation_requested": false,
+    "new_motion_requested": false,
+    "not_a_current_state_assertion": true
+  },
+  "actual_installation": {
+    "survey_tool": "3.1",
+    "navigate_survey_place": "6.1",
+    "map_load_publish": "1.1.0",
+    "gnss_bridge": "1.0.0",
+    "pose_adapter": "1.0.1",
+    "pose_last_state": "BLOCKED / lio_recovery_moved",
+    "lio_binary_sha256": "de0c72e655fcbe59804e5d7df4b293a32412a030aef2e7740d06c6414726833f",
+    "lio_visual_enabled": false,
+    "site_bounds": [],
+    "commissioned_direct_tools": {},
+    "backend_receipt": "../sdd058-lingao-survey-20261203/commissioned-backend.json"
+  },
+  "prepared_not_activated": [
+    {
+      "component": "FAST-LIVO2 Orin CPU candidate",
+      "version": "00fc6e-orin-perf1",
+      "bundle": "../sdd069-orin-lio-perf-20261203/fast-livo2-perf1-arm64.tgz",
+      "sha256": "a250cc6d23fec3a679558b7ecbfd74f238b33d819fe21a28483c98fd5c80c63f",
+      "binary_sha256": "e40eb502b9fbebab60b6087e437c67f12a67433e95450fcad82fc37ea66f5a4b"
+    },
+    {
+      "component": "pose adapter",
+      "version": "1.0.2",
+      "bundle": "../sdd069-fast-livo2-pose-20261203/pose-adapter-1.0.2.tgz",
+      "sha256": "75f27eb0b0c8e1df94566ddaf2fd0361e589595dc8069a2642c3a08a93613c49"
+    },
+    {
+      "component": "GNSS bridge and Survey shared planner",
+      "version": "1.0.1",
+      "bundle": "../sdd065-gnss-upgrade-20261203/tracking-gnss-1.0.1.tar.gz",
+      "sha256": "cded3cb9801ea12a203adc38ee8f0ca190254e32cb69ef273735ca0f184cc30a"
+    }
+  ],
+  "next_required_evidence": [
+    "Restored communication, actual power/boot and fresh stop/control-owner state",
+    "Preserved task and operation ledger; exclusive source handoff at standstill",
+    "New LIO boot, new persistent pose epoch, accepted map source and fresh local observations",
+    "Read-only live semantic/public-area classification and independent footprint clearance",
+    "Actual Edge Agent exploration, return to start, persistent scan map and semantic navigation"
+  ],
+  "acceptance": "incomplete: real autonomous exploration and navigation have not started"
+}

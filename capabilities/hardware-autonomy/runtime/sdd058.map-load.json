@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "hardware.map-load",
+  "id": "sdd058.map-load",
   "version": "1.0.0",
   "endpoint": "http://127.0.0.1:8138/load",
   "provides": ["map.load"],

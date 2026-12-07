@@ -1,0 +1,122 @@
+{
+  "spec": "SDD-081",
+  "date": "2026-12-04",
+  "scope": "console/web light and dark theme",
+  "commands": [
+    "python scripts/console_theme_tokens.py check",
+    "python -m unittest tests.test_console_theme -v",
+    "node scripts/console_theme_screenshots.mjs artifacts/verification/console-theme/v7 --theme both --strict"
+  ],
+  "results": {
+    "token_audit": "console theme tokens consistent",
+    "contract_tests": "5 passed",
+    "contrast_gate": "exit 0; 0 text pairs below WCAG 2.1 AA in 18 page/theme combinations; 0 inline colour styles injected by page scripts"
+  },
+  "pages": {
+    "monitor": {
+      "light": {
+        "checked_text_nodes": 151,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 151,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "sessions": {
+      "light": {
+        "checked_text_nodes": 40,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 40,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "review": {
+      "light": {
+        "checked_text_nodes": 49,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "compare": {
+        "checked_text_nodes": 25,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 49,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "events": {
+      "light": {
+        "checked_text_nodes": 36,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 36,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "campus": {
+      "light": {
+        "checked_text_nodes": 74,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 74,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "exploration": {
+      "light": {
+        "checked_text_nodes": 69,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 69,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "field": {
+      "review": {
+        "checked_text_nodes": 14,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    },
+    "calibration": {
+      "light": {
+        "checked_text_nodes": 21,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      },
+      "dark": {
+        "checked_text_nodes": 21,
+        "below_threshold": 0,
+        "inline_colour_styles": 0
+      }
+    }
+  },
+  "evidence": {
+    "screenshots": "artifacts/verification/console-theme/v7/<page>-<theme>.png",
+    "contrast": "artifacts/verification/console-theme/v7/contrast.json",
+    "baseline_before_change": "artifacts/verification/console-theme/baseline/<page>-light.png"
+  },
+  "not_verified": [
+    "Pages were captured without the backend (HTTP 404), so long lists, map tiles and point-cloud colouring under real data are unverified.",
+    "The light palette is a semantic redesign, not a pixel restore of the pre-change colours."
+  ]
+}

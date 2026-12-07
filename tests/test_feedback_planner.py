@@ -179,6 +179,27 @@ class FeedbackTest(unittest.TestCase):
             self.assertTrue(journal.get("cal-1")["can_retry"])
             self.assertEqual(journal.retry("cal-1")["cursor"], 1)
 
+    def test_station_locked_capture_can_replan_after_motion_provider_disappears(self):
+        with TemporaryDirectory() as directory, ExitStack() as cleanup:
+            journal = Journal(Path(directory))
+            cleanup.callback(journal.owner.close)
+            cleanup.callback(journal.db.close)
+            journal.create("cal-1", "自主标定")
+            task = journal.get("cal-1")
+            task["steps"] = self.decide("record_board_sample")
+            step = task["steps"][0]
+            step["feedback"]["station_grant"] = "a" * 64
+            op = "cal-1/step/1"
+            step["operation_id"] = op
+            evidence = dict(paused_for_operator=True, waiting_for_operator=True,
+                            operator_zone_clear_required=True, outcome="board_missing_in_lidar")
+            finish_step(journal, task, step, op, evidence)
+            journal.save(task, "BLOCKED", "运动提供者离线", kind="blocked",
+                         diagnostic={"code": "planner.required_capability_unavailable"})
+            resumed = journal.retry("cal-1")
+            self.assertEqual((resumed["state"], resumed["cursor"]), ("PLANNING", 1))
+            self.assertEqual(resumed["steps"][0]["operation_id"], op)
+
     def test_registered_operator_pause_resumes_same_feedback_task(self):
         with TemporaryDirectory() as directory:
             journal=Journal(Path(directory))

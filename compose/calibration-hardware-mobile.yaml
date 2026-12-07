@@ -1,0 +1,133 @@
+# Attended real-robot motion overlay for LingAo + Jetson Orin NX autonomous calibration.
+# Preserves compose/calibration-hardware.yaml as the stationary locked baseline; load this file
+# ONLY via `scripts/calibration_station.py --mode hardware-mobile --attended-motion`.
+x-hw-motion-ros: &hw-motion-ros
+  network_mode: host
+  ipc: host
+  image: ${EDGE_CAL_HW_OBSERVER_IMAGE:-edge-agent-ros:hardware-calibration-observer}
+  init: true
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  tmpfs: [/tmp]
+  working_dir: /opt/edge
+  environment: &hw-motion-env
+    PYTHONDONTWRITEBYTECODE: "1"
+    PYTHONPATH: /opt/edge:/opt/edge/agent
+    EDGE_MOTION_SITE: hardware_calibration/lingao
+    EDGE_CAL_ATTENDED_MOTION: ${EDGE_CAL_ATTENDED_MOTION:?confirm attended hardware motion with --attended-motion}
+    EDGE_CALIBRATION_READONLY_HARDWARE: "0"
+    EDGE_CALIBRATION_PROFILE: /etc/edge/installed-sensors.json
+    EDGE_CAL_HW_CMD_TOPIC: ${EDGE_CAL_HW_CMD_TOPIC:-/cmd_vel}
+    EDGE_CAL_HMI_STATUS_URL: ${EDGE_CAL_HMI_STATUS_URL:-}
+    ROS_DOMAIN_ID: ${EDGE_CAL_ROS_DOMAIN:?set the domain of the sensor and chassis drivers}
+    ROS_LOCALHOST_ONLY: ${EDGE_CAL_ROS_LOCALHOST_ONLY:-1}
+    RMW_IMPLEMENTATION: ${EDGE_CAL_RMW:-rmw_fastrtps_cpp}
+    ROS_HOME: /tmp/ros
+    ROS_LOG_DIR: /tmp/ros/log
+services:
+  view-perimeter-bridge:
+    <<: *hw-motion-ros
+    command: ["python3", "-B", "-m", "navigation.lingao_perimeter_bridge"]
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./perception:/opt/edge/perception:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ${EDGE_CAL_HW_PROFILE:?set an absolute profile path}:/etc/edge/installed-sensors.json:ro
+  view-target-source:
+    <<: *hw-motion-ros
+    command: ["python3", "-B", "-m", "calibration.tracking_source"]
+    volumes:
+      - ./calibration:/opt/edge/calibration:ro
+      - ./perception:/opt/edge/perception:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ${EDGE_CAL_HW_PROFILE}:/etc/edge/installed-sensors.json:ro
+  view-controller:
+    image: ${EDGE_CAL_HW_OBSERVER_IMAGE:-edge-agent-ros:hardware-calibration-observer}
+    init: true
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    environment: *hw-motion-env
+    command: ["python3", "-B", "-m", "navigation.view_motion_site", "controller"]
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./calibration:/opt/edge/calibration:ro
+      - ./agent:/opt/edge/agent:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+      - ${EDGE_CAL_HW_PROFILE}:/etc/edge/installed-sensors.json:ro
+      - hw-view-controller-state:/state
+      - hw-view-stop-state:/guard-state
+      - hw-view-agent-socket:/sockets/agent
+      - hw-view-executor-socket:/sockets/executor
+      - hw-view-witness-socket:/sockets/verifier
+  view-executor:
+    <<: *hw-motion-ros
+    command: ["python3", "-B", "-m", "navigation.view_motion_site", "executor"]
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./agent:/opt/edge/agent:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+      - ${EDGE_CAL_HW_PROFILE}:/etc/edge/installed-sensors.json:ro
+      - hw-view-executor-socket:/run/view:ro
+    depends_on: [view-controller, view-guard, view-target-source, view-perimeter-bridge]
+  view-verifier:
+    <<: *hw-motion-ros
+    command: ["python3", "-B", "-m", "navigation.view_motion_site", "verifier"]
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./agent:/opt/edge/agent:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+      - ${EDGE_CAL_HW_PROFILE}:/etc/edge/installed-sensors.json:ro
+      - hw-view-witness-socket:/run/view:ro
+    depends_on: [view-controller]
+  view-guard:
+    <<: *hw-motion-ros
+    command: ["python3", "-B", "-m", "navigation.view_motion_site", "guard"]
+    volumes:
+      - ./navigation:/opt/edge/navigation:ro
+      - ./agent:/opt/edge/agent:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
+      - ${EDGE_CAL_HW_PROFILE}:/etc/edge/installed-sensors.json:ro
+      - hw-view-stop-state:/guard-state
+    depends_on: [view-perimeter-bridge]
+  calibration-observer:
+    ipc: host
+    environment:
+      ROS_LOCALHOST_ONLY: ${EDGE_CAL_ROS_LOCALHOST_ONLY:-1}
+      RMW_IMPLEMENTATION: ${EDGE_CAL_RMW:-rmw_fastrtps_cpp}
+  calibration-session:
+    environment:
+      EDGE_CAL_ATTENDED_MOTION: ${EDGE_CAL_ATTENDED_MOTION:?confirm attended hardware motion with --attended-motion}
+      EDGE_CALIBRATION_READONLY_HARDWARE: "0"
+      EDGE_MOTION_LOCK_URL: http://view-controller:8096
+      EDGE_ACTIVE_CALIBRATION_PATH: ${EDGE_ACTIVE_CALIBRATION_PATH:-/var/lib/edge-calibration/active_calibration.json}
+      EDGE_RECALIBRATION_INTERVAL_DAYS: ${EDGE_RECALIBRATION_INTERVAL_DAYS:-30}
+  agent:
+    environment:
+      EDGE_FEEDBACK_GOAL_MOTION_GRANTS: /opt/edge/calibration/station/autonomous-board-motion.json
+      EDGE_PHYSICAL_SOCKET: /run/view/physical.sock
+      EDGE_PLANNER_URL: ${EDGE_CAL_PLANNER_URL:-}
+    volumes:
+      - hw-view-agent-socket:/run/view:ro
+  console:
+    environment:
+      EDGE_PHYSICAL_AUDIT: /physical-journal/physical.sqlite
+      ROS_LOCALHOST_ONLY: ${EDGE_CAL_ROS_LOCALHOST_ONLY:-1}
+      RMW_IMPLEMENTATION: ${EDGE_CAL_RMW:-rmw_fastrtps_cpp}
+    volumes:
+      - hw-view-controller-state:/physical-journal:ro
+volumes:
+  calibration-state:
+    name: ${EDGE_CALIBRATION_STATE_VOLUME:-edge-calibration-state}
+  hw-view-agent-socket:
+  hw-view-executor-socket:
+  hw-view-witness-socket:
+  hw-view-controller-state:
+  hw-view-stop-state:

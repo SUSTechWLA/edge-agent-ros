@@ -6,7 +6,7 @@
 
 在 Windows 上用 PowerShell 7 的 `scripts/project-python.ps1` 运行本项目的 Python 命令。入口核验 python.org 解释器和运行库的 PSF 签名。Windows PowerShell 5.1 如果禁用了脚本文件，可在该环境直接调用已核验的 PSF 基础解释器的绝对路径。保留原有系统执行策略。
 
-1. **先选择插件入口，再改宿主。** 新业务优先使用已有 Tool、Service、事件消费者、观测或配置扩展点。Session、诊断、恢复策略同样适用。复用现有注册路径，不新建平行的插件框架，不要求所有实现继承一个包含全部职责的基类。确实缺少扩展点时，在 SDD 中说明最小宿主变更、旧行为兼容及受影响消费者，再实现它。
+1. **“尽量一切皆插件”是项目的长期架构原则，先选择插件入口，再改宿主。** 新模块按插件职责设计，优先使用已有 Tool、Service、事件消费者、观测或配置扩展点；Session、诊断、恢复策略和标定算法同样适用。旧模块在后续设计和改动中逐步梳理并改进插件边界，写清当前耦合、目标接口、迁移和回退，不将历史例外作为新模块继续耦合的理由。复用现有注册路径，不新建平行的插件框架，不要求所有实现继承一个包含全部职责的基类。确实缺少扩展点时，在 SDD 中说明最小宿主变更、旧行为兼容及受影响消费者，再实现它。当前实机任务以稳定运行和可验证闭环优先，不为落实原则而自动扩大为全仓重构；未完成的旧模块改造明确留作后续工作。
 2. **明确 Definition / Provider / Consumer。** 先写输入输出、调用方向、状态所有者、权限和依赖；消费者通过公开契约调用。提供者内部可以复用通用库，但不能让消费方导入其私有实现或直接修改它的账本。插件 ID 不应成为核心中硬编码业务分支的依据。
 3. **按契约传递上下文。** 保留调用契约已有的 task、trace、operation、request 和父事件关联，按需传递有来源的事实。ID 用于定位，不等于共享全部模型历史。业务策略放在插件内；工具副作用、任务终态和运动控制权仍由相应所有者决定。发布 Event 不等于授权执行。
 4. **热插拔必须有明确边界。** 在规格中写安装、首次发现、依赖缺失、draining、换版、卸载、重启、回退对新请求和在途工作的影响。目录 ready 不等于健康，draining 不等于已排空，删清单不等于设备已交接。按实际 Consumer 验证行为；例如 Session 读取期间进入 draining 会拒绝该次结果。当前不能热替换的旧模块应明确标注。
@@ -15,6 +15,7 @@
 7. **按消费者回归。** 对待提交改动运行 `python tests/system_suite.py --changed-since HEAD --plan`，对整条 PR 使用目标分支作基点。新增跨模块依赖时，同时更新[测试选择器](tests/test_selection.py)的规则和断言。除新插件测试外，覆盖在途任务、原副作用次数、无关任务、旧数据和事件读取；未知路径、公共执行契约及发布候选扩大回归。纯文档检查与完整发布门槛见[贡献约定](CONTRIBUTING.md)。
 8. **术语和交接可追查。** 沿用 [dsh / SuperAgent / ROS 术语](docs/harness-extensions.md#团队共用的术语)。必要的新概念须给出最接近的原词、不同的所有者或生命周期，以及可观察的例子。结束时交付“SDD → 实现 → AC 对应测试 → 实际证据 → 回退入口”，说明未验证项；不能只写“测试通过”。
 9. **代码分层、分支投影与语义化 Tag 严守硬红线。** 仓库根目录严格保持 9 个受管文件（Compose 覆盖层统一归入 `compose/`）；严守 `edge_contracts/`（仅标准库）→ `agent/kernel/` → 提供者单向导入边界（`tests/test_package_boundaries.py`）；上层业务与 SLAM 节点名/具体底盘驱动解耦（`BaseSlamAdapter`、`BaseRosControlAdapter`、`INDOOR_ODOM_HOLD`）；纯算法逻辑禁止顶层 `import rclpy`。严禁直接手改 `deploy/robot`（仅由 `scripts/release_robot.py` 单向生成），附注发行标签 `vMAJOR.MINOR.PATCH` 须与全部 `src/**/package.xml` 版本一致（大更新采用 `v1.0.0`、`v2.0.0` 等大 Tag），细则见 [代码仓工程规范](docs/engineering-governance.md)。
+10. **确定性优先，调用 LLM 必须具备必要性（`SDD-074`）。** 凡是能通过确定性代码、状态机或声明式 Skill Workflow（`plugins/skills/*.skill.json`）解决的高频标准流程（如传感器标定、自主探索建图、语义与拓扑常规导航、预检/打分/几何校验），严禁在执行环路中每步重复调用 LLM；同时必须保留底层原子工具对 LLM 开放，仅在自由意图解析、跨领域复合任务编排、模糊语义消歧或未覆盖异常诊断等**确有必要**的环节才调用 LLM。每条新增的 LLM 调用路径均须在 SDD 中论证其必要性及降级/回退路径。
 
 ## 定位模块与验证入口
 
@@ -22,6 +23,7 @@
 
 | 需要定位的问题 | 先查什么 | 可用验证 |
 |---|---|---|
+| 标定/探索/导航为什么走 Skill 还是回退 LLM，或新增声明式 Skill Workflow | [SDD-074](docs/specs/SDD-074-deterministic-skill-workflows.md)、`edge_contracts/skill_workflow.py`、`agent/skill_workflows.py`、`plugins/skills/*.skill.json` 与 `GET /agent/skills` | `tests/test_skill_workflows.py` 与 `tests/test_feedback_planner.py` |
 | 实车（LingAo + Orin NX）上车联调、异构本体适配或切换 SLAM 后端 | [异构 ROS 适配层](ros_adapter/README.md)、[SDD-067](docs/specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) 与 [SDD-069](docs/specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md)。核查 `ros_adapter.graph_inspector`（话题/QoS/服务/TF）、墙钟新鲜度、`attended_hardware` 双重确认及 `/cmd_vel -> vehicle_mode_mux` 仲裁链 | `tests/test_hardware_autonomy_readiness.py`、`tests/test_ros_control_adapter.py` 与板端 `compose/hardware-autonomy.yaml` 预检 |
 | 六层交互式语义地图、ROAM 四通道越障或室内外双帧融合异常 | [五层导航核心架构](docs/architecture/navigation-core.md)、[SDD-064](docs/specs/SDD-064-campus-long-horizon-agentic-navigation.md)～[SDD-068](docs/specs/SDD-068-six-layer-interactive-map-workbench.md)。核查 `edge_contracts/semantic_costmap.py`、`slam_gnss_bridge.py`（`INDOOR_ODOM_HOLD`）与 `#six-map-deck` | `tests/test_fastlivo2_rtk_fusion.py`、`tests/test_topological_patrol.py`、`node --test tests/map_semantic_workbench.test.mjs` |
 | 能力缺口为什么没有触发设计、编码或发布 | 顺着[运行手册](docs/plugin-evolution-operations.md)查源事件、私有收据、已选接口、独立样本和批准摘要。订阅新事实时复用带持久游标和重试预算的消费者，并由新插件持有自己的状态 | `tests/test_plugin_design_watch.py`、`tests/test_software_author_watch.py` 覆盖中断与重投，`tests/system/software_provider_acceptance.py --automatic` 检验原请求至热装、运行及撤回 |

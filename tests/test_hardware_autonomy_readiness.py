@@ -149,6 +149,7 @@ class HardwareAutonomyReadinessTests(unittest.TestCase):
         self.assertIsNone(_parse_local_xy_query("302会议室"))
 
         cells = [0] * (40 * 40)
+        origin_lla = [31.280000, 121.500000, 5.0]
         snap = {
             "stamp": 1_732_000_000_000_000_000,
             "grid": {
@@ -159,14 +160,34 @@ class HardwareAutonomyReadinessTests(unittest.TestCase):
                 "origin": [-5.0, -5.0, 0.0],
                 "cells": cells,
             },
-            "pose": {"x": 0.0, "y": 0.0, "yaw": 0.0, "frame": "odom", "speed": 0.0, "yaw_rate": 0.0},
+            "pose": {"x": 0.0, "y": 0.0, "yaw": 0.0, "frame": "odom", "child_frame": "base_foot", "speed": 0.0, "yaw_rate": 0.0},
             "scan_m": 4.5,
             "scan_stamp_ns": 1_732_000_000_000_000_000,
             "pose_stamp_ns": 1_732_000_000_000_000_000,
-            "localization": None,
+            "base_tracking": {
+                "tracking_frame": "odom",
+                "robot_base_frame": "base_foot",
+                "odom_epoch": "epoch-1",
+                "odom_boot_id": "boot-1",
+                "tracking_source_gid": "gid-track-01",
+                "status_gid": "gid-status-01",
+                "stamp_ns": 1_732_000_000_000_000_000,
+            },
+            "localization": {
+                "aligned": True,
+                "global_frame": "map",
+                "localization_source_gid": "gid-loc-01",
+                "tracking_frame": "odom",
+                "robot_base_frame": "base_foot",
+                "odom_epoch": "epoch-1",
+                "odom_boot_id": "boot-1",
+                "tracking_source_gid": "gid-track-01",
+                "tracking_stamp_ns": 1_732_000_000_000_000_000,
+                "enu_origin": origin_lla,
+                "t_map_odom": [0.0, 0.0, 0.0],
+            },
             "local_observation": None,
         }
-        origin_lla = [31.280000, 121.500000, 5.0]
         with tempfile.TemporaryDirectory() as tmp:
             reg_dir = Path(tmp) / "runtime"
             reg_dir.mkdir()
@@ -333,6 +354,11 @@ class HardwareAutonomyReadinessTests(unittest.TestCase):
                 data["endpoint"].startswith("http://127.0.0.1:"),
                 f"{jf.name} must bind loopback on host network, got {data['endpoint']}",
             )
+        from edge_contracts.service_directory import ServiceSnapshot
+
+        runtime_snap = ServiceSnapshot(cap_dir / "runtime")
+        self.assertEqual(runtime_snap.invalid, [], f"Invalid hardware runtime descriptors: {runtime_snap.invalid}")
+        self.assertGreaterEqual(len(runtime_snap.entries), 9)
 
     def test_ac7_slam_adapter_lifecycle_manifests_and_service_tf_graph_probe(self):
         builtins = load_builtin_slam_manifests()
@@ -448,12 +474,46 @@ class HardwareAutonomyReadinessTests(unittest.TestCase):
         self.assertIn("/opt/ros/humble/setup.bash", entrypoint)
 
         # 4. Verify C++ core & gateway parameterize site_bounds_xyxy_m & base_frame_id
+        nav_site_hpp = (ROOT / "src" / "edge_interfaces" / "include" / "edge_interfaces" / "navigation_site.hpp").read_text(encoding="utf-8")
         core_cpp = (ROOT / "src" / "edge_core" / "src" / "core_node.cpp").read_text(encoding="utf-8")
         gw_cpp = (ROOT / "src" / "edge_gateway" / "src" / "edge_gateway_node.cpp").read_text(encoding="utf-8")
-        self.assertIn('"site_bounds_xyxy_m"', core_cpp)
+        self.assertIn('"site_bounds_xyxy_m"', nav_site_hpp)
+        self.assertIn("NavigationSite::load", core_cpp)
         self.assertIn('"/edge/submit_path"', core_cpp)
-        self.assertIn('"site_bounds_xyxy_m"', gw_cpp)
+        self.assertIn("NavigationSite::load", gw_cpp)
         self.assertIn('"base_frame_id"', gw_cpp)
+
+    def test_ac10_cpp_perception_package_wiring_and_version_parity(self):
+        import xml.etree.ElementTree as ET
+
+        versions = {}
+        for pkg_xml in (ROOT / "src").glob("*/package.xml"):
+            tree = ET.parse(pkg_xml)
+            versions[pkg_xml.parent.name] = tree.findtext("version")
+        self.assertIn("edge_perception_cpp", versions)
+        self.assertEqual(len(set(versions.values())), 1, f"Mismatched src/**/package.xml versions: {versions}")
+
+        hw_compose = (ROOT / "compose.hardware.yaml").read_text(encoding="utf-8")
+        dockerfile = (ROOT / "docker" / "Dockerfile").read_text(encoding="utf-8")
+        hw_auto = (ROOT / "compose" / "hardware-autonomy.yaml").read_text(encoding="utf-8")
+        self.assertIn("COPY src/edge_perception_cpp src/edge_perception_cpp", hw_compose)
+        self.assertIn("COPY src/edge_perception_cpp src/edge_perception_cpp", dockerfile)
+        self.assertIn("edge_perception_cpp", hw_auto)
+        self.assertIn("--external-scan-fusion", hw_auto)
+        self.assertIn("src/edge_perception_cpp/", release_robot.DIRS)
+
+        aligner = SingleAntennaRtkAligner((22.5988, 113.9984, 18.5))
+        payload = build_localization_status_payload(
+            aligner,
+            stamp_ns=1_796_012_000_000_000_000,
+            front_fresh=True,
+            d435_fresh=True,
+            rear_fresh=True,
+            active_scan_sources=("front_mid360", "rear_mid360", "d435_depth"),
+            perception_engine="cpp_O3",
+        )
+        self.assertEqual(payload["perception_engine"], "cpp_O3")
+        self.assertEqual(payload["active_scan_sources"], ["front_mid360", "rear_mid360", "d435_depth"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=传感器启动与质量检查
+Comment=启动双 Mid-360、D435 与监控，通过质量检查后打开局部地图
+Exec=@LAUNCHER@ --desktop
+Terminal=true
+Icon=utilities-system-monitor
+Categories=Utility;

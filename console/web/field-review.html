@@ -2,21 +2,21 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>现场感知与任务 · Edge Agent ROS</title>
-<link rel="stylesheet" href="field-review.css"><script src="field-review.js" defer></script>
+<title>归档任务复核 · Edge Agent ROS</title><script src="theme.js"></script>
+<link rel="stylesheet" href="field-review.css"><link rel="stylesheet" href="theme.css"><script src="field-review.js" defer></script>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./index.html" aria-label="返回机器人观测台"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="12" fill="#d6fb80"/><path d="m10 26 12-17 12 17-12 8z" fill="#19352c"/><path d="m16 25 6-9 6 9-6 4z" fill="#d6fb80"/></svg>Edge Agent <b>ROS</b></a>
-  <span class="topsep"></span><span class="location">现场感知与任务</span>
-  <div class="connection"><i id="feed-dot"></i><span id="feed-status" role="status">正在读取记录</span></div>
+  <span class="topsep"></span><span class="location">归档任务与回执复核</span>
+  <div class="connection"><a class="live-link" href="./index.html#monitor">实时监控与三维感知 →</a><i id="feed-dot"></i><span id="feed-status" role="status">正在读取记录</span></div>
 </header>
 <main>
-  <div class="title-row"><div class="heading"><span class="meta-label">现场观测台</span><h1 id="page-title">Agent 决策</h1></div>
+  <div class="title-row"><div class="heading"><span class="meta-label">现场回执复核</span><h1 id="page-title">Agent 决策</h1></div>
     <div class="switch" role="group" aria-label="工作视图"><button id="tab-agent" aria-pressed="true">Agent 决策</button><button id="tab-sensor" aria-pressed="false">感知与规划</button></div>
   </div>
   <div id="notification" role="status" hidden></div>
-  <section id="empty-state" class="empty"><h2>等待任务记录</h2><p id="empty-message">数据就绪后会显示用户请求、源事件和传感器回执。</p><button id="retry">重新读取</button></section>
+  <section id="empty-state" class="empty" hidden><h2 id="empty-heading">等待归档任务记录</h2><p id="empty-message">数据就绪后会显示已封存任务的用户请求、源事件和传感器分区回执。</p><div class="empty-actions"><a id="open-live-monitor" class="live-cta" href="./index.html#monitor">打开实时监控（三维感知与点云） →</a><button id="retry" type="button">重新读取归档</button></div></section>
   <div id="workspace" hidden>
     <section class="request"><div class="request-meta"><span id="task-number" class="tag"></span><span id="source-mode"></span></div><h2 id="mission"></h2><code id="task-id"></code></section>
     <div id="agent-screen" class="split">

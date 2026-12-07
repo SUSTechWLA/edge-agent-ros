@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "synthetic_planning_inputs": {
+    "pose_xy_yaw": [
+      0,
+      0,
+      0
+    ],
+    "grid_size": [
+      60,
+      60
+    ],
+    "grid_resolution_m": 0.1,
+    "grid_origin_xy_yaw": [
+      -3,
+      -3,
+      0
+    ],
+    "unknown_cell": -1,
+    "sparse_scan_beams": 360,
+    "sparse_scan_valid_ray": {
+      "index": 180,
+      "range_m": 10
+    },
+    "calls_dispatch": false
+  },
+  "plans": {
+    "all_unknown_one_front_ray": {
+      "goal_odom_xy": [
+        1.05,
+        0.0
+      ],
+      "relative_heading_deg": 0.0,
+      "sector_clearance_m": 10.0,
+      "bootstrap_distance_m": 1.05
+    },
+    "all_unknown_no_scan": {
+      "goal_odom_xy": [
+        1.05,
+        0.0
+      ],
+      "relative_heading_deg": 0.0,
+      "sector_clearance_m": 16.0,
+      "bootstrap_distance_m": 1.05
+    },
+    "known_free_long_returns": {
+      "goal_odom_xy": [
+        1.05,
+        0.0
+      ],
+      "relative_heading_deg": 0.0,
+      "sector_clearance_m": 10.0,
+      "bootstrap_distance_m": 1.05
+    },
+    "short_returns_obstructed": null
+  },
+  "control_pose_wiring": {
+    "field_bridge_default": {
+      "odom_input": "/edge/perception/pose",
+      "republish_output": ""
+    },
+    "simulation_bridge": {
+      "odom_input": "/lingao/odom",
+      "republish_output": "/edge/perception/pose"
+    },
+    "field_control_remaps": {
+      "core": "/odom:=/edge/perception/pose",
+      "gateway": "/odom:=/edge/perception/pose"
+    },
+    "same_tracking_chain": false
+  },
+  "isolated_process_probe": {
+    "architecture": "x86_64",
+    "ros_distro": "jazzy",
+    "ros2run_executes_subprocess": true,
+    "original_sampler_reads_launcher_pid": true,
+    "cgroup_v2": {
+      "cpu.max": "350000 100000",
+      "memory.max": "2147483648",
+      "memory.swap.max": "0",
+      "pids.max": "512"
+    },
+    "nodes": {
+      "edge_core": {
+        "sampler_pid": 22,
+        "launcher": {
+          "pid": 22,
+          "ppid": 1,
+          "name": "ros2",
+          "exe": "/usr/bin/python3.12",
+          "rss_mib": 27.86
+        },
+        "actual_node": {
+          "pid": 27,
+          "ppid": 22,
+          "name": "edge_core_node",
+          "exe": "/opt/edge/install/lib/edge_core/edge_core_node",
+          "rss_mib": 32.4
+        }
+      },
+      "edge_gateway": {
+        "sampler_pid": 41,
+        "launcher": {
+          "pid": 41,
+          "ppid": 1,
+          "name": "ros2",
+          "exe": "/usr/bin/python3.12",
+          "rss_mib": 27.57
+        },
+        "actual_node": {
+          "pid": 44,
+          "ppid": 41,
+          "name": "edge_gateway_no",
+          "exe": "/opt/edge/install/lib/edge_gateway/edge_gateway_node",
+          "rss_mib": 30.9
+        }
+      }
+    },
+    "observation": "Separate idle launches; only parent-child identity and sample attribution are compared."
+  },
+  "original_report_values": {
+    "mean_services_cpu_cores": 0.239,
+    "core_peak_rss_mib": 28.12,
+    "gateway_peak_rss_mib": 27.92
+  },
+  "source_sha256": {
+    "tests/system/outdoor_reloc_end_to_end_sim.py": "b713aec1ed3bec69daa329b1bc756faaa000e1cacf497ac3f12ba3403c9ebd59",
+    "perception/slam_gnss_bridge.py": "44876b0abd81e17d021e5ac79656d3261e120ae004903e3bd50306032808a889",
+    "compose/hardware-autonomy.yaml": "0db0fa59e4474936f8e3d08487cc6e57583a346395496b6eabb12564fa2a2690",
+    "artifacts/verification/sdd075-outdoor-gnss-reloc-20261203/summary.json": "15f80716cbb3472299459f8b41591826d3d60b442b5f995ddb99c4fc97834f16",
+    "edge_contracts/gnss_relocalization.py": "0eb6b1303b2761ce1d63c06f7e1d7a454ce9f7ca65453771fac00875f0ea6c29",
+    "exploration/survey_session.py": "da2dd0d8b5944310e5f93e66a9fb70639542f6cc33556e744c76ce89ab0f2693"
+  },
+  "docker_image": {
+    "requested_tag": "edge-rover-local:sdd075-sim",
+    "id": "sha256:fa2271a7cc6c5b5adebbac89110a8ce911744b28233a90ee9d9615c1f7cec722",
+    "platform": "linux/amd64"
+  }
+}

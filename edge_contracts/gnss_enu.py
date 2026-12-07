@@ -103,22 +103,64 @@ class RtkGgaObservation:
     latitude: float
     longitude: float
     altitude: float
-    satellites: int
-    hdop: float
+    satellites: Optional[int]
+    hdop: Optional[float]
     diff_age: Optional[float]
     admitted_tight: bool
+    admitted_coarse: bool = False
+    pos_std_m: Optional[float] = 99.9
+    heading_rad: Optional[float] = None
+    heading_std_rad: Optional[float] = None
+
+
+def _estimate_gnss_pos_std_m(quality: int, hdop: float, diff_age: Optional[float]) -> float:
+    hdop_scale = max(0.8, min(4.0, float(hdop) if _finite(hdop) and hdop > 0.0 else 1.5))
+    age_penalty = 1.0
+    if diff_age is not None and _finite(diff_age) and diff_age > 2.5:
+        age_penalty = min(2.5, 1.0 + 0.15 * (diff_age - 2.5))
+    if quality == 4:
+        return round(0.025 * hdop_scale * age_penalty, 4)
+    if quality == 5:
+        return round(0.22 * hdop_scale * age_penalty, 4)
+    if quality == 2:
+        return round(0.65 * hdop_scale * age_penalty, 4)
+    if quality == 1:
+        return round(1.85 * hdop_scale, 4)
+    return 99.9
+
+
+def _parse_optional_heading(payload: dict) -> tuple[Optional[float], Optional[float]]:
+    """Extract optional dual-antenna / VTG heading into ENU yaw (rad, +CCW from East)."""
+    heading_rad: Optional[float] = None
+    if _finite(payload.get("yaw_enu_rad")):
+        heading_rad = wrap_angle(float(payload["yaw_enu_rad"]))
+    elif _finite(payload.get("heading_deg")):
+        # True-north clockwise azimuth (0=North, 90=East) -> ENU yaw (0=East, +90=North)
+        az_deg = float(payload["heading_deg"])
+        if -360.0 <= az_deg <= 720.0:
+            heading_rad = wrap_angle(math.pi * 0.5 - math.radians(az_deg))
+    if heading_rad is None:
+        return None, None
+    std_deg = payload.get("heading_std_deg")
+    std_rad = math.radians(float(std_deg)) if _finite(std_deg) and 0.01 <= float(std_deg) <= 45.0 else math.radians(1.2)
+    return heading_rad, round(std_rad, 5)
 
 
 def parse_rtk_gngga_json(
     raw_json: str,
     *,
     max_hdop: float = 2.5,
+    max_coarse_hdop: float = 4.5,
     max_diff_age_s: float = 5.0,
 ) -> RtkGgaObservation:
-    """Validate the exact JSON payload published on /rtk/gngga by rtk_gnss_driver."""
+    """Validate the JSON (or raw $GNGGA) payload published on /rtk/gngga by rtk_gnss_driver."""
     if not isinstance(raw_json, str) or not 2 <= len(raw_json) <= 4096:
         raise ValueError("invalid_rtk_json_size")
-    payload = json.loads(raw_json)
+    stripped = raw_json.strip()
+    if stripped.startswith("$"):
+        payload: dict = {"gngga": stripped}
+    else:
+        payload = json.loads(raw_json)
     if not isinstance(payload, dict):
         raise ValueError("invalid_rtk_json_object")
     sentence = payload.get("gngga")
@@ -147,6 +189,8 @@ def parse_rtk_gngga_json(
             hdop=hdop,
             diff_age=diff_age,
             admitted_tight=False,
+            admitted_coarse=False,
+            pos_std_m=99.9,
         )
 
     nmea_lat = _ddm_to_deg(fields[2], is_lon=False)
@@ -184,12 +228,23 @@ def parse_rtk_gngga_json(
     if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0 and -500.0 <= alt <= 9000.0):
         raise ValueError("rtk_coordinates_out_of_range")
 
-    admitted = bool(
+    admitted_tight = bool(
         quality == 4
         and sats >= 6
         and 0.0 < hdop <= max_hdop
         and (diff_age is None or 0.0 <= diff_age <= max_diff_age_s)
     )
+    admitted_coarse = bool(
+        admitted_tight
+        or (
+            quality in (1, 2, 4, 5)
+            and sats >= 4
+            and 0.0 < hdop <= max_coarse_hdop
+            and (quality not in (4, 5) or diff_age is None or 0.0 <= diff_age <= max(15.0, max_diff_age_s * 3.0))
+        )
+    )
+    pos_std_m = _estimate_gnss_pos_std_m(quality, hdop, diff_age)
+    heading_rad, heading_std_rad = _parse_optional_heading(payload)
     return RtkGgaObservation(
         fix_quality=quality,
         quality_label=FIX_QUALITY_LABELS.get(quality, f"QUALITY_{quality}"),
@@ -199,7 +254,69 @@ def parse_rtk_gngga_json(
         satellites=sats,
         hdop=hdop,
         diff_age=diff_age,
-        admitted_tight=admitted,
+        admitted_tight=admitted_tight,
+        admitted_coarse=admitted_coarse,
+        pos_std_m=pos_std_m,
+        heading_rad=heading_rad,
+        heading_std_rad=heading_std_rad,
+    )
+
+
+def parse_navsatfix_observation(
+    *,
+    status: int,
+    latitude: float,
+    longitude: float,
+    altitude: float = 0.0,
+    position_covariance: Optional[Iterable[float]] = None,
+    position_covariance_type: int = 0,
+    heading_rad: Optional[float] = None,
+    heading_std_rad: Optional[float] = None,
+) -> RtkGgaObservation:
+    """Normalize standard ROS 2 sensor_msgs/NavSatFix into RtkGgaObservation."""
+    if status < 0:
+        return RtkGgaObservation(
+            fix_quality=0,
+            quality_label="NO_FIX",
+            latitude=0.0,
+            longitude=0.0,
+            altitude=0.0,
+            satellites=None,
+            hdop=None,
+            diff_age=None,
+            admitted_tight=False,
+            admitted_coarse=False,
+            pos_std_m=None,
+        )
+    if not (_finite(latitude) and _finite(longitude) and -90.0 <= latitude <= 90.0 and -180.0 <= longitude <= 180.0):
+        raise ValueError("invalid_navsatfix_coordinates")
+    alt_val = float(altitude) if _finite(altitude) else 0.0
+    cov = [float(v) for v in position_covariance] if position_covariance is not None else []
+    horiz_std = None
+    if (position_covariance_type in (1, 2, 3) and len(cov) == 9 and
+            all(_finite(cov[i]) and cov[i] > 0 for i in (0, 4))):
+        horiz_std = math.sqrt(max(cov[0], cov[4]))
+
+    if status not in (0,1,2):
+        raise ValueError("invalid_navsat_status")
+    # GBAS/SBAS identifies augmentation. The message carries no RTK ambiguity solution.
+    quality = 2 if status in (1,2) else 1
+    pos_std = round(max(.015,horiz_std),4) if horiz_std is not None else None
+    coarse = bool(horiz_std is not None and horiz_std <= 5.0 and _finite(altitude))
+    h_rad = wrap_angle(float(heading_rad)) if _finite(heading_rad) else None
+    h_std = round(float(heading_std_rad), 5) if (h_rad is not None and _finite(heading_std_rad) and heading_std_rad > 0) else (math.radians(1.2) if h_rad is not None else None)
+    return RtkGgaObservation(
+        fix_quality=quality,
+        quality_label="NAVSAT_DIFFERENTIAL" if quality==2 else "NAVSAT_FIX",
+        latitude=float(latitude),
+        longitude=float(longitude),
+        altitude=alt_val,
+        satellites=None, hdop=None, diff_age=None,
+        admitted_tight=False,
+        admitted_coarse=coarse,
+        pos_std_m=pos_std,
+        heading_rad=h_rad,
+        heading_std_rad=h_std,
     )
 
 

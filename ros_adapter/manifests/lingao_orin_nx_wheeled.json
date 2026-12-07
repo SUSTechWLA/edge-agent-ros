@@ -37,6 +37,16 @@
         "max_angular_accel_radps2": 4.50
       }
     },
+    "attended_survey": {
+      "kinematic_limits": {
+        "max_linear_x_mps": 0.18,
+        "max_reverse_x_mps": 0.14,
+        "max_linear_y_mps": 0.0,
+        "max_angular_z_radps": 0.25,
+        "max_linear_accel_mps2": 0.35,
+        "max_angular_accel_radps2": 0.8
+      }
+    },
     "attended_micro_motion": {
       "kinematic_limits": {
         "max_linear_x_mps": 0.10,

@@ -2,6 +2,18 @@
 
 现场包包含运行于 CPU 的 linux/arm64 硬件镜像、同一提交的源码、`IMAGE`（镜像标签）、`REVISION`（完整提交号）和 `SHA256SUMS`。在装有 Linux Docker Engine 的 RK3588 和 Jetson Orin 上使用相同镜像。板端需有厂商 BSP 和可发布 ROS 2 消息的驱动。x86-64 工控机可在本机从源码构建 amd64 镜像。[板型与加速器说明](deployment.md)
 
+## 已部署的灵遨车一键启动传感器
+
+在灵遨站点双击桌面上的「传感器启动与质量检查」，或运行 `~/.local/bin/edge-sensors`。安装了本版车端投影的机器也可运行 `sh scripts/robot.sh sensors`。启动器复用现有相机和监控服务，根据站点声明恢复缺失的 Livox 驱动，再连续检查 15 秒。前后雷达实际收帧率均须达到 8 Hz，D435 深度、RGB、标定版本与真彩配对须全部通过。终端显示结果，站点目录的 `last-sensor-quality.json` 保存最近一次质量验收。
+
+首次配置使用现有板端工作树和站点目录，在车身静止且没有活动运动任务时执行下列命令。安装器保留旧驱动，验收成功后启用用户级 `edge-sensors.service`。此站点使用已启用的用户驻留服务，开机可直接运行。
+
+```sh
+sh capabilities/hardware-autonomy/releases/lingao-sensor-start-1.0.0/install.sh
+```
+
+安装器默认使用 `~/edge-agent-ros`、`~/edge-site` 与现有厂商软件目录。可通过 `EDGE_SITE_CHECKOUT`、`EDGE_SITE_DIR`、`EDGE_LIVOX_DRIVER`、`EDGE_LIVOX_SDK`、`EDGE_LIVOX_CONFIG` 指定实际路径。用户单元日志可通过 `journalctl --user -u edge-sensors.service -b` 查看。[现场验收与回退](specs/SDD-078-cpp-viz-fusion-and-zero-high-freq-python.md)
+
 ## 1　在板端的包目录加载
 
 把整个包目录复制到板端，进入一个还没有 `edge-agent-ros/` 子目录的位置。以下命令在一个 shell 中运行，`cd` 之前的位置就是 `SHA256SUMS` 所在目录。可先检查 `uname -m` 显示 `aarch64` 并确认 Docker 使用本地 Linux 引擎。

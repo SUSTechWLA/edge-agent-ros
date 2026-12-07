@@ -1,0 +1,45 @@
+{
+  "verified_at_utc": "2026-11-30T09:02:18.636796Z",
+  "passed": true,
+  "scope": "Archived campus simulation observation replayed as a ROS 2 String through DDS with fixture /clock and /odom into the worktree Observer and GET /api/state. No physical robot or live object recognition.",
+  "runtime": {
+    "architecture": "x86_64",
+    "ros_distro": "jazzy",
+    "domain": "163",
+    "docker_network": "none",
+    "http_bind": "127.0.0.1",
+    "image": "edge-agent-ros/hardware:sim-sdd071",
+    "source_sha256": {
+      "console/server/cockpit_semantics.py": "6838430439e301a0e63c1f34a1b8d0dfde0604b042e670dbb43f7443ef81343d",
+      "console/server/cockpit_streams.py": "5047fd551d1822ac834cd1635b4b74c5b55724498ec3d2f25e86a3dd71a27e02",
+      "console/server/observer.py": "aefc227d9b4826afd59c1d6715eea9a05d9b2bcd3794337e94dba34b2605d7ad",
+      "console/server/main.py": "4937d93a985c1a5100f9f019d988e80d4fec3ec1a18c048f45f807ec57b23054"
+    }
+  },
+  "fixture": {
+    "path": "artifacts/verification/sdd067-autocal-explore-nav-20261128/published-blank-map/manifest.json",
+    "record": "metadata.semantic[0].observations[0]",
+    "sha256": "4005ee920238e89ce2143a37d1eb10fc2211623ff9b3d75be47bfe4fd703e37b",
+    "label": "教学楼门厅",
+    "frame": "odom",
+    "time_basis": "ROS simulation seconds",
+    "stamp_s": 7.672,
+    "pose_stamp_s": 7.792,
+    "source_id": "campus_rgbd_lidar:campus.sign.teaching_lobby",
+    "source_kind": "gazebo_campus_rgbd_lidar_sign",
+    "evidence_ref": "8fa9e5a856864b32d541381e53651b4a1d8cff0b85cf784b867b5d1afa6b46fd",
+    "topic": "/console_review/received",
+    "ros_subscriptions": {
+      "clock": 1,
+      "odom": 1,
+      "semantic": 1
+    }
+  },
+  "http_results": {
+    "fresh_matching_frame": 1,
+    "queued_observation_from_previous_clock_epoch": 0,
+    "after_clock_returns_without_new_observation": 0,
+    "after_new_observation": 1,
+    "expired_observation": 0
+  }
+}

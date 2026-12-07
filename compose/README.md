@@ -33,6 +33,7 @@
 | `model-provider.yaml` | 兼容 Ollama `/api/chat` 的本地 Qwen / 多厂商云端前沿模型路由适配器（端口 `8134`） |
 | `model-provider-hardware.yaml` | 板端 host 网络模型适配器覆盖层 |
 | `model-provider-cloud.yaml` | DeepSeek 官方 HTTPS API 只读密钥挂载覆盖层（读取宿主 `EDGE_DEEPSEEK_KEY_FILE`） |
+| `ollama-hardware.yaml` | 板端（Jetson Orin NX / Linux）内置本地 Ollama 服务与持久化模型卷（`127.0.0.1:11434`），可独立使用或经 `model-provider` 与云端 DeepSeek 热切换 |
 | `frontier-brain.yaml` | 多厂商前沿大模型（Claude / GPT-Astra / Gemini / DeepSeek）密钥挂载、边缘受阻升级自修复与 20Hz 安全护盾直接控制叠加层（`SDD-070`） |
 
 ## 4. 传感器标定工作站

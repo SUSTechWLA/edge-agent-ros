@@ -35,7 +35,8 @@ def _masked(raw, deferred):
     for index, value in enumerate(cells):
         if value <= 0 and any(math.dist(grid.center(index), a["center"]) <= a["radius"] for a in deferred):
             cells[index] = 100
-    return {**raw, "cells": cells}
+    clean_raw = {k: v for k, v in raw.items() if k not in ("cells_bin", "cells_b64", "shm_grid")}
+    return {**clean_raw, "cells": cells}
 
 
 def frontier(body):
@@ -53,7 +54,8 @@ def frontier(body):
         raise ValueError("unknown_observation_strategy")
     adjusted = _masked(raw, deferred)
     result = plan_frontier(adjusted, pose, bounds=bounds, footprint_radius=radius,
-                           min_step=minimum, max_step=maximum, visited=visited)
+                           min_step=minimum, max_step=maximum, visited=visited,
+                           observed_window=body.get("observed_window") is True)
     if mode == "refocus":
         result = _refocus(adjusted, pose, bounds, radius, minimum, maximum, body.get("review"), result,
                           preferred_clearance=(radius + pref_clearance + 0.12) if pref_clearance > 0 else radius)

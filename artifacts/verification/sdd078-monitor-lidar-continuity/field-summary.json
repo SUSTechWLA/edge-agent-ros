@@ -1,0 +1,144 @@
+{
+  "field_day": "2026-12-04",
+  "site": "LingAo Orin NX",
+  "operating_state": "stationary",
+  "release": "livox_ros_driver2@1.2.6-transport1",
+  "profile_sha256": "c0dc5fd40cc97a496982ec0c231ce892a6f6d64cbff23b997f82fa5baab56349",
+  "fastdds_version": "2.6.12",
+  "driver_binary_sha256": "152c2c8bb4c7d0c98666f4f69f139315a21701b6c8dfbc65d052f2927262109b",
+  "perception_version": "edge_perception_cpp@2.2.0-shm",
+  "configured_writer_segment_bytes": 33554432,
+  "driver_image_id": "sha256:9f1103664e772c12a29dbceda550ad6ade15937be56af54fdee8ba853b336692",
+  "before_http_2hz": {
+    "snapshots": 120,
+    "front_rear_depth_rgb": 65,
+    "front_depth_only_with_rgb": 15,
+    "rear_depth_only": 27,
+    "depth_only": 13,
+    "d435_rgb_preview_present": 120
+  },
+  "before_eno1_40s": {
+    "front_point_packets": 83335,
+    "rear_point_packets": 83334,
+    "front_max_gap_ms": 13.34,
+    "rear_max_gap_ms": 13.6,
+    "driver_point_socket_drops_delta": 0
+  },
+  "before_provider_34s": {
+    "front_frames": 36,
+    "rear_frames": 55
+  },
+  "before_subscriber_comparison_30s": {
+    "default_frames": [
+      49,
+      59
+    ],
+    "loopback_udp_only_frames": [
+      47,
+      61
+    ]
+  },
+  "after_consumer_quality": {
+    "topic": "/edge/perception/lidar_quality",
+    "status_hz": 1,
+    "reports": 304,
+    "streams": {
+      "front": {
+        "first_counter": 4723,
+        "last_counter": 7753,
+        "received": 3030,
+        "min_delta_per_report": 10,
+        "max_delta_per_report": 10,
+        "stale_reports": 0
+      },
+      "rear": {
+        "first_counter": 4869,
+        "last_counter": 7899,
+        "received": 3030,
+        "min_delta_per_report": 10,
+        "max_delta_per_report": 10,
+        "stale_reports": 0
+      }
+    }
+  },
+  "after_voxel_stability": {
+    "samples": 144,
+    "interval_seconds": 0.5,
+    "elapsed_seconds": 75.25,
+    "moving_samples": 0,
+    "calibration_revisions": [
+      "cal.rev.670b16481eb53c82"
+    ],
+    "voxel_mm": 50,
+    "streams": {
+      "front": {
+        "min_points": 4200,
+        "max_points": 4200,
+        "empty_samples": 0,
+        "consecutive_voxel_jaccard_median": 0.9736,
+        "consecutive_voxel_jaccard_min": 0.9596
+      },
+      "rear": {
+        "min_points": 2200,
+        "max_points": 2200,
+        "empty_samples": 0,
+        "consecutive_voxel_jaccard_median": 0.9516,
+        "consecutive_voxel_jaccard_min": 0.9323
+      },
+      "d435": {
+        "min_points": 650,
+        "max_points": 650,
+        "empty_samples": 0,
+        "consecutive_voxel_jaccard_median": 0.9907,
+        "consecutive_voxel_jaccard_min": 0.9706
+      },
+      "laser_rgb": {
+        "min_points": 1073,
+        "max_points": 1105,
+        "empty_samples": 0,
+        "consecutive_voxel_jaccard_median": 0.9325,
+        "consecutive_voxel_jaccard_min": 0.906
+      }
+    }
+  },
+  "driver_restarted": true,
+  "unchanged_companions": [
+    "edge-agent-hardware-agent-1",
+    "edge-agent-hardware-console-1",
+    "edge-agent-hardware-core-1",
+    "edge-agent-hardware-edge-adapter-wheeled-1",
+    "edge-agent-hardware-evidence-1",
+    "edge-agent-hardware-gateway-1",
+    "edge-agent-hardware-model-provider-1",
+    "edge-agent-hardware-native-remote-1",
+    "edge-agent-hardware-perception-1",
+    "edge-agent-hardware-ros-graph-probe-1",
+    "edge-agent-hardware-session-1",
+    "edge-agent-hardware-slam-gnss-bridge-1",
+    "edge-agent-hardware-survey-providers-1",
+    "edge-agent-hardware-survey-session-1",
+    "edge-agent-hardware-task-facts-1"
+  ],
+  "running_container_count": 16,
+  "causality_check": {
+    "environment": "local Docker, isolated ROS domain and network, two streams",
+    "synthetic_payload_bytes": 521664,
+    "hz_per_stream": 10,
+    "samples_per_stream": 100,
+    "received_per_stream": {
+      "default": [
+        100,
+        100
+      ],
+      "field_profile": [
+        100,
+        100
+      ],
+      "default_repeat": [
+        100,
+        100
+      ]
+    },
+    "scope": "Sensor-to-perception delivery gaps confirmed on the vehicle. The independent contribution of the publisher restart and profile change was not isolated."
+  }
+}

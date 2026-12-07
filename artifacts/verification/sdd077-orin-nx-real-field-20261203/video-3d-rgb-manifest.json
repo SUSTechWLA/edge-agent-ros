@@ -1,0 +1,15 @@
+{
+  "video_file": "sdd077-real-field-3d-rgb-experiment.mp4",
+  "resolution": "1600x900",
+  "fps": 20,
+  "frames": 872,
+  "duration_s": 43.6,
+  "size_mb": 31.17,
+  "rendered_3d_rgb_points": 7394127,
+  "render_elapsed_s": 33.95,
+  "snapshots": [
+    "sdd077-3d-rgb-aerial.png",
+    "sdd077-3d-rgb-cover.png",
+    "sdd077-3d-rgb-indoor.png"
+  ]
+}

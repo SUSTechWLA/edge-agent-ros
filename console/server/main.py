@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import time
+import uuid
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -13,10 +14,13 @@ import rclpy
 from history import TRACE_FIELDS, encode
 from campus_planning import request_preview
 import campus_atlas
-from exploration_mission import decide as decide_exploration, read_mission as read_exploration
+from exploration_mission import decide as decide_exploration, read_mission as read_exploration, scan_session
 from observer import Observer
+from cockpit_streams import build_live_records_fallback
+from interaction_hub import InteractionConflictError, InteractionNotFoundError
 from session_service import SessionUnavailable, read_session
 from task_data import FactsQueryError, FactsUnavailable
+from edge_contracts.human_interaction import InteractionValidationError, interaction_from_calibration
 from edge_contracts.trace_content import sanitized
 
 
@@ -47,7 +51,20 @@ class Handler(SimpleHTTPRequestHandler):
 
     def __init__(self, *args, observer, **kw):
         self.observer = observer
+        self._has_cache_control = False
         super().__init__(*args, directory=os.environ.get("EDGE_WEB_DIR","/opt/edge/console/web"), **kw)
+
+    def send_header(self, keyword, value):
+        if keyword.lower() == "cache-control":
+            self._has_cache_control = True
+        super().send_header(keyword, value)
+
+    def end_headers(self):
+        if not self._has_cache_control:
+            super().send_header("Cache-Control", "no-store, must-revalidate")
+            super().send_header("X-Content-Type-Options", "nosniff")
+        self._has_cache_control = False
+        super().end_headers()
 
     def log_message(self, fmt, *args):
         # Repeated telemetry fetches have no diagnostic value; keep HTTP failures.
@@ -123,14 +140,70 @@ class Handler(SimpleHTTPRequestHandler):
             if connection is not None:
                 connection.close()
 
+    def _notify_station_pause_state(self, action, task_id, reason=None):
+        if not os.getenv("EDGE_CALIBRATION_URL") or not task_id:
+            return
+        payload = {"task_id": task_id}
+        if action == "pause" and isinstance(reason, str) and reason.strip():
+            payload["reason"] = reason.strip()[:240]
+        conn = None
+        try:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            conn, resp = self.station_request("/" + action, body)
+            resp.read(4096)
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
+        finally:
+            if conn is not None:
+                conn.close()
+
+    def agent_task_control(self, url):
+        if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1":
+            self._drain_body()
+            self.respond(403, {"code":"console.observe_only","error":"当前工作台只读，未连接任务代理"})
+            return
+        raw = self.json_request_body(8192)
+        if raw is None:
+            return
+        try:
+            body_obj = json.loads(raw)
+        except json.JSONDecodeError:
+            self.respond(400, {"error": "请求正文不是合法 JSON"})
+            return
+        if not isinstance(body_obj, dict):
+            self.respond(400, {"error": "请求必须是对象"})
+            return
+        try:
+            status_code, data = self._agent_json("POST", url.path, body_obj)
+        except TimeoutError:
+            self.respond(504, {"error": "agent timed out; query task status by id before retrying"})
+            return
+        except (OSError, ValueError, http.client.HTTPException):
+            self.respond(502, {"error": "mission agent unavailable"})
+            return
+        if 200 <= status_code < 300 and isinstance(data, dict) and data.get("id"):
+            action = "pause" if url.path == "/agent/pause" else "resume"
+            self._notify_station_pause_state(action, data["id"], body_obj.get("reason"))
+        self.respond(status_code, data)
+
     def do_POST(self):
         url = urlsplit(self.path)
         if url.path in ("/agent/tasks","/agent/retry"):
             self.agent("POST",url)
+        elif url.path in ("/agent/pause","/agent/resume"):
+            self.agent_task_control(url)
         elif url.path=="/api/exploration-mission/intervene" and not url.query:
             decide_exploration(self)
+        elif url.path=="/api/scan-session" and not url.query:
+            scan_session(self, {}, write=True)
         elif url.path == "/api/calibration-board-geometry" and not url.query:
             self.calibration_workstation("/board-geometry", {})
+        elif url.path == "/api/calibration-zone-clear" and not url.query:
+            self.calibration_workstation("/zone-clear", {})
+        elif url.path == "/api/interactions/request" and not url.query:
+            self.interaction_request()
+        elif url.path == "/api/interactions/respond" and not url.query:
+            self.interaction_respond()
         else:
             self.respond(404,{"error":"unknown endpoint"})
 
@@ -141,6 +214,9 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if url.path == "/api/calibration-live-frame" and not url.query:
             self.calibration_live_frame()
+            return
+        if url.path == "/api/calibration-workbench" and not url.query:
+            self.calibration_workbench()
             return
         if url.path in ("/api/calibration-status", "/api/calibration-clock") and not url.query:
             self.calibration_status(clock=url.path == "/api/calibration-clock")
@@ -154,7 +230,17 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if campus_atlas.serve(self,url.path):
             return
+        if url.path in ("/records/manifest.json", "/records/review-compare/manifest.json") and not url.query:
+            disk_path = self.translate_path(url.path)
+            if not os.path.isfile(disk_path):
+                self.respond(200, build_live_records_fallback(self.observer))
+                return
         if not url.path.startswith("/api/"):
+            # Deterministic container image layers may carry epoch mtimes; never serve stale 304s for UI assets.
+            if "If-Modified-Since" in self.headers:
+                del self.headers["If-Modified-Since"]
+            if "If-None-Match" in self.headers:
+                del self.headers["If-None-Match"]
             super().do_GET()
             return
         params=parse_qs(url.query,keep_blank_values=True)
@@ -176,12 +262,28 @@ class Handler(SimpleHTTPRequestHandler):
                 snapshot = self.observer.snapshot()
                 if os.getenv("EDGE_CALIBRATION_URL"):
                     snapshot["calibration_status_available"] = True
+                if hasattr(self.observer, "cockpit"):
+                    snapshot["cockpit"] = self.observer.cockpit.summary(snapshot)
+                if hasattr(self.observer, "interactions"):
+                    snapshot["interactions"] = self.observer.interactions.summary()
                 snapshot["task_proxy_mode"] = "observe" if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY")=="1" else "agent"
                 self.respond(200,snapshot)
+            elif url.path=="/api/interactions":
+                self.interactions_get(params)
+            elif url.path=="/api/live-sensor-frame":
+                if set(params) != {"sensor"} or len(params["sensor"]) != 1:
+                    raise ValueError("provide one sensor parameter")
+                snap = self.observer.snapshot()
+                if not hasattr(self.observer, "cockpit"):
+                    self.respond(503, {"error": "cockpit sensor stream unavailable"})
+                    return
+                self.respond(200, self.observer.cockpit.frame_for_sensor(params["sensor"][0], snap))
             elif url.path=="/api/campus-mission/views":
                 self.respond(200,campus_mission_views())
             elif url.path=="/api/exploration-mission":
                 read_exploration(self,params)
+            elif url.path=="/api/scan-session":
+                scan_session(self,params)
             elif url.path=="/api/campus-mission/local-preview":
                 if set(params) != {"task_id"} or len(params["task_id"]) != 1:
                     raise ValueError("provide one task ID")
@@ -316,9 +418,10 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             data = self.read_station_status(clock)
             keys = (("state", "revision", "spatial_revision", "clock_epoch", "sources", "reason", "message")
-                    if clock else ("state", "message", "active_operation", "phase", "revision", "scope",
-                                   "unobserved", "samples", "task_id", "method", "methods", "board_geometry",
-                                   "capture_feedback", "sensor_frames", "camera_result"))
+                    if clock else ("state", "message", "active_operation", "phase", "revision", "calibration_revision",
+                                   "scope", "unobserved", "samples", "task_id", "method", "methods", "board_geometry",
+                                   "capture_feedback", "sensor_frames", "camera_result", "chassis_locked",
+                                   "operator_zone_clear_required", "user_paused", "fault_kind", "sample_provenance"))
             self.respond(200, {key: data.get(key) for key in keys})
         except (OSError, ValueError, http.client.HTTPException):
             self.respond(503, {"error": "暂时无法读取当前装配的标定状态"})
@@ -405,16 +508,37 @@ class Handler(SimpleHTTPRequestHandler):
             if conn:
                 conn.close()
 
+    def calibration_workbench(self):
+        if not os.getenv("EDGE_CALIBRATION_URL"):
+            return self.respond(404, {"error": "此站未安装标定服务"})
+        conn = None
+        try:
+            conn, response = self.station_request("/live-workbench")
+            raw = response.read(524289)
+            if response.status != 200 or len(raw) > 524288:
+                raise ValueError("workbench unavailable")
+            data = json.loads(raw)
+            if (data.get("schema") != "edge.calibration.live-workbench.v1"
+                    or data.get("robot_id") != self.observer.robot_id
+                    or data.get("environment") != self.observer.environment):
+                raise ValueError("invalid calibration workbench identity")
+            self.respond(200, data)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, http.client.HTTPException):
+            self.respond(503, {"code": "workbench_unavailable", "error": "暂时无法读取原始双传感器标定专台数据"})
+        finally:
+            if conn:
+                conn.close()
+
     def calibration_workstation(self, route, params):
         if not os.getenv("EDGE_CALIBRATION_URL"):
             self.respond(404, {"error": "此站未安装标定服务"})
             return
         body = None
-        if route == "/board-geometry":
+        if route in ("/board-geometry", "/zone-clear"):
             if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1":
-                self.respond(403, {"error": "当前工作台只读，无法登记标定板"})
+                self.respond(403, {"error": "当前工作台只读，无法执行此标定操作"})
                 return
-            body = self.json_request_body(4096)
+            body = self.json_request_body(4096 if route == "/board-geometry" else 1024)
             if body is None:
                 return
         conn = None
@@ -452,6 +576,245 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             if conn:
                 conn.close()
+
+    def _agent_json(self, method, path, payload=None):
+        dest = urlsplit(os.environ.get("EDGE_AGENT_URL", "http://agent:8090"))
+        cls = http.client.HTTPSConnection if dest.scheme == "https" else http.client.HTTPConnection
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+        conn = cls(dest.hostname, dest.port, timeout=30)
+        try:
+            headers = {"Accept": "application/json"}
+            if body is not None:
+                headers["Content-Type"] = "application/json"
+            conn.request(method, dest.path.rstrip("/") + path, body=body, headers=headers)
+            resp = conn.getresponse()
+            raw = resp.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024:
+                raise ValueError("agent response exceeds 1 MiB")
+            data = json.loads(raw) if raw else {}
+            return resp.status, data
+        finally:
+            conn.close()
+
+    def _survey_post_json(self, path, payload):
+        dest = urlsplit(os.environ.get("EDGE_SURVEY_URL", ""))
+        if dest.scheme not in ("http", "https") or not dest.hostname:
+            raise FileNotFoundError("exploration service not configured")
+        cls = http.client.HTTPSConnection if dest.scheme == "https" else http.client.HTTPConnection
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        conn = cls(dest.hostname, dest.port, timeout=5)
+        try:
+            conn.request("POST", dest.path.rstrip("/") + path, body=body,
+                         headers={"Content-Type": "application/json", "Accept": "application/json"})
+            resp = conn.getresponse()
+            raw = resp.read(65537)
+            if len(raw) > 65536:
+                raise ValueError("exploration response too large")
+            return resp.status, json.loads(raw) if raw else {}
+        finally:
+            conn.close()
+
+    def interactions_get(self, params):
+        hub = getattr(self.observer, "interactions", None)
+        if hub is None:
+            self.respond(503, {"code": "interaction.unavailable", "error": "人机协同服务暂不可用"})
+            return
+        if set(params) - {"request_id", "include_station"} or any(len(v) != 1 for v in params.values()):
+            raise ValueError("only optional single request_id and include_station parameters are supported")
+        req_id = params.get("request_id", [None])[0] or None
+        extra_pending = []
+        if params.get("include_station", ["0"])[0] == "1" and os.getenv("EDGE_CALIBRATION_URL"):
+            try:
+                projected = interaction_from_calibration(self.read_station_status())
+                if projected is not None:
+                    extra_pending.append(projected)
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
+        self.respond(200, hub.list_state(request_id=req_id, extra_pending=extra_pending))
+
+    def _drain_body(self, limit=16384):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if 0 < length <= limit:
+                self.rfile.read(length)
+        except (TypeError, ValueError, OSError):
+            pass
+
+    def interaction_request(self):
+        if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1":
+            self._drain_body()
+            self.respond(403, {"code": "console.observe_only", "error": "当前工作台只读，无法创建人机协同请求"})
+            return
+        hub = getattr(self.observer, "interactions", None)
+        if hub is None:
+            self.respond(503, {"code": "interaction.unavailable", "error": "人机协同服务暂不可用"})
+            return
+        raw = self.json_request_body(16384)
+        if raw is None:
+            return
+        try:
+            payload = json.loads(raw)
+            req, created = hub.enqueue(payload, transport="http")
+        except json.JSONDecodeError:
+            self.respond(400, {"code": "interaction.invalid_json", "error": "请求正文不是合法 JSON"})
+            return
+        except InteractionValidationError as err:
+            self.respond(400, {"code": err.code, "error": str(err)})
+            return
+        self.respond(201 if created else 200, {"ok": True, "created": created, "request": req})
+
+    def interaction_respond(self):
+        if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1":
+            self._drain_body()
+            self.respond(403, {"code": "console.observe_only", "error": "当前工作台只读，无法提交人工回复"})
+            return
+        hub = getattr(self.observer, "interactions", None)
+        if hub is None:
+            self.respond(503, {"code": "interaction.unavailable", "error": "人机协同服务暂不可用"})
+            return
+        raw = self.json_request_body(16384)
+        if raw is None:
+            return
+        try:
+            body = json.loads(raw)
+        except json.JSONDecodeError:
+            self.respond(400, {"code": "interaction.invalid_json", "error": "回复正文不是合法 JSON"})
+            return
+        if not isinstance(body, dict):
+            self.respond(400, {"code": "interaction.invalid_response", "error": "回复正文必须是 JSON 对象"})
+            return
+
+        req_id = body.get("request_id")
+        pending = hub.get_pending(req_id) if isinstance(req_id, str) else None
+        route = body.get("route")
+        if pending is not None and not route:
+            opt_id = body.get("option_id")
+            matched = next((o for o in (pending.get("options") or []) if o["id"] == opt_id), None) if opt_id else None
+            route = (matched or {}).get("route") or pending.get("route") or "interaction_hub"
+        route = route or "interaction_hub"
+
+        ctx = body.get("context") if isinstance(body.get("context"), dict) else {}
+        payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+        task_id = ctx.get("task_id") or payload.get("task_id") or ((pending or {}).get("context") or {}).get("task_id")
+
+        try:
+            if route == "interaction_hub":
+                record = hub.respond(body)
+                self.respond(200, {"ok": True, "route": route, "resolution": record})
+                return
+
+            if route == "calibration_board_form":
+                self.respond(200, {"ok": True, "route": route, "action": "focus_board_form"})
+                return
+
+            if route == "calibration_zone_clear":
+                if not os.getenv("EDGE_CALIBRATION_URL"):
+                    self.respond(404, {"code": "calibration.unavailable", "error": "此站未安装标定服务"})
+                    return
+                if not task_id:
+                    self.respond(400, {"code": "interaction.missing_task_id", "error": "缺少当前标定任务 ID"})
+                    return
+                zc_body = json.dumps({"task_id": task_id, "confirmed": True}).encode("utf-8")
+                conn = None
+                try:
+                    conn, resp = self.station_request("/zone-clear", zc_body)
+                    st_raw = resp.read(65537)
+                    st_data = json.loads(st_raw) if st_raw else {}
+                    if resp.status >= 400:
+                        self.respond(resp.status, st_data if isinstance(st_data, dict) else {"error": "标定工位拒绝清场确认"})
+                        return
+                finally:
+                    if conn:
+                        conn.close()
+                task_result = None
+                try:
+                    g_status, g_task = self._agent_json("GET", "/agent/tasks?" + urlencode({"id": task_id}))
+                    if g_status == 200 and isinstance(g_task, dict) and g_task.get("can_retry"):
+                        r_status, r_task = self._agent_json("POST", "/agent/retry", {"id": task_id})
+                        if r_status in (200, 202):
+                            task_result = r_task
+                except (OSError, ValueError, http.client.HTTPException):
+                    pass
+                record = hub.respond(body, dispatch_result={"station": st_data, "task_id": task_id}, allow_external_projection=True)
+                self.respond(200, {"ok": True, "route": route, "station": st_data, "task": task_result, "resolution": record})
+                return
+
+            if route == "agent_pause":
+                if not task_id:
+                    self.respond(400, {"code": "interaction.missing_task_id", "error": "缺少待暂停的任务 ID"})
+                    return
+                reason = (body.get("text") or "").strip() if isinstance(body.get("text"), str) else ""
+                pause_body = {"id": task_id}
+                if reason:
+                    pause_body["reason"] = reason[:240]
+                a_status, a_data = self._agent_json("POST", "/agent/pause", pause_body)
+                if a_status >= 400:
+                    self.respond(a_status, a_data if isinstance(a_data, dict) else {"error": "任务暂停失败"})
+                    return
+                self._notify_station_pause_state("pause", task_id, reason)
+                record = hub.respond(body, dispatch_result={"task_id": task_id, "paused": True}, allow_external_projection=True)
+                self.respond(200, {"ok": True, "route": route, "task": a_data, "resolution": record})
+                return
+
+            if route in ("calibration_resume", "agent_retry"):
+                if not task_id:
+                    self.respond(400, {"code": "interaction.missing_task_id", "error": "缺少待续办的任务 ID"})
+                    return
+                a_status, a_data = self._agent_json("POST", "/agent/retry", {"id": task_id})
+                if a_status >= 400:
+                    self.respond(a_status, a_data if isinstance(a_data, dict) else {"error": "任务续办失败"})
+                    return
+                record = hub.respond(body, dispatch_result={"task_id": task_id}, allow_external_projection=True)
+                self.respond(200, {"ok": True, "route": route, "task": a_data, "resolution": record})
+                return
+
+            if route == "agent_followup":
+                restart_text = (payload.get("restart_text") or "").strip() if isinstance(payload.get("restart_text"), str) else ""
+                answer = (body.get("text") or "").strip() if isinstance(body.get("text"), str) else ""
+                if not answer and not restart_text:
+                    self.respond(400, {"code": "interaction.empty_response", "error": "请输入回答或处理方案后再提交"})
+                    return
+                prompt = restart_text if restart_text and not answer else (f"针对任务 {task_id} 的人工回复与处理方案：{answer}" if task_id else answer)
+                followup_id = payload.get("followup_task_id") if isinstance(payload.get("followup_task_id"), str) and payload.get("followup_task_id") else str(uuid.uuid4())
+                a_status, a_data = self._agent_json("POST", "/agent/tasks", {"id": followup_id, "text": prompt})
+                if a_status >= 400:
+                    self.respond(a_status, a_data if isinstance(a_data, dict) else {"error": "提交人工方案失败"})
+                    return
+                record = hub.respond(body, dispatch_result={"followup_task_id": followup_id}, allow_external_projection=True)
+                self.respond(200, {"ok": True, "route": route, "task": a_data, "resolution": record})
+                return
+
+            if route == "exploration_intervene":
+                anomaly_id = ctx.get("anomaly_id") or payload.get("anomaly_id") or ((pending or {}).get("context") or {}).get("anomaly_id")
+                decision = payload.get("decision") or body.get("option_id")
+                if not task_id or not anomaly_id or decision not in ("skip", "retry"):
+                    self.respond(400, {"code": "exploration.decision_invalid", "error": "缺少探索异常决策参数"})
+                    return
+                e_status, e_data = self._survey_post_json("/intervene", {
+                    "task_id": task_id,
+                    "anomaly_id": anomaly_id,
+                    "decision": decision,
+                })
+                if e_status >= 400:
+                    self.respond(e_status, e_data if isinstance(e_data, dict) else {"error": "探索异常处理失败"})
+                    return
+                record = hub.respond(body, dispatch_result={"exploration": e_data}, allow_external_projection=True)
+                self.respond(200, {"ok": True, "route": route, "exploration": e_data, "resolution": record})
+                return
+
+            self.respond(400, {"code": "interaction.invalid_route", "error": f"不支持的交互路由：{route}"})
+        except InteractionValidationError as err:
+            self.respond(400, {"code": err.code, "error": str(err)})
+        except InteractionNotFoundError as err:
+            self.respond(404, {"code": err.code, "error": str(err)})
+        except InteractionConflictError as err:
+            self.respond(409, {"code": err.code, "error": str(err)})
+        except FileNotFoundError:
+            self.respond(404, {"code": "interaction.downstream_disabled", "error": "此站未启用该下游服务"})
+        except TimeoutError:
+            self.respond(504, {"code": "interaction.timeout", "error": "下游服务响应超时，请先查询原状态再决定是否重试"})
+        except (OSError, ValueError, http.client.HTTPException):
+            self.respond(502, {"code": "interaction.downstream_unavailable", "error": "下游服务暂时不可用，已保留当前待处理提示"})
 
 
 def main():

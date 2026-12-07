@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-03",
+  "scope": "Read-only native host measurements after the control services were switched to UID 1000. No production control, stop or release was published by these probes.",
+  "reader": {"uid": 1000, "rmw": "rmw_fastrtps_cpp", "ROS_DOMAIN_ID": 61, "ROS_LOCALHOST_ONLY": 1},
+  "source": {"topic": "/lingao/odom", "publisher": "/lingao_base_driver", "type": "nav_msgs/msg/Odometry", "reliability": "RELIABLE", "durability": "VOLATILE", "frame_id": "odom", "child_frame_id": "base_foot"},
+  "dedicated_reader": {
+    "first_3s": {"count": 49, "latest_header_age_ms": 23.05},
+    "full_8s": {"count": 147, "latest_header_age_ms": 43.06, "receipt_age_p50_ms": 2.03, "receipt_age_p95_ms": 3.13, "max_receipt_age_ms": 246.39, "count_within_150ms": 144, "max_source_gap_ms": 54.39, "max_abs_vx_mps": 0.0004, "max_abs_vy_mps": 0.0004, "max_abs_wz_rad_s": 0.0014, "max_planar_drift_m": 0.000192, "max_yaw_drift_rad": 0.000263}
+  },
+  "reader_with_three_velocity_subscriptions_and_depth_10": {
+    "first_3s": {"odom_count": 57, "latest_header_age_ms": 2.03, "cmd_count": 69, "selected_count": 60, "safe_count": 66},
+    "full_6s": {"odom_count": 115, "latest_header_age_ms": 52.11, "max_receipt_age_ms": 4.46, "count_within_150ms": 115, "max_abs_vx_mps": 0.0004, "max_abs_wz_rad_s": 0.0014}
+  },
+  "offline_x86_humble_control": {
+    "topic_type": "std_msgs/String in a container with private IPC and networking disabled",
+    "duration_s": 3,
+    "publish_before_every_spin_once": {"synthetic_messages_sent": 38184, "odom_count": 54, "latest_header_age_ms": 38.55},
+    "wall_paced_up_to_20_hz": {"synthetic_messages_sent": 49, "odom_count": 60, "latest_header_age_ms": 30.95}
+  },
+  "interpretation": "A publish-then-spin subscriber receiving its own messages has no meaningful rate bound. The offline probe demonstrated the flood; the precise failing operand of the earlier combined field assertion was not recorded. Both read-only field runs independently observed fresh, stationary odometry."
+}

@@ -1,0 +1,44 @@
+{
+  "cases": {
+    "invalid_alignment": {
+      "received_transform": [
+        1.0,
+        "invalid",
+        3.0
+      ],
+      "reported_std_deg": 0.9,
+      "reported_std_m": 0.04,
+      "reported_transform": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reproduced": true,
+      "result": "aligned"
+    },
+    "missing_gnss_lever": {
+      "accepted_calibration_id": "cal.sdd075.stage1",
+      "reproduced": true,
+      "required_verified": true,
+      "supplied_gnss_extrinsics": false,
+      "used_gnss_anchors": 66
+    },
+    "registration_collision": {
+      "previous_kind": "navigate",
+      "previous_operation": "synthetic-map/leg/1",
+      "register_result": "ok",
+      "reopened_kind": "map_import",
+      "reopened_operation": null,
+      "reproduced": true
+    }
+  },
+  "inputs_sha256": {
+    "edge_contracts/calibration_registry.py": "12d249366f78d58716365d9d323e7c940f85e0c4831e469ffb53802487c5b71a",
+    "edge_contracts/hd_map_tiles.py": "8cad80b3312680836dd8846858e1dfe4de2e34d6fc7bd74017243ec18ed20d71",
+    "exploration/survey_providers.py": "ea3c75bde3d22476c389b49e33deba79c89ea0ef5c1d2eb565d89c76ea0a11fa",
+    "exploration/survey_session.py": "da2dd0d8b5944310e5f93e66a9fb70639542f6cc33556e744c76ce89ab0f2693",
+    "perception/manual_hd_map.py": "ef88cc969c72d228b7a5543ed6409e4edf06c6bdb9d41f8a867766dac4729764",
+    "tests/test_outdoor_gnss_relocalization.py": "2dbfca1ada50c22b73f66bbe1d000fa092178d25e994936f192f08f7bc62a197"
+  },
+  "scope": "synthetic, in-process, no ROS or network"
+}

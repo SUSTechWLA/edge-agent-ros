@@ -1,0 +1,81 @@
+{
+  "scope": "isolated DDS with synthetic odometry",
+  "ros_distro": "jazzy",
+  "source_sha256": "e2a01621c2a23d089b1a60b826c831b964bb3e3b27cd09ae0494db55be9942dd",
+  "ready": {
+    "schema_version": 1,
+    "provider": "ros_adapter.fast_livo2_pose",
+    "version": "1.0.0",
+    "state": "READY",
+    "reason": "tracking",
+    "boot_id": "test-lio-launch",
+    "epoch": "test-map",
+    "config_sha256": "3738f9cd0e122c7d609570504eee9dd1bbb67b1102d973080ca807ab21d7cdd4",
+    "source_gids": {
+      "wheel": "010f7f010100cce40000000000001303",
+      "lio": "010f7f010100cce40000000000001403"
+    },
+    "anchor_stamp_ns": 1796280439359071071,
+    "installation_source_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "last_stamp_ns": {
+      "wheel": 1796280439358696390,
+      "lio": 1796280439416596969
+    },
+    "anchor_world_base": {
+      "position_m": [
+        0.30000000000000027,
+        0.0,
+        -1.0000000000000002
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        -0.7071067811865476,
+        0.0,
+        0.7071067811865476
+      ]
+    },
+    "input_topic": "/test_lio",
+    "output_topic": "/test_base"
+  },
+  "blocked": {
+    "schema_version": 1,
+    "provider": "ros_adapter.fast_livo2_pose",
+    "version": "1.0.0",
+    "state": "BLOCKED",
+    "reason": "ambiguous_lio_source",
+    "boot_id": "test-lio-launch",
+    "epoch": "test-map",
+    "config_sha256": "3738f9cd0e122c7d609570504eee9dd1bbb67b1102d973080ca807ab21d7cdd4",
+    "source_gids": {
+      "wheel": "010f7f010100cce40000000000001303",
+      "lio": "010f7f010100cce40000000000001403"
+    },
+    "anchor_stamp_ns": 1796280439359071071,
+    "installation_source_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "last_stamp_ns": {
+      "wheel": 1796280439358696390,
+      "lio": 1796280439473678934
+    },
+    "anchor_world_base": {
+      "position_m": [
+        0.30000000000000027,
+        0.0,
+        -1.0000000000000002
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        -0.7071067811865476,
+        0.0,
+        0.7071067811865476
+      ]
+    },
+    "input_topic": "/test_lio",
+    "output_topic": "/test_base"
+  },
+  "output_count_before_block": 3,
+  "additional_output_after_block": 0,
+  "output_frames": [
+    "explore",
+    "foot"
+  ]
+}

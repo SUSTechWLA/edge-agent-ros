@@ -23,7 +23,7 @@ def pose_at(stamp, row):
 
 
 def scan_at(stamp, row):
-    """Keep the local sweep bounded. Null means a valid no-return beam."""
+    """Keep the local sweep bounded. Null means a valid no-return beam; unobserved_bins marks blind beams."""
     if (not isinstance(row, dict) or type(row.get("stamp_ns")) is not int
             or abs(stamp-row["stamp_ns"]) > 300_000_000 or row.get("frame") != "fixture_clearance"
             or not number(row.get("range_m")) or not 0 < row["range_m"] <= 30
@@ -35,16 +35,62 @@ def scan_at(stamp, row):
             or not 0 < step < .04 or abs(step*len(ranges)-math.tau) > .05
             or not all(r is None or number(r) and 0 < r <= row["range_m"] for r in ranges)):
         raise ValueError("unknown_or_incomplete_perimeter")
+    unobserved = row.get("unobserved_bins", [])
+    if (not isinstance(unobserved, list)
+            or any(type(i) is not int or not 0 <= i < len(ranges) for i in unobserved)
+            or len(set(unobserved)) >= len(ranges)):
+        raise ValueError("unknown_or_incomplete_perimeter")
     return row
 
 
+def _wrap_angle(rad):
+    return math.atan2(math.sin(rad), math.cos(rad))
+
+
+def direction_observed(scan, xy, *, swept_radius_m=0.41):
+    """Verify the requested travel direction has fresh, observed perimeter rays (never blind/NaN)."""
+    unobserved = set(scan.get("unobserved_bins") or ())
+    observed_map = scan.get("observed_sectors")
+    x, y = xy
+    dist = math.hypot(x, y)
+    if dist < 1e-6:
+        return len(unobserved) == 0
+    if isinstance(observed_map, dict):
+        if x > 0.02 and observed_map.get("front") is False:
+            return False
+        if x < -0.02 and observed_map.get("rear") is False:
+            return False
+        if y > 0.08 and observed_map.get("left") is False:
+            return False
+        if y < -0.08 and observed_map.get("right") is False:
+            return False
+    if not unobserved:
+        return True
+    heading = math.atan2(y, x)
+    half_cone = min(math.pi / 2, max(0.38, math.atan2(swept_radius_m, max(0.15, dist))))
+    step = scan["angle_step"]
+    angle_min = scan["angle_min"]
+    for idx in unobserved:
+        ang = angle_min + idx * step
+        if abs(_wrap_angle(ang - heading)) <= half_cone:
+            return False
+        if x > 0.02 and math.cos(ang) >= 0.25:
+            return False
+        if x < -0.02 and math.cos(ang) <= -0.25:
+            return False
+    return True
+
+
 def clearance(scan, xy):
-    """Distance from observed returns to the swept centre line, in metres."""
+    """Distance from observed returns to the swept centre line, in metres. Blind directions yield 0.0 m."""
+    if not direction_observed(scan, xy):
+        return 0.
     x, y = xy
     length2 = x*x + y*y
     nearest = max(0., scan["range_m"]-math.sqrt(length2))
+    unobserved = set(scan.get("unobserved_bins") or ())
     for i, r in enumerate(scan["ranges_m"]):
-        if r is None:
+        if r is None or i in unobserved:
             continue
         angle = scan["angle_min"] + i*scan["angle_step"]
         ox,oy = r*math.cos(angle),r*math.sin(angle)
@@ -55,13 +101,27 @@ def clearance(scan, xy):
 
 
 def sectors(scan):
-    result = dict(front=scan["range_m"], left=scan["range_m"], rear=scan["range_m"], right=scan["range_m"])
-    names = tuple(result)
-    for i,r in enumerate(scan["ranges_m"]):
+    names = ("front", "left", "rear", "right")
+    result = {name: scan["range_m"] for name in names}
+    total_counts = {name: 0 for name in names}
+    unobs_counts = {name: 0 for name in names}
+    unobserved = set(scan.get("unobserved_bins") or ())
+    for i, r in enumerate(scan["ranges_m"]):
+        idx = round((scan["angle_min"] + i*scan["angle_step"])/(math.pi/2)) % 4
+        name = names[idx]
+        total_counts[name] += 1
+        if i in unobserved:
+            unobs_counts[name] += 1
+            continue
         if r is not None:
-            idx = round((scan["angle_min"] + i*scan["angle_step"])/(math.pi/2)) % 4
-            result[names[idx]] = min(result[names[idx]], r)
-    return {name:round(r,2) for name,r in result.items()}
+            result[name] = min(result[name], r)
+    observed_override = scan.get("observed_sectors") if isinstance(scan.get("observed_sectors"), dict) else {}
+    out = {}
+    for name in names:
+        blind = (observed_override.get(name) is False
+                 or (total_counts[name] > 0 and unobs_counts[name] * 4 >= total_counts[name]))
+        out[name] = None if blind else round(result[name], 2)
+    return out
 
 
 def world_position(pose, local):
@@ -82,7 +142,8 @@ def compact_context(row):
             or target.get("bearing") not in ("front","front_left","front_right","rear")
             or not number(target.get("range_m")) or target["range_m"] < 0
             or not isinstance(area,dict) or set(area) != {"front","left","rear","right"}
-            or not all(number(v) and 0 < v <= 30 for v in area.values())):
+            or not all(v is None or (number(v) and 0 < v <= 30) for v in area.values())
+            or all(v is None for v in area.values())):
         raise ValueError("invalid_capture_navigation")
     return dict(frame=pose["frame"], origin_epoch=pose["epoch"], stamp_ns=str(row["stamp_ns"]),
                 robot_xyz_m=[round(v,3) for v in pose["position_m"]],

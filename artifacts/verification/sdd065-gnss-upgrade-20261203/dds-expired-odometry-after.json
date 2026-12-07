@@ -1,0 +1,23 @@
+{
+  "ros_distro": "humble",
+  "odom_messages": 1,
+  "initial": {
+    "mode": "PRIOR_ALIGNED",
+    "aligned": true,
+    "map_pose": {
+      "x": 1.0,
+      "y": 2.0,
+      "yaw": 0.0
+    },
+    "outliers_rejected": 0,
+    "updates_applied": 0
+  },
+  "fresh_gga_after_gap": {
+    "mode": "TRACKING_UNAVAILABLE",
+    "aligned": false,
+    "map_pose": null,
+    "outliers_rejected": 0,
+    "updates_applied": 0
+  },
+  "minimum_gap_s": 3.79978829
+}

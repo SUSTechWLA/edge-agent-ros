@@ -8,23 +8,7 @@
 
 为了在不改动 Agent 内核、探索会话与 ROAM 走廊规划器的前提下，平滑扩展至不同机器人本体（差速/阿克曼轮式、四足、双足人形、多旋翼无人机、移动机械臂）与不同开源 SLAM 系统（`FAST-LIVO2`、`LIO-SAM`、`RTAB-Map`、`slam_toolbox`），`ros_adapter/` 提供了**控制适配 + SLAM 适配 + 计算图在线自省**三件套：
 
-```mermaid
-flowchart TB
-    UPPER["上层 Agent / Exploration / ROAM Navigation<br/>只消费标准 /edge/perception/map · /edge/perception/pose · INDOOR_ODOM_HOLD<br/>只下发标准 NavigateTo Action"]
-
-    subgraph ADAPTER["ros_adapter/ 标准解耦适配层"]
-        GI["graph_inspector.py (:8137/graph)<br/>DDS 节点 / 话题类型 / QoS Durability / Service / TF 树在线探针"]
-        SA["BaseSlamAdapter (slam_adapter.py)<br/>5 份内置 slam_manifests/*.json<br/>INITIALIZING → TRACKING_LOCAL → DEGRADED → LOST"]
-        CA["BaseRosControlAdapter (contract.py)<br/>5 份内置 manifests/*.json<br/>SafeHoldStateMachine + 速度/加速度平滑限幅"]
-    end
-
-    SLAM_BACKENDS["任意 ROS 2 SLAM 节点<br/>FAST-LIVO2 · LIO-SAM · RTAB-Map · slam_toolbox · Wheel-IMU"]
-    ROBOT_BODIES["异构机器人本体驱动<br/>LingAo 四驱轮式 · Unitree Go1 四足 · G1 人形 · Crazyflie 无人机 · 移动操作臂"]
-
-    UPPER --> CA --> ROBOT_BODIES
-    SLAM_BACKENDS --> SA --> UPPER
-    GI -.->|"启动前与运行期只读体检"| SLAM_BACKENDS & ROBOT_BODIES
-```
+![ros_adapter 异构机器人控制适配与 SLAM 无关架构](../architecture/wiki-ros-slam-adapter.png)
 
 ---
 

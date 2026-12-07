@@ -1,0 +1,146 @@
+{
+  "scope": "Real LingAo hardware online calibration method switch; one-time Station protocol bootstrap preceded this comparison",
+  "before": {
+    "agent": {
+      "id": "d83deb430ff096bfc51d5cc117b9960aa9daf4377e84b550ea84cc8cefc20e57",
+      "pid": 148435,
+      "started_at": "2026-12-03T04:27:27.454348598Z"
+    },
+    "calibration-session": {
+      "id": "3f68bd356e96521fe5f6d0a4daf45b1684c8afe752d12dd90f9333860d32752c",
+      "pid": 253217,
+      "started_at": "2026-12-03T05:54:51.199809528Z"
+    },
+    "view-controller": {
+      "id": "a4e058fea80d1b3ba02ad8e4ffa56365c963ae7abb49f2390d3094e240ab651f",
+      "pid": 159367,
+      "started_at": "2026-12-03T04:35:46.00699752Z"
+    },
+    "view-executor": {
+      "id": "311c9c76c2c18100d67024fda38104893f1c40346238c817689ac63796d3e9b6",
+      "pid": 170451,
+      "started_at": "2026-12-03T04:44:12.503975684Z"
+    },
+    "view-guard": {
+      "id": "6b89fbecd19572dacaca35918025daac038b470293b4eee7ad33e6938cd7aa1e",
+      "pid": 170396,
+      "started_at": "2026-12-03T04:44:12.357090354Z"
+    },
+    "calibration-observer": {
+      "id": "adc26af0e66f74d72021d8d31225377438fcb64a3a28ce3b9c1587bbfd9636d2",
+      "pid": 168577,
+      "started_at": "2026-12-03T04:43:04.967593658Z"
+    },
+    "perception": {
+      "id": "4598e5c8cfc847b6f2d9b4632f4dee3622587028818a339aad1452fa83d5b814",
+      "pid": 168630,
+      "started_at": "2026-12-03T04:43:05.120257606Z"
+    }
+  },
+  "after": {
+    "agent": {
+      "id": "d83deb430ff096bfc51d5cc117b9960aa9daf4377e84b550ea84cc8cefc20e57",
+      "pid": 148435,
+      "started_at": "2026-12-03T04:27:27.454348598Z"
+    },
+    "calibration-session": {
+      "id": "3f68bd356e96521fe5f6d0a4daf45b1684c8afe752d12dd90f9333860d32752c",
+      "pid": 253217,
+      "started_at": "2026-12-03T05:54:51.199809528Z"
+    },
+    "view-controller": {
+      "id": "a4e058fea80d1b3ba02ad8e4ffa56365c963ae7abb49f2390d3094e240ab651f",
+      "pid": 159367,
+      "started_at": "2026-12-03T04:35:46.00699752Z"
+    },
+    "view-executor": {
+      "id": "311c9c76c2c18100d67024fda38104893f1c40346238c817689ac63796d3e9b6",
+      "pid": 170451,
+      "started_at": "2026-12-03T04:44:12.503975684Z"
+    },
+    "view-guard": {
+      "id": "6b89fbecd19572dacaca35918025daac038b470293b4eee7ad33e6938cd7aa1e",
+      "pid": 170396,
+      "started_at": "2026-12-03T04:44:12.357090354Z"
+    },
+    "calibration-observer": {
+      "id": "adc26af0e66f74d72021d8d31225377438fcb64a3a28ce3b9c1587bbfd9636d2",
+      "pid": 168577,
+      "started_at": "2026-12-03T04:43:04.967593658Z"
+    },
+    "perception": {
+      "id": "4598e5c8cfc847b6f2d9b4632f4dee3622587028818a339aad1452fa83d5b814",
+      "pid": 168630,
+      "started_at": "2026-12-03T04:43:05.120257606Z"
+    }
+  },
+  "unchanged_process_identity": [
+    "agent",
+    "calibration-session",
+    "view-controller",
+    "view-executor",
+    "view-guard",
+    "calibration-observer",
+    "perception"
+  ],
+  "method_service": "calibration.method.four_hole_121",
+  "method_version": "1.2.1",
+  "method_sha256": "dc00d6ba59f7b4d062df55de0f198f1a6ecdff15098a941f435a10b9382e1ebf",
+  "method_binding": "38dc3f21f31611f3b6e80e3a88bcd4cbb83c0d171072454c6cfe0d6d76e03897",
+  "measurement_epoch": "c9930b3c5846623b9a5601bd4f26feafc034c614698fa7849e15cebf691531a2",
+  "old_samples_reused": false,
+  "prior_epoch_archived_samples": 2,
+  "budget_extension": {
+    "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+    "at": "2026-12-03T06:16:28.746540+00:00",
+    "change": "goals.sensor_calibration.max_steps absent(42) -> 62",
+    "all_history_count": 42,
+    "history_unchanged": true,
+    "grant_unchanged": true,
+    "pending_physical_intent": false,
+    "unsettled_operations": 0,
+    "old_sha256": "d2ad6cb51f69a30c709cee661b6e64b178b982a4dc030af98b5ac7645a03ca0b",
+    "new_sha256": "2ee6909bbd4609e12f0fe8a0fcc54f93de353499b263ec190594c41bad505c67",
+    "default_other_goals": 42,
+    "hard_limit": 64,
+    "next_readonly_plan": "plan_capture_views"
+  },
+  "completion_stop": {
+    "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+    "reason": "calibration_completed_parked",
+    "command": {
+      "topic": "/stop_cmd_vel",
+      "type": "std_msgs/msg/String",
+      "data": "stop"
+    },
+    "takeover": {
+      "active": false,
+      "estop": true,
+      "count": 0
+    },
+    "control": {
+      "active": false,
+      "vx": 0.0,
+      "wz": 0.0,
+      "stop_publish_ms": null
+    },
+    "unsettled_operations": 0,
+    "at_ns": 1796278787989413651
+  },
+  "published_read_permission": {
+    "path": "/home/cas/edge-site/calibration-state/active_calibration.json",
+    "sha256": "a75cc888e9aeb1fe31f3891b84424aed2e4ce26541737571a60c2b3da2b0a78f",
+    "before": {
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o600"
+    },
+    "change": "one published calibration record group-readable for existing Console UID/GID1000; private task state unchanged",
+    "after": {
+      "uid": 0,
+      "gid": 1000,
+      "mode": "0o640"
+    },
+    "at_ns": 1796278939230554538
+  }
+}

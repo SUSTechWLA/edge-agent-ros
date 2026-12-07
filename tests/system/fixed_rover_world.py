@@ -104,11 +104,30 @@ def generate(path, xacro, profile, initial_board="operator"):
       <inertia><ixx>.30</ixx><iyy>.56</iyy><izz>.69</izz></inertia></inertial></link></model></world></sdf>""")
     floor = world.find(".//link[@name='floor']")
     x,y=asset["front_center_xy_m"]
-    if initial_board=="operator":
-        x,y=0.,4.
+    corridor_mode = os.getenv("EDGE_FIXED_CAL_CORRIDOR", "open").strip()
+    if initial_board=="operator" or corridor_mode != "open":
         ET.SubElement(world.find("world"),"plugin",filename="gz-sim-user-commands-system",
                       name="gz::sim::systems::UserCommands")
+    if initial_board=="operator":
+        x,y=0.,4.
     world.find(".//model[@name='calibration_board']/pose").text=f"{x} {y} {asset['outline_m'][1]/2} 0 0 0"
+    if corridor_mode == "constrained":
+        # Block the right-side lateral corridor beside/behind the rover (x <= 0.25 m so the
+        # camera/LiDAR sightline to the 1.4 m board at x = 3.1 m is never occluded) so the rover
+        # completes reachable left/center viewpoints first, then exhausts missing-side reachability
+        # and prompts the operator for the missing right/tilt board angle.
+        w_root = world.find("world")
+        for obs_name, obs_pose, obs_size in (
+            ("corridor_right_barrier", "-0.45 -0.52 0.45 0 0 0", "1.50 0.10 0.9"),
+            ("corridor_right_fwd_post", "0.45 -0.52 0.45 0 0 0", "0.30 0.10 0.9"),
+            ("corridor_rear_barrier", "-0.98 0.10 0.45 0 0 0", "0.10 2.40 0.9"),
+            ("corridor_left_outer_wall", "-0.20 0.85 0.45 0 0 0", "2.00 0.10 0.9"),
+        ):
+            obs_model = ET.fromstring(
+                f'<model name="{obs_name}"><static>true</static><pose>{obs_pose}</pose><link name="body"/></model>'
+            )
+            shape(obs_model.find("link"), "wall", "0 0 0 0 0 0", f"<box><size>{obs_size}</size></box>", (0.45, 0.28, 0.18))
+            w_root.append(obs_model)
     shape(floor,"floor","0 0 -.05 0 0 0","<box><size>18 16 .1</size></box>",(.3,.31,.32))
     shape(floor,"far_wall","5.6 0 1.3 0 0 0","<box><size>.1 5 2.6</size></box>",(.16,.22,.24))
     board = world.find(".//link[@name='board']")

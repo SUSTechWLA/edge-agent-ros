@@ -1,0 +1,3494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Edge Agent ROS — 边缘端具身智能 Agent 核心架构技术分享</title>
+<style>
+  :root {
+    --bg: #f6f7f3;
+    --bg-grid: rgba(15, 55, 58, 0.045);
+    --surface: #ffffff;
+    --surface-soft: #eef2ee;
+    --surface-tint: #e4f1ed;
+    --ink: #102528;
+    --ink-2: #2d474b;
+    --muted: #587175;
+    --border: #d5e0dc;
+    --border-strong: #b6c8c2;
+    --teal: #0b6e63;
+    --teal-dark: #0e3438;
+    --teal-soft: #d7f2ec;
+    --lime: #c8f560;
+    --blue: #1b56b3;
+    --blue-soft: #e0ecff;
+    --amber: #b85d10;
+    --amber-soft: #fef0d9;
+    --rose: #b92043;
+    --rose-soft: #fde5eb;
+    --purple: #6339a8;
+    --purple-soft: #efe8ff;
+    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-lg: 20px;
+    --shadow-sm: 0 2px 8px rgba(16, 37, 40, 0.05);
+    --shadow-md: 0 12px 32px -10px rgba(16, 37, 40, 0.12);
+    --shadow-lg: 0 20px 48px -16px rgba(16, 37, 40, 0.18);
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --nav-h: 58px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: rgba(11, 110, 99, 0.09);
+    color: #094f47;
+    padding: 0.12em 0.42em;
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0.75rem 0;
+    padding: 0.95rem 1.15rem;
+    background: #102629;
+    color: #e2f4ee;
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 0.83rem;
+    line-height: 1.58;
+    overflow-x: auto;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+  /* Top Control Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: var(--nav-h);
+    background: rgba(14, 52, 56, 0.94);
+    backdrop-filter: blur(12px);
+    color: #eaf6f2;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.25rem;
+    gap: 1rem;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-weight: 700;
+    font-size: 0.96rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--lime);
+    box-shadow: 0 0 12px rgba(200, 245, 96, 0.75);
+    display: inline-block;
+  }
+  .brand-badge {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(200, 245, 96, 0.16);
+    color: var(--lime);
+    border: 1px solid rgba(200, 245, 96, 0.35);
+    font-weight: 600;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top-links::-webkit-scrollbar { display: none; }
+  .top-links a {
+    color: rgba(234, 246, 242, 0.78);
+    font-size: 0.82rem;
+    padding: 0.32rem 0.62rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .top-links a:hover,
+  .top-links a.active {
+    background: rgba(255, 255, 255, 0.13);
+    color: #ffffff;
+    text-decoration: none;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+  .btn-top {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f0faf6;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.34rem 0.72rem;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn-top:hover { background: rgba(255, 255, 255, 0.18); }
+  .btn-top.active {
+    background: var(--lime);
+    color: #0f2a2d;
+    border-color: var(--lime);
+  }
+  .kbd {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.04rem 0.32rem;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.22);
+    color: inherit;
+  }
+  .btn-top.active .kbd { background: rgba(15, 42, 45, 0.16); }
+
+  /* Progress hairline */
+  .progress-bar {
+    position: fixed;
+    top: var(--nav-h);
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--teal), var(--lime));
+    z-index: 99;
+    transition: width 0.2s ease;
+  }
+
+  /* Main Container */
+  .deck {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2.2rem;
+  }
+
+  /* Slide Section Card */
+  .slide {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.5rem, 3.2vw, 2.75rem);
+    box-shadow: var(--shadow-md);
+    scroll-margin-top: calc(var(--nav-h) + 1rem);
+    position: relative;
+  }
+  .slide-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.35rem;
+  }
+  .slide h2 {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .slide-sub {
+    margin: 0.45rem 0 0;
+    font-size: 1rem;
+    color: var(--muted);
+    max-width: 66ch;
+  }
+  .slide-num {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Hero Slide */
+  .slide.hero {
+    background:
+      radial-gradient(900px 380px at 88% -10%, rgba(200, 245, 96, 0.18), transparent 60%),
+      radial-gradient(700px 380px at 5% 110%, rgba(11, 110, 99, 0.32), transparent 65%),
+      linear-gradient(135deg, #0d2b2f 0%, #143f44 62%, #0e3237 100%);
+    color: #eef8f5;
+    border-color: #1f4d52;
+    overflow: hidden;
+  }
+  .hero .eyebrow { color: var(--lime); }
+  .hero h1 {
+    margin: 0.3rem 0 0.7rem;
+    font-size: clamp(2rem, 4.1vw, 3.15rem);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .hero .hero-lead {
+    font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+    color: #c9e3dc;
+    max-width: 64ch;
+    margin: 0 0 1.4rem;
+  }
+  .hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.65rem;
+  }
+  .hero-pill {
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.3rem 0.78rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e9f7f3;
+  }
+  .hero-pill strong { color: var(--lime); }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 0.85rem;
+    margin-top: 1.2rem;
+  }
+  .kpi {
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius);
+    padding: 0.95rem 1rem;
+    backdrop-filter: blur(6px);
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--lime);
+    line-height: 1.15;
+  }
+  .kpi-label {
+    font-size: 0.82rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-top: 0.28rem;
+  }
+  .kpi-desc {
+    font-size: 0.75rem;
+    color: rgba(215, 238, 232, 0.78);
+    margin-top: 0.18rem;
+    line-height: 1.42;
+  }
+  .hero-agenda {
+    margin-top: 1.5rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.6rem;
+    font-size: 0.84rem;
+    color: #d6ece6;
+  }
+  .hero-agenda a {
+    color: inherit;
+    padding: 0.42rem 0.65rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background 0.15s;
+  }
+  .hero-agenda a:hover {
+    background: rgba(200, 245, 96, 0.14);
+    border-color: rgba(200, 245, 96, 0.4);
+    text-decoration: none;
+  }
+  .hero-agenda span.idx {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--lime);
+    font-size: 0.78rem;
+  }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card.soft { background: var(--surface-soft); }
+  .card.tint { background: var(--surface-tint); border-color: #b7dbd2; }
+  .card.accent-teal { border-top: 3px solid var(--teal); }
+  .card.accent-blue { border-top: 3px solid var(--blue); }
+  .card.accent-amber { border-top: 3px solid var(--amber); }
+  .card.accent-rose { border-top: 3px solid var(--rose); }
+  .card.accent-purple { border-top: 3px solid var(--purple); }
+  .card h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1.04rem;
+    line-height: 1.35;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .card p { margin: 0.35rem 0; font-size: 0.9rem; color: var(--ink-2); }
+  .card ul { margin: 0.45rem 0 0; padding-left: 1.18rem; font-size: 0.88rem; color: var(--ink-2); }
+  .card li { margin: 0.28rem 0; }
+
+  /* Tags / Badges */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.52rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: var(--mono);
+    letter-spacing: 0.01em;
+    vertical-align: middle;
+  }
+  .tag-teal { background: var(--teal-soft); color: #08544b; }
+  .tag-blue { background: var(--blue-soft); color: #15438c; }
+  .tag-amber { background: var(--amber-soft); color: #8c4509; }
+  .tag-rose { background: var(--rose-soft); color: #8f1632; }
+  .tag-purple { background: var(--purple-soft); color: #4c2785; }
+  .tag-slate { background: #e8eeee; color: #2d474b; }
+
+  /* Callout */
+  .callout {
+    border-radius: var(--radius);
+    padding: 1rem 1.2rem;
+    margin: 1rem 0;
+    border: 1px solid #b5dad1;
+    border-left: 4px solid var(--teal);
+    background: #edf7f4;
+    font-size: 0.92rem;
+  }
+  .callout.warn {
+    border-color: #f0cfa7;
+    border-left-color: var(--amber);
+    background: #fdf6ea;
+  }
+  .callout.danger {
+    border-color: #f1bcc8;
+    border-left-color: var(--rose);
+    background: #fef2f5;
+  }
+  .callout strong { color: var(--ink); }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 1rem 0;
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 0.68rem 0.85rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: #edf3f1;
+    color: var(--teal-dark);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f8fbfa; }
+
+  /* Comparison Rows (Pain vs Solution) */
+  .vs-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+    margin: 1rem 0;
+  }
+  .vs-row {
+    display: grid;
+    grid-template-columns: 175px 1fr 34px 1.25fr;
+    gap: 0.85rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fafcfb;
+  }
+  .vs-dim { font-weight: 700; font-size: 0.9rem; color: var(--ink); }
+  .vs-bad {
+    background: #fff5f7;
+    border: 1px solid #f5ccd5;
+    border-radius: 9px;
+    padding: 0.58rem 0.78rem;
+    font-size: 0.85rem;
+    color: #7c1830;
+  }
+  .vs-arrow {
+    text-align: center;
+    font-weight: 800;
+    color: var(--teal);
+    font-size: 1.1rem;
+  }
+  .vs-good {
+    background: #eef9f6;
+    border: 1px solid #bae2d8;
+    border-radius: 9px;
+    padding: 0.58rem 0.78rem;
+    font-size: 0.85rem;
+    color: #0b4a43;
+  }
+
+  /* Interactive Tabs & Filter Pills */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0.8rem 0 1.1rem;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { border-color: var(--teal); color: var(--teal); }
+  .tab-btn.active {
+    background: var(--teal);
+    color: #ffffff;
+    border-color: var(--teal);
+    box-shadow: 0 4px 12px rgba(11, 110, 99, 0.25);
+  }
+
+  /* Module Cards Filterable */
+  .module-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .module-card.hidden { display: none; }
+  .module-meta {
+    margin-top: 0.7rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed var(--border);
+    font-size: 0.79rem;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+  }
+
+  /* Interactive SVG Architecture Workspace (Full-Width + Click Modal) */
+  .arch-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.65rem;
+  }
+  .arch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.9rem;
+    background: #f3f7f5;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.84rem;
+    color: var(--ink-2);
+    margin-bottom: 0.55rem;
+  }
+  .arch-legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.15rem;
+    align-items: center;
+  }
+  .arch-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .arch-legend-hint {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--teal);
+    background: var(--teal-soft);
+    border: 1px solid #9fd4c8;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .lg-core { width: 18px; height: 11px; border-radius: 3px; background: #fff; border: 2px solid #1b56b3; display: inline-block; }
+  .lg-plug { width: 18px; height: 11px; border-radius: 3px; background: #fff; border: 2px dashed #0b6e63; display: inline-block; }
+  .lg-ctrl { width: 18px; height: 0; border-top: 2px solid #1b56b3; display: inline-block; }
+  .lg-fact { width: 18px; height: 0; border-top: 2px dashed #0b6e63; display: inline-block; }
+  .svg-stage {
+    width: 100%;
+    background: #fbfcfa;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 0.9rem;
+    overflow-x: auto;
+    box-shadow: var(--shadow-sm);
+  }
+  .svg-stage svg {
+    width: 100%;
+    min-width: 960px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .arch-node {
+    cursor: pointer;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+  }
+  .arch-node:hover rect.node-box { stroke-width: 2.8; filter: drop-shadow(0 5px 12px rgba(11, 110, 99, 0.24)); }
+  .arch-node.selected rect.node-box { stroke: #0b6e63; stroke-width: 3.2; filter: drop-shadow(0 6px 14px rgba(11, 110, 99, 0.28)); }
+  .arch-node.dimmed { opacity: 0.16; }
+  .arch-edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
+  .arch-edge.dimmed { opacity: 0.08; }
+  .arch-edge.lit { stroke-width: 2.6 !important; }
+
+  /* Compact Quick-Status Bar below full-width SVG */
+  .arch-quickbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    padding: 0.62rem 1rem;
+    background: #f5faf8;
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    font-size: 0.86rem;
+    color: var(--ink-2);
+  }
+  .arch-quickbar-main {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .arch-quickbar-title {
+    font-weight: 700;
+    color: var(--teal-dark);
+    white-space: nowrap;
+  }
+  .arch-quickbar-desc {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 680px;
+  }
+  .arch-quickbar-btn {
+    border: 1px solid var(--teal);
+    background: var(--teal);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0.34rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+    white-space: nowrap;
+  }
+  .arch-quickbar-btn:hover { background: var(--teal-dark); transform: translateY(-1px); }
+
+  /* Click-to-Inspect Modal Dialog */
+  .arch-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 320;
+    background: rgba(11, 29, 32, 0.56);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  .arch-modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .arch-modal-card {
+    width: min(860px, 95vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    box-shadow: 0 28px 70px rgba(10, 32, 35, 0.32);
+    padding: 1.45rem 1.65rem 1.3rem;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.18s ease;
+  }
+  .arch-modal-backdrop.open .arch-modal-card {
+    transform: translateY(0) scale(1);
+  }
+  .arch-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .arch-modal-head h3 {
+    margin: 0.45rem 0 0.25rem;
+    font-size: 1.28rem;
+    color: var(--teal-dark);
+    line-height: 1.3;
+  }
+  .arch-modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink-2);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .arch-modal-close:hover { background: var(--rose-soft); color: var(--rose); border-color: #f3b5c4; }
+  .arch-modal-desc {
+    font-size: 0.94rem;
+    color: var(--ink-2);
+    margin: 0.85rem 0 1rem;
+    line-height: 1.65;
+  }
+  .arch-modal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+  @media (max-width: 720px) {
+    .arch-modal-grid { grid-template-columns: 1fr; }
+  }
+  .insp-card {
+    background: #f6faf8;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+  .insp-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--teal);
+    margin-bottom: 0.32rem;
+  }
+  .arch-modal-foot {
+    margin-top: 1.1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .arch-modal-nav {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .arch-modal-nav button {
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .arch-modal-nav button:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+    background: var(--teal-soft);
+  }
+
+  /* Interactive Step-by-Step Flow Simulator */
+  .sim-shell {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fafcfa;
+    padding: 1.15rem;
+    margin-top: 0.8rem;
+  }
+  .sim-prompt {
+    background: var(--teal-dark);
+    color: #eef9f5;
+    border-radius: 10px;
+    padding: 0.85rem 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .sim-prompt-text { font-size: 0.96rem; font-weight: 600; }
+  .sim-prompt-text span { color: var(--lime); font-family: var(--mono); font-size: 0.82rem; margin-right: 0.5rem; }
+  .sim-controls { display: flex; gap: 0.45rem; align-items: center; }
+  .btn-step {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.34rem 0.78rem;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .btn-step:hover { background: rgba(255, 255, 255, 0.22); }
+  .btn-step.primary { background: var(--lime); color: #0e2e31; border-color: var(--lime); }
+
+  .timeline-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+  }
+  .t-step {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 0.65rem 0.72rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .t-step:hover { border-color: var(--teal); }
+  .t-step.done { background: #eef8f5; border-color: #9dd4c7; }
+  .t-step.active {
+    background: var(--teal);
+    color: #ffffff;
+    border-color: var(--teal);
+    box-shadow: 0 6px 16px rgba(11, 110, 99, 0.26);
+  }
+  .t-step.active.danger-step { background: var(--rose); border-color: var(--rose); }
+  .t-step-num { font-family: var(--mono); font-size: 0.72rem; opacity: 0.8; font-weight: 700; }
+  .t-step-title { font-size: 0.84rem; font-weight: 700; margin-top: 0.18rem; line-height: 1.3; }
+  .t-step-owner { font-size: 0.73rem; opacity: 0.82; margin-top: 0.18rem; font-family: var(--mono); }
+
+  .sim-detail {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    padding: 1.05rem 1.2rem;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 1rem;
+  }
+  .sim-detail h4 { margin: 0 0 0.4rem; font-size: 1.02rem; color: var(--teal-dark); }
+  .sim-kv {
+    background: #f5f9f8;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.83rem;
+  }
+  .sim-kv div { margin: 0.26rem 0; }
+
+  /* Role Value Matcher */
+  .role-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fafcfa;
+    padding: 1.25rem;
+  }
+  .role-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .role-header h3 { margin: 0; font-size: 1.18rem; color: var(--teal-dark); }
+  .ba-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.95rem;
+    margin-bottom: 0.95rem;
+  }
+  .ba-box {
+    border-radius: 11px;
+    padding: 0.95rem 1.05rem;
+    font-size: 0.88rem;
+  }
+  .ba-box.before { background: #fff6f7; border: 1px solid #f4cad4; }
+  .ba-box.after { background: #edf9f5; border: 1px solid #b4dfd5; }
+  .ba-box h4 { margin: 0 0 0.45rem; font-size: 0.9rem; }
+  .ba-box ul { margin: 0; padding-left: 1.15rem; }
+  .ba-box li { margin: 0.25rem 0; }
+  .role-footer {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 0.95rem;
+  }
+
+  /* Frontend Architecture Strip & Workbench Panel */
+  .fe-pipeline {
+    display: grid;
+    grid-template-columns: 1.15fr 46px 1.05fr 46px 1fr;
+    gap: 0.5rem;
+    align-items: stretch;
+    margin: 0.9rem 0 1.15rem;
+  }
+  .fe-stage {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.9rem 1rem;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+  }
+  .fe-stage.browser { border-top: 3px solid var(--teal); background: #f4fbf9; }
+  .fe-stage.bff { border-top: 3px solid var(--blue); background: #f4f8ff; }
+  .fe-stage.backend { border-top: 3px solid var(--rose); background: #fff6f8; }
+  .fe-stage h4 { margin: 0; font-size: 0.95rem; color: var(--ink); display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .fe-stage p { margin: 0.15rem 0; font-size: 0.82rem; color: var(--ink-2); }
+  .fe-stage ul { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.81rem; color: var(--ink-2); }
+  .fe-stage li { margin: 0.18rem 0; }
+  .fe-bridge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--teal);
+    font-weight: 800;
+    font-size: 1rem;
+    gap: 0.2rem;
+  }
+  .fe-bridge small {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+  .fe-panel {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: #fafcfa;
+    padding: 1.15rem 1.25rem;
+  }
+  .fe-panel-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+  .fe-meta-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    font-size: 0.83rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  /* Speaker Notes */
+  .speaker-note {
+    display: none;
+    margin-top: 1.25rem;
+    padding: 0.95rem 1.15rem;
+    border-radius: 11px;
+    background: #fffbeb;
+    border: 1px dashed #d99b26;
+    font-size: 0.86rem;
+    color: #5c3d08;
+  }
+  .speaker-note strong.sn-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #9a5508;
+    margin-bottom: 0.35rem;
+    font-size: 0.82rem;
+    letter-spacing: 0.03em;
+  }
+  .speaker-note p { margin: 0.28rem 0; }
+  body.show-notes .speaker-note { display: block; }
+
+  /* Presentation (Keynote / Slide) Mode */
+  body.slide-mode { overflow: hidden; }
+  body.slide-mode .deck {
+    max-width: 1280px;
+    height: calc(100vh - var(--nav-h) - 56px);
+    padding: 1rem 1.25rem;
+    display: block;
+    overflow-y: auto;
+  }
+  body.slide-mode .slide {
+    display: none;
+    min-height: calc(100vh - var(--nav-h) - 90px);
+    animation: fadeSlide 0.22s ease;
+  }
+  body.slide-mode .slide.current-slide { display: block; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide-hud {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: rgba(14, 52, 56, 0.95);
+    backdrop-filter: blur(10px);
+    color: #e6f5f0;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 0 1.25rem;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 100;
+  }
+  body.slide-mode .slide-hud { display: flex; }
+  .hud-dots { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+  .hud-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hud-dot.active { width: 28px; background: var(--lime); }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .grid-2, .grid-3, .grid-4, .arch-workspace, .sim-detail, .ba-grid, .role-footer, .fe-pipeline, .fe-panel-grid {
+      grid-template-columns: 1fr;
+    }
+    .fe-bridge { transform: rotate(90deg); padding: 0.2rem 0; }
+    .vs-row { grid-template-columns: 1fr; gap: 0.45rem; }
+    .vs-arrow { transform: rotate(90deg); }
+    .top-links { display: none; }
+    .inspector-panel { position: static; }
+  }
+
+  /* Print / PDF Export */
+  @media print {
+    body { background: #ffffff; }
+    .topbar, .progress-bar, .slide-hud, .top-actions { display: none !important; }
+    .deck { padding: 0; gap: 1rem; max-width: none; }
+    .slide {
+      display: block !important;
+      box-shadow: none;
+      border: 1px solid #cbd5e1;
+      break-inside: avoid;
+      page-break-after: always;
+    }
+    .slide.hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .speaker-note { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span>Edge Agent ROS · 核心架构分享</span>
+    <span class="brand-badge">v1.1.1-live · 实车深度升级</span>
+  </div>
+  <nav class="top-links" id="topLinks" aria-label="章节导航">
+    <a href="#s0" data-slide="0">概览</a>
+    <a href="#s1" data-slide="1">1. 痛点破局</a>
+    <a href="#s2" data-slide="2">2. 设计思想</a>
+    <a href="#s3" data-slide="3">3. 模块全景</a>
+    <a href="#s4" data-slide="4">4. 插件架构</a>
+    <a href="#s5" data-slide="5">5. 前端与BFF</a>
+    <a href="#s6" data-slide="6">6. 链路推演</a>
+    <a href="#s7" data-slide="7">7. 提供什么</a>
+    <a href="#s8" data-slide="8">8. 团队贡献</a>
+    <a href="#s9" data-slide="9">9. 边界路线</a>
+  </nav>
+  <div class="top-actions">
+    <button class="btn-top" id="btnNotes" type="button" title="展开或隐藏演讲口播要点 (快捷键 N)">
+      口播要点 <span class="kbd">N</span>
+    </button>
+    <button class="btn-top" id="btnMode" type="button" title="在长文浏览与幻灯片放映模式间切换 (快捷键 P)">
+      幻灯片模式 <span class="kbd">P</span>
+    </button>
+  </div>
+</header>
+
+<main class="deck" id="deck">
+
+  <!-- ==================== SLIDE 0: HERO ==================== -->
+  <section class="slide hero current-slide" id="s0" data-title="开场：边缘端具身智能 Agent 核心架构">
+    <div class="eyebrow">ARCHITECTURE TECH TALK · EDGE EMBODIED AGENT</div>
+    <h1>Edge Agent ROS：边缘端具身智能 Agent 核心架构全景</h1>
+    <p class="hero-lead">
+      <strong>一套覆盖「前端 3D 数字孪生与人机协同工作台 ↔ Console BFF 归档网关 ↔ DSH 任务内核与双路径大脑 ↔ 具身算法与异构适配 ↔ C++20 感知与物理权威」的全栈边缘端 Agent 框架。</strong><br />
+      本次分享全面讲清前后端整体框架概念、每个模块职责与内部细节、模块间单向契约边界，以及这套底座如何赋能团队其他同学的日常工作。
+    </p>
+    <div class="hero-pills">
+      <span class="hero-pill"><strong>DSH × Cordis</strong> 微内核 + 全栈插件化</span>
+      <span class="hero-pill"><strong>ROAM</strong> 四通道语义-空间解耦</span>
+      <span class="hero-pill"><strong>C++20 -O3</strong> 感知降载 -93% · 稳态去抖 -95%</span>
+      <span class="hero-pill"><strong>SDD-070 ~ 073</strong> 双路径 · 3D 驾驶舱 · 人机协同 · 暂停恢复</span>
+      <span class="hero-pill"><strong>LingAo + Orin NX</strong> 实车闭环验收</span>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-val">-93.0%</div>
+        <div class="kpi-label">Orin NX 实机感知 CPU 骤降</div>
+        <div class="kpi-desc">C++20 -O3 重构：CPU 260.8%→18.2%、内存 -49%、地图帧率 1→10.1 Hz</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">-95.0%</div>
+        <div class="kpi-label">实机多源传感器闪烁收敛</div>
+        <div class="kpi-desc">/scan 闪烁 60→3、栅格 423→23(-94.6%)、D435 3D 重合率 36%→88%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">414.61 m</div>
+        <div class="kpi-label">超长程巡航 &amp; 0.111 m 绕楼归位</div>
+        <div class="kpi-desc">77 段接力终点误差 6.50 cm；435.8 m 跑圈在线消漂率 97.5%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">5.80 mm</div>
+        <div class="kpi-label">自然语言自标定 &amp; 锁车补姿</div>
+        <div class="kpi-desc">自主换位优先，走廊受阻自动锁车+人机补姿+退场重授权，热刷新真彩</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">0.00 m</div>
+        <div class="kpi-label">危险指令与盲区零误动作</div>
+        <div class="kpi-desc">断环/台阶/野地 GPS 零位移拦截；前向缺流严标 NaN 杜绝假净空</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">SDD-072</div>
+        <div class="kpi-label">通用人机协同 + 3D 走廊实机落地</div>
+        <div class="kpi-desc">全页签提醒条/语音/SVG 引导 + 3D 规划路径扫掠走廊，13/13 容器在线</div>
+      </div>
+    </div>
+
+    <div class="hero-agenda">
+      <a href="#s1" data-jump="1"><span class="idx">01</span>为什么不能「LLM 直连 ROS」？</a>
+      <a href="#s2" data-jump="2"><span class="idx">02</span>核心设计思想：后端支柱 × 前端哲学</a>
+      <a href="#s3" data-jump="3"><span class="idx">03</span>全仓模块全景拆解（5 层 13 模块）</a>
+      <a href="#s4" data-jump="4"><span class="idx">04</span>插件化全景架构图：微内核 × 全栈扩展面</a>
+      <a href="#s5" data-jump="5"><span class="idx">05</span>前端与 Console BFF 架构深潜（6 大工作台）</a>
+      <a href="#s6" data-jump="6"><span class="idx">06</span>端到端全链路推演（4 大真实场景）</a>
+      <a href="#s7" data-jump="7"><span class="idx">07</span>对外提供的 8 大即用能力资产</a>
+      <a href="#s8" data-jump="8"><span class="idx">08</span>对各岗位同事的帮助与对接指南</a>
+      <a href="#s9" data-jump="9"><span class="idx">09</span>本轮升级速览、诚实边界与路线</a>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（开场 · 约 2 分钟）</strong>
+      <p>1. 开门见山定调：我们做的不是“套壳聊天机器人”，而是<strong>一套从浏览器 3D 数字孪生工作台到 Jetson Orin NX C++20 运动与感知内核的全栈边缘端 Agent 框架</strong>。</p>
+      <p>2. 强调四个关键词：<strong>自然语言全周期闭环</strong>（标定→建图→导航）、<strong>物理安全与感知稳态实机验收</strong>（CPU -93%、闪烁 -95%）、<strong>零构建多工作台前端与通用人机协同</strong>（3D 路径走廊 + SDD-072 语音/SVG 引导）、以及<strong>跨团队高复用底座</strong>。</p>
+      <p>3. 提示大家：可按右上角「幻灯片模式 (P)」逐页展示，第 4/5/6/8 页均有现场可点击的交互演示。</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 1: WHY / PAIN POINTS ==================== -->
+  <section class="slide" id="s1" data-title="1. 为什么不能直接「LLM + ROS」？">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">01 / PROBLEM STATEMENT · 痛点破局</div>
+        <h2>为什么传统「大模型直连 ROS 脚本」上不了真车？</h2>
+        <p class="slide-sub">学术 Demo 里把所有功能塞进一个 Python Tool 列表就能跑通；但一旦进入百米级园区或四驱实车物理闭环，以下 6 个工程坑会立刻引爆。</p>
+      </div>
+      <span class="slide-num">01 / 09</span>
+    </div>
+
+    <div class="vs-grid">
+      <div class="vs-row">
+        <div class="vs-dim">① 能力耦合与上下文爆炸</div>
+        <div class="vs-bad"><strong>传统做法：</strong>把查日志、验结果、发速度、修代码全塞进 LLM Tool 列表；Prompt 迅速膨胀，且只能祈祷大模型“自觉调用检查函数”。</div>
+        <div class="vs-arrow">→</div>
+        <div class="vs-good"><strong>我们的解法：</strong><code>Plugin ≠ Service ≠ Tool</code> 三元解耦。模型只见极简高层 Tool；验收、会话、巡检、自演进全部做成 <strong>0-Tool 独立服务</strong>，由内核按契约强执行。</div>
+      </div>
+
+      <div class="vs-row">
+        <div class="vs-dim">② HTTP 200 误判为物理到位</div>
+        <div class="vs-bad"><strong>传统做法：</strong>接口返回 200 或模型输出“已到达”就标记成功；网络抖动超时直接重发，导致机器人二次前冲或重复采样。</div>
+        <div class="vs-arrow">→</div>
+        <div class="vs-good"><strong>我们的解法：</strong>全局唯一 <code>operation_id</code> 幂等账本 + <strong>后置独立见证（Post-Execute Witness）</strong>。提供者回执仅作 <code>candidate</code>，须经 C++20 核验 <code>≤0.12m + ≥3帧静止</code> 或独立验收器证实才写 <code>SUCCEEDED</code>。</div>
+      </div>
+
+      <div class="vs-row">
+        <div class="vs-dim">③ 升级改代码引发在途串扰</div>
+        <div class="vs-bad"><strong>传统做法：</strong>运行中直接覆盖 Python 文件或硬重启进程，正在走的导航参数错位、传感器句柄与 DDS 订阅泄漏、车停在半路无人认领。</div>
+        <div class="vs-arrow">→</div>
+        <div class="vs-good"><strong>我们的解法：</strong><strong>软硬件双轨分治（SDD-045）</strong>。纯软件走 <code>SoftRuntime</code> 预约冻结 + <code>draining</code> 排空热换版；物理设备走 <code>Physical Lease + epoch</code> 独占租约，<strong>严禁运行期热换运动代码</strong>。</div>
+      </div>
+
+      <div class="vs-row">
+        <div class="vs-dim">④ 告警风暴越权驱动底盘</div>
+        <div class="vs-bad"><strong>传统做法：</strong>任何脚本监听到障碍或告警话题就直接往 <code>/cmd_vel</code> 发速度，绕过导航仲裁和人工急停；全量对话历史跨任务共享引发幻觉连锁反应。</div>
+        <div class="vs-arrow">→</div>
+        <div class="vs-good"><strong>我们的解法：</strong><strong>事实流与运动控制权绝对正交</strong>。发布 <code>EventBus</code> 事件绝不授执行权；只有幂等 <code>Trigger</code> 能建单；底盘速度仅经 <code>edge_core → gateway → ros_adapter → :7070 遥控仲裁</code> 单通道输出。</div>
+      </div>
+
+      <div class="vs-row">
+        <div class="vs-dim">⑤ 慢速大模型 vs 高频物理安全</div>
+        <div class="vs-bad"><strong>传统做法：</strong>让 1–5 秒返回一次的大模型直接吐坐标或速度——要么穿墙切角、轮式冲下台阶，要么网络卡顿时触发看门狗顿挫甚至盲开撞墙。</div>
+        <div class="vs-arrow">→</div>
+        <div class="vs-good"><strong>我们的解法：</strong>日常走 <strong>ROAM 语义-空间解耦委托</strong>（模型出拓扑/代价，C++ 高频避障）；框架超纲才启 <strong><code>frontier_harness</code> + <code>20Hz SafetyShield</code> 微步脉冲自动驻留</strong>，物理防撞永不降级。</div>
+      </div>
+
+      <div class="vs-row">
+        <div class="vs-dim">⑥ 实机算力抖动与人机割裂</div>
+        <div class="vs-bad"><strong>传统做法：</strong>Python 处理双 3D 雷达吃满 260% CPU，非重复扫描与深度飞点让地图狂闪；前向断流仍伪造 16m 空旷；需要现场人协助时提示埋在角落看不见。</div>
+        <div class="vs-arrow">→</div>
+        <div class="vs-good"><strong>我们的解法：</strong><strong>C++20 -O3 感知引擎 + 四层稳态去抖</strong>（CPU 降 93%、闪烁降 95%、运动即清零拖影、盲区严标 <code>NaN</code>）+ <strong><code>SDD-072</code> 全页签语音/SVG 人机协同中心</strong>与 3D 规划走廊透视。</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>一句话总结设计原点：</strong>把<strong>「不确定的 AI 推理」</strong>关在契约与沙箱的笼子里，把<strong>「确定的物理安全、账本幂等、坐标与停稳证明」</strong>交由 C++20 内核与零依赖契约层死守底线。
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 3 分钟）</strong>
+      <p>1. 建议用同事最有体感的一句话切入：“大家做过机器人或 Agent 都知道，Demo 跑通只要三天，但要让一台几十公斤的四驱车在有人的楼里不撞墙、不发疯、出事还能说清楚为什么，90% 的工作量全在这 5 个坑里。”</p>
+      <p>2. 重点点出第 ② 点和第 ⑤ 点：软件世界里 HTTP 200 就是成功，但在物理世界里，动作发出去可能半路被行人挡住、可能轮子打滑、可能网关重启，所以<strong>必须有独立于执行者的见证（Witness）和可对账的 operation_id</strong>。</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: DESIGN PHILOSOPHY ==================== -->
+  <section class="slide" id="s2" data-title="2. 核心设计思想：后端四大支柱 × 前端工程哲学">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">02 / DESIGN PHILOSOPHY · 全局设计思想</div>
+        <h2>架构的灵魂：后端 DSH × ROAM 安全底座 + 前端零构建数字孪生哲学</h2>
+        <p class="slide-sub">一套完整的边缘端 Agent 不仅要有“不撞墙、可对账的后端内核”，还必须有“零重型构建、诚实呈现传感证据、人机协同零侵入的前端架构”。</p>
+      </div>
+      <span class="slide-num">02 / 09</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card accent-teal">
+        <h3>支柱一：<code>Plugin ≠ Service ≠ Tool</code> 三元解耦 <span class="tag tag-teal">DSH 范式</span></h3>
+        <ul>
+          <li><strong>Plugin（装卸单元）</strong>：承载依赖声明、版本号、配置 Schema 与隔离边界；一个插件可提供 0 个、1 个或多个能力。</li>
+          <li><strong>Tool（模型可见菜单）</strong>：只把极简、语义正交的高层动作暴露给 LLM（如 <code>survey_area</code>、<code>navigate_place</code>、<code>topological_patrol</code>）。</li>
+          <li><strong>Service &amp; 0-Tool Consumer（模块契约）</strong>：<code>session.read</code>、<code>verify.*</code> 后置验收、<code>Watchdog</code> 巡检、软件自演进对大模型暴露 <strong>0 个 Tool</strong>，消除模型“忘掉调检查”的风险。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-blue">
+        <h3>支柱二：<code>Soft</code> vs <code>Physical</code> 双轨生命周期 <span class="tag tag-blue">Cordis 映射 · SDD-045</span></h3>
+        <ul>
+          <li><strong>Soft 轨（纯软件计算/查询/会话）</strong>：运行于无设备权限的 <code>SoftRuntime</code>（<code>Context</code> 六原语 + <code>Fiber</code> 逆序清理），支持版本冻结预约（<code>pin</code>）、<code>draining</code> 排空在途请求后安全热换版。</li>
+          <li><strong>Physical 轨（底盘/雷达/相机采集）</strong>：由 <code>physical_controller</code> 持有独占租约与单调 <code>epoch</code> 围栏，<strong>哪怕只读原始相机也走此轨</strong>；严禁运行时热换运动代码，变更必须先停稳交接。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-amber">
+        <h3>支柱三：ROAM 解耦 + 几何单调否决 + 盲区严标 NaN <span class="tag tag-amber">SDD-059 / 061 ~ 071</span></h3>
+        <ul>
+          <li><strong>频率与空间分离</strong>：大模型做低频（0.1 Hz）拓扑选点与语义代价打分，高频（10–20 Hz）障碍规避与跟踪由确定性 A* 和 C++20 执行。</li>
+          <li><strong>单调安全铁律（<code>monotonic_cell_admitted</code>）</strong>：几何障碍或超出底盘 <code>min_steppable</code> 越障门限<strong>无条件一票否决（<code>+∞</code>）</strong>；语义高分绝不能盖过墙体，TTL 过期自动退回纯几何规划。</li>
+          <li><strong>未知绝不伪造净空 &amp; 运动零拖影</strong>：前向传感器缺流时严标 <code>NaN / unobserved_bins</code>（杜绝假 16m 空旷）；静止多帧稳态滤波在车体一动即瞬间清空，兼顾稳态精度与动态实时性。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-rose">
+        <h3>支柱四：四个互不越权的状态所有者 + 零侵入协同 <span class="tag tag-rose">权责正交 · SDD-072</span></h3>
+        <ul>
+          <li><strong>① Agent Kernel（<code>tasks.db</code>）</strong>：语言任务与步骤终态的<strong>唯一所有者</strong>。</li>
+          <li><strong>② C++20 运动权威（<code>edge_core + gateway + ros_adapter</code>）</strong>：底盘控制权、碰撞防护与停稳证明的<strong>唯一所有者</strong>。</li>
+          <li><strong>③ 双轨宿主（<code>SoftRuntime / physical_controller</code>）</strong>：软件引用计数与硬件独占租约所有者。</li>
+          <li><strong>④ 事实脊柱与人机中心（<code>ModuleJournal / Console / InteractionHub</code>）</strong>：只读投影与跨模块人机路由转交，<strong>严禁反向篡改终态或绕过内核控车</strong>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Dual Path Governance & Frontend Philosophy -->
+    <div class="grid-2" style="margin-top: 1.05rem;">
+      <div class="card accent-purple soft">
+        <h3>云边双路径治理：分界在于「行动自由度」 <span class="tag tag-purple">SDD-070</span></h3>
+        <ul>
+          <li><strong>路径一（框架结构化主路径 <code>EDGE_NATIVE_PATH</code>）</strong>：99% 常规任务走此路；<strong>模型自由选本地 Qwen3 或云端 Claude / GPT / DeepSeek / Gemini</strong>，但只准选注册 Tool 并走六层 ROAM + C++20 管线。</li>
+          <li><strong>路径二（受限自由接管 <code>frontier_harness/</code>）</strong>：仅框架超纲困境时触发，支持微步探索、AST 沙箱脚本与 MCP 接入；强制锁入 <strong><code>TakeoverPolicy</code> 五重铁笼</strong>（实车值守确认 / <code>5m</code> 围栏 / 3 次违规熔断 / 无 import 沙箱 / <code>20Hz SafetyShield</code>）。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-teal tint">
+        <h3>前端与 Console BFF 四大工程哲学 <span class="tag tag-teal">SDD-068 / 071 / 072</span></h3>
+        <ul>
+          <li><strong>零前端构建链 + 纯函数可测</strong>：~35 个原生 ES/Canvas 模块零打包直接跑在 Jetson ARM64；几何投影/拾取/人机状态机抽离为纯函数，Node VM 毫秒级单测（<code>26/26</code>）。</li>
+          <li><strong>只读投影 + 受控代理（零直控权）</strong>：浏览器永远不直连 DDS 或发 <code>/cmd_vel</code>；所有写操作经 BFF 同源校验与 <code>observe_only</code> 门禁转交原状态所有者。</li>
+          <li><strong>高压缩诚实表达 &amp; 零缓存错配</strong>：点云 <code>1mm Int16</code> Base64 传输，严分实测/标称/未标定状态；<code>no-store</code> + <code>?v=1.1.7</code> 消除容器升级缓存错配，高频轮询保草稿不丢。</li>
+          <li><strong>可验证前端插件挂载（<code>view-plugins.js</code>）</strong>：外部独立视图须先核验 <code>history.db</code> 启动事件再探活挂载，杜绝错误端口串连。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 4 分钟）</strong>
+      <p>1. 这一页是整场分享最核心的“思想钢印”。如果同事听完只记住四句话，我希望是：<strong>① Plugin/Service/Tool 三分；② 软硬双轨生命周期；③ 语义不能覆盖物理障碍（单调安全铁律）；④ 四个状态所有者互不越权</strong>。</p>
+      <p>2. 特别澄清很多同事容易误解的一点（SDD-070）：<strong>路径一也能用云端强模型（比如 DeepSeek / Claude）！</strong> 两条路径的分水岭不是“本地 vs 云端”，而是“要不要打破固定 Tool 框架、开放微步探索与现场写沙箱脚本的自由度”。开放自由度就必须套上五重铁笼。</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: MODULE PANORAMA ==================== -->
+  <section class="slide" id="s3" data-title="3. 全仓模块全景拆解（5 层 13 模块）">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">03 / MODULE PANORAMA · 全栈模块功能全景</div>
+        <h2>从前端驾驶舱到 C++20 运动内核：全仓 13 大核心模块拆解</h2>
+        <p class="slide-sub">仓库按严格的单向依赖划分为 <strong>Layer 0 → Layer 4</strong> 五层（全部源码可追溯，下方可按层级筛选查看）。</p>
+      </div>
+      <span class="slide-num">03 / 09</span>
+    </div>
+
+    <div class="tabs" id="layerTabs" role="tablist">
+      <button class="tab-btn active" data-layer="all" type="button">全部层级 (13 模块)</button>
+      <button class="tab-btn" data-layer="L0" type="button">Layer 0 · 公共契约</button>
+      <button class="tab-btn" data-layer="L1" type="button">Layer 1 · Agent 内核</button>
+      <button class="tab-btn" data-layer="L2" type="button">Layer 2 · 插件 / 算法 / 模型 / 适配</button>
+      <button class="tab-btn" data-layer="L3" type="button">Layer 3 · C++20 运动与感知权威</button>
+      <button class="tab-btn" data-layer="L4" type="button">Layer 4 · Console BFF &amp; 多工作台前端</button>
+    </div>
+
+    <div class="grid-3" id="moduleGrid">
+      <!-- L0 -->
+      <div class="card module-card accent-teal" data-layer="L0">
+        <div>
+          <h3>公共契约层 <span class="tag tag-teal">Layer 0</span></h3>
+          <p>全仓的“宪法与数据结构词典”。定义事件信封、插件 v2 描述符、WGS84↔ENU 与单天线 RTK 航向配准、ROAM 四通道语义代价图、标定注册表、云端前沿协作协议、通用人机交互契约。</p>
+          <ul>
+            <li><strong>零外部依赖红线</strong>：仅允许 Python 标准库，严禁导入 <code>rclpy</code> / <code>numpy</code> / 业务包。</li>
+            <li>内置 <code>conformance.py</code> 协议合规检测器，给所有外部插件一键做体检。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>edge_contracts/</code></span>
+          <span><strong>状态归属：</strong>纯数据结构与纯函数（无运行期状态）</span>
+        </div>
+      </div>
+
+      <!-- L1 -->
+      <div class="card module-card accent-blue" data-layer="L1">
+        <div>
+          <h3>DSH 任务内核与双轨宿主 <span class="tag tag-blue">Layer 1</span></h3>
+          <p>语言任务大脑与事务中枢。负责三元组幂等接单、受约束规划（一次性冻结计划 + <code>feedback_plan</code> 多步闭环）、版本绑定冻结（<code>pin</code>）、独立后置验收队列、云端升级自修复协调器。</p>
+          <ul>
+            <li>完全不直接连 ROS 2 DDS，彻底隔离底层驱动崩溃与频率抖动。</li>
+            <li>包含 <code>SoftRuntime</code>（热换版）与 <code>physical_controller</code>（硬件租约）。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>agent/kernel/</code> · <code>agent/service.py</code> · <code>planning.py</code> · <code>cloud_escalation.py</code></span>
+          <span><strong>账本：</strong><code>tasks.db</code> (SQLite WAL) · 端口 <code>:8080</code></span>
+        </div>
+      </div>
+
+      <!-- L2: Model Provider -->
+      <div class="card module-card accent-purple" data-layer="L2">
+        <div>
+          <h3>多云 + 本地统一模型路由 <span class="tag tag-purple">Layer 2</span></h3>
+          <p>对外暴露统一 Ollama 兼容 <code>/api/chat</code> 接口，按前缀无缝路由到本地 <code>Qwen3</code>（板端内置 <code>compose/ollama-hardware.yaml</code>，自动注 <code>think=false</code> + <code>q8_0</code> KV Cache）或云端 <code>DeepSeek / Claude / GPT-Astra / Gemini</code>。</p>
+          <ul>
+            <li>强制执行 <code>structured.matches</code> 本地 JSON Schema 二次强校验与代码块剥离。</li>
+            <li>凭据仅从容器只读 <code>/run/secrets/</code> 读取，审计日志零密钥泄漏。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>model_provider/</code> · <code>compose/ollama-hardware.yaml</code></span>
+          <span><strong>服务：</strong><code>model-provider :8134</code> · 本地 Ollama <code>:11434</code></span>
+        </div>
+      </div>
+
+      <!-- L2: Frontier Harness -->
+      <div class="card module-card accent-purple" data-layer="L2">
+        <div>
+          <h3>受限前沿接管与 MCP 桥 <span class="tag tag-purple">Layer 2 · Path 2</span></h3>
+          <p>当框架内固定 Tool 无法化解极端困境时触发的第二执行路径。支持强模型多轮探测、AST 静态沙箱临时脚本 <code>run_skill(obs, robot)</code>，并暴露标准 MCP Server 供外部 Claude Code / Codex 接入。</p>
+          <ul>
+            <li>强制套上 <code>TakeoverPolicy</code> 五重铁笼：实车值守确认、5m 电子围栏、连续 3 次违规熔断、无 import 沙箱、20Hz 护盾兜底。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>frontier_harness/</code> (<code>agent_loop.py</code> · <code>sandbox.py</code> · <code>mcp_server.py</code>)</span>
+          <span><strong>配合：</strong><code>ros_adapter/frontier_direct_control.py</code></span>
+        </div>
+      </div>
+
+      <!-- L2: Navigation & Exploration -->
+      <div class="card module-card accent-amber" data-layer="L2">
+        <div>
+          <h3>导航规划、空白探索与长程接力 <span class="tag tag-amber">Layer 2</span></h3>
+          <p>涵盖三大高频具身智能业务引擎：① 空白地图前沿探索与多视角语义地标确认（5 项基线/偏差判据 + BFS 停靠求解）；② LLM 拓扑环绕与 <code>|ΣΔθ|≥315°</code> DSH 闭环核验；③ <code>≤17m</code> 子走廊 ROAM 四通道 A* 接力与动态行人 650ms 复查。</p>
+          <ul>
+            <li>内置不可变 <code>MapStore</code>，全文件 SHA-256 校验与探索新图零重启自动晋升。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>navigation/</code> · <code>exploration/</code> · <code>scene/</code></span>
+          <span><strong>服务：</strong><code>survey-session :8139</code> · <code>survey-readonly :8138</code></span>
+        </div>
+      </div>
+
+      <!-- L2: Calibration -->
+      <div class="card module-card accent-amber" data-layer="L2">
+        <div>
+          <h3>移动自标定与缺项锁车补姿工位 <span class="tag tag-amber">Layer 2 · AC-38 升级</span></h3>
+          <p>彻底告别人工量尺写外参！支持四孔板移动自主换位、静止棋盘标定与时钟偏移估计。<strong>自主换位优先</strong>，仅当走廊受阻或底盘缺俯仰/滚转时锁止底盘发出单条人机补姿提示，并强制现场确认退场（<code>/api/calibration-zone-clear</code>）后继续。</p>
+          <ul>
+            <li>前向缺流严标 <code>NaN</code> 杜绝 16m 假净空；提供 <code>--mode hardware-mobile --attended-motion</code> 实车有人值守入口。</li>
+            <li>独立留出集验收通过后原子刷新 <code>active_calibration.json</code>，零重启热刷新 3D 真彩融合与 30 天复标提醒。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>calibration/</code> (<code>board_session.py</code> · <code>board_deficit.py</code>) · <code>compose/calibration-hardware-mobile.yaml</code></span>
+          <span><strong>产出：</strong><code>cal.rev.&lt;sha256&gt;</code> · <code>active_calibration.json</code></span>
+        </div>
+      </div>
+
+      <!-- L2: Perception Python Bridge -->
+      <div class="card module-card accent-amber" data-layer="L2">
+        <div>
+          <h3>双帧融合、地图烘焙与传感健康 <span class="tag tag-amber">Layer 2</span></h3>
+          <p>负责单天线 RTK + 高频 SLAM 在线 SVD 航向配准与平滑消漂（室内断 GPS 无缝切 <code>INDOOR_ODOM_HOLD</code>）、3D 彩色点云一键烘焙六层地图、独立传感器断流/时偏体检（<code>sensor-health</code>）与实车同构仿真数字孪生。</p>
+          <ul>
+            <li>严格隔离非对称双 MID-360：前雷达进 SLAM，后雷达仅收缩 5cm 进局部避障，杜绝建图重影。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>perception/</code> (<code>slam_gnss_bridge.py</code> · <code>slam_map_builder.py</code> · <code>sensor_health/</code>)</span>
+          <span><strong>观测扩展：</strong><code>observations/</code> 热配置新话题</span>
+        </div>
+      </div>
+
+      <!-- L2: ROS Adapter -->
+      <div class="card module-card accent-teal" data-layer="L2">
+        <div>
+          <h3>异构本体 &amp; SLAM 标准化适配层 <span class="tag tag-teal">Layer 2 ↔ L3 桥梁</span></h3>
+          <p>让上层 Agent 对“底盘形态”和“SLAM 算法”彻底无感！内置 <strong>5 类本体清单</strong>（轮式/四足/人形/无人机/移动臂）与 <strong>5 类 SLAM 清单</strong>（FAST-LIVO2 / LIO-SAM / RTAB-Map / slam_toolbox / 轮速里程计）。</p>
+          <ul>
+            <li><code>edge_adapter_wheeled</code> 落地速度钳位、激光近障硬刹、250ms <code>SafeHold</code> 看门狗。</li>
+            <li><code>graph_inspector</code> &amp; <code>bringup_selftest</code> 提供上线前 DDS 图、QoS、TF、容器一键体检。</li>
+            <li><code>frontier_direct_control.py</code> 实现 <code>20Hz SafetyShield</code> 与微步自动驻留。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>ros_adapter/</code> (<code>manifests/</code> · <code>slam_manifests/</code> · <code>edge_adapter_wheeled/</code>)</span>
+          <span><strong>协议：</strong><code>BodyAuthority v1</code> · <code>:8137</code> 图健康探针</span>
+        </div>
+      </div>
+
+      <!-- L2: Zero-tool plugins & Evolution -->
+      <div class="card module-card accent-purple" data-layer="L2">
+        <div>
+          <h3>取证、会话、巡检、录制与自演进 <span class="tag tag-purple">Layer 2 · 0-Tool 生态</span></h3>
+          <p>完全解耦的外围专业插件集群，各自持有私有状态或持久游标，独立启停不影响主控：</p>
+          <ul>
+            <li><code>sessions_plugin/</code> + <code>evidence/</code>：低噪带引用任务阅读投影与按需取证。</li>
+            <li><code>client/</code>：独立 <code>Watchdog</code> 守夜补收、<code>plugin_manager_watch</code> + <code>software_provider</code> 实现纯软件能力缺口受管自演进。</li>
+            <li><code>task_recorder/</code>：10 路观测封存回放 + <code>PromoStudio</code> 多视角自动切镜宣传片。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>sessions_plugin/</code> · <code>evidence/</code> · <code>task_recorder/</code> · <code>client/</code> · <code>examples/</code></span>
+          <span><strong>机制：</strong><code>ModuleJournal</code> 源端先落盘再投递</span>
+        </div>
+      </div>
+
+      <!-- L3: C++ Motion Authority -->
+      <div class="card module-card accent-rose" data-layer="L3">
+        <div>
+          <h3>C++20 物理运动权威内核与网关 <span class="tag tag-rose">Layer 3 · 硬安全底座</span></h3>
+          <p>直接守护机器人安全底线的 C++20 ROS 2 节点（同时兼容 Jazzy 仿真与 Humble Orin NX 实车）：</p>
+          <ul>
+            <li><code>edge_core</code>：独占运动委托幂等账本，执行独立到点（<code>≤0.12m</code>）与连续 <code>≥3帧</code> 零速停稳见证；状态不明立即锁死 <code>RECOVERY_REQUIRED</code>。</li>
+            <li><code>edge_gateway</code>：曲线纯追踪、矩形车身包络扫掠防撞、TTC 动态制动与取消停稳。</li>
+            <li><code>edge_interfaces</code>：版本化 ROS 2 Action / Service 接口定义。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>src/edge_interfaces/</code> · <code>src/edge_core/</code> · <code>src/edge_gateway/</code></span>
+          <span><strong>编译：</strong>C++20 <code>-Wall -Wextra -Wpedantic</code></span>
+        </div>
+      </div>
+
+      <!-- L3: C++ Perception Engine -->
+      <div class="card module-card accent-rose" data-layer="L3">
+        <div>
+          <h3>C++20 -O3 感知与四层稳态引擎 <span class="tag tag-rose">Layer 3 · 实机 -93% CPU</span></h3>
+          <p>原生 C++20 节点（<code>edge_perception_node</code>）已于 Orin NX 实机上线：总 CPU 由 <strong>260.8% → 18.2%（-93.0%）</strong>、内存 <strong>-49%</strong>、地图跃升 <strong>10.1 Hz</strong>：</p>
+          <ul>
+            <li>直读 Livox 26B <code>PointXYZRTLT</code>，按 <code>tag</code> 位掩码与 <code>O(N)</code> 哈希体素滤噪（Orin <code>0.42–0.80ms</code>，保留逐点时间戳供 FAST-LIVO2 去畸变）。</li>
+            <li>内置深度 <code>3×3</code> 中值防飞点 + <code>DepthScanStabilizer</code> 视差域 EMA + <code>RosetteScanStabilizer</code> 6 帧玫瑰扫描共识：实机 <code>/scan</code> 闪烁 <strong>-95.0%</strong>、栅格闪烁 <strong>-94.6%</strong>，运动即清零拖影。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>src/edge_perception_cpp/</code> (<code>perception_core.hpp</code> · <code>edge_perception_node.cpp</code>)</span>
+          <span><strong>输出：</strong><code>/livox/*/filtered</code> · <code>RELIABLE /scan</code> · <code>10.1Hz /edge/perception/map</code></span>
+        </div>
+      </div>
+
+      <!-- L4: Console BFF Server -->
+      <div class="card module-card accent-blue" data-layer="L4">
+        <div>
+          <h3>Console BFF 聚合、归档与人机枢纽 <span class="tag tag-blue">Layer 4 · BFF 服务</span></h3>
+          <p>连接浏览器与后端 ROS 2 / Agent 微服务的轻量聚合网关（<code>:8765 / :8910</code>），解决高频传感降载、跨源安全、事件落盘与只读保护：</p>
+          <ul>
+            <li><code>observer.py</code> + <code>cockpit_streams.py</code>：对 200Hz IMU 与 10Hz 栅格物化节流；维护 4cm 静止体素表、<code>1mm Int16</code> Base64 点云压缩与标定热重载真彩融合；只读订阅 <code>nav_msgs/Path</code>。</li>
+            <li><code>history.py</code> + <code>journal_ingress.py</code> + <code>interaction_hub.py</code>：SQLite 事实归档与回放导出；汇聚 HTTP/ROS 通用人机请求；强制同源校验与 <code>observe_only=1</code> 全写禁令。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>console/server/</code> (<code>main.py</code> · <code>observer.py</code> · <code>cockpit_streams.py</code> · <code>interaction_hub.py</code> · <code>history.py</code>)</span>
+          <span><strong>红线：</strong>零直接底盘控制权，仅受控反向代理写请求</span>
+        </div>
+      </div>
+
+      <!-- L4: Web Multi-Workbench Frontend -->
+      <div class="card module-card accent-teal" data-layer="L4">
+        <div>
+          <h3>零构建 Web 多工作台与自研 3D 引擎 <span class="tag tag-teal">Layer 4 · 5 大页面 / 35 模块</span></h3>
+          <p>无需打包构建的原生 HTML/CSS/ES 前端体系（<code>~600 KB</code>），一屏覆盖监控、建图、标定、复盘、对比与人机协同：</p>
+          <ul>
+            <li><strong>主控台（<code>index.html</code>）</strong>：<code>#monitor</code> 3D URDF 实车点云驾驶舱 + 7 图层（含规划走廊）+ 6 拖拽浮窗、<code>#sessions</code> 任务会话、<code>#review</code> 运行复盘、<code>#events</code> 时间轴、标定走廊工作台与 <code>SDD-072</code> 语音/SVG 抽屉。</li>
+            <li><strong>专项工作台</strong>：<code>exploration-mission.html</code>（<code>#six-map-deck</code> 六层地图与轮/足对比）、<code>campus-mission.html</code>、<code>review-compare.html</code>、<code>field-review.html</code> 及 <code>view-plugins.js</code> 动态插件视图。</li>
+          </ul>
+        </div>
+        <div class="module-meta">
+          <span><strong>源码：</strong><code>console/web/</code> (<code>cockpit.js</code> · <code>exploration-mission.js</code> · <code>interaction-center.js</code> · <code>lingao-urdf-model.js</code> 等)</span>
+          <span><strong>测试：</strong>Node VM 31/31 纯函数单测 + CDP 1440/390 浏览器验收</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 5 分钟）</strong>
+      <p>1. 讲这一页时，可以用顶部筛选按钮逐层过一遍，重点强调<strong>“每层为什么拆开”</strong>和<strong>最新实机升级成果</strong>：</p>
+      <p>2. <strong>Layer 0（<code>edge_contracts</code>）</strong> 是整个仓库最干净的地方，纯 Python 标准库，谁都可以安全引用，保证跨团队语言统一。</p>
+      <p>3. <strong>Layer 3 的 C++20 原生感知引擎（<code>edge_perception_cpp</code>）刚在实车 Orin NX 上线验收</strong>：把双 Mid-360 + D435 感知链总 CPU 从 260.8% 干到了 18.2%（降了 93%！）、地图频率提了 10 倍到 10.1 Hz，再加上四层稳态滤波把 /scan 和地图闪烁压掉了 95%，且车一动就清空零拖影。</p>
+      <p>4. <strong>Layer 4 新增两大亮点</strong>：一是 3D 驾驶舱统一叠加「规划路径与扫掠走廊」（直接订阅标准 <code>nav_msgs/Path</code>），二是 <strong>SDD-072 通用人机协同中心刚在实机验收通过</strong>，以后任何模块需要人类配合，发一条 JSON 就能全页签弹窗+语音+SVG 图解。</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: PLUGIN-CENTRIC ARCHITECTURE TOPOLOGY ==================== -->
+  <section class="slide" id="s4" data-title="4. 插件化全景架构图：微内核 × 全栈可插拔扩展面">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">04 / PLUGIN-CENTRIC ARCHITECTURE · 微内核 + 全栈插件化拓扑</div>
+        <h2>从插件视角看全系统：极薄微内核 + 从前端 UI 到硬件 SLAM 的全栈插拔</h2>
+        <p class="slide-sub">系统优势的核心在于<strong>“稳定微内核极小，一切业务/模型/算法/硬件乃至前端视图皆可插拔”</strong>。切换下方 <strong>7 种视角</strong>，点击任意 17 个细粒度节点查看接入方式与热更边界。</p>
+      </div>
+      <span class="slide-num">04 / 09</span>
+    </div>
+
+    <div class="tabs" id="viewTabs">
+      <button class="tab-btn active" data-view="all" type="button">🌐 全景（核 + 全栈插件）</button>
+      <button class="tab-btn" data-view="plugins" type="button">🧩 仅看全栈插件面（12 大扩展槽）</button>
+      <button class="tab-btn" data-view="frontend" type="button">🖥️ 前端微插件化体系（壳 + UI 槽）</button>
+      <button class="tab-btn" data-view="control" type="button">⚡ 控制流（语言 → 插件 → 物理执行）</button>
+      <button class="tab-btn" data-view="facts" type="button">📡 事实流（传感 → 归档 → 复盘/自演进）</button>
+      <button class="tab-btn" data-view="safety" type="button">🛡️ 物理安全铁壁（不可绕过红线）</button>
+      <button class="tab-btn" data-view="tracks" type="button">🔀 Soft 热插拔轨 vs Physical 租约轨</button>
+    </div>
+
+    <div class="arch-legend">
+      <div class="arch-legend-items">
+        <span><i class="lg-core"></i><strong>实线框 · 最小稳定微内核</strong>（承载安全/账本/契约不变式）</span>
+        <span><i class="lg-plug"></i><strong>虚线框 🔌 · 全栈可插拔插件槽</strong>（从前端页签到底层硬件/SLAM）</span>
+        <span><i class="lg-ctrl"></i>控制与调用契约</span>
+        <span><i class="lg-fact"></i>只读事实流 / 独立见证（绝不授运动权）</span>
+      </div>
+      <span class="arch-legend-hint">💡 点击任意 17 个节点弹出架构详情 · ←/→ 切换节点 · Esc 关闭</span>
+    </div>
+
+    <div class="arch-workspace">
+      <div class="svg-stage">
+        <svg id="archSvg" viewBox="0 0 1060 716" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Edge Agent ROS 微内核与全栈插件化交互架构图">
+          <defs>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0b6e63" />
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b56b3" />
+            </marker>
+            <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#b92043" />
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#b85d10" />
+            </marker>
+            <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6339a8" />
+            </marker>
+          </defs>
+
+          <!-- BAND 1: LAYER 4 FRONTEND PLUGIN ARCHITECTURE -->
+          <rect x="10" y="8" width="1040" height="172" rx="12" fill="#edf6f4" stroke="#b9dcd4" />
+          <text x="24" y="26" font-size="12.2" font-weight="700" fill="#094f47" font-family="Consolas,monospace">LAYER 4 · 前端微插件化体系（壳 + 4 类 UI 插件槽位：理论上任意前端模块皆可插拔） ↔ Console BFF 聚合网关</text>
+
+          <!-- BAND 2: LAYER 1 AGENT MICRO-KERNEL + BRAIN PLUGINS -->
+          <rect x="10" y="192" width="1040" height="114" rx="12" fill="#eff4fc" stroke="#c3d6f5" />
+          <text x="24" y="210" font-size="12.2" font-weight="700" fill="#1b56b3" font-family="Consolas,monospace">LAYER 1 · DSH 任务微内核（tasks.db / PAUSED 终态唯一所有者 · 不连 ROS DDS） + 模型 / 前沿接管插件槽</text>
+
+          <!-- BAND 3: LAYER 2 DUAL-TRACK PLUGIN ECOSYSTEM -->
+          <rect x="10" y="318" width="1040" height="140" rx="12" fill="#fdf7ed" stroke="#eed5ae" />
+          <text x="24" y="336" font-size="12.2" font-weight="700" fill="#b85d10" font-family="Consolas,monospace">LAYER 2 · 双轨能力插件生态（Soft 热插拔轨 · 0-Tool 独立守护 · 具身领域能力包 · 0-Tool 受管自演进）</text>
+
+          <!-- BAND 4: LAYER 3 C++20 MICRO-KERNEL + HARDWARE/SLAM PLUGINS -->
+          <rect x="10" y="470" width="1040" height="142" rx="12" fill="#fdf1f4" stroke="#efc2cd" />
+          <text x="24" y="488" font-size="12.2" font-weight="700" fill="#b92043" font-family="Consolas,monospace">LAYER 3 · C++20 物理权威 &amp; 稳态感知微内核 + Physical 租约轨（异构本体 / 异构 SLAM 硬件插件槽）</text>
+
+          <!-- BAND 5: LAYER 0 ZERO-DEPENDENCY CONTRACTS -->
+          <rect x="10" y="624" width="1040" height="82" rx="12" fill="#e5f2ee" stroke="#8fc0b5" />
+          <text x="24" y="642" font-size="12.2" font-weight="700" fill="#094f47" font-family="Consolas,monospace">LAYER 0 · 零外部依赖公共契约底座（全栈插件的统一宪法 · test_package_boundaries.py 静态守护单向导入）</text>
+
+          <!-- ========== INTER-LAYER CONNECTORS ========== -->
+          <!-- UI Plugin Slots <-> Console Shell/BFF -->
+          <path class="arch-edge" data-tags="frontend plugins" d="M 150 96 L 150 120" stroke="#0b6e63" stroke-width="1.8" fill="none" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <path class="arch-edge" data-tags="frontend plugins" d="M 410 96 L 410 120" stroke="#0b6e63" stroke-width="1.8" fill="none" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <path class="arch-edge" data-tags="frontend plugins control" d="M 667 96 L 667 120" stroke="#b92043" stroke-width="1.8" fill="none" marker-end="url(#arr-rose)" marker-start="url(#arr-rose)" />
+          <path class="arch-edge" data-tags="frontend plugins facts" d="M 918 96 L 918 120" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+
+          <!-- Shell/BFF <-> Agent Kernel -->
+          <path class="arch-edge" data-tags="control frontend" d="M 190 170 L 190 220" stroke="#1b56b3" stroke-width="2" fill="none" marker-end="url(#arr-blue)" />
+          <text class="arch-edge" data-tags="control frontend" x="198" y="191" font-size="10" font-weight="700" fill="#1b56b3">POST /agent/tasks · /pause · /resume</text>
+          <path class="arch-edge" data-tags="facts frontend" d="M 330 220 L 330 170" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)" />
+
+          <!-- Agent Kernel <-> Brain Plugins -->
+          <path class="arch-edge" data-tags="control plugins" d="M 390 258 L 414 258" stroke="#6339a8" stroke-width="2" fill="none" marker-end="url(#arr-purple)" marker-start="url(#arr-purple)" />
+          <path class="arch-edge" data-tags="control safety plugins" d="M 718 258 L 736 258" stroke="#6339a8" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-purple)" />
+
+          <!-- Agent Kernel -> Layer 2 Plugins -->
+          <path class="arch-edge" data-tags="control tracks plugins" d="M 142 296 L 142 348" stroke="#0b6e63" stroke-width="2" fill="none" marker-end="url(#arr-teal)" />
+          <text class="arch-edge" data-tags="control tracks plugins" x="72" y="328" font-size="9.8" fill="#0b6e63">pin + op_id</text>
+          <path class="arch-edge" data-tags="control tracks plugins" d="M 310 296 L 605 348" stroke="#b85d10" stroke-width="2" fill="none" marker-end="url(#arr-amber)" />
+
+          <!-- Verifier Witness loop -->
+          <path class="arch-edge" data-tags="control safety facts plugins" d="M 390 348 L 270 296" stroke="#0b6e63" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)" />
+          <text class="arch-edge" data-tags="control safety facts plugins" x="342" y="315" font-size="9.8" font-weight="700" fill="#0b6e63">独立见证 → verified</text>
+          <path class="arch-edge" data-tags="control safety facts plugins" d="M 520 398 L 506 398" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="3 2" fill="none" marker-end="url(#arr-teal)" />
+
+          <!-- Layer 2 -> Layer 3 Physical Authority & Adapters -->
+          <path class="arch-edge" data-tags="control safety tracks" d="M 595 448 L 195 500" stroke="#b92043" stroke-width="2.2" fill="none" marker-end="url(#arr-rose)" />
+          <path class="arch-edge" data-tags="control safety tracks plugins" d="M 266 550 L 280 550" stroke="#b92043" stroke-width="2.2" fill="none" marker-end="url(#arr-rose)" />
+          <!-- Frontier Path 2 -> Body SafetyShield -->
+          <path class="arch-edge" data-tags="control safety plugins" d="M 885 296 C 1020 330, 520 468, 435 500" stroke="#6339a8" stroke-width="1.8" stroke-dasharray="5 3" fill="none" marker-end="url(#arr-purple)" />
+
+          <!-- Core Witness back up to Verifier/Kernel -->
+          <path class="arch-edge" data-tags="control safety facts" d="M 48 500 C 14 420, 14 320, 48 262" stroke="#0b6e63" stroke-width="1.9" stroke-dasharray="5 3" fill="none" marker-end="url(#arr-teal)" />
+          <text class="arch-edge" data-tags="control safety facts" x="19" y="408" font-size="10" font-weight="700" fill="#0b6e63" transform="rotate(-90 19 408)">停稳见证 (0.12m+3帧)</text>
+
+          <!-- Perception & SLAM Facts flowing upward -->
+          <path class="arch-edge" data-tags="facts safety plugins" d="M 790 550 L 804 550" stroke="#0b6e63" stroke-width="2" fill="none" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <path class="arch-edge" data-tags="facts safety" d="M 670 500 L 670 448" stroke="#0b6e63" stroke-width="2" fill="none" marker-end="url(#arr-teal)" />
+          <path class="arch-edge" data-tags="facts plugins" d="M 900 500 L 725 448" stroke="#0b6e63" stroke-width="1.8" fill="none" marker-end="url(#arr-teal)" />
+          <!-- Live Read-only stream to Console BFF -->
+          <path class="arch-edge" data-tags="facts frontend" d="M 1034 530 C 1054 430, 1054 240, 1036 155" stroke="#0b6e63" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)" />
+
+          <!-- EventBus & Self-Evolution & Session.read -->
+          <path class="arch-edge" data-tags="facts frontend tracks plugins" d="M 918 348 L 918 170" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <path class="arch-edge" data-tags="facts frontend tracks plugins" d="M 85 348 C 60 280, 60 215, 85 170" stroke="#0b6e63" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)" />
+
+          <!-- ========== NODES (17 FINE-GRAINED NODES) ========== -->
+
+          <!-- LAYER 4: 4 UI Plugin Slots (Dashed) + 1 Console Shell/BFF Micro-Kernel (Solid) -->
+          <g class="arch-node" data-id="ui_tabs" data-tags="all frontend plugins control">
+            <rect class="node-box" x="24" y="38" width="252" height="58" rx="8" fill="#ffffff" stroke="#0b6e63" stroke-width="1.7" stroke-dasharray="6 3" />
+            <text x="34" y="57" font-size="12.4" font-weight="700" fill="#094f47">🔌 工作区页签插件槽 (Tab Slots)</text>
+            <text x="34" y="73" font-size="10.5" fill="#2d474b">#monitor 3D · #calibration 独立页签</text>
+            <text x="34" y="87" font-size="10.2" fill="#587175">#sessions · #review · #events · #six-map</text>
+          </g>
+
+          <g class="arch-node" data-id="ui_layers" data-tags="all frontend plugins facts">
+            <rect class="node-box" x="288" y="38" width="244" height="58" rx="8" fill="#ffffff" stroke="#0b6e63" stroke-width="1.7" stroke-dasharray="6 3" />
+            <text x="298" y="57" font-size="12.4" font-weight="700" fill="#094f47">🔌 图层 &amp; 传感浮窗插件槽</text>
+            <text x="298" y="73" font-size="10.5" fill="#2d474b">7 独立图层(含 nav_msgs/Path 走廊)</text>
+            <text x="298" y="87" font-size="10.2" fill="#587175">6 拖拽浮窗 · observations/*.json 热挂载</text>
+          </g>
+
+          <g class="arch-node" data-id="ui_hil" data-tags="all frontend plugins control safety">
+            <rect class="node-box" x="544" y="38" width="246" height="58" rx="8" fill="#ffffff" stroke="#b92043" stroke-width="1.7" stroke-dasharray="6 3" />
+            <text x="554" y="57" font-size="12.4" font-weight="700" fill="#8f1632">🔌 全局人机 &amp; 暂停叠加插件</text>
+            <text x="554" y="73" font-size="10.5" fill="#2d474b">SDD-072 跨页签提醒条 / 语音 / SVG 抽屉</text>
+            <text x="554" y="87" font-size="10.2" fill="#587175">SDD-073 全视图一键暂停与恢复控制</text>
+          </g>
+
+          <g class="arch-node" data-id="ui_views" data-tags="all frontend plugins facts">
+            <rect class="node-box" x="802" y="38" width="234" height="58" rx="8" fill="#ffffff" stroke="#6339a8" stroke-width="1.7" stroke-dasharray="6 3" />
+            <text x="812" y="57" font-size="12.4" font-weight="700" fill="#4c2785">🔌 外部验真视图 &amp; 导播插件</text>
+            <text x="812" y="73" font-size="10.5" fill="#2d474b">view-plugins.js (:8770/71/72 验真挂接)</text>
+            <text x="812" y="87" font-size="10.2" fill="#587175">review-compare · PromoStudio 自动成片</text>
+          </g>
+
+          <g class="arch-node" data-id="fe_shell" data-tags="all frontend control facts safety">
+            <rect class="node-box" x="24" y="122" width="1012" height="48" rx="8" fill="#ffffff" stroke="#1b56b3" stroke-width="2" />
+            <text x="38" y="142" font-size="13" font-weight="700" fill="#102528">🏛️ Console 微内核壳 + BFF 聚合网关 (index.html + app.js 路由壳 ↔ console/server/)</text>
+            <text x="38" y="159" font-size="10.6" fill="#2d474b">同源安全 · Cache-Control:no-store · Observer 节流 · 3cm 前向体素 Int16 Base64 · InteractionHub · history.db 归档 · observe_only 写禁令</text>
+          </g>
+
+          <!-- LAYER 1: Agent Kernel (Solid) + Model & Frontier Plugins (Dashed) -->
+          <g class="arch-node selected" data-id="kernel" data-tags="all control facts safety tracks">
+            <rect class="node-box" x="24" y="220" width="366" height="76" rx="9" fill="#ffffff" stroke="#1b56b3" stroke-width="2.2" />
+            <text x="38" y="241" font-size="13.5" font-weight="700" fill="#102528">🏛️ DSH 任务微内核 (agent/kernel/)</text>
+            <text x="38" y="259" font-size="10.8" fill="#2d474b">tasks.db 事务账本 · PAUSED/恢复 (SDD-073) · 版本 pin</text>
+            <text x="38" y="275" font-size="10.8" fill="#2d474b">ServiceSnapshot 目录 · 规划验参 · Post-Execute 拦截</text>
+            <text x="38" y="290" font-size="10.4" fill="#1b56b3">严禁硬编码插件 ID 分支 · 严禁绕过硬安全红线</text>
+          </g>
+
+          <g class="arch-node" data-id="model_plug" data-tags="all plugins control">
+            <rect class="node-box" x="414" y="220" width="304" height="76" rx="9" fill="#ffffff" stroke="#6339a8" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="426" y="241" font-size="13" font-weight="700" fill="#4c2785">🔌 模型路由 &amp; 提示词插件 (:8134)</text>
+            <text x="426" y="259" font-size="10.8" fill="#2d474b">本地 Qwen3 (ollama-hardware) ↔ 多云热切</text>
+            <text x="426" y="275" font-size="10.8" fill="#2d474b">DeepSeek · Claude · GPT-Astra · Gemini</text>
+            <text x="426" y="290" font-size="10.4" fill="#6339a8">contracts/*.json 热覆写 Prompt 与诊断词典</text>
+          </g>
+
+          <g class="arch-node" data-id="frontier_plug" data-tags="all plugins control safety">
+            <rect class="node-box" x="736" y="220" width="300" height="76" rx="9" fill="#ffffff" stroke="#6339a8" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="748" y="241" font-size="13" font-weight="700" fill="#4c2785">🔌 前沿接管 &amp; MCP 插件 (Path 2)</text>
+            <text x="748" y="259" font-size="10.8" fill="#2d474b">frontier_harness：框架超纲时受限高自由度</text>
+            <text x="748" y="275" font-size="10.8" fill="#2d474b">AST 无 import 沙箱脚本 + 经验沉淀</text>
+            <text x="748" y="290" font-size="10.4" fill="#6339a8">MCP Server 接 Codex / Claude Code · 五重铁笼</text>
+          </g>
+
+          <!-- LAYER 2: 4 Pluggable Ecosystem Pillars (All Dashed) -->
+          <g class="arch-node" data-id="soft_plug" data-tags="all plugins control facts frontend tracks">
+            <rect class="node-box" x="24" y="348" width="238" height="100" rx="9" fill="#ffffff" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="35" y="368" font-size="12.6" font-weight="700" fill="#094f47">🔌 Soft 轨热插拔插件</text>
+            <text x="35" y="386" font-size="10.6" fill="#2d474b">SoftRuntime (Context + Fiber)</text>
+            <text x="35" y="402" font-size="10.6" fill="#2d474b">session.read · Evidence 取证</text>
+            <text x="35" y="418" font-size="10.6" fill="#2d474b">plugins/derived/ 派生数值工具</text>
+            <text x="35" y="436" font-size="10.2" fill="#0b6e63">✓ draining 排空热换 · 零设备权</text>
+          </g>
+
+          <g class="arch-node" data-id="verifier_plug" data-tags="all plugins control safety facts tracks">
+            <rect class="node-box" x="276" y="348" width="230" height="100" rx="9" fill="#ffffff" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="287" y="368" font-size="12.6" font-weight="700" fill="#094f47">🔌 0-Tool 后置验收插件</text>
+            <text x="287" y="386" font-size="10.6" fill="#2d474b">verify.image · verify.digest</text>
+            <text x="287" y="402" font-size="10.6" fill="#2d474b">navigation.pose_witness</text>
+            <text x="287" y="418" font-size="10.6" fill="#2d474b">对 LLM 暴露 0 Tool，不可跳过</text>
+            <text x="287" y="436" font-size="10.2" fill="#0b6e63">✓ 失联保留原 candidate 续办</text>
+          </g>
+
+          <g class="arch-node" data-id="domain_plug" data-tags="all plugins control facts safety tracks">
+            <rect class="node-box" x="520" y="348" width="264" height="100" rx="9" fill="#ffffff" stroke="#b85d10" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="531" y="368" font-size="12.6" font-weight="700" fill="#8c4509">🔌 具身领域能力包 (capabilities/)</text>
+            <text x="531" y="386" font-size="10.6" fill="#2d474b">calibration：移动自标定 + 缺项锁车补姿</text>
+            <text x="531" y="402" font-size="10.6" fill="#2d474b">exploration：空白前沿探索 + 多视角语义</text>
+            <text x="531" y="418" font-size="10.6" fill="#2d474b">navigation：ROAM 四通道 + 315° 绕楼</text>
+            <text x="531" y="436" font-size="10.2" fill="#b85d10">✓ 按 profiles/ 站点锁乐高式组合</text>
+          </g>
+
+          <g class="arch-node" data-id="event_plug" data-tags="all plugins facts tracks">
+            <rect class="node-box" x="798" y="348" width="238" height="100" rx="9" fill="#ffffff" stroke="#6339a8" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="809" y="368" font-size="12.6" font-weight="700" fill="#4c2785">🔌 0-Tool 事件消费 &amp; 自演进</text>
+            <text x="809" y="386" font-size="10.6" fill="#2d474b">Watchdog 独立守夜与断流补收</text>
+            <text x="809" y="402" font-size="10.6" fill="#2d474b">Task Recorder 10 路封存回放</text>
+            <text x="809" y="418" font-size="10.6" fill="#2d474b">plugin-design / software-author</text>
+            <text x="809" y="436" font-size="10.2" fill="#6339a8">✓ 缺口自编码 → 样本验收 → CAS 热装</text>
+          </g>
+
+          <!-- LAYER 3: 2 C++20 Micro-Kernels (Solid) + 2 Hardware/SLAM Plugin Slots (Dashed) -->
+          <g class="arch-node" data-id="core_gw" data-tags="all control safety tracks">
+            <rect class="node-box" x="24" y="500" width="242" height="100" rx="9" fill="#ffffff" stroke="#b92043" stroke-width="2.2" />
+            <text x="35" y="520" font-size="12.6" font-weight="700" fill="#8f1632">🏛️ C++20 运动权威微内核</text>
+            <text x="35" y="538" font-size="10.6" fill="#2d474b">edge_core + edge_gateway</text>
+            <text x="35" y="554" font-size="10.6" fill="#2d474b">运动幂等账本 · 矩形包络扫掠</text>
+            <text x="35" y="570" font-size="10.6" fill="#2d474b">TTC 制动 · 0.12m+3帧停稳证明</text>
+            <text x="35" y="588" font-size="10.2" fill="#b92043">✓ 状态不明锁死 RECOVERY_REQUIRED</text>
+          </g>
+
+          <g class="arch-node" data-id="body_plug" data-tags="all plugins control safety tracks">
+            <rect class="node-box" x="280" y="500" width="254" height="100" rx="9" fill="#ffffff" stroke="#b92043" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="291" y="520" font-size="12.6" font-weight="700" fill="#8f1632">🔌 异构本体适配插件 (Physical)</text>
+            <text x="291" y="538" font-size="10.6" fill="#2d474b">ros_adapter/manifests/ (5 类机体)</text>
+            <text x="291" y="554" font-size="10.6" fill="#2d474b">轮式 · 四足 · 人形 · 无人机 · 移动臂</text>
+            <text x="291" y="570" font-size="10.6" fill="#2d474b">250ms SafeHold · 20Hz SafetyShield</text>
+            <text x="291" y="588" font-size="10.2" fill="#b92043">✓ 独占租约 · :7070 遥控最高抢占</text>
+          </g>
+
+          <g class="arch-node" data-id="perception_cpp" data-tags="all facts safety frontend tracks">
+            <rect class="node-box" x="548" y="500" width="242" height="100" rx="9" fill="#ffffff" stroke="#0b6e63" stroke-width="2.2" />
+            <text x="559" y="520" font-size="12.6" font-weight="700" fill="#094f47">🏛️ C++20 稳态感知微内核</text>
+            <text x="559" y="538" font-size="10.6" fill="#2d474b">edge_perception_cpp (-O3)</text>
+            <text x="559" y="554" font-size="10.6" fill="#2d474b">Orin CPU -93% · 地图 10.1 Hz</text>
+            <text x="559" y="570" font-size="10.6" fill="#2d474b">Rosette+Depth 稳态去抖 -95%</text>
+            <text x="559" y="588" font-size="10.2" fill="#0b6e63">✓ 盲区严标 NaN · 运动即清零拖影</text>
+          </g>
+
+          <g class="arch-node" data-id="slam_plug" data-tags="all plugins facts safety tracks">
+            <rect class="node-box" x="804" y="500" width="232" height="100" rx="9" fill="#ffffff" stroke="#0b6e63" stroke-width="1.8" stroke-dasharray="6 3" />
+            <text x="815" y="520" font-size="12.6" font-weight="700" fill="#094f47">🔌 异构 SLAM &amp; 传感插件</text>
+            <text x="815" y="538" font-size="10.6" fill="#2d474b">slam_manifests/ (5 类后端热切)</text>
+            <text x="815" y="554" font-size="10.6" fill="#2d474b">FAST-LIVO2 · LIO-SAM · RTAB-Map</text>
+            <text x="815" y="570" font-size="10.6" fill="#2d474b">slam_toolbox · 轮速 + 单天线 RTK</text>
+            <text x="815" y="588" font-size="10.2" fill="#0b6e63">✓ graph_inspector 图与 QoS 自省</text>
+          </g>
+
+          <!-- LAYER 0: Contracts Foundation -->
+          <g class="arch-node" data-id="contracts" data-tags="all plugins frontend control facts safety tracks">
+            <rect class="node-box" x="24" y="652" width="1012" height="44" rx="8" fill="#ffffff" stroke="#094f47" stroke-width="2" />
+            <text x="38" y="670" font-size="12.4" font-weight="700" fill="#094f47">🏛️ edge_contracts/（仅 Python 标准库）· 跨语言/跨插件唯一公共契约 + conformance 协议体检器</text>
+            <text x="38" y="687" font-size="10.5" fill="#2d474b">Event 信封 · v2 描述符 · ROAM 四通道 · WGS84/RTK · 标定注册表 · FrontierBrain · 通用人机交互 (SDD-072) · 所有上层单向导入</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="arch-quickbar" id="archQuickbar">
+        <div class="arch-quickbar-main">
+          <span class="tag tag-blue" id="quickLayer">Layer 1 · 最小稳定微内核</span>
+          <span class="arch-quickbar-title" id="quickTitle">DSH 任务微内核 (agent/kernel/)</span>
+          <span class="arch-quickbar-desc" id="quickDesc">语言任务与步骤终态的唯一所有者（含 SDD-073 暂停/恢复），全程不碰高频 ROS DDS。</span>
+        </div>
+        <button type="button" class="arch-quickbar-btn" id="quickOpenBtn">查看当前节点详情 ↗</button>
+      </div>
+    </div>
+
+    <!-- Click-to-Inspect Modal Dialog -->
+    <div class="arch-modal-backdrop" id="archModal" role="dialog" aria-modal="true" aria-labelledby="inspTitle" aria-hidden="true">
+      <div class="arch-modal-card">
+        <div class="arch-modal-head">
+          <div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+              <span class="tag tag-blue" id="inspLayer">Layer 1 · 最小稳定微内核</span>
+              <span class="tag tag-slate" id="inspKind">🏛️ 核心不变式</span>
+            </div>
+            <h3 id="inspTitle">DSH 任务微内核 (agent/kernel/)</h3>
+          </div>
+          <button type="button" class="arch-modal-close" id="archModalClose" aria-label="关闭详情弹窗">×</button>
+        </div>
+        <p class="arch-modal-desc" id="inspDesc">语言任务与步骤终态的唯一所有者（含 SDD-073 暂停/恢复）。把自然语言转为冻结步骤或闭环反馈步骤，全程不碰高频 ROS DDS，保障规划与账本可在无 ROS 环境下毫秒级单测。</p>
+        <div class="arch-modal-grid">
+          <div class="insp-card">
+            <div class="insp-label">核心源码 / 清单路径</div>
+            <div id="inspPath"><code>agent/kernel/</code> · <code>agent/service.py</code> · <code>agent/planning.py</code></div>
+          </div>
+          <div class="insp-card">
+            <div class="insp-label">通信协议与信道</div>
+            <div id="inspComm">对外 <code>HTTP JSON (:8080)</code> 接单；经 <code>AF_UNIX</code> 调 SoftHost 与 Physical Controller；经 <code>SQLite Outbox</code> 写事实；外层 <code>service.py</code> 经 <code>ROS 2 Service</code> 桥接 <code>edge_core</code>（纯核零 ROS）。</div>
+          </div>
+          <div class="insp-card">
+            <div class="insp-label">如何插拔扩展 &amp; 生命周期边界</div>
+            <div id="inspPlug">微内核本身极少修改；新业务通过 <code>plugins/*.json</code> (Tool)、<code>plugins/runtime/*.json</code> (Service) 或事件消费者接入，内核按 <code>ServiceSnapshot</code> 动态发现与绑定。</div>
+          </div>
+          <div class="insp-card">
+            <div class="insp-label">状态归属与架构优势</div>
+            <div id="inspOwner">独占 <code>tasks.db</code> (SQLite WAL)；静态门禁禁止硬编码插件 ID 或反向导包，确保任意外围插件增删改不破坏核心任务调度。</div>
+          </div>
+        </div>
+        <div class="arch-modal-foot">
+          <span id="archModalCounter">节点 6 / 17 · 点击遮罩或按 Esc 关闭</span>
+          <div class="arch-modal-nav">
+            <button type="button" id="archPrevNode">← 上一节点</button>
+            <button type="button" id="archNextNode">下一节点 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Stack 6 Plugin Extension Surfaces Matrix -->
+    <div class="table-wrap" style="margin-top: 1.15rem;">
+      <table style="font-size:0.82rem;">
+        <thead>
+          <tr>
+            <th>全栈插件扩展面</th>
+            <th>接入契约 / 清单入口</th>
+            <th>热插拔与隔离边界</th>
+            <th>系统核心优势（为什么比传统单体强？）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>① 前端 UI 视图 / 页签 / 图层插件</strong></td>
+            <td><code>console/web/view-plugins/views.json</code> · <code>#calibration</code> 按需页签 · <code>data-layer</code> 图层 · <code>POST /api/interactions/request</code></td>
+            <td>外部视图先查 <code>history.db</code> 启动事件再挂载；离页自动停流省 CPU（正演进至全量声明式 UI Manifest）</td>
+            <td><strong>前端任何模块解耦装卸</strong>：新增传感器视图、3D 规划路径或人机引导弹窗均无需侵入主控台业务代码</td>
+          </tr>
+          <tr>
+            <td><strong>② 模型、提示词与前沿接管插件</strong></td>
+            <td><code>model_provider/config/routes.json</code> · <code>contracts/*.json</code> · <code>frontier_harness</code> MCP</td>
+            <td>原子替换配置立即对新规划生效；断网自动回退本地 <code>Qwen3</code>；MCP 接管锁入五重铁笼</td>
+            <td><strong>大脑零锁定</strong>：一行配置在本地模型与四家云端前沿大模型间切换，研究 VLA 也能安全上真车</td>
+          </tr>
+          <tr>
+            <td><strong>③ 模型可见 Tool 与 0-Tool Service</strong></td>
+            <td><code>plugins/*.json</code> · <code>plugins/runtime/*.json</code> · <code>SoftRuntime</code> <code>apply(ctx)</code></td>
+            <td>Soft 轨冻结旧 <code>binding</code> → <code>draining</code> 排空 → <code>Fiber</code> 逆序 <code>dispose</code> 热换版，零设备权限</td>
+            <td><strong>防 Prompt 膨胀与幻觉</strong>：验收器、会话摘要对模型暴露 0 Tool，替换实现不影响在途任务</td>
+          </tr>
+          <tr>
+            <td><strong>④ 具身领域能力包</strong></td>
+            <td><code>capabilities/*</code> + <code>profiles/*.json</code> 站点锁（标定 / 探索 / 导航 / 语义场景）</td>
+            <td>按现场任务组合装卸；不可变底图与标定修订带 SHA-256 溯源，支持热刷新真彩融合</td>
+            <td><strong>跨场景乐高装配</strong>：同一套车端镜像，换一份站点 profile 即可变身标定站、室内探索车或园区巡检车</td>
+          </tr>
+          <tr>
+            <td><strong>⑤ 0-Tool 事件消费与自演进插件</strong></td>
+            <td><code>ModuleJournal</code> + <code>GET /api/events</code> 持久游标 · <code>plugin-admin</code> CAS 发布</td>
+            <td>消费进程独立启停、断连续读，绝不授运动权；AI 衍生工具须经独立样本验证后 CAS 热装</td>
+            <td><strong>自带可观测与自进化</strong>：Watchdog、录制导播与软件缺口作者独立演进，零风险扩展软件能力</td>
+          </tr>
+          <tr>
+            <td><strong>⑥ 异构本体与 SLAM 硬件插件</strong></td>
+            <td><code>ros_adapter/manifests/*.json</code>（5 本体）· <code>slam_manifests/*.json</code>（5 SLAM）· <code>observations/*.json</code></td>
+            <td>Physical 独占租约轨：停稳交接与维护窗口换版，严禁运行期热换底盘控制代码</td>
+            <td><strong>一次开发，多机复用</strong>：轮式 / 四足 / 人形 / 无人机与 5 类 SLAM 零侵入切换，上层 Agent 零改动</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 7 Inter-Layer & Inter-Module Communication Mechanisms -->
+    <div class="card soft" style="margin-top: 1rem;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.55rem;">
+        <h3 style="margin:0;">📡 跨层与跨模块通信全景：不止 HTTP 与 ROS 2（7 种精准选型信道）</h3>
+        <span class="tag tag-blue">按实时性 · 隔离级 · 事务一致性选型</span>
+      </div>
+      <div class="table-wrap" style="margin:0.35rem 0 0.75rem;">
+        <table style="font-size:0.8rem;">
+          <thead>
+            <tr>
+              <th>通信信道</th>
+              <th>典型通信双方</th>
+              <th>协议形态与源码入口</th>
+              <th>为什么选它（设计考量）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① HTTP / REST JSON</strong></td>
+              <td>浏览器 ↔ Console BFF ↔ Agent(<code>:8080</code>) / Model(<code>:8134</code>) / Survey(<code>:8139</code>) / 外部 Tool &amp; 视图 / 本机遥控(<code>:7070</code>)</td>
+              <td>360ms 轻量快照 + <code>1mm Int16</code> Base64 点云 · 同源校验 · <code>console/server/main.py</code></td>
+              <td>跨语言跨容器通用，天然适配幂等业务接口、<code>observe_only=1</code> 全局写拦截与浏览器零插件访问</td>
+            </tr>
+            <tr>
+              <td><strong>② ROS 2 DDS</strong></td>
+              <td><code>edge_perception_cpp</code> · 传感器 · SLAM · 导航 · <code>edge_core/gateway</code> · <code>ros_adapter</code> · Console Observer</td>
+              <td><strong>Topic</strong>（点云/<code>/scan</code>/<code>nav_msgs/Path</code>/<code>/cmd_vel</code>）· <strong>Service</strong>（<code>SubmitMission</code>）· <strong>Action</strong>（<code>NavigateTo</code>）· <strong>TF2</strong></td>
+              <td>毫秒级高频传感器流、统一三维坐标树、带反馈与取消的长时物理运动闭环</td>
+            </tr>
+            <tr>
+              <td><strong>③ Unix Domain Socket</strong></td>
+              <td>Agent ↔ <code>SoftHost</code>；Soft 隔离网 ↔ Console 只读事实；Physical Controller ↔ <code>agent / camera / verifier</code></td>
+              <td><code>AF_UNIX</code> 4 字节长度头+JSON（<code>soft_transport.py</code>）· Unix-HTTP（<code>/facts/console.sock</code>）· 3 条互斥套接字（<code>physical_controller.py</code>）</td>
+              <td><strong>OS 级网络硬隔离</strong>：Soft 容器可直接断外网/执行器网；物理设备与独立验收器权限彻底拆离</td>
+            </tr>
+            <tr>
+              <td><strong>④ SQLite 事务 Outbox</strong></td>
+              <td>各业务/插件进程 → 各自 <code>module-events.sqlite</code> → Console <code>JournalIngress</code> → <code>history.db</code></td>
+              <td><code>agent/module_journal.py</code> 同事务写入 + <code>journal_ingress.py</code> 只读拉取 + 下游 <code>GET /api/events</code> 游标</td>
+              <td><strong>零丢事件 + 零 MQ 运维</strong>：Console 重启不丢事实、恢复自动补收，杜绝“发消息但事务回滚”</td>
+            </tr>
+            <tr>
+              <td><strong>⑤ 进程内内存 DI 调用</strong></td>
+              <td><code>SoftRuntime</code> 单事件循环内部插件之间（<code>session.read</code> / <code>Evidence</code> / 派生工具）</td>
+              <td><code>ctx.provide()</code> / <code>ctx.require()</code> + <code>ContextVar</code> 冻结闭包（<code>agent/soft_runtime.py</code>）</td>
+              <td>零序列化开销，同时精确计数引用支撑 <code>draining</code> 排空与 <code>Fiber</code> 逆序 <code>dispose</code> 热换版</td>
+            </tr>
+            <tr>
+              <td><strong>⑥ 原子文件 &amp; Manifest / Secrets</strong></td>
+              <td>标定/建图成果交接 · 清单热发现 · 模型密钥隔离</td>
+              <td>原子写 <code>active_calibration.json</code> 热刷真彩 · <code>MapStore</code> SHA-256 底图 · <code>*.json</code> 清单 · <code>/run/secrets/*</code></td>
+              <td>大体积静态成果零拷贝校验交接、配置热更新、密钥只读最小暴露（严禁跨模块直写对方 SQLite）</td>
+            </tr>
+            <tr>
+              <td><strong>⑦ 专用标准协议 &amp; 硬件总线</strong></td>
+              <td>Codex / Claude Code ↔ <code>frontier_harness</code>；<code>PromoStudio</code> ↔ 无头浏览器；底盘/雷达驱动内部</td>
+              <td><strong>MCP</strong>（JSON-RPC 2.0 over <code>stdio</code>，<code>mcp_server.py</code>）· <strong>CDP WebSocket</strong>（<code>promo_director.cjs</code>）· UDP/USB/串口/CAN</td>
+              <td>无缝对接外部 AI 代理与浏览器自动化标准；底层硬件总线全部封死在原厂 ROS 驱动之下</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-4" style="gap:0.65rem;">
+        <div class="card" style="padding:0.68rem 0.8rem; box-shadow:none; border-top:3px solid var(--teal);">
+          <h3 style="font-size:0.83rem; margin-bottom:0.25rem;">L4 ↔ L1（前端/BFF ↔ 内核）</h3>
+          <p style="font-size:0.77rem; margin:0;">控制走幂等 <code>HTTP</code>（<code>/tasks</code> · <code>/pause</code> · <code>/resume</code>）；事件归档走 <code>SQLite Outbox</code> 只读拉取；前端绝不直连 ROS。</p>
+        </div>
+        <div class="card" style="padding:0.68rem 0.8rem; box-shadow:none; border-top:3px solid var(--purple);">
+          <h3 style="font-size:0.83rem; margin-bottom:0.25rem;">L1 ↔ L2（内核 ↔ 插件生态）</h3>
+          <p style="font-size:0.77rem; margin:0;">模型/外部 Tool 走 <code>HTTP</code>；Soft 宿主走 <code>AF_UNIX</code>（宿主内走内存 DI）；受控物理读走 3 条 <code>AF_UNIX</code>；外部代理走 <code>MCP stdio</code>。</p>
+        </div>
+        <div class="card" style="padding:0.68rem 0.8rem; box-shadow:none; border-top:3px solid var(--rose);">
+          <h3 style="font-size:0.83rem; margin-bottom:0.25rem;">L1/2 ↔ L3（业务 ↔ C++ 物理）</h3>
+          <p style="font-size:0.77rem; margin:0;"><code>agent/kernel</code> 零 ROS；外层 <code>service.py</code> 经 <code>ROS 2 Service</code> 交 <code>edge_core</code> → <code>Action</code> 驱 <code>gateway</code> → <code>Topic/TF2</code>；标定成果走原子文件。</p>
+        </div>
+        <div class="card" style="padding:0.68rem 0.8rem; box-shadow:none; border-top:3px solid var(--blue);">
+          <h3 style="font-size:0.83rem; margin-bottom:0.25rem;">L0（公共契约底座）</h3>
+          <p style="font-size:0.77rem; margin:0;">不参与运行时网络传输，仅作纯标准库静态单向 <code>import</code> 契约层，由 CI 门禁守护全栈数据结构一致。</p>
+        </div>
+      </div>
+
+      <div class="callout" style="margin:0.75rem 0 0; padding:0.65rem 0.9rem; font-size:0.82rem;">
+        <strong>一句话回应“为什么不统一全用 ROS 或全用 HTTP？”：</strong>
+        高频实时控车与传感选 <strong>ROS 2 DDS</strong>；跨端低频幂等业务选 <strong>HTTP JSON</strong>；断网沙箱与防越权隔离选 <strong>Unix Domain Socket</strong>；断连不丢的事务审计选 <strong>SQLite Outbox</strong>；外部 AI 代理与大体积底图/标定成果选标准 <strong>MCP (<code>stdio</code>)</strong> 与 <strong>SHA-256 原子文件</strong>。
+      </div>
+    </div>
+
+    <!-- Package Dependency & ID System (Compact) -->
+    <div class="grid-2" style="margin-top: 0.9rem;">
+      <div class="card">
+        <h3>静态守护的单向包导入红线 <span class="tag tag-rose">test_package_boundaries.py</span></h3>
+        <ul>
+          <li><strong><code>edge_contracts/</code></strong>：仅允许 Python 标准库，禁止反向导入任何业务包或第三方库。</li>
+          <li><strong><code>agent/</code> &amp; <code>console/</code></strong>：只能导入 <code>edge_contracts/</code>，<strong>严禁</strong>直接导入具体插件目录私有实现。</li>
+          <li><strong>插件之间</strong>：严禁跨插件直接读写对方 SQLite 账本，协作一律走公开 Tool / Service / 标准 ROS 2 话题；纯算法零 <code>rclpy</code> 顶层导入。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>五个互不混用的追踪 ID 体系 <span class="tag tag-teal">全链路可追溯</span></h3>
+        <div class="table-wrap" style="margin:0.35rem 0 0;">
+          <table style="font-size:0.8rem;">
+            <thead><tr><th>ID 字段</th><th>精准职责</th><th>红线边界</th></tr></thead>
+            <tbody>
+              <tr><td><code>task_id</code></td><td>自然语言任务、计划、暂停与终态</td><td>≠ 单个底盘动作编号</td></tr>
+              <tr><td><code>operation_id</code></td><td>逻辑动作，<strong>跨重试/重启/暂停复用</strong></td><td>严禁重投重新生成</td></tr>
+              <tr><td><code>call_id</code> / <code>trace_id</code></td><td>单次交互 / 跨任务因果证据链</td><td>≠ 自动共享全量历史</td></tr>
+              <tr><td><code>event_id / parent</code></td><td>不可变事实身份与显式因果前因</td><td>时间接近 ≠ 因果关系</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 6 分钟 · 全场架构核心页）</strong>
+      <p>1. 这一页是整场分享最能体现我们架构壁垒与扩展性的一页！先指着图例讲透<strong>“实线微内核 vs 虚线插件槽”</strong>的设计哲学：我们故意把核心做得很薄（只守住安全、账本、契约三条红线），其余 12 大模块全部做成可插拔插件！</p>
+      <p>2. 现场依次点开两个高光视角按钮：① 点<strong>「🧩 仅看全栈插件面」</strong>，让同事一眼震撼地看到从最顶层的前端 UI 到最底层的机器人本体和 SLAM 全都是插槽；② 点<strong>「🖥️ 前端微插件化体系」</strong>，顺势讲清楚“为什么前端的每一个模块理论上也应该是插件”——比如 <code>#calibration</code> 独立按需页签（离页停流省算力）、<code>view-plugins.js</code> 外部验真视图、<code>observations/*.json</code> 热挂传感器与 <code>SDD-072</code> 零前端代码人机抽屉。</p>
+      <p>3. <strong>高频深水追问预判：“各层之间怎么通信？除了 HTTP 就是 ROS 吗？”</strong> → 直接往下划一屏展示<strong>「7 种通信机制全景表」</strong>（或点开任意 SVG 节点看右侧「通信协议与信道」）：点出我们除了 HTTP 与 ROS 2 DDS，还用 <strong>Unix Domain Socket</strong> 做软硬容器断网硬隔离、用 <strong>SQLite Outbox（ModuleJournal）</strong> 实现零 MQ 且事务不丢事件、用 <strong>SoftRuntime 进程内 DI</strong> 实现零拷贝热排空、用 <strong>MCP stdio</strong> 接 Codex/Claude Code、用 <strong>SHA-256 原子文件</strong>交接标定与底图！</p>
+      <p>4. 诚实补充一句工程边界：后端 Soft 轨、<code>view-plugins.js</code>、观测与人机插件已完整热插拔落地；主控台内置的 4 个核心页签目前按模块拆分实现，下一步可收敛为统一的声明式 UI Plugin Registry。</p>
+    </div>
+  </section>
+
+  <!-- ==================== NEW SLIDE 5: FRONTEND & CONSOLE BFF DEEP DIVE ==================== -->
+  <section class="slide" id="s5" data-title="5. 前端与 Console BFF 架构深潜（5 大页面 × 6 大工作台）">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">05 / FRONTEND &amp; BFF ARCHITECTURE · 前端与交互全栈深潜</div>
+        <h2>前端不只是“画张图”：零构建多工作台前端 + Console BFF 架构详解</h2>
+        <p class="slide-sub">Edge Agent 前端包含 <strong>5 大独立 HTML 入口、35 个原生 JS/CSS 模块（~600 KB 零构建链）</strong>与配套的 <strong>Console BFF 聚合层</strong>，覆盖 3D 数字孪生、六层语义图谱、人机协同、标定走廊、任务复盘与跨算法对比。</p>
+      </div>
+      <span class="slide-num">05 / 09</span>
+    </div>
+
+    <!-- 3-Stage Frontend <-> BFF <-> Backend Pipeline -->
+    <div class="fe-pipeline">
+      <div class="fe-stage browser">
+        <h4>🖥️ 浏览器多工作台与 UI 插件槽 <span class="tag tag-teal">console/web/</span></h4>
+        <p><strong>零 Webpack/React 构建</strong>，板端 ARM64 秒级热更新：</p>
+        <ul>
+          <li><code>index.html</code>：极薄路由壳 + 独立页签（<code>#monitor</code> 3D / <code>#calibration</code> 按需标定 / <code>#sessions</code> / <code>#review</code> / <code>#events</code>）</li>
+          <li>全局叠加槽：<code>SDD-072</code> 语音/SVG 人机抽屉 · <code>SDD-073</code> 跨视图一键暂停/恢复</li>
+          <li><code>exploration-mission.html</code>（<code>#six-map-deck</code>）· <code>campus/compare/field</code></li>
+          <li><code>view-plugins.js</code>：经 <code>history.db</code> 启动事件验真后动态挂载外部视图</li>
+        </ul>
+      </div>
+
+      <div class="fe-bridge">
+        <span>⇄</span>
+        <small>HTTP JSON<br />Int16 Base64<br />no-store</small>
+      </div>
+
+      <div class="fe-stage bff">
+        <h4>🔀 Console BFF 聚合网关 <span class="tag tag-blue">console/server/</span></h4>
+        <p>把高频 ROS 2 与多微服务收敛为有界、安全、可回放的 Web 契约：</p>
+        <ul>
+          <li><code>observer.py</code>：200Hz IMU / 10Hz 栅格物化节流，订阅 <code>nav_msgs/Path</code></li>
+          <li><code>cockpit_streams.py</code>：4cm 全域体素 + <strong>3cm 前向靶板走廊加密</strong>、<code>1mm Int16</code> 压缩、标定热重载真彩</li>
+          <li><code>interaction_hub.py</code>：汇聚 HTTP/ROS 通用人机请求与暂停期静默调度</li>
+          <li><code>history.py</code> + <code>main.py</code>：SQLite 回放导出、同源校验、<code>observe_only</code> 写拦截</li>
+        </ul>
+      </div>
+
+      <div class="fe-bridge">
+        <span>⇄</span>
+        <small>只读 ROS 2<br />受控代理<br />零 /cmd_vel</small>
+      </div>
+
+      <div class="fe-stage backend">
+        <h4>⚙️ 后端权威微服务</h4>
+        <p>所有状态终态与物理动作严守原责任方：</p>
+        <ul>
+          <li><code>Agent :8080</code>（任务受理、<code>/pause</code>、<code>/resume</code>、续办、插件目录）</li>
+          <li><code>Survey :8139</code>（探索建图、长程接力、异常干预）</li>
+          <li><code>Calibration</code>（标定尺寸、退场重授权、状态流）</li>
+          <li><code>C++20 ROS 2</code>（只读消费点云、<code>/scan</code>、地图、位姿）</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Frontend Everything-as-a-Plugin 4-Slot Architecture -->
+    <div class="callout" style="margin: 0.9rem 0 1rem; padding: 0.85rem 1.05rem;">
+      <strong>🔌 从插件视角看前端：理论上前端的任何模块也应是插件（微内核壳 × 4 类 UI 插件槽位）</strong>
+      <div class="grid-4" style="margin-top:0.65rem; gap:0.7rem;">
+        <div class="card" style="padding:0.75rem 0.85rem; border:1.5px dashed #0b6e63; box-shadow:none;">
+          <h3 style="font-size:0.86rem; margin-bottom:0.3rem;">① 页签槽 <span class="tag tag-teal">Tab Slot</span></h3>
+          <p style="font-size:0.79rem; margin:0;"><code>#calibration</code> 已独立成按需页签（离页自动停流省 CPU，零侵入监控/复盘）；正演进至全页签统一声明式 Manifest（<code>mount / unmount / poll</code>）。</p>
+        </div>
+        <div class="card" style="padding:0.75rem 0.85rem; border:1.5px dashed #0b6e63; box-shadow:none;">
+          <h3 style="font-size:0.86rem; margin-bottom:0.3rem;">② 图层与浮窗槽 <span class="tag tag-teal">Layer Slot</span></h3>
+          <p style="font-size:0.79rem; margin:0;"><code>#monitor</code> 7 独立开关图层（含标准 <code>nav_msgs/Path</code> 路径走廊）、6 拖拽传感浮窗及 <code>observations/*.json</code> 热挂载观测扩展。</p>
+        </div>
+        <div class="card" style="padding:0.75rem 0.85rem; border:1.5px dashed #b92043; box-shadow:none;">
+          <h3 style="font-size:0.86rem; margin-bottom:0.3rem;">③ 全局叠加槽 <span class="tag tag-rose">Overlay Slot</span></h3>
+          <p style="font-size:0.79rem; margin:0;"><code>SDD-072</code> 人机中心（发一条 JSON 零前端代码召唤语音/SVG 抽屉）与 <code>SDD-073</code> 跨视图一键暂停/恢复，按契约挂载不耦合业务页。</p>
+        </div>
+        <div class="card" style="padding:0.75rem 0.85rem; border:1.5px dashed #6339a8; box-shadow:none;">
+          <h3 style="font-size:0.86rem; margin-bottom:0.3rem;">④ 外部验真视图 <span class="tag tag-purple">View Plugin</span></h3>
+          <p style="font-size:0.79rem; margin:0;"><code>view-plugins/views.json</code> 先核 <code>history.db</code> 启动事件再检 <code>/health</code> 才挂载 <code>:8770/71/72</code>，支持外部团队独立交付 UI 视图。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive 6 Frontend Workbenches Explorer -->
+    <div class="tabs" id="feTabs" role="tablist">
+      <button class="tab-btn active" data-fe="monitor" type="button">🖥️ ① #monitor 3D 数字孪生驾驶舱</button>
+      <button class="tab-btn" data-fe="sixmap" type="button">🗺️ ② #six-map-deck 六层语义地图</button>
+      <button class="tab-btn" data-fe="hil" type="button">🤝 ③ SDD-072 通用人机协同中心</button>
+      <button class="tab-btn" data-fe="cal" type="button">📐 ④ 标定空间走廊工作台</button>
+      <button class="tab-btn" data-fe="review" type="button">📋 ⑤ 会话 / 复盘 / 时光回放</button>
+      <button class="tab-btn" data-fe="ext" type="button">🔬 ⑥ 校园 / 对照 / 插件视图 / 导播</button>
+    </div>
+
+    <div class="fe-panel" id="fePanel"></div>
+
+    <!-- Console BFF Core Contract Matrix & Engineering Highlights -->
+    <div class="grid-2" style="margin-top: 1.05rem;">
+      <div class="table-wrap" style="margin:0;">
+        <table style="font-size:0.8rem;">
+          <thead>
+            <tr><th>Console BFF 核心路由</th><th>方法 / 权限</th><th>职责与工程契约</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/api/state</code></td><td><span class="tag tag-teal">GET 只读</span></td><td>360ms 轻量全态快照（位姿、<code>cockpit.cloud_3d</code>、<code>planned_path</code>、<code>interactions</code> 摘要）</td></tr>
+            <tr><td><code>/api/live-sensor-frame</code></td><td><span class="tag tag-teal">GET 只读</span></td><td>按需取单传感器快照（<code>d435|front/rear_mid360|rtk|imu|chassis</code>，单包 ≤96 KiB）</td></tr>
+            <tr><td><code>/api/exploration-mission</code></td><td><span class="tag tag-teal">GET 只读</span></td><td>导出 <code>map_atlas</code> 六层投影、ROAM 四通道、语义 TTL 与边界诊断</td></tr>
+            <tr><td><code>/api/sessions</code> · <code>/api/replay</code></td><td><span class="tag tag-teal">GET 只读</span></td><td>调用可热换 <code>session.read</code> 服务；按事件序号回放历史传感器与地图</td></tr>
+            <tr><td><code>/api/export?snapshot=1</code></td><td><span class="tag tag-teal">GET 只读</span></td><td>导出脱敏 NDJSON 完整审计包，交给研发或诊断 Agent 离线复核</td></tr>
+            <tr><td><code>/api/interactions/*</code></td><td><span class="tag tag-amber">GET / POST</span></td><td>SDD-072 通用人机请求入队与回复转交（同源 + <code>observe_only=1</code> 返 403）</td></tr>
+            <tr><td><code>/agent/tasks</code> · <code>/pause</code> · <code>/resume</code></td><td><span class="tag tag-amber">POST 代理</span></td><td>幂等提交、暂停/恢复与续办原步骤，终态由 Agent <code>tasks.db</code> 独占</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card soft" style="margin:0;">
+        <h3>前端五大硬核工程保障（为什么在实车上稳如磐石？）</h3>
+        <ul>
+          <li><strong>① 零构建秒级板端迭代</strong>：无 Node 打包链与巨型 <code>node_modules</code>，板端容器体积轻、改完即测，配合 <code>Cache-Control: no-store</code> + <code>?v=1.1.12</code> 彻底根除容器 <code>mtime=1970</code> 跨版本旧 JS 缓存错配。</li>
+          <li><strong>② 纯函数抽离 + Node VM 毫秒单测</strong>：坐标投影、点云解码、标签防碰撞、人机状态机与页签隔离逻辑全部抽离纯函数，<code>node --test</code> 跑通 <strong>31/31</strong> 用例，再叠加 <code>console_browser.mjs</code> 实测 1440×900 与 390px 窄屏零溢出零隐式写请求。</li>
+          <li><strong>③ 诚实渲染，绝不“美颜造假”</strong>：未标定时严禁伪造真彩并弹出 <code>#monitor-cal-banner</code>；标称视场虚线与实测回波清晰区分；语义 TTL 过期自动灰显退化标识。</li>
+          <li><strong>④ 高频轮询体验护航与按需停流</strong>：<code>360 ms</code> 刷新下内建草稿防覆盖锁与防双击置灰；<code>#calibration</code> 离页即停相机帧轮询省算力，按插件生命周期治理资源。</li>
+          <li><strong>⑤ <code>observe_only=1</code> 只读硬模式</strong>：首次上板排障可全员开放网页围观 3D 点云与传感器，但后端 BFF 层一刀切拦截所有 <code>POST</code> 写接口（HTTP 403），杜绝误点。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 5 分钟 · 全局前后端串联高潮）</strong>
+      <p>1. 专门用这一整页帮大家建立<strong>“前端同样遵循微内核 + 插件化思想”</strong>的全局观：很多机器人项目前端是一坨硬编码页面，而我们通过 <strong>4 类 UI 插件槽位（页签槽、图层/浮窗槽、全局叠加槽、外部验真视图槽）</strong>，让任何新工作台、新传感器、新算法轨迹或人机引导都能解耦装卸。</p>
+      <p>2. 重点带大家点一遍中间的 6 个工作台 Tab：特别是 <strong>① 3D 数字孪生驾驶舱（URDF 模型 + 7 图层含规划路径走廊 + 3cm 前向靶板加密点云 + 6 拖拽浮窗）</strong>、<strong>② 六层语义地图（现场切轮式 LingAo vs 四足 Go1 越障对比）</strong>、<strong>③ 刚实机验收的 SDD-072 通用人机协同中心</strong>与 <strong>④ 独立按需隔离的 #calibration 页签</strong>。</p>
+      <p>3. 顺手回应前端同事最关心的技术选型：“为什么不用 React/Vue 脚手架？”——因为这套代码要随容器部署到离线 Jetson Orin NX 板端，零构建原生 ES + Canvas 引擎让容器零臃肿、板端秒级热更，同时仍保持 31 项 Node VM 单元测试与 1440/390 自动化浏览器回归！</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: END-TO-END FLOW & 3-STAGE LOOP ==================== -->
+  <section class="slide" id="s6" data-title="6. 端到端链路推演与三阶段自主闭环">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">06 / EXECUTION WALKTHROUGH · 端到端全链路推演</div>
+        <h2>一条自然语言指令如何安全走完全链路？</h2>
+        <p class="slide-sub">选择下方 <strong>4 个真实运行场景</strong>，逐跳查看每个模块收到什么、校验什么、为什么既聪明又绝对安全。</p>
+      </div>
+      <span class="slide-num">06 / 09</span>
+    </div>
+
+    <div class="tabs" id="scenarioTabs">
+      <button class="tab-btn active" data-sc="loop" type="button">✅ 场景 A：顺时针绕教学楼一圈回室内门厅（185.82 m）</button>
+      <button class="tab-btn" data-sc="veto" type="button">🛑 场景 B：断头塔楼 / 轮式遇台阶（0.00 m 零误动作拦截）</button>
+      <button class="tab-btn" data-sc="frontier" type="button">🧠 场景 C：边缘走廊死锁 → 云端修复 / 受限直接控车</button>
+      <button class="tab-btn" data-sc="hilcal" type="button">🤝 场景 D：移动自标定受限走廊 → 锁车人机协同 + 3D 路径走廊</button>
+    </div>
+
+    <div class="sim-shell">
+      <div class="sim-prompt">
+        <div class="sim-prompt-text" id="simPromptText"><span>USER PROMPT</span>「从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅」</div>
+        <div class="sim-controls">
+          <button class="btn-step" id="btnPrevStep" type="button">← 上一步</button>
+          <button class="btn-step primary" id="btnNextStep" type="button">下一步 →</button>
+        </div>
+      </div>
+
+      <div class="timeline-track" id="timelineTrack"></div>
+
+      <div class="sim-detail" id="simDetail">
+        <div>
+          <h4 id="stepHeading">Step 1 · 幂等接单与意图规划</h4>
+          <p id="stepBody" style="font-size:0.9rem; color:var(--ink-2); margin:0.35rem 0;"></p>
+          <div class="callout" id="stepWhy" style="margin:0.7rem 0 0; padding:0.7rem 0.9rem; font-size:0.84rem;"></div>
+        </div>
+        <div class="sim-kv" id="stepKv"></div>
+      </div>
+    </div>
+
+    <!-- 3-Stage Autonomy & 3-Tier Map Strategy -->
+    <div class="grid-2" style="margin-top: 1.2rem;">
+      <div class="card accent-teal">
+        <h3>三阶段全自然语言自主闭环（无需人工量尺 / 推车 / 标点）</h3>
+        <ul>
+          <li><strong>阶段一 · 移动自标定 + 缺项人机协同</strong>：「帮我标定当前传感器」→ 自主换位优先（3D 驾驶舱实时透视 ROAM 规划路径与 <code>±0.24m</code> 扫掠走廊），走廊受阻自动锁车并经 <strong>SDD-072 语音+SVG 抽屉</strong>引导补姿 → 退场确认后复走 → 留出集验收并零重启热刷新真彩融合。</li>
+          <li><strong>阶段二 · 零先验空白探索建图</strong>：「自主探索当前区域并发布地图」→ 携带标定溯源从 <code>EMPTY_MAP</code> 出发 → 前沿探索 + 5 项多视角地标确认 → 回撤并零重启晋升活跃底图。</li>
+          <li><strong>阶段三 · 口语化长程与拓扑导航</strong>：单点 / 多站 / 经纬度 / 绕楼跑圈，每段 <code>≤17m</code> 滚动接力，动态行人刹停 650ms 复查续跑。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-blue">
+        <h3>回应高频疑问：机器人必须提前建语义地图才能导航吗？</h3>
+        <p><strong>不需要！</strong>系统按现场条件自动匹配 <strong>三级渐进地图策略</strong>：</p>
+        <ul>
+          <li><strong>Tier 0 · 零预建图滚动窗口（对标 ROAM 野外）</strong>：开启 <code>allow_mapless_navigation</code>，直接下发局部坐标或 GPS，在 <code>24×24m</code> 随车滚动激光栅格上边避障边直航。</li>
+          <li><strong>Tier 1 · 零先验在线空白探索</strong>：首次进无 GPS 陌生楼宇，一句指令自主扫图并核验门牌。</li>
+          <li><strong>Tier 2 · 六层交互语义-拓扑图谱（<code>#six-map-deck</code>）</strong>：占据净距 + 多视角地标 + 安全包络 + ROAM 四通道 + 真彩正射/3D + 拓扑路网，解锁跨建筑最优绕行与 360° 绕楼闭环。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 5 分钟）</strong>
+      <p>1. 建议现场点击演示 <strong>场景 A</strong>（绕楼闭环与室内外消漂）、<strong>场景 B</strong>（0.00 m 零误动作安全边界）、<strong>场景 C</strong>（云端修复与 20Hz SafetyShield），以及<strong>全新加入的场景 D</strong>（自主标定受限走廊锁车 + SDD-072 语音/SVG 人机补姿 + 3D 规划路径走廊 + 退场重授权 + 零重启热刷新真彩），把最新实机升级串成故事讲完！</p>
+      <p>2. 右下角<strong>“必须提前建图吗？”</strong>是评审时最容易被同事问到的问题——直接用 Tier 0 / Tier 1 / Tier 2 三级策略正面回答，逻辑非常服人。</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7: WHAT WE PROVIDE TO OTHERS ==================== -->
+  <section class="slide" id="s7" data-title="7. 我们能给其他人提供什么？（8 大即用资产）">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">07 / PLATFORM OFFERINGS · 对外提供的能力资产</div>
+        <h2>这套边缘端 Agent 底座能给其他团队提供什么？</h2>
+        <p class="slide-sub">不要求所有同事都来改我们的核心代码——我们沉淀了 <strong>8 大标准化、可拆装、可独立复用的工程底座与接口</strong>，大家按需取用。</p>
+      </div>
+      <span class="slide-num">07 / 09</span>
+    </div>
+
+    <div class="grid-4">
+      <div class="card accent-teal">
+        <h3>1. 异构本体 &amp; SLAM 接入底座</h3>
+        <p>提供 <code>BaseRosControlAdapter</code>（5 类机体清单）与 <code>BaseSlamAdapter</code>（5 类 SLAM 清单），统一封装安全驻留与坐标系契约。</p>
+        <p><span class="tag tag-teal">ros_adapter/</span> <span class="tag tag-slate">上车即用</span></p>
+      </div>
+
+      <div class="card accent-purple">
+        <h3>2. 多云+本地统一模型网关</h3>
+        <p>一套 Ollama 兼容 <code>:8134/api/chat</code> 接口无缝切换 Qwen3、DeepSeek、Claude、GPT-Astra、Gemini，自带 Schema 校验与密钥隔离。</p>
+        <p><span class="tag tag-purple">model_provider/</span> <span class="tag tag-slate">免重复封装</span></p>
+      </div>
+
+      <div class="card accent-rose">
+        <h3>3. 20Hz 安全护盾 &amp; MCP 控车沙箱</h3>
+        <p>为前沿大模型 / VLA 直接控车提供 <code>Move-Settle-Think</code> 微步脉冲、激光硬防撞、5m 电子围栏与遥控抢占，大胆做实验不撞真车。</p>
+        <p><span class="tag tag-rose">frontier_harness/</span> <span class="tag tag-slate">实验保镖</span></p>
+      </div>
+
+      <div class="card accent-blue">
+        <h3>4. 标准化插件与协议体检器</h3>
+        <p>明确定义 <code>Tool / Service / Event Consumer</code> 接入范式，附 <code>edge_contracts.conformance</code> 命令行工具自动测重投、断连、重启幂等。</p>
+        <p><span class="tag tag-blue">edge_contracts/</span> <span class="tag tag-slate">积木扩展</span></p>
+      </div>
+
+      <div class="card accent-rose">
+        <h3>5. C++20 稳态感知与安全运动内核</h3>
+        <p>实机验证 <code>edge_perception_cpp</code>（CPU <strong>-93%</strong>、闪烁 <strong>-95%</strong>、地图 <strong>10.1 Hz</strong>、运动零拖影）与 <code>edge_core/gateway</code> 停稳见证。</p>
+        <p><span class="tag tag-rose">src/edge_*</span> <span class="tag tag-slate">Orin 实测通过</span></p>
+      </div>
+
+      <div class="card accent-teal">
+        <h3>6. 3D 驾驶舱、路径走廊与人机中心</h3>
+        <p>4cm 无闪烁 3D 点云 + 统一规划路径/走廊（支持标准 <code>nav_msgs/Path</code>）+ 已实机验收的 <code>SDD-072</code> 语音/SVG 通用人机协同中心。</p>
+        <p><span class="tag tag-teal">console/</span> <span class="tag tag-slate">零前端成本</span></p>
+      </div>
+
+      <div class="card accent-amber">
+        <h3>7. 全链路取证、守夜与宣传导播</h3>
+        <p>内置 <code>Session + Evidence</code> 证据回放、<code>Watchdog</code> 离线补收、<code>Task Recorder</code> 10 路封存及 <code>PromoStudio</code> 自动多视角剪辑汇报视频。</p>
+        <p><span class="tag tag-amber">task_recorder/</span> <span class="tag tag-slate">排障+汇报</span></p>
+      </div>
+
+      <div class="card accent-blue">
+        <h3>8. 上车自检与纯净发版流水线</h3>
+        <p><code>graph_inspector</code> + <code>bringup_selftest</code> 1 分钟查完 QoS/TF/容器；<code>release_robot.py</code> 自动投影纯净 <code>deploy/robot</code> 板端分支 + SDD/CI 工程模板。</p>
+        <p><span class="tag tag-blue">scripts/</span> <span class="tag tag-slate">DevOps 模板</span></p>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 1.15rem;">
+      <strong>给兄弟团队的极简接入原则：</strong>
+      想要给机器人加新能力，<strong>先选“最小扩展点”而不是改宿主</strong> ——
+      大模型要主动调的动作写 <code>Tool</code>（一份 JSON 清单 + HTTP 端点）；
+      模块间复用的算法写 <code>Service</code>（<code>provides / requires</code>）；
+      只做监控、诊断写 <code>Event Consumer</code>；
+      加新传感器配一份 <code>observations/*.json</code>；
+      在 3D 驾驶舱画规划轨迹直接发标准 <code>nav_msgs/Path</code>（<code>/edge/planned_path</code>）；
+      需要现场人员配合只需往 <code>/edge/human_interaction/request</code> 或 <code>POST /api/interactions/request</code> 发一条 JSON！
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 4 分钟）</strong>
+      <p>1. 从这一页开始，把视角从“我们做了什么”切换到<strong>“在座各位能直接拿走用什么”</strong>，这是让同事真正产生兴趣和认同的关键转折点。</p>
+      <p>2. 特别突出第 3、6、7、8 项：比如做 VLA/大模型控制的同学最怕真机撞坏，直接接我们的 <code>20Hz SafetyShield</code>；做算法展示和项目汇报的同学不用自己写前端、录屏剪片，直接挂我们的 3D 驾驶舱和 <code>PromoStudio</code>！</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 8: VALUE TO OTHER TEAMS (INTERACTIVE) ==================== -->
+  <section class="slide" id="s8" data-title="8. 对其他工作的具体帮助与价值贡献">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">08 / TEAM VALUE &amp; IMPACT · 对其他工作的帮助与贡献</div>
+        <h2>不同岗位的同事，接入这套架构能获得什么实际收益？</h2>
+        <p class="slide-sub">点击下方不同角色视角，对比<strong>「接入前 vs 接入后」</strong>的工作流变化、量化贡献与 5 分钟快速对接入口。</p>
+      </div>
+      <span class="slide-num">08 / 09</span>
+    </div>
+
+    <div class="tabs" id="roleTabs">
+      <button class="tab-btn active" data-role="perception" type="button">👁️ 感知 / SLAM / 标定同学</button>
+      <button class="tab-btn" data-role="algo" type="button">🧠 大模型 / VLA / 规划算法同学</button>
+      <button class="tab-btn" data-role="hardware" type="button">🔧 硬件 / 运控 / 嵌入式 / 测试同学</button>
+      <button class="tab-btn" data-role="app" type="button">🧩 业务应用 / 前端 / 产品 / 现场实施</button>
+      <button class="tab-btn" data-role="eng" type="button">🏗️ 研发工程治理 &amp; 多 AI 协作</button>
+    </div>
+
+    <div class="role-panel" id="rolePanel"></div>
+
+    <!-- Summary Contribution Matrix -->
+    <div class="table-wrap" style="margin-top: 1.15rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>贡献维度</th>
+            <th>传统研发痛点</th>
+            <th>本架构带来的实质性贡献</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>研发效率（解耦并行）</strong></td>
+            <td>感知、规划、控制、UI 强耦合在一坨代码里，改一处炸一片，必须抢真车才能联调</td>
+            <td>纯算法零 <code>rclpy</code> 依赖 + 静态包边界守护 + 实车同构仿真孪生，<strong>90% 开发在笔记本秒级单测闭环</strong>，大幅减少抢真车排队时间</td>
+          </tr>
+          <tr>
+            <td><strong>真机安全与试错成本</strong></td>
+            <td>算法或大模型输出偶发异常导致实车撞墙、传感器失联盲跑，现场排障无据可查</td>
+            <td>C++20 包络扫掠 + 250ms <code>SafeHold</code> + 20Hz <code>SafetyShield</code> + <code>:7070</code> 遥控最高抢占，<strong>大幅降低新算法上实车的物理风险</strong></td>
+          </tr>
+          <tr>
+            <td><strong>故障定责与复盘速度</strong></td>
+            <td>出问题互相扯皮：“是模型错了？地图歪了？传感器断了？还是底盘没听话？”</td>
+            <td><code>task_id / operation_id / trace_id</code> + <code>history.db</code> + 11 类故障速查表，<strong>1 分钟精准定位到具体层级、话题与源码行</strong></td>
+          </tr>
+          <tr>
+            <td><strong>跨机型与跨项目复用</strong></td>
+            <td>每换一台车（轮式→四足→无人机）或换一套 SLAM 就要推倒重写上层业务</td>
+            <td><code>ros_adapter</code> + <code>BaseSlamAdapter</code> + ROAM 四通道参数化，<strong>上层 Agent 与业务插件零改动跨本体迁移</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（约 5 分钟）</strong>
+      <p>1. 根据台下听众的岗位构成，重点点开对应的 2–3 个角色标签页细讲：比如今天算法同学多，就重点点开「大模型/VLA」和「感知/SLAM」，把 Before/After 和最小对接命令讲透。</p>
+      <p>2. 强调一个团队级贡献：<strong>我们不仅交付了一台能跑的车，还把“怎么在具身机器人项目里用多 AI Coding Agent 写出高质量、可验证代码”的整套工程治理规范（SDD 门禁、选测矩阵、纯净发版分支）一起沉淀出来了</strong>，其他项目组可以直接抄作业。</p>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 9: HONEST BOUNDARIES & ROADMAP ==================== -->
+  <section class="slide" id="s9" data-title="9. 本轮升级速览、诚实边界与演进路线">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">09 / BOUNDARIES &amp; ROADMAP · 诚实边界与下一步</div>
+        <h2>哪些已经实测交付？哪些尚在演进？如何快速上手？</h2>
+        <p class="slide-sub">遵循项目工程铁律：<strong>以源码和带版本的实测记录为准，不把目标设计图吹成已交付能力</strong>，清晰交代当前边界与下一步规划。</p>
+      </div>
+      <span class="slide-num">09 / 09</span>
+    </div>
+
+    <div class="callout" style="margin-top:0; margin-bottom:1.1rem;">
+      <strong>🆕 本轮（<code>v1.1.0 → v1.1.1-live</code>）实车深度升级速览：</strong>
+      ① <strong>C++20 感知引擎 Orin NX 真机上线</strong>（CPU <code>260.8% → 18.2%</code> 降 93%，内存 -49%，地图 <code>10.1 Hz</code>）；
+      ② <strong>四层多源静止稳态滤波实机通过</strong>（<code>/scan</code> 闪烁 -95%，栅格闪烁 -94.6%，D435 重合率 36%→88%，运动零拖影）；
+      ③ <strong>3D 驾驶舱新增「规划路径走廊」与前向靶板 <code>3 cm</code> 加密点云</strong> + <code>#calibration</code> 独立顶栏页签隔离（<code>SDD-071 AC-18</code>，离页停流）+ 标定后热刷新真彩；
+      ④ <strong>SDD-072 通用人机协同中心 + SDD-073 通用任务暂停与恢复双双实机验收通过</strong>（全页签语音/SVG 引导 + 跨视图一键暂停锁车与续跑）；
+      ⑤ <strong>SDD-059 自主标定缺项锁车补姿 + 退场重授权闭环 &amp; 前向断流 NaN 安全守卫</strong>落地 + 板端内置 <code>ollama-hardware.yaml</code>。
+    </div>
+
+    <div class="grid-3">
+      <div class="card accent-teal">
+        <h3>✅ 已实测交付（含 Orin NX 实机验收）</h3>
+        <ul>
+          <li>DSH 任务内核、<code>SoftRuntime</code> 热插拔、后置独立见证与 <code>ModuleJournal</code> 审计回放。</li>
+          <li>三阶段全自然语言闭环（移动自标定 <code>5.80mm</code> &amp; 缺项锁车补姿 → 空白探索 → <code>414m</code> 长程与 <code>360°</code> 绕楼）。</li>
+          <li><strong>Orin NX 实机验证</strong>：C++20 <code>-O3</code> 感知降载 <code>-93%</code>、四层稳态去抖 <code>-95%</code>、<code>10.1 Hz</code> 地图、3D 驾驶舱、规划走廊与 <code>3 cm</code> 靶板点云加密。</li>
+          <li><strong>SDD-072 人机协同 + SDD-073 任务暂停/恢复 + AC-18 标定页签隔离实测通过</strong>（Node 31/31、实机 SVG 抽屉 &amp; 暂停锁车 AC-5 闭环）。</li>
+          <li>多云+本地模型路由（含板端 <code>ollama-hardware.yaml</code>）、<code>frontier_harness</code> + <code>20Hz SafetyShield</code> 与 <code>ros_adapter</code> 5 本体 / 5 SLAM 契约。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-amber">
+        <h3>🚧 待空旷外场实车扩验项</h3>
+        <ul>
+          <li><strong>真机首次真板移动自标定 &amp; 真彩点云热切换</strong>：狭小工位已完成静态感知与 SDD-072 引导实测；待移至空旷场地运行 <code>--mode hardware-mobile --attended-motion</code> 验证首次真板求解后的 RGB-点云真彩热刷新。</li>
+          <li><strong>实机高速运动态清空复验 &amp; 原生 FAST-LIVO2 外场长跑</strong>：400m+ 长程与绕楼数据现基于高保真 Gazebo 真值；实机静止稳态与慢速转向已验收，运动态瞬时清零、原生 10Hz FAST-LIVO2 与跨楼宇外场长跑持续推进中。</li>
+          <li><strong>宿主机 RealSense 高精滤波 YAML 持久化</strong>：板端实机已验证生效，后续固化至宿主机默认启动配置。</li>
+        </ul>
+      </div>
+
+      <div class="card accent-purple">
+        <h3>🔭 明确的非当前能力（v2.0 / 演进规划）</h3>
+        <ul>
+          <li><strong>全量声明式前端 UI 微插件注册表</strong>：当前已落地 <code>view-plugins.js</code> 外部验真视图、<code>observations/*.json</code> 热观测、<code>#calibration</code> 按需隔离页签与 <code>SDD-072</code> 零前端代码抽屉；既有核心页签与图层渲染器正朝统一声明式前端 Manifest 收敛（不把目标态当成既有前端 SDK）。</li>
+          <li><strong>多机群体协同（SuperAgent Router / Worker）</strong>：当前为单机边缘运行时，跨机派工、队友状态投影与共享通道协调属 <code>v2.0</code> 远期架构。</li>
+          <li><strong>有状态底层算法无停顿在线热迁移</strong>：SLAM、定位融合、C++ 运动内核更换需停稳交接与维护窗口重启，不支持无状态进程内热换。</li>
+          <li><strong>同名 Service 多版本自动灰度路由</strong>：当前同一服务名要求唯一提供者；多版本并行需另立 SDD。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 1.1rem;">
+      <div class="card soft">
+        <h3>🚀 同事 5 分钟快速体验命令</h3>
+        <pre><code># 1. 启动仿真主栈（观测台 http://127.0.0.1:8765）
+.\scripts\start.ps1           # Windows
+sh scripts/deploy.sh sim up   # Linux / macOS
+
+# 2. 启动桌面 3D 驾驶舱与激光真彩仿真（:8921/#monitor）
+docker compose -f compose/desktop-monitor.yaml up -d
+
+# 3. 无 ROS 容器秒级跑契约 &amp; 包边界检查
+python tests/test_package_boundaries.py -v
+python tests/system_suite.py --stages repository planner
+
+# 4. 实车板端一键体检（计算图 / QoS / TF / 障碍门禁）
+python3 -m ros_adapter.graph_inspector
+python3 scripts/robot_bringup_selftest.py</code></pre>
+      </div>
+
+      <div class="card soft">
+        <h3>📚 推荐源码与文档阅读路线（由浅入深）</h3>
+        <ol style="margin:0.4rem 0 0; padding-left:1.25rem; font-size:0.88rem; color:var(--ink-2);">
+          <li><strong>10 分钟看懂全局</strong>：<code>README.md</code> &amp; <code>docs/wiki/Home.md</code></li>
+          <li><strong>看懂公共数据结构</strong>：<code>edge_contracts/semantic_costmap.py</code>、<code>gnss_enu.py</code>、<code>frontier_brain.py</code>、<code>human_interaction.py</code></li>
+          <li><strong>看懂硬件安全与感知内核</strong>：<code>ros_adapter/contract.py</code>、<code>src/edge_perception_cpp/</code> &amp; <code>src/edge_core/</code></li>
+          <li><strong>看懂核心规划与任务内核</strong>：<code>agent/kernel/</code>、<code>navigation/topological_patrol.py</code> &amp; <code>exploration/survey_session.py</code></li>
+          <li><strong>看懂前端 3D 驾驶舱与 BFF</strong>：<code>console/server/{main.py,cockpit_streams.py,interaction_hub.py}</code> &amp; <code>console/web/{cockpit.js,exploration-mission.js,interaction-center.js}</code></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 1rem; text-align:center; font-size:0.98rem;">
+      <strong>Q &amp; A · 欢迎大家结合各自手头的项目与需求，随时提问或现场对齐接入接口！</strong>
+    </div>
+
+    <div class="speaker-note">
+      <strong class="sn-head">🎤 演讲者口播要点（收尾 · 约 2 分钟）</strong>
+      <p>1. 主动把“已实机/仿真验收交付”和“待空旷外场扩验 / v2.0 远期规划”摊开讲，最容易赢得技术同事信任——大家立刻知道哪些底座今天就能放心接（如 C++20 稳态感知、3D 规划路径走廊、SDD-072 人机协同中心、20Hz 安全护盾）。</p>
+      <p>2. 常见 Q&amp;A 提前备忘：<br />
+         • <em>问：我们想换别的 SLAM（比如 LIO-SAM 或自家算法）要改多少代码？</em> → 答：零改上层代码，在 <code>ros_adapter/slam_manifests/</code> 加一份 JSON 清单并保证标准 <code>Odometry / PointCloud2</code> 话题即可；<code>edge_perception_cpp</code> 还直接产出 <code>fast_livo2_ready</code> 纯净逐点时间戳滤噪点云。<br />
+         • <em>问：静止滤波会不会导致车动起来有重影/拖影？</em> → 答：不会！C++20 <code>RosetteScanStabilizer</code> 与 4cm 驾驶舱体素图一旦检测到 <code>|v|&gt;0.03m/s</code> 或 <code>|w|&gt;0.05rad/s</code> 或位移 <code>&gt;2cm</code> 会瞬间清空历史，运动态零延迟零拖影。<br />
+         • <em>问：断网了车还能动吗？</em> → 答：完全可以！板端已内置 <code>ollama-hardware.yaml</code> 跑本地 <code>Qwen3</code> + 本地 ROAM + C++20 全离线闭环；云端只是可选增强。<br />
+         • <em>问：怎么保证 AI 不会把真车开飞？</em> → 答：五道锁——前向断流 <code>NaN</code> 守卫、规划期几何单调否决、C++20 包络扫掠与停稳见证、<code>ros_adapter</code> 250ms 看门狗与 20Hz SafetyShield、最底层 <code>:7070</code> 物理遥控永远最高抢占权。</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- Bottom HUD for Presentation Slide Mode -->
+<footer class="slide-hud" id="slideHud">
+  <div style="display:flex; align-items:center; gap:0.75rem;">
+    <button class="btn-top" id="btnPrevSlide" type="button">← 上一页</button>
+    <span id="hudCounter" style="font-family:var(--mono); font-size:0.84rem; color:#c9e6de;">1 / 10</span>
+    <button class="btn-top" id="btnNextSlide" type="button">下一页 →</button>
+  </div>
+  <div class="hud-dots" id="hudDots" aria-label="幻灯片页码"></div>
+  <div style="font-size:0.8rem; color:rgba(230,245,240,0.78);" id="hudTitle">开场：边缘端具身智能 Agent 核心架构</div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==================== 1. SLIDE MODE & SPEAKER NOTES ==================== */
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const topLinks = Array.from(document.querySelectorAll("#topLinks a"));
+  const btnMode = document.getElementById("btnMode");
+  const btnNotes = document.getElementById("btnNotes");
+  const progressBar = document.getElementById("progressBar");
+  const hudCounter = document.getElementById("hudCounter");
+  const hudTitle = document.getElementById("hudTitle");
+  const hudDots = document.getElementById("hudDots");
+  const btnPrevSlide = document.getElementById("btnPrevSlide");
+  const btnNextSlide = document.getElementById("btnNextSlide");
+
+  let slideMode = false;
+  let currentIdx = 0;
+
+  slides.forEach((s, idx) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "hud-dot" + (idx === 0 ? " active" : "");
+    dot.title = s.dataset.title || `第 ${idx + 1} 页`;
+    dot.addEventListener("click", () => goSlide(idx));
+    hudDots.appendChild(dot);
+  });
+  const dotEls = Array.from(hudDots.querySelectorAll(".hud-dot"));
+
+  function updateSlideUI() {
+    slides.forEach((s, i) => s.classList.toggle("current-slide", i === currentIdx));
+    topLinks.forEach((a, i) => a.classList.toggle("active", i === currentIdx));
+    dotEls.forEach((d, i) => d.classList.toggle("active", i === currentIdx));
+    hudCounter.textContent = `${currentIdx + 1} / ${slides.length}`;
+    hudTitle.textContent = slides[currentIdx].dataset.title || "";
+    if (slideMode) {
+      progressBar.style.width = `${((currentIdx + 1) / slides.length) * 100}%`;
+      const deck = document.getElementById("deck");
+      if (deck) deck.scrollTop = 0;
+    }
+  }
+
+  function goSlide(idx) {
+    currentIdx = Math.max(0, Math.min(slides.length - 1, idx));
+    updateSlideUI();
+    if (!slideMode) {
+      slides[currentIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function toggleSlideMode() {
+    slideMode = !slideMode;
+    document.body.classList.toggle("slide-mode", slideMode);
+    btnMode.classList.toggle("active", slideMode);
+    btnMode.innerHTML = slideMode
+      ? '退出放映 <span class="kbd">P</span>'
+      : '幻灯片模式 <span class="kbd">P</span>';
+    updateSlideUI();
+    if (!slideMode) {
+      slides[currentIdx].scrollIntoView({ behavior: "auto", block: "start" });
+      updateScrollProgress();
+    }
+  }
+
+  function toggleNotes() {
+    const on = document.body.classList.toggle("show-notes");
+    btnNotes.classList.toggle("active", on);
+  }
+
+  btnMode.addEventListener("click", toggleSlideMode);
+  btnNotes.addEventListener("click", toggleNotes);
+  btnPrevSlide.addEventListener("click", () => goSlide(currentIdx - 1));
+  btnNextSlide.addEventListener("click", () => goSlide(currentIdx + 1));
+
+  topLinks.forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const idx = Number(a.dataset.slide);
+      if (slideMode) {
+        e.preventDefault();
+        goSlide(idx);
+      } else {
+        currentIdx = idx;
+        updateSlideUI();
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-jump]").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const idx = Number(a.dataset.jump);
+      if (slideMode) {
+        e.preventDefault();
+        goSlide(idx);
+      }
+    });
+  });
+
+  function updateScrollProgress() {
+    if (slideMode) return;
+    const h = document.documentElement;
+    const maxScroll = Math.max(1, h.scrollHeight - h.clientHeight);
+    progressBar.style.width = `${Math.min(100, (window.scrollY / maxScroll) * 100)}%`;
+    let active = 0;
+    const threshold = window.scrollY + 140;
+    slides.forEach((s, i) => {
+      if (s.offsetTop <= threshold) active = i;
+    });
+    if (active !== currentIdx) {
+      currentIdx = active;
+      topLinks.forEach((a, i) => a.classList.toggle("active", i === currentIdx));
+    }
+  }
+  window.addEventListener("scroll", updateScrollProgress, { passive: true });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "p" || e.key === "P") {
+      e.preventDefault();
+      toggleSlideMode();
+    } else if (e.key === "n" || e.key === "N") {
+      e.preventDefault();
+      toggleNotes();
+    } else if (slideMode && (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ")) {
+      e.preventDefault();
+      goSlide(currentIdx + 1);
+    } else if (slideMode && (e.key === "ArrowLeft" || e.key === "PageUp")) {
+      e.preventDefault();
+      goSlide(currentIdx - 1);
+    } else if (slideMode && e.key === "Escape") {
+      toggleSlideMode();
+    }
+  });
+
+  /* ==================== 2. MODULE LAYER FILTER (SLIDE 3) ==================== */
+  const layerTabs = document.querySelectorAll("#layerTabs .tab-btn");
+  const moduleCards = document.querySelectorAll("#moduleGrid .module-card");
+
+  layerTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      layerTabs.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.dataset.layer;
+      moduleCards.forEach((card) => {
+        card.classList.toggle("hidden", target !== "all" && card.dataset.layer !== target);
+      });
+    });
+  });
+
+  /* ==================== 3. INTERACTIVE ARCHITECTURE SVG (SLIDE 4 · 17 NODES) ==================== */
+  const NODE_DETAILS = {
+    ui_tabs: {
+      layer: "Layer 4 · 前端工作区页签槽",
+      badgeClass: "tag-teal",
+      kind: "🔌 前端 UI 插件槽",
+      kindClass: "tag-teal",
+      title: "工作区页签插件槽 (Tab Slots)",
+      desc: "理论上前端的每一个独立工作区（<code>#monitor</code> 3D 驾驶舱、<code>#calibration</code> 标定工位、<code>#sessions</code> 会话、<code>#review</code> 复盘、<code>#events</code> 事件、<code>#six-map-deck</code> 六层语义图谱）都应是可独立装卸的页签插件，避免单一业务画面侵入其他页面。",
+      path: "<code>console/web/index.html</code> · <code>cockpit.js</code> · <code>calibration.js</code> · <code>sessions.js</code> · <code>review.js</code> · <code>exploration-mission.js</code>",
+      comm: "全部通过同源 <code>HTTP JSON</code> 与 Console BFF 通信（360ms 轻量轮询 + 按需局部拉取）；<code>#calibration</code> 切离页签即停相机帧请求，绝不直连 ROS DDS。",
+      plug: "<strong>已落地：</strong><code>#calibration</code> 按需顶栏挂载，切离页签自动停相机轮询省 CPU（SDD-071 AC-18）；<strong>演进方向：</strong>将全部主控台页签统一收敛至声明式 UI Tab Manifest（<code>mount / unmount / poll</code>）。",
+      owner: "仅持有视图渲染态与局部 UI 偏好；严禁直接发 <code>/cmd_vel</code> 或篡改后端任务终态。业务模块解耦装卸，互不污染布局。"
+    },
+    ui_layers: {
+      layer: "Layer 4 · 空间图层与传感浮窗槽",
+      badgeClass: "tag-teal",
+      kind: "🔌 前端 UI 插件槽",
+      kindClass: "tag-teal",
+      title: "图层 & 传感浮窗插件槽 (Layer & Popover Slots)",
+      desc: "把三维数字孪生画布与观测面拆成可自由组合的原子渲染插件：7 个独立开关空间图层（含标准 <code>nav_msgs/Path</code> 规划路径与 <code>±0.24m</code> 扫掠走廊）、6 类可多开拖拽传感器浮窗，以及由 <code>observations/*.json</code> 驱动的热挂载扩展传感器面板。",
+      path: "<code>console/web/cockpit.js</code> · <code>lingao-urdf-model.js</code> · <code>observations/*.json</code> · <code>console/server/cockpit_streams.py</code>",
+      comm: "<code>HTTP JSON + 1mm Int16 Base64</code> 点云压缩（≤96 KiB/帧）+ 共享卷 <code>observations/*.json</code> 清单热发现 + BFF 侧只读订阅 <code>ROS 2 Topic / nav_msgs/Path</code>。",
+      plug: "新增规划算法轨迹直接发布标准 ROS 2 <code>nav_msgs/Path</code> 即自动渲染；新增传感器只需在 <code>observations/</code> 增配 JSON 清单即可在右侧下拉面板热挂载，无需改主控台源码。",
+      owner: "只读消费 <code>/api/state</code> 与 <code>/api/live-sensor-frame</code>；自带 4cm 全域体素 + 3cm 前向靶板走廊加密无闪烁渲染，诚实标示未标定与盲区。"
+    },
+    ui_hil: {
+      layer: "Layer 4 · 全局人机与暂停叠加槽",
+      badgeClass: "tag-rose",
+      kind: "🔌 前端全局叠加插件",
+      kindClass: "tag-rose",
+      title: "全局人机 & 暂停叠加插件 (SDD-072 & SDD-073)",
+      desc: "挂载在主控台壳顶层的全页签横切 UI 插件：① <strong>SDD-072 通用人机协同中心</strong>提供跨页签高辨识提醒条、中文语音播报与无裁切 SVG 物理动作指引抽屉；② <strong>SDD-073 通用暂停/恢复控制</strong>允许操作员在任意视图一键暂停并锁稳底盘，暂停期间自动静默 HIL 弹窗。",
+      path: "<code>console/web/interaction-center.js</code> · <code>console/server/interaction_hub.py</code> · <code>edge_contracts/human_interaction.py</code>",
+      comm: "前端 ↔ BFF 走同源 <code>HTTP JSON</code>（<code>/api/interactions/*</code> · <code>/agent/{pause,resume}</code>）；后端/节点双向支持 <code>HTTP POST</code> 与 <code>ROS 2 Topic</code>（<code>/edge/human_interaction/*</code>）双入口。",
+      plug: "<strong>零前端代码接入：</strong>任何后端模块、插件或 ROS 节点往 <code>POST /api/interactions/request</code> 或 <code>/edge/human_interaction/request</code> 发一条标准 JSON，立即召唤全套专业交互 UI。",
+      owner: "无待办时 0 布局占用；高频 360ms 刷新内置草稿防覆盖锁；回复经 BFF 路由原责任方并归档 <code>human.interaction.*</code> 审计事件。"
+    },
+    ui_views: {
+      layer: "Layer 4 · 外部验真视图与导播槽",
+      badgeClass: "tag-purple",
+      kind: "🔌 外部视图插件",
+      kindClass: "tag-purple",
+      title: "外部验真视图 & 自动导播插件",
+      desc: "支持其他团队或独立容器以独立 Web 进程交付专有界面（如地图预览 <code>:8770</code>、相机预览 <code>:8771</code>、深度测距 <code>:8772</code>、感知实现对照 <code>review-compare</code> 及 <code>PromoStudio</code> 自动切镜宣传片导播）。",
+      path: "<code>console/web/view-plugins/views.json</code> · <code>view-plugins.js</code> · <code>review-compare.html</code> · <code>task_recorder/promo_studio.py</code>",
+      comm: "<code>views.json</code> 声明清单 + <code>HTTP /health</code> 探活 + <code>history.db</code> 启动事件核验；<code>PromoStudio</code> 经 <strong>CDP WebSocket</strong> 驱动无头浏览器切镜 + 子进程管道调 <code>ffmpeg</code>。",
+      plug: "在 <code>views.json</code> 注册声明后，<code>view-plugins.js</code> 必须先核验 <code>history.db</code> 中真实的 <code>started_event</code> 再校验 <code>/health</code> 才挂载顶栏，杜绝假冒端口或残留进程串连。",
+      owner: "各外部视图运行于独立容器/端口，崩溃或下线时仅该扩展入口优雅降级，绝不拖垮主控台监控与排障。"
+    },
+    fe_shell: {
+      layer: "Layer 4 · 前端微内核壳 + BFF 网关",
+      badgeClass: "tag-blue",
+      kind: "🏛️ 最小稳定微内核",
+      kindClass: "tag-slate",
+      title: "Console 微内核壳 + BFF 聚合网关",
+      desc: "承载所有前端插件的极薄外壳（<code>index.html</code> + <code>app.js</code> 零构建路由）与后端聚合屏障（<code>console/server/</code>）。负责高频 ROS 2 节流、<code>1mm Int16</code> Base64 点云压缩、<code>history.db</code> 事实归档、同源校验与 <code>observe_only=1</code> 全局写禁令。",
+      path: "<code>console/web/{index.html,app.js}</code> · <code>console/server/{main.py,observer.py,cockpit_streams.py,history.py}</code>",
+      comm: "向上 <code>HTTP JSON</code> 服务浏览器；向下 <code>ROS 2 Topic</code> 只读订阅、<code>HTTP</code> 代理写请求至 Agent/Survey/Calibration、<strong>SQLite Outbox 只读拉取</strong> <code>module-events.sqlite</code>、经 <code>/facts/console.sock</code> (<code>AF_UNIX</code>) 向 Soft 隔离网供给只读事实。",
+      plug: "壳与 BFF 只定义稳定的状态快照、事件流、交互枢纽与视图注册契约，不把具体业务算法或会话摘要写死在宿主中（如会话页直接调可热换的 <code>session.read</code> 服务）。",
+      owner: "独占 <code>history.db</code> 不可变归档与 <code>InteractionHub</code> 队列；强制 <code>Cache-Control: no-store</code> 根除容器旧缓存；零 <code>/cmd_vel</code> 写权限。"
+    },
+    kernel: {
+      layer: "Layer 1 · 最小稳定微内核",
+      badgeClass: "tag-blue",
+      kind: "🏛️ 核心不变式",
+      kindClass: "tag-slate",
+      title: "DSH 任务微内核 (agent/kernel/)",
+      desc: "语言任务与步骤终态的唯一所有者（含 SDD-073 <code>PAUSED</code> 暂停/恢复账本）。把自然语言转为冻结步骤或闭环反馈步骤，全程不碰高频 ROS DDS，保障规划与账本可在无 ROS 环境下毫秒级单测。",
+      path: "<code>agent/kernel/</code> · <code>agent/service.py</code> · <code>agent/planning.py</code> · <code>agent/cloud_escalation.py</code>",
+      comm: "对外 <code>HTTP JSON (:8080)</code> 接单；经 <strong><code>AF_UNIX</code> 长度前缀 JSON</strong> 调 <code>SoftHost</code> 与 <code>Physical Controller</code>；经 <strong>SQLite Outbox</strong> 写事件；外层 <code>service.py</code> 经 <code>ROS 2 Service</code> 桥接 <code>edge_core</code>（纯核零 ROS）。",
+      plug: "微内核本身极少修改；新业务通过 <code>plugins/*.json</code> (Tool)、<code>plugins/runtime/*.json</code> (Service) 或事件消费者接入，内核按 <code>ServiceSnapshot</code> 动态发现、版本 <code>pin</code> 与派发。",
+      owner: "独占 <code>tasks.db</code> (SQLite WAL)；静态门禁禁止硬编码插件 ID 分支或导入插件私有实现，保证外围插件任意增删改不破坏任务调度。"
+    },
+    model_plug: {
+      layer: "Layer 1 · 大脑与提示词插件槽",
+      badgeClass: "tag-purple",
+      kind: "🔌 模型与策略插件",
+      kindClass: "tag-purple",
+      title: "模型路由 & 提示词插件 (:8134)",
+      desc: "对上层完全屏蔽本地与云端大模型厂商差异。统一 Ollama 兼容 <code>/api/chat</code> 接口支持在本地 <code>Qwen3</code>（<code>ollama-hardware.yaml</code>，自动注 <code>think=false</code> 降延迟）与四家云端模型（DeepSeek / Claude / GPT-Astra / Gemini）间一键切换。",
+      path: "<code>model_provider/provider.py</code> · <code>config/routes.json</code> · <code>contracts/*.json</code>",
+      comm: "对内提供统一 <code>HTTP JSON (:8134/api/chat)</code>，向上游转本地 Ollama <code>HTTP (:11434)</code> 或云端 <code>HTTPS</code>；凭据经只读文件卷 <code>/run/secrets/*</code> 隔离注入。",
+      plug: "原子替换 <code>routes.json</code> 或 <code>contracts/*.json</code>（Prompt 模板与中文诊断词典）即可对新任务热生效；断网自动回退本地模型；强制执行本地 JSON Schema 校验。",
+      owner: "只读持有 <code>/run/secrets/*</code> 密钥与脱敏调用账本，日志零密钥/零原文泄漏，彻底解除大模型厂商锁定。"
+    },
+    frontier_plug: {
+      layer: "Layer 1 · 前沿接管与 MCP 插件槽",
+      badgeClass: "tag-purple",
+      kind: "🔌 第二路径扩展插件",
+      kindClass: "tag-purple",
+      title: "前沿接管 & MCP 插件 (SDD-070 Path 2)",
+      desc: "当固定框架工具在极端异形障碍中连续受阻时按需激活的高自由度插件通道。允许前沿大模型多轮探测、运行 AST 无 import 沙箱脚本，并通过标准 MCP Server 接入外部 Claude Code / Codex / VLA 研究模型。",
+      path: "<code>frontier_harness/agent_loop.py</code> · <code>sandbox.py</code> · <code>mcp_server.py</code>",
+      comm: "对接外部编码/大模型代理走标准 <strong>MCP（JSON-RPC 2.0 over <code>stdio</code>）</strong>；调模型走 <code>HTTP (:8134)</code>；下发有界微步经契约回调接入 <code>ros_adapter</code> 20Hz SafetyShield。",
+      plug: "独立于路径一主框架按需挂载，外部 AI 代理直接通过标准 MCP 协议接入，脱困后沉淀可复用规则并交还路径一控制权。",
+      owner: "锁入 <code>TakeoverPolicy</code> 五重铁笼（硬安全红线校验、5m 电子围栏、连续 3 次违规熔断、AST 无 IO 沙箱、20Hz SafetyShield），高自由度不以牺牲真车安全为代价。"
+    },
+    soft_plug: {
+      layer: "Layer 2 · Soft 轨热插拔插件",
+      badgeClass: "tag-teal",
+      kind: "🔌 Soft 轨热换插件",
+      kindClass: "tag-teal",
+      title: "SoftRuntime 纯软件热插拔插件",
+      desc: "Cordis 风格纯软件微插件运行时（SDD-045）。承载 <code>session.read</code> 低噪会话、<code>Evidence</code> 因果取证、派生数值算子及纯计算 Tool，专注低风险、高频迭代的纯软件扩展。",
+      path: "<code>agent/soft_runtime.py</code> · <code>sessions_plugin/</code> · <code>evidence/</code> · <code>plugins/derived/</code>",
+      comm: "宿主外接 Agent 走 <strong><code>AF_UNIX</code> 4B长度头+JSON</strong>（<code>soft_transport.py</code>），读事实走 <strong>Unix-HTTP</strong>（<code>/facts/console.sock</code>）；宿主内部插件间走 <strong>进程内内存 <code>async/await</code> DI</strong> 零序列化调用。",
+      plug: "通过 <code>apply(ctx)</code> 声明依赖注入（<code>provides / requires</code>），支持完整热插拔生命周期：冻结在途 <code>binding</code> → <code>draining</code> 排空 → <code>Fiber</code> 逆序 <code>dispose</code> → 加载新版本。",
+      owner: "严格零设备挂载、零执行器网络权限；换版期间拒绝旧句柄新请求但不打断无关任务，支持秒级回滚。"
+    },
+    verifier_plug: {
+      layer: "Layer 2 · 0-Tool 后置验收插件",
+      badgeClass: "tag-teal",
+      kind: "🔌 0-Tool 独立见证",
+      kindClass: "tag-teal",
+      title: "0-Tool 后置验收插件 (Post-Execute Witness)",
+      desc: "防止“执行者自吹自擂”和“LLM 幻觉宣布完成”的独立见证插件集群（如 <code>verify.image</code>、<code>verify.digest</code>、<code>navigation.pose_witness</code>）。对大模型暴露 <strong>0 个 Tool</strong>，模型看不见也无法绕过。",
+      path: "<code>plugins/runtime/*.json</code> · <code>agent/verification.py</code> · <code>plugins/image_verifier/</code>",
+      comm: "普通服务型验收器走 <code>HTTP JSON</code>；受控物理读验收器通过 <code>physical_controller.py</code> 的独立 <strong><code>verifier AF_UNIX</code> 套接字</strong>与设备进程硬隔离通信。",
+      plug: "通过 <code>provides: verify.*</code> 注册为运行时服务插件；支持独立启停与热替换。若验收器短暂失联，Agent 冻结保留原 <code>candidate</code> 回执并在恢复后继续核验，绝不盲目重做有副作用动作。",
+      owner: "只做客观事实核验并签发 <code>verified / failed</code> 回执，无运动执行权；可独立升级验收判据而无需改业务插件或 Prompt。"
+    },
+    domain_plug: {
+      layer: "Layer 2 · 具身领域能力包",
+      badgeClass: "tag-amber",
+      kind: "🔌 场景乐高能力包",
+      kindClass: "tag-amber",
+      title: "具身领域能力包 (capabilities/ + profiles/)",
+      desc: "按具身任务领域高内聚封装的可装卸业务插件包：包含 <code>calibration</code>（移动自标定与锁车补姿）、<code>exploration</code>（零先验空白探索与多视角语义核验）、<code>navigation</code>（ROAM 四通道 A* 与 315° 拓扑绕楼）及 <code>scene</code> 语义场景理解。",
+      path: "<code>capabilities/</code> (12 包) · <code>profiles/</code> (7 站点锁) · <code>calibration/</code> · <code>exploration/</code> · <code>navigation/</code>",
+      comm: "对上接 Agent / Console 走 <code>HTTP JSON</code>；读传感/发规划路径(<code>nav_msgs/Path</code>)/委派运动走 <code>ROS 2 Topic &amp; Action</code>；交付标定/底图走<strong>共享卷原子文件</strong>（<code>active_calibration.json</code> / <code>MapStore</code> SHA-256）。",
+      plug: "通过 <code>profiles/*.json</code> 站点锁按需装配所需能力包——同一份车端镜像，切换配置即可变身室内标定站、空白探索车或百米园区巡检车。",
+      owner: "各能力包独占私有账本（如 <code>MapStore</code> SHA-256 底图、<code>active_calibration.json</code> 热重载真彩、<code>sessions.json</code>），严禁跨包直写账本；纯算法零顶层 <code>rclpy</code> 导入。"
+    },
+    event_plug: {
+      layer: "Layer 2 · 0-Tool 事件消费与自演进",
+      badgeClass: "tag-purple",
+      kind: "🔌 0-Tool 事件插件",
+      kindClass: "tag-purple",
+      title: "0-Tool 事件消费 & 受管自演进插件",
+      desc: "沿 <code>ModuleJournal</code> 不可变事实流外挂的独立消费生态：包含 <code>Watchdog</code> 离线守夜与断流补收、<code>Task Recorder</code> 10 路素材封存、以及捕捉 <code>capability_missing</code> 后自动产出设计草案、受限编码、独立样本核验并 CAS 热装纯软件工具的自演进闭环。",
+      path: "<code>client/watchdog.py</code> · <code>client/plugin_design_watch.py</code> · <code>client/software_author_watch.py</code> · <code>task_recorder/</code>",
+      comm: "生产侧经 <strong>SQLite 事务 Outbox</strong>（<code>module-events.sqlite</code>）落盘；消费侧经 <code>HTTP GET /api/events</code> 持久游标异步拉取；<code>Task Recorder</code> 同步只读订阅 <code>ROS 2 Topic</code>。",
+      plug: "通过 <code>GET /api/events</code> 持久游标异步订阅事实流，随时插拔新监控/诊断/统计插件零影响主任务；AI 生成的纯软件 Tool 须经 <code>plugin-admin</code> 批准与样本验收方能 CAS 热装进 Soft 轨。",
+      owner: "各消费者独占私有游标与状态；<strong>发布或消费 Event 绝不等于授予执行权</strong>，自演进产物严禁触碰物理设备轨。"
+    },
+    core_gw: {
+      layer: "Layer 3 · C++20 物理安全微内核",
+      badgeClass: "tag-rose",
+      kind: "🏛️ 物理安全不变式",
+      kindClass: "tag-slate",
+      title: "C++20 运动权威微内核 (edge_core + edge_gateway)",
+      desc: "物理运动与安全终态的铁壁核心。维护运动操作幂等账本（跨重试/暂停复用 <code>operation_id</code>），执行曲线纯追踪、矩形车身包络扫掠防撞与 TTC 动态制动；仅在实测到点 <code>≤0.12m</code> 且连续 <code>≥3帧</code> 零速后签发停稳见证。",
+      path: "<code>src/edge_interfaces/</code> · <code>src/edge_core/</code> · <code>src/edge_gateway/</code>",
+      comm: "全链路 <strong>ROS 2 DDS</strong>：<code>Service</code>（<code>/edge/submit_mission</code> / <code>CancelMission</code>）接单 → <code>Action</code>（<code>/edge/navigate_to</code>）驱动 <code>gateway</code> → <code>Topic</code> 消费 <code>/scan</code>/<code>odom</code> 并输出跟踪速度。",
+      plug: "属于不可绕过的稳定核心层，与具体底盘驱动完全解耦；任何上层导航或标定换位插件都通过标准 Action/契约向其委托运动，绝不修改核心安全不变式。",
+      owner: "独占运动委托账本与物理停稳证明；停止期间若里程计失鲜立即锁死 <code>RECOVERY_REQUIRED</code>，绝不盲目放行下一步。"
+    },
+    body_plug: {
+      layer: "Layer 3 · Physical 异构本体插件槽",
+      badgeClass: "tag-rose",
+      kind: "🔌 Physical 租约插件",
+      kindClass: "tag-rose",
+      title: "异构本体适配插件 (ros_adapter/manifests/)",
+      desc: "把具体机器人底盘与运动形态抽象为统一 <code>BaseRosControlAdapter</code> 插件槽。已预置 <strong>5 类异构本体清单</strong>（轮式 LingAo / 四足 Go1 / 人形 / 无人机 / 移动操作臂），统一封装限幅、近障硬刹、250ms <code>SafeHold</code> 看门狗与 20Hz <code>SafetyShield</code>。",
+      path: "<code>ros_adapter/manifests/*.json</code> · <code>edge_adapter_wheeled/</code> · <code>frontier_direct_control.py</code>",
+      comm: "经 <strong>ROS 2 Topic</strong> 消费跟踪速度与近场激光、向 <code>/cmd_vel → vehicle_mode_mux</code> 输出限幅指令；轮询本机 <code>HTTP :7070/api/status</code> 核验物理遥控抢占；最底层原厂驱动走 CAN/串口。",
+      plug: "换车型或接入新底盘只需按契约新增本体清单与最小适配节点，上层 Agent、ROAM 导航与前端 3D 驾驶舱零改动即可跨本体复用；走 Physical 独占租约轨（维护窗口停稳交接，严禁运行期热换）。",
+      owner: "独占 <code>BodyAuthority v1</code> 物理控制租约，经 <code>vehicle_mode_mux</code> 输出 <code>/cmd_vel</code>，始终服从物理遥控器 <code>:7070</code> 最高抢占权。"
+    },
+    perception_cpp: {
+      layer: "Layer 3 · C++20 稳态感知微内核",
+      badgeClass: "tag-teal",
+      kind: "🏛️ 实时感知微内核",
+      kindClass: "tag-slate",
+      title: "C++20 稳态感知微内核 (edge_perception_cpp)",
+      desc: "针对板端多源高频点云热路径打造的 C++20 <code>-O3</code> 实时内核。Orin NX 实机上线将感知链 CPU 由 <code>260.8%</code> 压至 <code>18.2%</code>（<strong>-93%</strong>）、内存 -49%、地图提速至 <strong>10.1 Hz</strong>。内置深度 3×3 中值、视差 EMA 与 6 帧玫瑰扫描共识，实机闪烁降 <strong>95%</strong>，运动即清零拖影。",
+      path: "<code>src/edge_perception_cpp/src/perception_core.hpp</code> · <code>edge_perception_node.cpp</code>",
+      comm: "全链路高频 <strong>ROS 2 DDS Topic + TF2</strong>（<code>BEST_EFFORT</code> 吞吐原始点云/深度，<code>RELIABLE</code> 输出稳态 <code>/scan</code>、局部占据栅格与 <code>fast_livo2_ready</code> 滤噪点云）；传感器驱动底层走 UDP/USB3。",
+      plug: "通过参数化配置适配不同雷达/深度组合，向下消费标准点云与深度话题，向上输出统一干净的 <code>fast_livo2_ready</code> 点云与稳态 <code>RELIABLE /scan</code>，供任意 SLAM 或规划插件即插即用。",
+      owner: "高频实时局部占据栅格权威发布者；前向断流严格输出 <code>NaN</code> 绝不伪造 16m 假空旷，守护近场物理安全。"
+    },
+    slam_plug: {
+      layer: "Layer 3 · Physical 异构 SLAM & 传感插件槽",
+      badgeClass: "tag-teal",
+      kind: "🔌 Physical SLAM 插件",
+      kindClass: "tag-teal",
+      title: "异构 SLAM & 传感插件 (slam_manifests/)",
+      desc: "把定位与建图后端解耦为可插拔的 <code>BaseSlamAdapter</code> 槽位，已覆盖 <strong>5 类 SLAM 清单</strong>（FAST-LIVO2 / LIO-SAM / RTAB-Map / slam_toolbox / 轮速里程计）并配双帧单天线 RTK 消漂桥（室内自动无缝切 <code>INDOOR_ODOM_HOLD</code>）。",
+      path: "<code>ros_adapter/slam_manifests/*.json</code> · <code>slam_adapter.py</code> · <code>graph_inspector.py</code> · <code>perception/slam_gnss_bridge.py</code>",
+      comm: "经 <strong>ROS 2 DDS Topic &amp; TF2</strong> 交互（<code>Odometry / PointCloud2 / NavSatFix</code> 与 <code>map → odom</code> 坐标变换）；RTK 接收机底层走串口 NMEA/RTCM；配置通过 <code>slam_manifests/*.json</code> 声明。",
+      plug: "切换或引入团队自研 SLAM 只需新增一份 JSON 清单并满足标准 <code>Odometry / PointCloud2 / TF</code> 契约；上线前用 <code>graph_inspector</code> 1 分钟自动体检话题、QoS 与 TF 树，上层代码零耦合特定 SLAM 节点名。",
+      owner: "提供全局与里程计双帧变换 <code>T_map_odom</code>；走 Physical 租约轨，换 SLAM 须在停稳维护窗口完成交接。"
+    },
+    contracts: {
+      layer: "Layer 0 · 公共契约微内核",
+      badgeClass: "tag-teal",
+      kind: "🏛️ 全栈插件宪法",
+      kindClass: "tag-slate",
+      title: "零外部依赖公共契约底座 (edge_contracts/)",
+      desc: "整个仓库最干净、最稳定的地基：<strong>仅依赖 Python 标准库</strong>，零 ROS / 第三方依赖。定义全栈插件共享的 Event 信封、v2 服务描述符、ROAM 四通道代价语义、WGS84/RTK、标定注册表、FrontierBrain 与 SDD-072 通用人机交互数据契约。",
+      path: "<code>edge_contracts/</code> · <code>edge_contracts/conformance.py</code> · <code>tests/test_package_boundaries.py</code>",
+      comm: "<strong>零运行时网络传输</strong>——纯静态单向 Python <code>import</code> 契约层，内含 <code>soft_transport.py</code> (<code>AF_UNIX</code> 编解码) 与 <code>conformance.py</code> 协议一致性自动体检工具。",
+      plug: "所有新前端视图、后端插件、领域包与硬件适配器都通过导入 <code>edge_contracts</code> 对齐语义，并可用内置 <code>conformance</code> 协议体检器一键自动验证重投、断连、重启幂等与异常隔离。",
+      owner: "受 <code>test_package_boundaries.py</code> 静态 CI 门禁死守单向导入边界——正是这层零依赖宪法让全栈 12 大插件槽位得以独立并行演化而不腐化。"
+    }
+  };
+
+  const archNodes = Array.from(document.querySelectorAll(".arch-node"));
+  const archEdges = Array.from(document.querySelectorAll(".arch-edge"));
+  const viewTabs = Array.from(document.querySelectorAll("#viewTabs .tab-btn"));
+  const archModal = document.getElementById("archModal");
+  const archModalClose = document.getElementById("archModalClose");
+  const archPrevNode = document.getElementById("archPrevNode");
+  const archNextNode = document.getElementById("archNextNode");
+  const quickOpenBtn = document.getElementById("quickOpenBtn");
+  const nodeOrder = archNodes.map((n) => n.dataset.id);
+  let activeNodeId = "kernel";
+
+  function stripHtml(html) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    return tmp.textContent || tmp.innerText || "";
+  }
+
+  function updateQuickbar(id) {
+    const info = NODE_DETAILS[id];
+    if (!info) return;
+    const ql = document.getElementById("quickLayer");
+    ql.className = "tag " + info.badgeClass;
+    ql.textContent = info.layer;
+    document.getElementById("quickTitle").textContent = info.title;
+    document.getElementById("quickDesc").textContent = stripHtml(info.desc);
+  }
+
+  function selectNode(id, openModal = true) {
+    const info = NODE_DETAILS[id];
+    if (!info) return;
+    activeNodeId = id;
+    archNodes.forEach((n) => n.classList.toggle("selected", n.dataset.id === id));
+    updateQuickbar(id);
+    const badge = document.getElementById("inspLayer");
+    badge.className = "tag " + info.badgeClass;
+    badge.textContent = info.layer;
+    const kindBadge = document.getElementById("inspKind");
+    kindBadge.className = "tag " + info.kindClass;
+    kindBadge.textContent = info.kind;
+    document.getElementById("inspTitle").textContent = info.title;
+    document.getElementById("inspDesc").innerHTML = info.desc;
+    document.getElementById("inspPath").innerHTML = info.path;
+    document.getElementById("inspComm").innerHTML = info.comm;
+    document.getElementById("inspPlug").innerHTML = info.plug;
+    document.getElementById("inspOwner").innerHTML = info.owner;
+    const idx = nodeOrder.indexOf(id);
+    const counter = document.getElementById("archModalCounter");
+    if (counter && idx >= 0) {
+      counter.textContent = `节点 ${idx + 1} / ${nodeOrder.length} · 点击遮罩或按 Esc 关闭`;
+    }
+    if (openModal && archModal) {
+      archModal.classList.add("open");
+      archModal.setAttribute("aria-hidden", "false");
+    }
+  }
+
+  function closeArchModal() {
+    if (!archModal) return;
+    archModal.classList.remove("open");
+    archModal.setAttribute("aria-hidden", "true");
+  }
+
+  function stepArchNode(delta) {
+    const cur = nodeOrder.indexOf(activeNodeId);
+    const next = (cur + delta + nodeOrder.length) % nodeOrder.length;
+    selectNode(nodeOrder[next], true);
+  }
+
+  archNodes.forEach((n) => {
+    n.addEventListener("click", () => selectNode(n.dataset.id, true));
+    n.addEventListener("mouseenter", () => updateQuickbar(n.dataset.id));
+    n.addEventListener("mouseleave", () => updateQuickbar(activeNodeId));
+  });
+
+  if (quickOpenBtn) quickOpenBtn.addEventListener("click", () => selectNode(activeNodeId, true));
+  if (archModalClose) archModalClose.addEventListener("click", closeArchModal);
+  if (archPrevNode) archPrevNode.addEventListener("click", () => stepArchNode(-1));
+  if (archNextNode) archNextNode.addEventListener("click", () => stepArchNode(1));
+  if (archModal) {
+    archModal.addEventListener("click", (e) => {
+      if (e.target === archModal) closeArchModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!archModal || !archModal.classList.contains("open")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeArchModal();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      e.stopPropagation();
+      stepArchNode(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      e.stopPropagation();
+      stepArchNode(1);
+    }
+  }, true);
+
+  viewTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      viewTabs.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const view = btn.dataset.view;
+      archNodes.forEach((n) => {
+        const tags = (n.dataset.tags || "").split(" ");
+        n.classList.toggle("dimmed", view !== "all" && !tags.includes(view));
+      });
+      archEdges.forEach((e) => {
+        const tags = (e.dataset.tags || "").split(" ");
+        const match = view === "all" || tags.includes(view);
+        e.classList.toggle("dimmed", !match);
+        e.classList.toggle("lit", view !== "all" && match);
+      });
+    });
+  });
+
+  /* ==================== 5. FRONTEND WORKBENCH EXPLORER (SLIDE 5) ==================== */
+  const FE_WORKBENCHES = {
+    monitor: {
+      title: "🖥️ #monitor 三维数字孪生驾驶舱（SDD-071 AC-1 ~ AC-18）",
+      badge: "tag-teal",
+      badgeText: "主控台默认页签 · 7 图层 + 6 浮窗插槽",
+      summary: "把机器人本体、实时多传感器三维回波、语义标签、标定状态与规划轨迹走廊融为一屏，直接取代传统笨重的 RViz，支持桌面、平板与 390px 移动端。",
+      features: [
+        "<strong>真实 URDF 几何 3D 车体（<code>lingao-urdf-model.js</code>）</strong>：严格按 <code>lingao_mid360.urdf.xacro</code> 与 <code>.dae</code> 尺寸绘制带背面剔除与方向光的四轮轮胎、车头 40° 斜面、双 Mid-360 光窗、D435 双目胶囊、Orin 散热片、急停钮与 RTK 天线。",
+        "<strong>4 视角 + 7 独立图层槽 + 3cm 靶板走廊加密</strong>：<code>3D 跟随 / 第一视角 / 3D 俯视 / 2D 栅格</code>，自由旋转平移；7 图层含标准 <code>nav_msgs/Path</code> <strong>「规划路径与扫掠走廊（<code>data-layer=\"plan\"</code>）」</strong>；前向靶板走廊自动 <code>3 cm</code> 体素加密优先保留，清晰呈现四孔轮廓，未标定走 20 段高程色、标定后热切真彩。",
+        "<strong>6 类可多开自由拖拽传感器浮窗（<code>.sensor-popover</code>）</strong>：直接点击 3D 车体传感器热点，弹出 D435 RGB/深度、前/后 Mid-360 可旋 3D 点云、RTK、IMU、底盘与 C++20 引擎状态；右侧同步支持 <code>observations/*.json</code> 扩展传感器下拉热挂载与 <code>SDD-073</code> 一键暂停/恢复控制。"
+      ],
+      files: "<code>index.html</code> · <code>cockpit.js</code> (140KB) · <code>lingao-urdf-model.js</code> · <code>cockpit-semantics.js</code> · <code>map.js</code>",
+      apis: "<code>GET /api/state</code> (360ms 轮询) · <code>GET /api/live-sensor-frame?sensor=...</code> (≤96 KiB)",
+      highlight: "4cm 全域 + 3cm 前向走廊确定性体素图无闪烁（运动即清零拖影）；图层与浮窗解耦设计，支持直接消费标准 <code>nav_msgs/Path</code> 与 <code>observations/*.json</code> 热扩展。"
+    },
+    sixmap: {
+      title: "🗺️ #six-map-deck 六层交互式语义地图工作台（SDD-068）",
+      badge: "tag-amber",
+      badgeText: "探索建图 & 园区长程导航主阵地",
+      summary: "面向空白探索、百米级校园巡航与 ROAM 四通道代价研究的专属深色高对比度空间工作台（<code>:8910/exploration-mission.html</code>）。",
+      features: [
+        "<strong>六卡直观切换联动</strong>：① <code>0.10m</code> 占据栅格与光标实时障碍净距探针；② 多视角核验语义地标视线扇区（虚线 <code>proposed</code> vs 实心 <code>confirmed</code> + 停靠入口位）；③ 安全膨胀包络（实时滑块调 <code>0.30–0.95m</code> 半径）与外参标定 SHA/RMS 溯源；",
+        "<strong>④ ROAM 四通道轮/足越障实时对比</strong>：一键切换 <code>轮式 LingAo (Step≥0.70)</code> vs <code>四足 Go1 (Step≥0.35)</code>，同张地图直观看到台阶从红区拦截变为绿松石走廊通行；同步显示语义 TTL 过期退化徽章；",
+        "<strong>⑤ 真彩正射叠透滑块（0–100%）+ 局部 3D 点云</strong> 与 <strong>⑥ 室内外拓扑路网</strong>（点击建筑一键生成顺/逆时针 360° 绕楼指令）；配车体自动跟随、实时速度曲线（<code>#speed-trace</code>）及 <code>#boundary-panel</code> 零误动作边界诊断与一键替代按钮。"
+      ],
+      files: "<code>exploration-mission.html</code> · <code>exploration-mission.js</code> (85KB) · <code>exploration-local.js</code> · <code>exploration-campus.js</code>",
+      apis: "<code>GET /api/exploration-mission</code> · <code>POST /api/exploration-mission/intervene</code>",
+      highlight: "纯几何投影、代价栅格拾取与模式状态抽离为无 DOM 纯函数，支持全局 / 局部 3D / 校园 3D 一键切换与车体锁定跟随。"
+    },
+    hil: {
+      title: "🤝 SDD-072 通用人机协同 + SDD-073 任务暂停控制（实机已验收）",
+      badge: "tag-rose",
+      badgeText: "全页签叠加插件槽 · 零前端代码扩展",
+      summary: "以全局横切插件形态挂接在主控台壳上，解决现场人员距屏 1–2 米漏看提示、跨页签阻塞不可见、以及中途需要一键暂停锁车并续跑的核心痛点。",
+      features: [
+        "<strong>三层渐进式零侵入提醒</strong>：无待处理项时页面 <strong>0 布局增量</strong>；有请求时亮起①顶栏数量徽章、②顶栏下方高辨识提醒条（浏览器标签页角标 + 中文语音播报 + 温和提示音）、③右侧分步指引抽屉。",
+        "<strong>内置无裁切 SVG 物理动作示意图</strong>：按请求类型自动匹配矢量图（标定板前倾/左右偏转/滚转、安全清场、方案决策），并醒目标注底盘当前锁止徽章（<code>底盘已锁止停稳</code>）与编号步骤。",
+        "<strong>SDD-073 跨视图暂停/恢复联动</strong>：任意页签一键下发 <code>POST /agent/pause</code> 取消在途导航并锁稳底盘，暂停期间自动静默 HIL 弹窗避免干扰，点击恢复按原 <code>operation_id</code> 续跑；高频轮询内置草稿防覆盖锁。"
+      ],
+      files: "<code>interaction-center.js</code> (63KB) · <code>interaction-center.css</code> · <code>console/server/interaction_hub.py</code> · <code>edge_contracts/human_interaction.py</code>",
+      apis: "<code>GET/POST /api/interactions/*</code> · <code>POST /agent/{pause,resume}</code> · ROS <code>/edge/human_interaction/*</code>",
+      highlight: "前端插件化范本：任何后端模块、外部插件或 ROS 节点发一条标准 JSON 即可召唤全套专业 UI 与语音交互，前端零新增代码！"
+    },
+    cal: {
+      title: "📐 标定空间走廊与覆盖度工作台（#calibration 按需独立页签 · SDD-071 AC-18）",
+      badge: "tag-purple",
+      badgeText: "独立顶栏页签槽 · 离页自动停流",
+      summary: "按前端微插件解耦思想独立出的顶栏专属页签（<code>#calibration</code>，仅存在活跃标定态时显现并带状态指示点），彻底消除标定画面侵入「监控 / 会话 / 复盘 / 事件」页签的问题。",
+      features: [
+        "<strong>6 阶段闭环步进 + 离页停流省算力</strong>：展示实时相机取景、当前指导指令、留出集 RMS 误差与 AVI 录制下载；当用户切回 <code>#monitor</code> 或 <code>#review</code> 时自动停止高频相机帧轮询，同时后台持续向 3D 驾驶舱输送规划走廊与 SDD-072 提醒。",
+        "<strong>交互式空间走廊画布（<code>calibration-map.js</code>）</strong>：支持「语义风险走廊 / 周界净空 / 基线视点」三图层切换，绘制 8 扇区激光周界、靶板法向、安全走廊与候选拍摄位姿，悬停即看每个视点的 ROAM 风险与净距评分。",
+        "<strong>覆盖度仪表 + 标定板实物表单 + 底盘试动</strong>：可视化 <strong>RGB 九宫格覆盖</strong>、<strong>左右横向视差基线仪表</strong>与 <code>semantic_scene</code> 关系胶囊；内置毫米级标定板尺寸核对、底盘试动安全检查及 <code>SDD-073</code> 暂停标定按钮。"
+      ],
+      files: "<code>calibration.js</code> · <code>calibration-map.js</code> (25KB) · <code>calibration-motion.js</code> · <code>calibration-live.js</code> · <code>calibration-preflight.js</code>",
+      apis: "<code>GET /api/calibration-{status,clock,live-frame,preview.jpg}</code> · <code>POST /api/calibration-{board-geometry,zone-clear}</code>",
+      highlight: "前端页签按需挂载与资源隔离的现役样板：既支持人工举板，也支持实车自主换位 + 缺项锁车补姿，与 3D 驾驶舱和 SDD-072 抽屉零耦合协同。"
+    },
+    review: {
+      title: "📋 任务会话（#sessions）、运行复盘（#review）与时光回放（#events）",
+      badge: "tag-blue",
+      badgeText: "1 分钟定责 · 离线审计包",
+      summary: "面向值班运维、测试复盘与研发排障的三联视图：从人类可读的中文叙事下钻到毫秒级传感器快照与因果事件链。",
+      features: [
+        "<strong>任务会话（<code>#sessions</code> · <code>sessions.js</code>）</strong>：通过 BFF 调用可热替换的 <code>session.read</code> 服务，把枯燥的 JSON 账本投影为低噪中文会话流，支持按状态筛选、一键下载 Markdown 报告并展开原始工具绑定与证据依据。",
+        "<strong>运行复盘（<code>#review</code> · <code>review.js</code>）</strong>：严格区分「机器人实时运动态」与「Agent 任务终态」，左右双列呈现任务账本与系统级历史问题（含无任务时的传感器断连/插件变更）。",
+        "<strong>事件时间轴与时光倒流回放（<code>#events</code> · <code>app.js</code>）</strong>：按 <code>task_id / trace_id / operation_id</code> 过滤，<strong>点击任意一条历史事件即可把地图与传感器面板倒流回当时那一刻的现场快照</strong>（顶栏弹出回放横幅，一键返回实时），并支持导出脱敏 NDJSON。"
+      ],
+      files: "<code>sessions.js</code> · <code>review.js</code> · <code>app.js</code> (34KB) · <code>console/server/{session_service.py,history.py}</code>",
+      apis: "<code>GET /api/sessions</code> · <code>GET /api/review/tasks</code> · <code>GET /api/events</code> · <code>GET /api/replay</code> · <code>GET /api/export?snapshot=1</code>",
+      highlight: "Console 绝不硬编码会话摘要算法，替换后端 Session 插件后前端无感生效；历史快照丢失时诚实标缺样不脑补。"
+    },
+    ext: {
+      title: "🔬 校园任务、感知对照、归档复核、插件视图与自动导播",
+      badge: "tag-slate",
+      badgeText: "完整扩展生态 · 自动产出宣传片",
+      summary: "除核心工作台外，前端体系还包含多套专用工程页面与可验证插件扩展机制，覆盖评测对比、离线归档与对外汇报。",
+      features: [
+        "<strong><code>campus-mission.html</code>（校园任务观测台）</strong>：支持「任务视图 / 开发者视图」双密度一键切换，联动展示地点路线、局部 2D/3D 切换与大校园 2D/3D 地图。",
+        "<strong><code>review-compare.html</code>（感知实现对照）</strong>：共用同一帧真实 RGB 与 16 位对齐深度图，带底部播放/进度条横向对比不同算法或插件实现的测量回执一致性。",
+        "<strong><code>field-review.html</code> &amp; <code>view-plugins.js</code> &amp; <code>PromoStudio</code></strong>：归档任务签名回执复核（无归档包时 HTTP 200 引导至 <code>#monitor</code> 零 404）；<code>view-plugins.js</code> 先查 <code>history.db</code> 启动事件再验证 <code>/health</code> 动态挂载外部 <code>:8770/:8771/:8772</code> 视图；<code>PromoStudio</code> 通过 CDP 驱动前端多视角自动切镜录制宣传 MP4。"
+      ],
+      files: "<code>campus-mission.*</code> · <code>review-compare.*</code> · <code>field-review.*</code> · <code>view-plugins.js</code> · <code>task_recorder/promo_studio.py</code>",
+      apis: "<code>GET /view-plugins/views.json</code> · <code>GET /api/campus-mission/*</code> · <code>GET /records/manifest.json</code>",
+      highlight: "外部新前端视图插件只需登记 <code>views.json</code> 并写标准启动事件，即可安全接入主控台顶栏，杜绝假冒端口串连。"
+    }
+  };
+
+  function renderFeWorkbench(key) {
+    const w = FE_WORKBENCHES[key];
+    if (!w) return;
+    document.getElementById("fePanel").innerHTML = `
+      <div class="role-header" style="margin-bottom:0.65rem; padding-bottom:0.6rem;">
+        <h3 style="font-size:1.08rem;">${w.title}</h3>
+        <span class="tag ${w.badge}">${w.badgeText}</span>
+      </div>
+      <p style="margin:0 0 0.5rem; font-size:0.88rem; color:var(--ink-2);">${w.summary}</p>
+      <div class="fe-panel-grid">
+        <div class="card" style="box-shadow:none; margin:0; padding:0.85rem 1rem;">
+          <h3 style="font-size:0.9rem; margin-bottom:0.35rem;">✨ 核心功能与交互细节</h3>
+          <ul style="margin:0; padding-left:1.15rem; font-size:0.84rem;">${w.features.map((f) => `<li style="margin:0.28rem 0;">${f}</li>`).join("")}</ul>
+        </div>
+        <div class="fe-meta-box">
+          <div><div class="insp-label">核心源码文件</div><div>${w.files}</div></div>
+          <div style="padding-top:0.45rem; border-top:1px solid var(--border);"><div class="insp-label">对接 BFF / ROS 接口</div><div>${w.apis}</div></div>
+          <div style="padding-top:0.45rem; border-top:1px solid var(--border);"><div class="insp-label">关键工程亮点</div><div style="color:#094f47; font-weight:500;">${w.highlight}</div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  document.querySelectorAll("#feTabs .tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#feTabs .tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderFeWorkbench(btn.dataset.fe);
+    });
+  });
+  renderFeWorkbench("monitor");
+
+  /* ==================== 6. END-TO-END FLOW STEPPER (SLIDE 6) ==================== */
+  const SCENARIOS = {
+    loop: {
+      prompt: "「从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅」",
+      steps: [
+        {
+          title: "幂等接单与意图绑定",
+          owner: "agent/kernel + planning.py",
+          body: "Console 将用户指令带唯一三元组 Trigger 提交至 <code>POST /agent/tasks</code>。Agent 在 SQLite WAL 持久化 <code>task_id</code> 与唯一 <code>operation_id</code>，调用 <code>model-provider</code> 将意图绑定到高层工具 <code>navigate_survey_place</code> 并冻结服务版本 <code>pin</code>。",
+          why: "为什么安全？同一指令网络重投不会建第二条任务；模型只能选目录中合法 Tool，绝无权直发底层坐标或速度。",
+          kv: [
+            ["入口接口", "POST /agent/tasks"],
+            ["核心 ID", "task_id=T-loop01 · op=T-loop01/step/1"],
+            ["模型选择", "本地 Qwen3 或云端 deepseek-flash"],
+            ["账本状态", "ACCEPTED → DISPATCHED"]
+          ]
+        },
+        {
+          title: "拓扑选点 + DSH 315° 环绕校验",
+          owner: "navigation/topological_patrol.py",
+          body: "大模型只在已验证的 <code>walk_graph</code> 节点 ID 上推理有序闭环（严禁生造浮点坐标）。随后 <strong>DSH 确定性几何门禁</strong>提取简单闭合环，计算累积有向环绕角 <code>|ΣΔθ| = 360° ≥ 315°</code>、有向面积 <code>|A| ≥ 40 m²</code> 且严格验证顺时针符号。",
+          why: "为什么防幻觉？即使大模型选错节点、抄近道或原路折返（累积角 0°），确定性数学校验都会在 0 毫秒内拦下。",
+          kv: [
+            ["合法节点", "10 个拓扑站（≤24 站上限）"],
+            ["几何验算", "ΣΔθ = -360°（顺时针）"],
+            ["断网兜底", "自动切 Angle-Lifted Dijkstra 求解"],
+            ["输出结果", "已核验闭合锚点序列"]
+          ]
+        },
+        {
+          title: "双帧定位对齐与 ROAM 四通道走廊",
+          owner: "survey-session + survey-route",
+          body: "长程路线按 <code>≤17 m</code> 拆段接力。室外由 <code>SingleAntennaRtkAligner</code>（RTK Fixed）平滑更新 <code>T_map_odom</code> 消除里程计漂移；每段在 <code>0.10m</code> 局部子图执行四通道 ROAM A*，并截断在实时激光 <code>observed_prefix</code> 安全前缀内。",
+          why: "为什么不撞墙/不跳变？几何障碍格无条件 +∞ 否决；漂移靠低通滤波吸收到 T_map_odom，底层 odom 始终连续无阶跃。",
+          kv: [
+            ["走廊步长", "单段 ≤ 17 m · 滚动局部栅格 24×24m"],
+            ["单调安全", "occupied > 49 或 steppable < 0.70 一票否决"],
+            ["室内外切换", "进门厅断 GPS 自动切 INDOOR_ODOM_HOLD"],
+            ["实测消漂", "消除 4.221 m 注入漂移"]
+          ]
+        },
+        {
+          title: "C++20 运动控制与适配层护航",
+          owner: "edge_core + gateway + ros_adapter",
+          body: "<code>edge_gateway</code> 以曲线纯追踪与矩形车身包络扫掠跟踪安全前缀；遇行人横穿触发 TTC 刹停并等 <code>≥5 帧 / 650 ms</code> 净空复查续跑。最终速度经 <code>edge_adapter_wheeled</code> 限幅、激光硬刹与 250ms 看门狗后送往 <code>/cmd_vel</code>。",
+          why: "为什么硬件兜底可靠？哪怕上层 Python 全挂，250ms 无新帧适配层立即锁零速 SafeHold；物理遥控 :7070 随时一键接管。",
+          kv: [
+            ["底层控制链", "gateway → adapter → vehicle_mode_mux"],
+            ["近障硬刹", "前向 ±38° 激光 < 0.32 m 拒前进"],
+            ["看门狗超时", "250 ms → SAFE_HOLD 零速锁存"],
+            ["遥控优先级", ":7070 物理遥控 > 一切软件"]
+          ]
+        },
+        {
+          title: "后置独立停稳见证与复盘成片",
+          owner: "edge_core + agent/verification + Console",
+          body: "回到室内门厅后，提供者回执仅标记为 <code>candidate</code>；C++20 <code>edge_core</code> 独立核实到点误差 <code>≤0.12 m</code> 且连续 <code>≥3 帧</code> 零速静止，才签发停稳见证。Agent 写入 <code>SUCCEEDED</code>，Console 归档全链路并可由 PromoStudio 导出多视角录像。",
+          why: "为什么可信可追溯？结果不靠执行者自吹自擂，也不靠 LLM 脑补；任何异常均可按 operation_id 调出原始传感器证据。",
+          kv: [
+            ["实测总里程", "185.82 m（10/10 站全部核验）"],
+            ["终点真值误差", "0.111 m（室内无 GPS 精准归位）"],
+            ["终态写入者", "仅 Agent Kernel (tasks.db)"],
+            ["事后取证", "session.read + #review + MP4 导播"]
+          ]
+        }
+      ]
+    },
+    veto: {
+      prompt: "「顺时针绕断头塔楼转一圈」 或 「轮式车走含台阶的捷径」",
+      steps: [
+        {
+          title: "接单并冻结当前机体形态 Profile",
+          owner: "agent/kernel + ros_adapter",
+          body: "Agent 正常受理自然语言任务，读取当前在线底盘的 <code>EmbodimentManifest</code>（<code>lingao_wheeled</code>，离地间隙 57 mm，越障门限 <code>min_steppable = 0.70</code>）。",
+          why: "不同形态底盘的参数由只读配置清单声明，绝不靠 Prompt 提醒大模型“记住你是轮式车”。",
+          kv: [
+            ["当前本体", "lingao_orin_nx_wheeled"],
+            ["越障门限", "min_steppable = 0.70 (四足为 0.35)"],
+            ["指令类型", "拓扑绕楼 / 跨地形直达"],
+            ["当前位移", "0.00 m（尚未下发任何运动）"]
+          ]
+        },
+        {
+          title: "规划期硬门禁拦截（零速度下发）",
+          owner: "topological_patrol / semantic_costmap",
+          danger: true,
+          body: "两类危险在规划阶段即被确定性拦截：① 断头塔楼在可通行子图上无法构成 <code>|ΣΔθ| ≥ 315°</code> 闭合环，抛出 <code>topology_loop_disconnected</code>；② 台阶格 <code>steppable ≈ 0.48 &lt; 0.70</code>，触发 <code>monotonic_cell_admitted</code> 否决，抛出 <code>locomotion_terrain_boundary</code>。",
+          why: "绝不让机器“先开过去撞了再说”！规划阶段确定性拦截实现 0.00 m 零误动作。",
+          kv: [
+            ["拦截错误码", "topology_loop_disconnected / terrain_boundary"],
+            ["底盘运动量", "0.00 m · 0 帧 /cmd_vel"],
+            ["对比测试", "切换 Unitree Go1 (0.35) 同台阶合法放行"],
+            ["任务终态", "BLOCKED（保留完整原因与证据）"]
+          ]
+        },
+        {
+          title: "前端 #boundary-panel 解释与人工引导",
+          owner: "Console + Interaction Center",
+          body: "任务终态与结构化边界证据同步投影至观测台 <code>#boundary-panel</code> 与人机协同中心：清晰解释为什么拒走、展示阻断点坐标，并自动提供可一键重发的合法替代指令（如改为区域遍历或换可闭环建筑）。",
+          why: "把“黑盒报错”变成值班人员和同事一眼看懂的中文根因与安全操作按钮。",
+          kv: [
+            ["界面表现", "零误动作诊断卡片 + 一键替代指令"],
+            ["审计留痕", "history.db 记录 blocked 因果链"],
+            ["无关任务", "完全不受影响，立即可接受新任务"],
+            ["实测结果", "SDD-066 / 067 / 068 全绿验证"]
+          ]
+        }
+      ]
+    },
+    frontier: {
+      prompt: "边缘本地规划遭遇异形死胡同连续受阻（corridor_blocked）",
+      steps: [
+        {
+          title: "底盘安全驻留 + 硬安全红线初筛",
+          owner: "agent/cloud_escalation.py",
+          body: "边缘规划触发可升级瓶颈（<code>corridor_blocked</code>），底盘已安全停稳。协调器首先校验 <strong>不可绕过的硬安全红线（<code>NON_BYPASSABLE_FAULTS</code>）</strong>：若存在急停锁死、传感器失鲜、时间戳偏斜或停稳未确认，<strong>当场拒绝升级</strong>！",
+          why: "绝不允许云端大模型用“推理”掩盖硬件故障、急停锁死或失真传感器！",
+          kv: [
+            ["触发条件", "corridor_blocked（可升级列表内）"],
+            ["硬红线检查", "ESTOP / STALE / SKEW 均为 false"],
+            ["升级预算", "max_escalations_per_task = 2"],
+            ["底盘状态", "SAFE_HOLD 零速静止等待"]
+          ]
+        },
+        {
+          title: "路径一云端修复 vs 路径二受限接管",
+          owner: "model_provider + frontier_harness",
+          body: "① 优先走<strong>云端 5 类结构化修复原语</strong>（绕行子目标、原地转头重观测、软权重降级、唤醒 0-Tool 软件作者或安全中止）；② 若确认框架本身超纲且获实车安全员确认，才切入 <code>frontier_harness</code>，开放微步原语或 AST 无 import 沙箱脚本。",
+          why: "最小权限原则：能在框架内修好的绝不放开自由度；必须放开时立刻锁入 TakeoverPolicy 五重铁笼。",
+          kv: [
+            ["多云底座", "Claude / GPT-Astra / Gemini / DeepSeek"],
+            ["空间围栏", "接管起点半径 ≤ 5.0 m 电子围栏"],
+            ["熔断机制", "连续 3 次违规指令立即吊销租约"],
+            ["脚本沙箱", "AST 禁止 import/IO/网络 + 循环计步"]
+          ]
+        },
+        {
+          title: "Move-Settle-Think + 20Hz SafetyShield 执行",
+          owner: "ros_adapter/frontier_direct_control.py",
+          body: "慢速大模型（0.2–2 Hz）下发有界脉冲（100–1500 ms，单步 ≤0.50 m）或机体系相对微步（<code>BODY_DELTA_POSE</code>）。本地 20 Hz 护盾逐 50ms 检查激光方向扇区净空与遥测新鲜度：若方向有障立刻 <code>SHIELD_VETO_OBSTACLE</code> 归零；正常走完微步自动平滑落回 <code>SafeHold</code> 等待模型下一轮思考，脱困后交回路径一主框架。",
+          why: "彻底根治“慢大脑 + 快底盘”的延迟矛盾：既不断连顿挫，也绝不在云端思考卡顿时多滑行一厘米！",
+          kv: [
+            ["控制频率解耦", "云端 0.2–2 Hz ↔ 本地护盾 20 Hz"],
+            ["防撞硬否决", "前障拦截，但允许向空旷后方倒车脱困"],
+            ["回执闭环", "每步回传实测位移 DirectControlReceipt"],
+            ["收口交接", "脱困后释放租约，恢复路径一正常导航"]
+          ]
+        }
+      ]
+    },
+    hilcal: {
+      prompt: "「帮我标定当前传感器」— 受限走廊触发缺项锁车补姿 + SDD-072 人机协同 + 3D 路径走廊",
+      steps: [
+        {
+          title: "共同视野起采与 3D 路径走廊可视化",
+          owner: "calibration + Console (#monitor)",
+          body: "首次停稳即在 D435 与前 Mid-360 共同视野内看清四孔靶板时，<strong>零多余摆板提示直接确认起采</strong>。<code>plan_capture_views</code> 生成 ROAM 视差候选路径，<code>#monitor</code> 3D 驾驶舱通过 <code>data-layer=\"plan\"</code> 实时叠加青蓝规划虚线、风险着色 <code>±0.24m</code> 扫掠走廊、终点朝向与靶板三维轮廓（按 <code>origin_epoch</code> 锚定 <code>odom</code> 零漂移）。",
+          why: "操作员在 3D 驾驶舱一眼看清机器人“下一步打算怎么走、车体扫掠会不会蹭墙”，且前向缺流严格标 NaN 杜绝假 16m 净空。",
+          kv: [
+            ["自主优先原则", "先跑完所有安全可达换位（2 次自主换位）"],
+            ["3D 走廊图层", "data-layer=plan · 青蓝虚线 + ±0.24m 包络"],
+            ["盲区安全铁律", "前向断流严标 NaN / unobserved_bins"],
+            ["停稳见证", "每次采样强制校验晚于独立停稳回执"]
+          ]
+        },
+        {
+          title: "走廊受阻 → 锁死底盘 + SDD-072 语音/SVG 引导",
+          owner: "board_deficit + ViewLedger + InteractionHub",
+          body: "右侧走廊障碍导致可达视点耗尽（或差速底盘无法提供所需俯仰/滚转角）。<code>ViewLedger</code> 与 <code>view-guard</code> 先核验停稳并经 <code>/stop_cmd_vel</code> <strong>物理锁止底盘</strong>；随后 <code>SDD-072</code> 人机协同中心在全页签顶部自动弹出高辨识提醒条、中文语音播报，并在右侧抽屉展示<strong>无裁切 SVG 倾角动作图</strong>（仅单条清晰动作 + 底盘锁止徽章）。",
+          why: "彻底消除“车还可能动就让人靠近”的安全风险；站 2 米外手持标定板也能听清语音、看懂 SVG 图示一次摆准。",
+          kv: [
+            ["安全先决条件", "停稳回执确认 + /stop_cmd_vel 锁止"],
+            ["人机触发路径", "calibration 投影 → InteractionHub → 全页签"],
+            ["引导内容", "单条可执行方向 + SVG 示意图 + 语音播报"],
+            ["自动采入", "检测变姿 + 双窗静止 + 双传感同见自动入账"]
+          ]
+        },
+        {
+          title: "确认退场重授权 → 求解留出验收 → 零重启热刷新真彩",
+          owner: "calibration + cockpit_streams (AC-14)",
+          body: "人员摆板采入后，系统继续锁车并弹出<strong>安全清场确认</strong>（<code>/api/calibration-zone-clear</code>）；操作员退出运动区点击确认后解锁完成剩余自主换位与独立留出集核验（RMS <code>8.09 mm</code>）。最终原子更新 <code>active_calibration.json</code>，<code>cockpit_streams</code> 与 <code>slam_gnss_bridge</code> <strong>零重启热加载最新内外参</strong>，3D 驾驶舱自动从高程色切换为 RGB-点云真彩融合！",
+          why: "人车分时安全闭环 + 标定修订原子化热生效 + 审计事件全留痕（human.interaction.responded + cal.rev）。",
+          kv: [
+            ["退场门禁", "POST /api/calibration-zone-clear 解锁换位"],
+            ["留出集精度", "全自主 RMS 6.48mm / 补姿闭环 RMS 8.09mm"],
+            ["热刷新产物", "active_calibration.json → 3D 真彩自动切回"],
+            ["实机验证", "SDD-072 实机 SVG 抽屉与审计事件 #743/#744 通过"]
+          ]
+        }
+      ]
+    }
+  };
+
+  let activeSc = "loop";
+  let activeStep = 0;
+
+  function renderScenario() {
+    const sc = SCENARIOS[activeSc];
+    const steps = sc.steps;
+    activeStep = Math.max(0, Math.min(steps.length - 1, activeStep));
+    document.getElementById("simPromptText").innerHTML = `<span>SCENARIO</span>${sc.prompt}`;
+
+    const track = document.getElementById("timelineTrack");
+    track.innerHTML = "";
+    steps.forEach((st, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "t-step"
+        + (i < activeStep ? " done" : "")
+        + (i === activeStep ? " active" : "")
+        + (st.danger ? " danger-step" : "");
+      btn.innerHTML = `<div class="t-step-num">STEP ${i + 1} / ${steps.length}</div>
+        <div class="t-step-title">${st.title}</div>
+        <div class="t-step-owner">${st.owner}</div>`;
+      btn.addEventListener("click", () => {
+        activeStep = i;
+        renderScenario();
+      });
+      track.appendChild(btn);
+    });
+
+    const cur = steps[activeStep];
+    document.getElementById("stepHeading").textContent = `Step ${activeStep + 1} · ${cur.title}`;
+    document.getElementById("stepBody").innerHTML = cur.body;
+    const whyEl = document.getElementById("stepWhy");
+    whyEl.className = "callout" + (cur.danger ? " danger" : "");
+    whyEl.innerHTML = `<strong>设计要点：</strong>${cur.why}`;
+
+    const kvEl = document.getElementById("stepKv");
+    kvEl.innerHTML = cur.kv.map(([k, v]) => `<div><strong>${k}：</strong><code>${v}</code></div>`).join("");
+  }
+
+  document.querySelectorAll("#scenarioTabs .tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#scenarioTabs .tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeSc = btn.dataset.sc;
+      activeStep = 0;
+      renderScenario();
+    });
+  });
+  document.getElementById("btnPrevStep").addEventListener("click", () => { activeStep--; renderScenario(); });
+  document.getElementById("btnNextStep").addEventListener("click", () => { activeStep++; renderScenario(); });
+  renderScenario();
+
+  /* ==================== 5. ROLE VALUE MATCHER (SLIDE 7) ==================== */
+  const ROLES = {
+    perception: {
+      title: "👁️ 感知 / SLAM / 标定团队：享受 -93% CPU 稳态预处理，零成本拥有 3D 驾驶舱",
+      badge: "tag-teal",
+      badgeText: "CPU -93% · 闪烁 -95% · 10.1 Hz",
+      before: [
+        "每次换一个 SLAM（FAST-LIVO2 / LIO-SAM / RTAB-Map），都要改上层导航脚本和坐标硬编码。",
+        "Python 写双 3D 雷达滤噪吃满 260% CPU，非重复玫瑰扫描与 D435 深度边缘飞点导致地图和点云狂闪。",
+        "外参标定要手动搬车、手录数据、重启全部节点；远程调试点云只能开笨重的 RViz。"
+      ],
+      after: [
+        "新增 SLAM 只需在 <code>ros_adapter/slam_manifests/</code> 加一份 JSON 清单，上层零代码改动；<code>edge_perception_cpp</code> 已在 Orin NX 实测降 CPU <strong>-93%</strong>、保留纯净逐点时间戳供 FAST-LIVO2 去畸变。",
+        "四层稳态管线（深度 3×3 中值 + 视差 EMA + 6 帧 <code>RosetteScanStabilizer</code> + 4cm 确定性体素）让 <code>/scan</code> 闪烁 <strong>-95%</strong>、栅格闪烁 <strong>-94.6%</strong>，且运动即清零拖影。",
+        "自然语言自标定（含走廊受阻锁车人机补姿）通过留出验收后原子刷新 <code>active_calibration.json</code>，零重启热切换 3D RGB-点云真彩融合！"
+      ],
+      deliverables: "直接提供：<code>BaseSlamAdapter</code>、实机验证的 <code>edge_perception_cpp</code>（<code>/livox/*/filtered</code> + 10.1Hz 地图）、<code>observations/*.json</code> 热挂载、<code>sensor-health</code> 体检与 <code>Task Recorder</code> 10 路封存。",
+      onboard: "# 新增传感器预览：放一份 JSON 到 observations/\n# 新增 SLAM 后端：参考 ros_adapter/slam_manifests/fast_livo2.json\n# 跑一次实车同构 3D 驾驶舱（含路径走廊与真彩投色）：\ndocker compose -f compose/desktop-monitor.yaml up -d"
+    },
+    algo: {
+      title: "🧠 大模型 / VLA / 规划算法团队：大胆上真车实验，安全和 3D 路径透视全兜底",
+      badge: "tag-purple",
+      badgeText: "安全试错 · 统一路径可视化",
+      before: [
+        "每接入一家新模型（Qwen3 / Claude / GPT / Gemini / DeepSeek）都要重写一套 API 适配、JSON 清洗和密钥管理。",
+        "想让 VLA 或前沿大模型直接控车做研究，最怕模型发疯撞坏真车，或者云端 2 秒延迟导致底盘看门狗频繁急停。",
+        "规划出的路径到底会不会擦碰墙体，缺乏与 3D 实测点云同帧对齐的直观可视化手段。"
+      ],
+      after: [
+        "直接调 <code>http://model-provider:8134/api/chat</code>（板端已内置 <code>ollama-hardware.yaml</code>），一行不改切换本地 Qwen 与四家云端前沿模型，自带 Schema 强校验。",
+        "经 <code>frontier_harness</code> / MCP Server 接入，底盘由 <code>20Hz SafetyShield</code> + <code>Move-Settle-Think</code> + 5m 电子围栏硬保护，放手做前沿探索。",
+        "任何规划器只要发布标准 <code>nav_msgs/Path</code>（<code>/edge/planned_path</code> 或 <code>/plan</code>），<code>#monitor</code> 3D 驾驶舱自动同帧叠加青蓝规划线与扫掠走廊！"
+      ],
+      deliverables: "直接提供：<code>model_provider</code> 统一路由、<code>ROAM 四通道语义代价契约</code>、<code>frontier_harness</code> MCP/沙箱底座、<code>#monitor</code> 3D 规划路径透视与 <code>Gazebo 400m+</code> 评测基准。",
+      onboard: "# 统一模型调用（本地/云端同接口）：\nPOST http://127.0.0.1:8134/api/chat\n# 在 3D 驾驶舱实时显示任意算法规划轨迹：\nros2 topic pub /edge/planned_path nav_msgs/msg/Path ...\n# 挂载前沿模型受限控车与 MCP 桥：\ndocker compose -f compose.yaml -f compose/frontier-brain.yaml up -d"
+    },
+    hardware: {
+      title: "🔧 硬件 / 运控 / 嵌入式 / 测试团队：一分钟自检上车，盲区零假净空 + 纯净发版",
+      badge: "tag-rose",
+      badgeText: "排障提速 10× · 安全零妥协",
+      before: [
+        "新车上电联调靠肉眼 <code>ros2 topic list/echo</code> 逐个查，常踩 QoS 错配、FastRTPS 容器 SHM 断联或前向传感器断流仍报假净空的暗坑。",
+        "研发分支里几百 MB 的仿真资产全堆在车端硬盘里，现场手改车端代码导致版本漂移、无法回滚。",
+        "不同形态机器人（轮式、四足、人形、无人机）急停、锁车人工靠近与失联保护策略各写各的，风险极高。"
+      ],
+      after: [
+        "一键跑 <code>graph_inspector</code> + <code>bringup_selftest</code>，1 分钟自动查完 13 个容器健康、QoS 兼容、TF 链、前向障碍门禁与慢速闭环微动；全容器补齐 <code>ipc: host</code> 打通 SHM 零拷贝。",
+        "前向缺流严格标 <code>NaN</code> 杜绝 16m 假净空；<code>--mode hardware-mobile --attended-motion</code> 实行锁车人工补姿 + 退场确认门禁，永远服从 <code>:7070</code> 物理遥控最高抢占。",
+        "<code>scripts/release_robot.py</code> 从 <code>main</code> 单向投影纯净 <code>deploy/robot</code> 分支，配 <code>ROBOT_SOURCE</code> 与 <code>robot/v*</code> Tag 一秒回退。"
+      ],
+      deliverables: "直接提供：<code>ros_adapter</code> 五类本体安全机、<code>graph_inspector</code> + <code>bringup_selftest</code>、实车有人值守标定栈（<code>calibration-hardware-mobile.yaml</code>）与 <code>deploy/robot</code> 纯净发布分支。",
+      onboard: "# 车端一键计算图 + QoS + TF 体检：\npython3 -m ros_adapter.graph_inspector\n# 车端部署/重启综合自检（含容器/OOM/障碍安全门禁）：\npython3 scripts/robot_bringup_selftest.py"
+    },
+    app: {
+      title: "🧩 业务应用 / 前端 / 产品 / 现场实施：搭积木扩场景，开箱即用语音+SVG 人机中心",
+      badge: "tag-amber",
+      badgeText: "零前端成本 · 实机已验收",
+      before: [
+        "每接一个新行业场景（巡检、测温、读表、讲解），都要改底层导航核心，极易破坏已有功能。",
+        "机器人遇到需要现场人员配合的事（清场、调角度、选方案、核对异常），各模块各自写零散弹窗，站 2 米外根本看不清。",
+        "客户评审和对外汇报需要人工录屏、剪辑多视角画面，耗时费力还说不清内部决策依据。"
+      ],
+      after: [
+        "按 <code>Tool / Service / Event Consumer</code> 像搭积木一样开发业务插件，不动核心内核，独立启停热更。",
+        "直接对接已实机验收的 <code>SDD-072 通用人机协同中心</code>：发一条标准 JSON（HTTP 或 ROS 2 话题）即可全页签触发提醒条、中文语音播报、SVG 动作示意与防覆盖回复框，全链路归档 <code>history.db</code>。",
+        "内建 <code>#review</code> 运行复盘、<code>#six-map-deck</code> 六层地图、3D 规划路径驾驶舱与 <code>PromoStudio</code> 多视角自动切镜导播，一键产出汇报视频！"
+      ],
+      deliverables: "直接提供：插件清单范式、<code>SDD-072</code> 通用人机引导（5 类交互 × 4 级紧迫度）、<code>view-plugins.js</code> 外部视图安全挂载、<code>GET /api/export</code> 离线审计包、<code>PromoStudio</code> 自动宣传片录制。",
+      onboard: "# 1. 验证新业务只读 Tool 是否符合全部契约：\npython3 -m edge_contracts.conformance --manifest <tool.json> --url <endpoint> --cases <cases.json>\n# 2. 任意业务/ROS 节点触发全页签人机引导（零前端代码）：\nPOST http://<robot>:8765/api/interactions/request  # 或发 /edge/human_interaction/request\n# 3. 挂载独立前端视图插件：配置 console/web/view-plugins/views.json"
+    },
+    eng: {
+      title: "🏗️ 研发工程治理 &amp; 多 AI 协作：一套可直接复用的具身项目工程范本",
+      badge: "tag-blue",
+      badgeText: "人机协同研发标准件",
+      before: [
+        "多人叠加多款 AI 编程工具（Cursor / Claude Code / Copilot / Antigravity）一起改代码，极易出现目录膨胀、跨层乱导包、口头宣称“测试已通过”但实际破坏老功能。",
+        "文档与代码迅速脱节，发版版本号四处不一致，线上出问题查不到对应源码提交。"
+      ],
+      after: [
+        "落地完整 <code>AGENTS.md + docs/engineering-governance.md</code> 铁律：根目录九文件零膨胀、SDD 规格先行（<code>check_sdd.py</code> 强制拦截无规格代码）、包导入单向静态门禁。",
+        "按改动文件自动计算受影响消费者并精准选测（<code>system_suite.py --changed-since</code>），兼顾研发速度与零回归。",
+        "语义化大版本附注 Tag（<code>v1.0.0</code>）与 <code>package.xml</code>、<code>CHANGELOG</code>、<code>deploy/robot</code> 严格四处对齐并自动校验。"
+      ],
+      deliverables: "直接提供：全套可直接复制到其他机器人/边缘仓库的 <code>AGENTS.md</code>、<code>SDD 模板与检查脚本</code>、<code>包边界 AST 守护测试</code>、<code>精准选测框架</code>与<code>双分支发版 SOP</code>。",
+      onboard: "# 每次提交前 4 条硬门禁（人类与 AI 通用）：\npython scripts/check_sdd.py --base origin/main\npython tests/test_package_boundaries.py -v\npython tests/system_suite.py --changed-since origin/main --plan\ngit diff --check"
+    }
+  };
+
+  function renderRole(key) {
+    const r = ROLES[key];
+    if (!r) return;
+    document.getElementById("rolePanel").innerHTML = `
+      <div class="role-header">
+        <h3>${r.title}</h3>
+        <span class="tag ${r.badge}">${r.badgeText}</span>
+      </div>
+      <div class="ba-grid">
+        <div class="ba-box before">
+          <h4>❌ 接入前常见痛点（Before）</h4>
+          <ul>${r.before.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </div>
+        <div class="ba-box after">
+          <h4>✅ 接入本架构后（After）</h4>
+          <ul>${r.after.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="role-footer">
+        <div class="card" style="box-shadow:none; margin:0;">
+          <h3 style="font-size:0.92rem; margin-bottom:0.35rem;">📦 可直接拿走复用的成果</h3>
+          <p style="font-size:0.86rem; margin:0;">${r.deliverables}</p>
+        </div>
+        <div class="card" style="box-shadow:none; margin:0; padding:0.75rem 0.9rem;">
+          <h3 style="font-size:0.92rem; margin-bottom:0.25rem;">⚡ 5 分钟最小对接入口</h3>
+          <pre style="margin:0.35rem 0 0; font-size:0.77rem;"><code>${r.onboard}</code></pre>
+        </div>
+      </div>
+    `;
+  }
+
+  document.querySelectorAll("#roleTabs .tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#roleTabs .tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderRole(btn.dataset.role);
+    });
+  });
+  renderRole("perception");
+  updateScrollProgress();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-03",
+  "site": "LingAo Orin NX",
+  "stage": "after native remote moved into the field snapshot container, before UID alignment",
+  "production_domain": 61,
+  "production_activity": "Read-only graph, HMI status and subscriptions. The probes did not publish a Twist, stop or release.",
+  "software": {
+    "driver_uid": 1000,
+    "driver_rmw": "rmw_fastrtps_cpp 6.2.10",
+    "guard_and_native_remote_uid": 0,
+    "container_rmw": "rmw_fastrtps_cpp 6.2.11",
+    "fastrtps_library_both_sides": "2.6.12",
+    "ROS_LOCALHOST_ONLY_all_cases": "1",
+    "container_network_and_ipc": "host"
+  },
+  "production_readers": [
+    {"reader": "guard container UID 0", "seconds": 6, "route_guard_predicate": true, "selected_frames": 123, "selected_nonzero": 0, "safe_frames": 117, "safe_nonzero": 0, "safe_writer": "vehicle_web_remote", "hardware_driver_reader": "lingao_base_driver", "guard_state": "estop", "hmi_estop": true},
+    {"reader": "host native Python UID 1000 with driver middleware and domain", "seconds": 6, "selected_frames": 121, "selected_nonzero": 0, "safe_frames": 0, "safe_writer": "_NODE_NAME_UNKNOWN_", "guard_status_frames": 0, "hmi_estop": true}
+  ],
+  "isolated_test": {
+    "method": "One synthetic std_msgs/String writer and reader per endpoint in each separate diagnostic domain. Both peers publish only on that diagnostic domain's /edge_isolated_link_<domain> topics. Each checks the other ROS endpoint name and messages received. No hardware driver or control topics participate.",
+    "xml_profile": "Default DDS participant with useBuiltinTransports=false, custom UDPv4 transport and interfaceWhiteList containing only 127.0.0.1. ROS_LOCALHOST_ONLY=1 is retained on both sides.",
+    "results": [
+      {"domain": 89, "seconds": 6, "host_uid": 1000, "container_uid": 0, "host_xml": false, "container_xml": false, "host_received": 0, "container_received": 0, "host_saw_named_peer": false},
+      {"domain": 93, "seconds": 7, "host_uid": 1000, "container_uid": 0, "host_xml": false, "container_xml": true, "host_received": 0, "container_received": 0, "both_saw_named_peer": false},
+      {"domain": 94, "seconds": 7, "host_uid": 1000, "container_uid": 0, "host_xml": true, "container_xml": true, "host_received": 0, "container_received": 0, "both_saw_named_peer": false},
+      {"domain": 95, "seconds": 7, "host_uid": 1000, "container_uid": 0, "host_xml": true, "container_xml": false, "host_received": 0, "container_received": 0, "both_saw_named_peer": false},
+      {"domain": 91, "seconds": 6, "host_uid": 1000, "container_uid": 1000, "host_xml": false, "container_xml": false, "host_received": 150, "container_received": 151, "host_saw_named_peer": true},
+      {"domain": 97, "seconds": 7, "host_uid": 1000, "container_uid": 1000, "host_xml": false, "container_xml": false, "host_received": 175, "container_received": 177, "both_saw_named_peer": true}
+    ]
+  },
+  "middleware_source": "https://github.com/ros2/rmw_fastrtps/blob/6.2.11/rmw_fastrtps_shared_cpp/src/participant.cpp#L145-L160",
+  "interpretation": "The mixed-UID setup failed to deliver to a native reader running as the driver user. Matching endpoint counts or observations inside the guard container did not establish delivery at the driver side. Matching both UIDs restored named, bidirectional communication in two isolated domains. After a production configuration change, repeat the stationary zero-stream and signed-zero witness from the driver environment."
+}

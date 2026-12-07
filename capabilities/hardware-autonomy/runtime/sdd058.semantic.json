@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "hardware.semantic",
+  "id": "sdd058.semantic",
   "version": "1.0.0",
   "endpoint": "http://127.0.0.1:8138/semantic",
   "provides": ["map.semantic_observe"],

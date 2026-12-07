@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import OccupancyGrid, Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavPath
 from rcl_interfaces.msg import Log
 from rosgraph_msgs.msg import Clock
 from rclpy.node import Node
@@ -25,6 +25,8 @@ from task_data import AgentFacts, FactsUnavailable
 from journal_ingress import JournalIngress
 from module_events import parse_event
 from observations import Observations
+from cockpit_streams import CockpitStreamHub
+from interaction_hub import InteractionHub
 
 
 TOPICS = {
@@ -97,6 +99,7 @@ class Observer(Node):
         self.health = {}
         self.health_event = {}
         self.trail = deque(maxlen=600)
+        self.planned_path = None
         self.historical = deque(maxlen=24)
         self.mission_data = {}
         self.source_id = None
@@ -104,20 +107,41 @@ class Observer(Node):
         self.task_error = None
         self.task_source_id, self.paired_core = self.history.fact_sources()
         self.last_baseline = 0
+        self._last_hist_mono = 0.0
         self.moving = None
         self.mode = None
         self.sim_clock = None
         self.extra = Observations(self, os.environ.get("EDGE_OBSERVATIONS_DIR","/etc/edge/observations"))
+        self.cockpit = CockpitStreamHub(self)
+        self.interactions = InteractionHub(self)
         previous = self.history.replay(self.history.cursor) if self.history.cursor else None
         if previous:
             self.source_id = previous.get("ledger_id")
             self.mission_data = {m["mission_id"]:m for m in previous["missions"]}
+        self._use_cpp_map_shm = (
+            os.environ.get("EDGE_USE_CPP_VIZ", "0") == "1"
+            and os.environ.get("EDGE_USE_CPP_MAP_SHM", "1") != "0"
+        )
         for key, (topic, cls, _, _) in TOPICS.items():
             if key == "truth" and self.environment != "simulation":
+                continue
+            if key == "map" and self._use_cpp_map_shm:
                 continue
             self.create_subscription(cls, topic, lambda msg, k=key: self.consume(k, msg), qos_profile_sensor_data)
         self.create_subscription(Log, "/rosout", self.ros_log, qos_profile_sensor_data)
         self.create_subscription(String,"/edge/events",self.module_event,100)
+        plan_topics = [
+            t.strip()
+            for t in os.environ.get("EDGE_PLANNED_PATH_TOPICS", "/edge/planned_path,/plan").split(",")
+            if t.strip()
+        ]
+        for plan_topic in plan_topics:
+            self.create_subscription(
+                NavPath,
+                plan_topic,
+                lambda msg, src=plan_topic: self.consume_planned_path(src, msg),
+                qos_profile_sensor_data,
+            )
         self.last_wire_warning = {}
         if self.environment=="simulation":
             self.create_subscription(Clock, "/clock",self.clock_update,
@@ -140,9 +164,11 @@ class Observer(Node):
             self.health.clear()
             self.health_event.clear()
             self.trail.clear()
+            self.planned_path = None
             self.historical.clear()
             self.moving = self.mode = None
             self.extra.reset_samples()
+            self.cockpit.reset_time()
             self.event("sensor.clock_reset", "/clock", "仿真时钟回退，等待新时间段的观测", "warn",
                        data={"previous_stamp_s":previous, "stamp_s":now})
 
@@ -204,6 +230,34 @@ class Observer(Node):
         return result
 
     def consume(self, key, msg):
+        stamp = stamp_s(msg.header.stamp) if hasattr(msg,"header") else None
+        now = time.monotonic()
+        with self.lock:
+            prev = self.sources.get(key)
+            # Throttle Python dict/list materialization on high-frequency IMU (200 Hz)
+            # and large 10 Hz occupancy grids (>4096 cells) while keeping exact rate_hz.
+            if prev is not None and not self.future_sample(stamp):
+                regressed = stamp is not None and prev["stamp"] is not None and stamp < prev["stamp"]
+                if not regressed:
+                    last_mat = prev.get("mat_mono", prev["recv"])
+                    skip_imu = key == "imu" and (now - last_mat) < 0.05
+                    skip_scan = key == "scan" and (now - last_mat) < 0.09
+                    skip_odom = key in ("odom", "pose") and (now - last_mat) < 0.05
+                    skip_map = (key == "map" and (now - last_mat) < 0.22
+                                and len(getattr(msg, "data", ())) > 4096)
+                    if skip_imu or skip_scan or skip_odom or skip_map:
+                        rate = prev["rate"]
+                        if now > prev["recv"]:
+                            interval = now - prev["recv"]
+                            estimated = (1/rate)*0.9 + interval*0.1 if rate and interval < 3 else interval
+                            rate = 1/max(estimated, 0.001)
+                        prev["recv"] = now
+                        prev["wall"] = time.time()
+                        prev["rate"] = rate
+                        if stamp is not None and stamp != prev["stamp"]:
+                            prev["stamp"] = stamp
+                            prev["sample_recv"] = now
+                        return
         try:
             data = self.data_for(key,msg)
         except (ValueError, TypeError, RecursionError, OverflowError):
@@ -213,8 +267,6 @@ class Observer(Node):
                 self.event("source.invalid",self.resolve_topic_name(TOPICS[key][0]),
                            "已丢弃无效的观测消息","warn",data={"key":key})
             return
-        stamp = stamp_s(msg.header.stamp) if hasattr(msg,"header") else None
-        now = time.monotonic()
         with self.lock:
             if self.future_sample(stamp):
                 return
@@ -232,7 +284,7 @@ class Observer(Node):
                 if key == "pose":
                     self.trail.clear()
             sample_recv = prev["sample_recv"] if prev and stamp is not None and prev["stamp"]==stamp else now
-            self.sources[key] = {"data":data,"recv":now,"sample_recv":sample_recv,"wall":time.time(),"stamp":stamp,"rate":rate}
+            self.sources[key] = {"data":data,"recv":now,"mat_mono":now,"sample_recv":sample_recv,"wall":time.time(),"stamp":stamp,"rate":rate}
             if key == "pose" and all(data[k] is not None for k in ("x","y")):
                 last = self.trail[-1] if self.trail else None
                 if prev and data["frame"] != prev["data"]["frame"]:
@@ -245,6 +297,45 @@ class Observer(Node):
                 self.event("operation.changed",TOPICS[key][0],"运动许可更新" if op else "运动许可撤回",
                            operation_id=op,mission_id=self.mission_for(op),data=data)
 
+    def consume_planned_path(self, source_topic, msg):
+        poses = getattr(msg, "poses", None) or []
+        frame = (msg.header.frame_id or "").strip() or (
+            (poses[0].header.frame_id or "").strip() if poses else ""
+        )
+        stamp = stamp_s(msg.header.stamp) if (msg.header.stamp.sec or msg.header.stamp.nanosec) else None
+        if self.future_sample(stamp):
+            return
+        max_pts = 240
+        step = max(1, (len(poses) + max_pts - 1) // max_pts) if len(poses) > max_pts else 1
+        pts = []
+        for idx in range(0, len(poses), step):
+            ps = poses[idx]
+            p = ps.pose.position
+            if not (math.isfinite(p.x) and math.isfinite(p.y)):
+                continue
+            item = {"x": round(float(p.x), 4), "y": round(float(p.y), 4)}
+            ang = yaw(ps.pose.orientation)
+            if ang is not None:
+                item["yaw"] = round(float(ang), 4)
+            pts.append(item)
+        if poses and step > 1:
+            last_p = poses[-1].pose.position
+            if math.isfinite(last_p.x) and math.isfinite(last_p.y):
+                last_item = {"x": round(float(last_p.x), 4), "y": round(float(last_p.y), 4)}
+                ang = yaw(poses[-1].pose.orientation)
+                if ang is not None:
+                    last_item["yaw"] = round(float(ang), 4)
+                if not pts or pts[-1]["x"] != last_item["x"] or pts[-1]["y"] != last_item["y"]:
+                    pts.append(last_item)
+        with self.lock:
+            self.planned_path = {
+                "source": self.resolve_topic_name(source_topic),
+                "frame": frame or None,
+                "stamp_s": stamp,
+                "recv": time.monotonic(),
+                "points": pts,
+            }
+
     def mission_for(self, op):
         if not op:
             return None
@@ -253,11 +344,31 @@ class Observer(Node):
                 return m["mission_id"]
         return op.rsplit("/waypoint/",1)[0] if "/waypoint/" in op else None
 
-    def snapshot(self):
+    def snapshot(self, *, include_shm_map=True):
         with self.lock:
             now = time.monotonic()
             src = {}
             for key,(topic,_,name,ttl) in TOPICS.items():
+                if key == "map" and getattr(self, "_use_cpp_map_shm", False):
+                    shm_grid = self.cockpit.latest_cpp_local_grid(now) if include_shm_map else None
+                    if shm_grid is not None:
+                        g_mono, g_data = shm_grid
+                        age = max(0.0, now - g_mono)
+                        src[key] = {
+                            "topic": self.resolve_topic_name(topic),
+                            "type": name,
+                            "available": True,
+                            "age_s": round(age, 4),
+                            "receive_age_s": round(age, 4),
+                            "source_age_s": None,
+                            "fresh": age <= ttl,
+                            "ttl_s": ttl,
+                            "received_at": time.time() - age,
+                            "stamp_s": g_data.get("stamp_s"),
+                            "rate_hz": 5.0,
+                            "data": g_data,
+                        }
+                        continue
                 item = self.sources.get(key)
                 receive_age = now-item["recv"] if item is not None else None
                 age = now-item["sample_recv"] if item is not None else None
@@ -275,12 +386,24 @@ class Observer(Node):
                             "rate_hz":round(item["rate"],2) if item and item["rate"] is not None else None,
                             "data":item["data"] if item else None}
             op = src["operation"]
+            plan_snap = None
+            if self.planned_path is not None:
+                plan_age = max(0.0, now - self.planned_path["recv"])
+                plan_snap = {
+                    "source": self.planned_path["source"],
+                    "frame": self.planned_path["frame"],
+                    "stamp_s": self.planned_path["stamp_s"],
+                    "age_s": round(plan_age, 3),
+                    "fresh": plan_age <= 15.0 and len(self.planned_path["points"]) >= 2,
+                    "points": list(self.planned_path["points"]),
+                }
             return {"mode":"live","now":time.time(),"session_id":self.session,"cursor":self.history.cursor,
                     "earliest_cursor":self.history.earliest,"environment":self.environment,
                     "robot_id":self.robot_id,"sim_world_aligned":self.environment=="simulation",
                     "ledger_id":self.source_id,"sources":src,"extra_sources":self.extra.snapshot(now),
                     "missions":list(self.mission_data.values())[:64],
                     "trail":list(self.trail),"trail_frame":(src["pose"]["data"] or {}).get("frame"),
+                    "planned_path":plan_snap,
                     "active_operation":(op["data"]["id"] or None) if op["fresh"] else None}
 
     def event(self,kind,source,detail,level="info",**kwargs):
@@ -492,9 +615,14 @@ class Observer(Node):
         with self.lock:
             now = time.monotonic()
             self.extra.tick(now)
-            frame = self.snapshot()
-            self.historical.append(frame)
+            refresh_hist = (now - self._last_hist_mono) >= 1.0 or not self.historical
+            frame = self.snapshot(include_shm_map=refresh_hist)
+            if refresh_hist:
+                self._last_hist_mono = now
+                self.historical.append(frame)
             for key,s in frame["sources"].items():
+                if key == "map" and getattr(self, "_use_cpp_map_shm", False) and not refresh_hist:
+                    continue
                 if not s["available"]:
                     continue
                 if self.health.get(key)!=s["fresh"]:

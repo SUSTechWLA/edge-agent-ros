@@ -1,0 +1,106 @@
+{
+  "spec": "SDD-087",
+  "date": "2026-12-07",
+  "console": "http://127.0.0.1:8921/ (edge-desktop-monitor-console-1, EDGE_CONSOLE_OBSERVE_ONLY=1)",
+  "mounted": {
+    "plugins": 16,
+    "legacy": 15,
+    "module": 1,
+    "services": 17,
+    "injectedScripts": 15,
+    "hostErrors": []
+  },
+  "plugins": [
+    "scan-map@1.0.1",
+    "urdf-model@1.1.6",
+    "cockpit-semantics@1.1.6",
+    "review@1.1.11",
+    "sessions@1.1.11",
+    "calibration-live@1.1.6",
+    "calibration-preflight@1.1.6",
+    "calibration-motion@1.1.6",
+    "calibration-map@1.1.6",
+    "calibration-studio@1.1.3",
+    "interaction-center@1.1.18",
+    "external-views@1.0.0",
+    "map@1.1.10",
+    "roam-atlas@1.1.4",
+    "cockpit@1.1.11",
+    "calibration@1.1.14"
+  ],
+  "services": [
+    "ui.calibration-camera",
+    "ui.calibration-corridor",
+    "ui.calibration-corridor-map",
+    "ui.calibration-guide",
+    "ui.calibration-motion",
+    "ui.calibration-preflight",
+    "ui.calibration-results",
+    "ui.calibration-studio",
+    "ui.cockpit",
+    "ui.cockpit-semantics",
+    "ui.interaction-center",
+    "ui.map",
+    "ui.roam-atlas",
+    "ui.run-review",
+    "ui.scan-map",
+    "ui.sessions",
+    "ui.urdf-model"
+  ],
+  "tabs": {
+    "#monitor": {
+      "visible": true,
+      "title": "机器人观测台",
+      "notice": ""
+    },
+    "#sessions": {
+      "visible": true,
+      "title": "任务会话",
+      "notice": ""
+    },
+    "#review": {
+      "visible": true,
+      "title": "运行复盘",
+      "notice": ""
+    },
+    "#events": {
+      "visible": true,
+      "title": "事件记录",
+      "notice": ""
+    },
+    "#calibration": {
+      "visible": true,
+      "title": "传感器标定工位",
+      "notice": ""
+    }
+  },
+  "isolationExperiment": {
+    "change": "console/web/plugins/manifest.json: cockpit script -> /cockpit-missing.js?v=1.1.11",
+    "mountedAfter": 15,
+    "missing": [
+      "cockpit"
+    ],
+    "hostErrors": [
+      "ui.script_unavailable the script failed to load: /cockpit-missing.js?v=1.1.11"
+    ],
+    "notice": "",
+    "connection": "服务已连接",
+    "tabsStillVisible": {
+      "#sessions": true,
+      "#review": true,
+      "#events": true
+    },
+    "restored": true
+  },
+  "gates": {
+    "nodeTests": "node --test tests/console_plugin_host.test.mjs tests/calibration_studio.test.mjs tests/cockpit_semantics.test.mjs tests/human_interaction.test.mjs tests/map_console_scan.test.mjs tests/map_semantic_workbench.test.mjs tests/scan_map.test.mjs -> 56 passed, 0 failed",
+    "selection": "python -m unittest tests.test_selection -> 28 passed",
+    "sdd": "python scripts/check_sdd.py --base main -> SDD check passed.",
+    "whitespace": "git diff --check -> exit 0"
+  },
+  "notVerified": [
+    "本栈为只读观测台且无 Agent：任务会话与运行复盘的空态、标定工位内容未用真实任务数据验证",
+    "legacy 模块的运行时换版未实现也未验证（顶层 const 重复声明），需刷新页面",
+    "模块之间的全局调用（calibration.js 调用 SessionView 等）仍是既有耦合，本次未改"
+  ]
+}

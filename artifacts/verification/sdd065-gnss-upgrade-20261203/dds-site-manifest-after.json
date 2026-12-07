@@ -1,0 +1,112 @@
+{
+  "offline": {
+    "mode": "INDOOR_ODOM_HOLD",
+    "aligned": false,
+    "tracking_pose": {
+      "x": 2.5,
+      "y": 0.0,
+      "yaw": 0.0
+    },
+    "map_pose": null,
+    "t_map_odom": null,
+    "gnss_receiver": {
+      "state": "OFFLINE",
+      "source_registered": false
+    },
+    "gnss_origin_lla": null,
+    "odom_epoch": "test-epoch",
+    "tracking_fault": null
+  },
+  "uncommissioned_receiver": {
+    "mode": "INDOOR_ODOM_HOLD",
+    "aligned": false,
+    "tracking_pose": {
+      "x": 2.5,
+      "y": 0.0,
+      "yaw": 0.0
+    },
+    "map_pose": null,
+    "t_map_odom": null,
+    "gnss_receiver": {
+      "topic": "/gps/fix",
+      "arrival_ns": "1796284664674286916",
+      "quality": 2,
+      "source_registered": false,
+      "source_gid": null,
+      "state": "UNCOMMISSIONED"
+    },
+    "gnss_origin_lla": null,
+    "odom_epoch": "test-epoch",
+    "tracking_fault": null
+  },
+  "no_fix": {
+    "mode": "INDOOR_ODOM_HOLD",
+    "aligned": false,
+    "tracking_pose": {
+      "x": 2.5,
+      "y": 0.0,
+      "yaw": 0.0
+    },
+    "map_pose": null,
+    "t_map_odom": null,
+    "gnss_receiver": {
+      "topic": "/rtk/gngga",
+      "arrival_ns": "1796284664874373083",
+      "quality": 0,
+      "source_registered": true,
+      "source_gid": "010f7f010100ff0e00000100000013030000000000000000",
+      "state": "NO_FIX"
+    },
+    "gnss_origin_lla": null,
+    "odom_epoch": "test-epoch",
+    "tracking_fault": null
+  },
+  "without_antenna": {
+    "mode": "GNSS_ANTENNA_UNREGISTERED",
+    "aligned": false,
+    "tracking_pose": {
+      "x": 2.5,
+      "y": 0.0,
+      "yaw": 0.0
+    },
+    "map_pose": null,
+    "t_map_odom": null,
+    "gnss_receiver": {
+      "topic": "/rtk/gngga",
+      "arrival_ns": "1796284665578406294",
+      "quality": 4,
+      "source_registered": true,
+      "source_gid": "010f7f010100ff0e00000100000013030000000000000000",
+      "state": "OBSERVED"
+    },
+    "gnss_origin_lla": [
+      43.0,
+      -77.0,
+      130.0
+    ],
+    "odom_epoch": "test-epoch",
+    "tracking_fault": null
+  },
+  "bad_frame": {
+    "mode": "TRACKING_UNAVAILABLE",
+    "aligned": false,
+    "tracking_pose": null,
+    "map_pose": null,
+    "t_map_odom": null,
+    "gnss_receiver": {
+      "topic": "/rtk/gngga",
+      "arrival_ns": "1796284665578406294",
+      "quality": 4,
+      "source_registered": true,
+      "source_gid": "010f7f010100ff0e00000100000013030000000000000000",
+      "state": "OBSERVED"
+    },
+    "gnss_origin_lla": [
+      43.0,
+      -77.0,
+      130.0
+    ],
+    "odom_epoch": "test-epoch",
+    "tracking_fault": "tracking_source_changed"
+  }
+}

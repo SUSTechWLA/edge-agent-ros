@@ -1,0 +1,29 @@
+{
+  "preinstalled_imports": [
+    "edge_contracts/calibration_registry.py",
+    "ros_adapter/slam_adapter.py",
+    "ros_adapter/contract.py",
+    "edge_contracts/semantic_costmap.py"
+  ],
+  "source_sha256": {
+    "ros_adapter/slam_adapter.py": "718e358ac582656d83764d6c83aa550b5f9da54bfc3908f1b8bd014ebcce39a2",
+    "edge_contracts/calibration_registry.py": "12d249366f78d58716365d9d323e7c940f85e0c4831e469ffb53802487c5b71a",
+    "ros_adapter/contract.py": "8ae903c47586c48d39a494d3a9749fdd30742e528b88866d5531fef49b23b5c5",
+    "edge_contracts/gnss_enu.py": "7121768b9715642d63008010f0e1e417ee18e247a0f988a699c435af6020101a",
+    "capabilities/hardware-autonomy/fast-livo2-vehicle.slam.json": "869b43343a54e4ffd626594b847a60b63fc3d4ea4329ed0a7f6c76ac588dc588",
+    "edge_contracts/semantic_costmap.py": "eaa3fd46f5c12892823250acd0acd528480e0bab8fc916548816f0891e169556",
+    "edge_contracts/gnss_relocalization.py": "9c1cf9d065be7fd6c3c76b100b8cae47a1df6f9115d422b9ffbd1eb5c81c98a6",
+    "perception/slam_gnss_bridge.py": "dc4eb6fb0cdf09f4be159b50b04b718dd305b068433f8d33d6c7a4ee2080272f",
+    "perception/tracking_gnss.py": "02e6e6a3cc3192339932b280a3bc1d4b7b046e2c5c555d61075c8133c1da3b06"
+  },
+  "payload": [
+    "edge_contracts/gnss_enu.py",
+    "edge_contracts/gnss_relocalization.py",
+    "perception/slam_gnss_bridge.py",
+    "perception/tracking_gnss.py",
+    "capabilities/hardware-autonomy/fast-livo2-vehicle.slam.json"
+  ],
+  "bundle": "tracking-gnss-1.0.1.tar.gz",
+  "provider_version": "1.0.1",
+  "bundle_sha256": "cded3cb9801ea12a203adc38ee8f0ca190254e32cb69ef273735ca0f184cc30a"
+}

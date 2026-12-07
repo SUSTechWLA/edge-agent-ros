@@ -8,7 +8,7 @@ from edge_contracts.descriptor import binding
 from edge_contracts.errors import OperationCanceled, OutcomeUnknown, Refused, Unavailable, failure
 from edge_contracts.soft_transport import SoftError
 from . import read_authority
-from .authorization import retry_exhausted, step_timed_out
+from .authorization import direct_tool_grants, require_direct_tool, retry_exhausted, step_timed_out
 from .catalog import is_series
 from .verification import finish_step, prepare_verification, save_candidate, verify_candidate
 
@@ -121,6 +121,14 @@ def worker(journal, robot, planning, verifying=False, *, keep_running, plan_task
                 raise failure(Unavailable,"所需能力未挂载，或提供者与已保存的计划不一致","tool.binding_unavailable","registry")
             prepare_verification(step, cap, services)
             if step["status"]=="PENDING":
+                if "station_direct" in step:
+                    grants = direct_tool_grants(os.getenv("EDGE_FEEDBACK_POLICY"))
+                    current = registry()
+                    for name, digest in step["station_direct"].items():
+                        require_direct_tool(name, current.get(name), grants)
+                        if grants[name] != digest:
+                            raise failure(Unavailable, "直达工具的部署许可在规划后发生变化",
+                                          "planner.direct_binding_unavailable", "deployment")
                 step.update(status="RUNNING",operation_id=op,started_at=time.time())
                 if step["tool"]=="inspect" and not cap.get("endpoint"):
                     step["ros_binding"]="prepared"

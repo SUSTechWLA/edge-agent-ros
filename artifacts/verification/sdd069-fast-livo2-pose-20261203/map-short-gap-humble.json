@@ -1,0 +1,16 @@
+{
+  "scope": "isolated DDS, synthetic Odometry and LaserScan",
+  "ros_distro": "humble",
+  "source_sha256": {
+    "src/edge_perception_cpp/src/edge_perception_node.cpp": "c0d484999dadcfc6cc1a0aee99c967be2bd3bdbd5883aac332148145f62e90bd",
+    "src/edge_perception_cpp/src/perception_core.hpp": "6fc4a155014b82ad5a62270561bbbbb21c3f1be03080facf01e821c17837a19b"
+  },
+  "node_binary_sha256": "07cd90088d398ec744cf3911b1f716f730fe6a9072ebd25b00331eeaa98a8918",
+  "initial_epoch_ns": "1796282851101195646",
+  "explicit_reset_epoch_ns": "1796282852184057372",
+  "same_gid_gap_s": 1.35,
+  "recovered_epoch_ns": "1796282852184057372",
+  "retained_occupied_cells": 9,
+  "new_occupied_cells": 6,
+  "new_gid_epoch_ns": "1796282855116330911"
+}

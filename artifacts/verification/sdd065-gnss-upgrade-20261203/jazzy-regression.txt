@@ -1,0 +1,12 @@
+test_asynchronous_wheel_bridge_preserves_covered_intervals_only (test_vehicle_tracking_gnss.TrackingTests.test_asynchronous_wheel_bridge_preserves_covered_intervals_only) ... ok
+test_epoch_fresh_registration_baseline_and_loss (test_vehicle_tracking_gnss.TrackingTests.test_epoch_fresh_registration_baseline_and_loss) ... ok
+test_gga_midnight_and_navsat_metadata (test_vehicle_tracking_gnss.TrackingTests.test_gga_midnight_and_navsat_metadata) ... ok
+test_registration_withdrawal_preserves_local_pose_and_health_identity (test_vehicle_tracking_gnss.TrackingTests.test_registration_withdrawal_preserves_local_pose_and_health_identity) ... ok
+test_rotated_warm_cache_and_repeated_inconsistent_multipath (test_vehicle_tracking_gnss.TrackingTests.test_rotated_warm_cache_and_repeated_inconsistent_multipath) ... ok
+test_expired_legacy_odometry_cannot_pair_with_fresh_gga (test_vehicle_tracking_gnss.TransportTests.test_expired_legacy_odometry_cannot_pair_with_fresh_gga) ... ok
+test_only_registered_base_source_and_live_gga (test_vehicle_tracking_gnss.TransportTests.test_only_registered_base_source_and_live_gga) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 7.719s
+
+OK

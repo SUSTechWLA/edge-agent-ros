@@ -3,12 +3,13 @@
 // Human and model readers consume the same server-side evidence projection.
 const SessionView = (() => {
   const get = id => document.getElementById(id);
-  const labels = {PLANNING:'规划中',RUNNING:'执行中',WAITING:'等待结果',SUCCEEDED:'已完成',
+  const labels = {PLANNING:'规划中',RUNNING:'执行中',WAITING:'等待结果',PAUSED:'已暂停',SUCCEEDED:'已完成',
     BLOCKED:'受阻',RECOVERY_REQUIRED:'待恢复',FAILED:'已失败',CANCELED:'已取消'};
   const roles = {user:'用户目标',agent:'Agent 记录',assistant:'Agent 记录',tool:'执行反馈',system:'系统记录'};
+  const pausable = state => ['PLANNING','RUNNING','WAITING','BLOCKED','RECOVERY_REQUIRED'].includes(state);
   const ongoing = state => ['PLANNING','RUNNING','WAITING'].includes(state);
   const stateLabel = state => Object.hasOwn(labels,state)?labels[state]:(state||'状态未记录');
-  const tone = state => state==='SUCCEEDED'?'ok':['BLOCKED','RECOVERY_REQUIRED','FAILED'].includes(state)?'warn':'';
+  const tone = state => state==='SUCCEEDED'?'ok':state==='PAUSED'?'paused':['BLOCKED','RECOVERY_REQUIRED','FAILED'].includes(state)?'warn':'';
   const formatter = new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',
     hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
   const date = value => {
@@ -18,8 +19,21 @@ const SessionView = (() => {
   };
   const link = id => '#sessions?'+new URLSearchParams({task:id});
   let active=false, selectedId=null, projection=null, deferredSession=null, filter='all', cursors=[null], next=null;
-  let preferCurrent=false, currentCalibration=null;
+  let preferCurrent=false, currentCalibration=null, selectedState=null, canWrite=false, controlBusy=false;
   let listRequest=0, readerRequest=0, listBusy=false, readerBusy=false, lastRefresh=0;
+  function syncControls() {
+    const pauseBtn=get('session-pause'), resumeBtn=get('session-resume');
+    if(!pauseBtn || !resumeBtn)return;
+    const writable=Boolean(canWrite && selectedId && !controlBusy);
+    pauseBtn.hidden=!(canWrite && selectedId && pausable(selectedState));
+    resumeBtn.hidden=!(canWrite && selectedId && selectedState==='PAUSED');
+    pauseBtn.disabled=!writable;
+    resumeBtn.disabled=!writable;
+  }
+  function syncWriteMode(writable) {
+    canWrite=Boolean(writable);
+    syncControls();
+  }
   function notice(id,text='') { get(id).textContent=text;get(id).hidden=!text; }
   function liveStatus(s,connected) {
     const odom=s?.sources?.odom, op=s?.sources?.operation;
@@ -49,7 +63,7 @@ const SessionView = (() => {
     return a;
   }
   function clearReader(title='正在整理任务会话…') {
-    projection=deferredSession=null;readerRequest++;
+    projection=deferredSession=null;selectedState=null;readerRequest++;
     readerBusy=false;get('session-reader').setAttribute('aria-busy','false');
     get('session-refresh').disabled=!selectedId;
     get('session-state').className='badge';get('session-state').textContent='读取中';
@@ -57,6 +71,7 @@ const SessionView = (() => {
     get('session-provider').hidden=true;get('session-fallback').hidden=true;
     for(const id of ['session-messages','session-diagnosis','session-related'])get(id).replaceChildren();
     get('session-markdown').hidden=true;get('session-coverage').hidden=true;notice('session-notice');
+    syncControls();
   }
   async function loadList({chooseFirst=false,background=false}={}) {
     const ticket=++listRequest, query=new URLSearchParams({state:filter,limit:6});
@@ -141,10 +156,12 @@ const SessionView = (() => {
   }
   function renderHeading(r) {
     const t=r.task;
+    selectedState=t.state||null;
     get('session-goal').textContent=t.text||'未记录任务原文';
     get('session-state').className='badge '+tone(t.state);get('session-state').textContent=stateLabel(t.state);
     get('session-headline').textContent=r.headline||'';
     get('session-dates').textContent='创建于 '+date(t.created)+' · 最后更新 '+date(t.updated);
+    syncControls();
   }
   function interacting() {
     return get('event-modal').open || !!get('session-reader').querySelector('details[open]') ||
@@ -225,7 +242,7 @@ const SessionView = (() => {
       get('session-markdown').hidden=true;
       get('session-fallback-review').href='#review?'+new URLSearchParams({task:id});
       get('session-fallback').hidden=false;
-      if(e.observeOnly && !projection){
+      if((e.observeOnly || pluginUnavailable) && !projection){
         try{
           const record=await api('/api/task-context?'+new URLSearchParams({task_id:id}));
           if(ticket!==readerRequest || id!==selectedId)return;
@@ -235,12 +252,14 @@ const SessionView = (() => {
             notice('session-notice',(record.notes||[]).join(' '));
             return;
           }
+          selectedState=t.state||null;
           get('session-goal').textContent=t.text||'未记录任务原文';
           get('session-state').textContent=stateLabel(t.state);
           get('session-state').className='badge '+tone(t.state);
           get('session-headline').textContent=t.detail||'';
           get('session-dates').textContent='创建于 '+date(t.created)+' · 最后更新 '+date(t.updated);
-          notice('session-notice','当前显示只读任务记录。会话摘要暂不可用。');
+          notice('session-notice',e.observeOnly ? '当前显示只读任务记录。会话摘要暂不可用。' : '会话摘要插件暂不可用，当前直接显示任务账本状态与控制操作。');
+          syncControls();
         }catch(readError){
           if(ticket!==readerRequest || id!==selectedId)return;
           get('session-goal').textContent=readError.status===404?'未找到这项任务':'任务记录暂不可读';
@@ -279,7 +298,46 @@ const SessionView = (() => {
     if(!readerBusy && (ongoing(displayed?.task?.state) || displayed?.coverage?.task_available===false))loadSession(true);
   }
   function observeTask(task) {
-    if(active && task.id===selectedId && !ongoing(task.state) && ongoing((deferredSession||projection)?.task?.state))refresh(true);
+    if(!task || !task.id)return;
+    if(task.id===selectedId){
+      const prev=selectedState;
+      selectedState=task.state||null;
+      if(active){
+        get('session-state').textContent=stateLabel(task.state);
+        get('session-state').className='badge '+tone(task.state);
+        if(task.detail)get('session-headline').textContent=task.detail;
+        syncControls();
+      }
+      if(active && prev && prev!==task.state)refresh(true);
+    }
+  }
+  const sessionPauseBtn=get('session-pause');
+  if(sessionPauseBtn){
+    sessionPauseBtn.onclick=async()=>{
+      if(!selectedId || controlBusy || !canWrite || typeof pauseTaskById!=='function')return;
+      controlBusy=true;syncControls();
+      try{
+        const updated=await pauseTaskById(selectedId);
+        observeTask(updated);
+        loadList({background:true});
+        loadSession(true);
+      }catch(err){notice('session-notice','暂停失败 · '+err.message);}
+      finally{controlBusy=false;syncControls();}
+    };
+  }
+  const sessionResumeBtn=get('session-resume');
+  if(sessionResumeBtn){
+    sessionResumeBtn.onclick=async()=>{
+      if(!selectedId || controlBusy || !canWrite || typeof resumeTaskById!=='function')return;
+      controlBusy=true;syncControls();
+      try{
+        const updated=await resumeTaskById(selectedId);
+        observeTask(updated);
+        loadList({background:true});
+        loadSession(true);
+      }catch(err){notice('session-notice','恢复失败 · '+err.message);}
+      finally{controlBusy=false;syncControls();}
+    };
   }
   document.querySelectorAll('[data-session-state]').forEach(button=>button.onclick=()=>{
     preferCurrent=false;
@@ -301,5 +359,6 @@ const SessionView = (() => {
     get('session-list').scrollIntoView({block:'start',behavior:'smooth'});
     get('session-list').querySelector('a')?.focus({preventScroll:true});
   };
-  return {route,refresh,liveStatus,preferCalibration,observeTask,selectedTaskId:()=>active ? selectedId : null};
+  return {route,refresh,liveStatus,preferCalibration,observeTask,syncWriteMode,selectedTaskId:()=>active ? selectedId : null};
 })();
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.sessions', SessionView);

@@ -1,0 +1,186 @@
+{
+  "outcome": "validation_passed",
+  "accepted_poses": 9,
+  "required_poses": 5,
+  "enough_distinct_poses_for_fit": true,
+  "candidate_ready": true,
+  "message": "已用独立板姿验收并保存前雷达（front）到相机的外参版本（cal.rev.670b16481eb53c82，第 1 次标定），新内外参已自动刷新。",
+  "captured_lateral_left_m": 0.209,
+  "captured_lateral_right_m": 0.288,
+  "minimum_lateral_each_m": 0.14,
+  "captured_rgb_cells": "bottom_center, bottom_left, bottom_right, middle_center, middle_left, middle_right, top_center, top_left, top_right",
+  "verified": true,
+  "revision": "670b16481eb53c8277d830e731d0e6fe2b38a4cd4555b6c118ba04424093c2e7",
+  "calibration_revision": "cal.rev.670b16481eb53c82",
+  "published_at_utc": "2026-12-03T06:18:12.352996Z",
+  "calibration_history_count": 1,
+  "previous_revision": null,
+  "sensors": {
+    "robot_id": "lingao-orin-nx-01",
+    "camera": {
+      "id": "d435_color",
+      "serial": "d435-orin-nx-01",
+      "frame": "camera_color_optical_frame",
+      "topic": "/camera/camera/color/image_raw",
+      "info_topic": "/camera/camera/color/camera_info"
+    },
+    "lidars": {
+      "front": {
+        "id": "front",
+        "serial": "mid360-front-210",
+        "frame": "front_mid360",
+        "topic": "/livox/lidar_192_168_123_210"
+      }
+    }
+  },
+  "transform_directions": {
+    "front": {
+      "parent_frame": "camera_color_optical_frame",
+      "child_frame": "front_mid360",
+      "direction": "front_mid360 -> camera_color_optical_frame"
+    }
+  },
+  "sample_provenance": [
+    {
+      "sample_index": 1,
+      "manifest_sha256": "7007359bfcc7855f43a5b3dad18d47a9cf2155b79e2ae9d7cbc240d744539f99",
+      "observation_id": "1796277481382250732",
+      "role": "fit",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/25",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/22",
+      "motion_goal_ref": "view.97df3881947c04082781",
+      "standstill_sensor_stamp_ns": 1796275802308787448
+    },
+    {
+      "sample_index": 2,
+      "manifest_sha256": "80e86ab16d0c8eda4d3a3f94280dd7e7ab4958f6d2d78f681ad2b0af4541d822",
+      "observation_id": "1796277496926771729",
+      "role": "fit",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/27",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/26",
+      "motion_goal_ref": "view.62cf6bac4185f2eac34a",
+      "standstill_sensor_stamp_ns": 1796277491287944942
+    },
+    {
+      "sample_index": 3,
+      "manifest_sha256": "2cf0c7504f129750229726598e314022d67363aa8322c40b74e0280f13912260",
+      "observation_id": "1796277525046478271",
+      "role": "fit",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/30",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/29",
+      "motion_goal_ref": "view.440f2fa815072067b557",
+      "standstill_sensor_stamp_ns": 1796277514407889047
+    },
+    {
+      "sample_index": 4,
+      "manifest_sha256": "a994abfe362091182019f2fc883e90ef79002197fc3dba7aaae39759e03786c6",
+      "observation_id": "1796277556636407227",
+      "role": "holdout",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/33",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/32",
+      "motion_goal_ref": "view.11b417d23b54c016bd81",
+      "standstill_sensor_stamp_ns": 1796277548382417810
+    },
+    {
+      "sample_index": 5,
+      "manifest_sha256": "75f5502f25df2f91ffd290c44184d06f859f738a8ee6e45e44a844ae257796bd",
+      "observation_id": "1796277636293814453",
+      "role": "holdout",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/39",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/38",
+      "motion_goal_ref": "view.8c0dc176dcfe4ca04297",
+      "standstill_sensor_stamp_ns": 1796277626983626446
+    },
+    {
+      "sample_index": 6,
+      "manifest_sha256": "040ccdb4bdc3ecf9fb485878a10c6b7f9bad85db94fa4afbeb02ab53827609d5",
+      "observation_id": "1796277662245892822",
+      "role": "fit",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/42",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/41",
+      "motion_goal_ref": "view.b8b0aad2c4470344a359",
+      "standstill_sensor_stamp_ns": 1796277657126099289
+    },
+    {
+      "sample_index": 7,
+      "manifest_sha256": "4d02e9124d27b9fa9841c8076ff2f35b58f88953553aca0121671c61402a7631",
+      "observation_id": "1796278619606987793",
+      "role": "holdout",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/45",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/44",
+      "motion_goal_ref": "view.7b1f441854588febea13",
+      "standstill_sensor_stamp_ns": 1796278609614624365
+    },
+    {
+      "sample_index": 8,
+      "manifest_sha256": "1aab7c8dd7ca9740e8562053bd4d1d2df27845d83ccd198db421a0bb3bfadaf7",
+      "observation_id": "1796278660002939697",
+      "role": "fit",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/48",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/47",
+      "motion_goal_ref": "view.923482d4835b651b5fff",
+      "standstill_sensor_stamp_ns": 1796278649074804054
+    },
+    {
+      "sample_index": 9,
+      "manifest_sha256": "3bfab969d6fd70a59b0d0fefbd5a1245dd1fba5396af2aed1ffb07c9a21afd84",
+      "observation_id": "1796278687089491211",
+      "role": "holdout",
+      "record_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/51",
+      "source_kind": "robot_relocation",
+      "motion_operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/50",
+      "motion_goal_ref": "view.6d779f7c4d7aa3d668ac",
+      "standstill_sensor_stamp_ns": 1796278681907258489
+    }
+  ],
+  "transforms": {
+    "front": {
+      "child_frame": "front_mid360",
+      "fit": {
+        "count": 5,
+        "max_angle_deg": 1.1302441330253303,
+        "max_hole_error_m": 0.014382961784844996,
+        "max_plane_distance_m": 0.008331288311440588,
+        "rms_hole_error_m": 0.008288008347941732,
+        "rms_plane_distance_m": 0.004866823155413276
+      },
+      "initializer": "plane_anchors",
+      "parent_frame": "camera_color_optical_frame",
+      "rotation_xyzw": [
+        0.28221821833000343,
+        -0.30359316625199084,
+        0.6526177866378294,
+        0.6342508109665056
+      ],
+      "translation_m": [
+        0.04862436278319726,
+        0.16824585471311176,
+        0.21687326307520305
+      ],
+      "validation": {
+        "count": 4,
+        "max_angle_deg": 1.3082262730010765,
+        "max_plane_distance_m": 0.01773005597283772,
+        "rms_plane_distance_m": 0.00971141117646975,
+        "max_hole_error_m": 0.024502645847031646,
+        "rms_hole_error_m": 0.013107950172434145
+      }
+    }
+  },
+  "unobserved": [
+    "imu_extrinsics",
+    "base_link_extrinsics"
+  ],
+  "calibration_epoch": "c9930b3c5846623b9a5601bd4f26feafc034c614698fa7849e15cebf691531a2",
+  "method_sha256": "dc00d6ba59f7b4d062df55de0f198f1a6ecdff15098a941f435a10b9382e1ebf",
+  "profile_sha256": "129fee63c32a7fb7f57a181dad7b457cafd556cc4b67af72401c32fede2d8523",
+  "method_binding": "38dc3f21f31611f3b6e80e3a88bcd4cbb83c0d171072454c6cfe0d6d76e03897"
+}

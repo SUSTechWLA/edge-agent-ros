@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "indoor.public-scope",
+  "version": "1.0.2",
+  "endpoint": "http://127.0.0.1:8166/scope",
+  "provides": ["navigation.public_scope"],
+  "requires": []
+}

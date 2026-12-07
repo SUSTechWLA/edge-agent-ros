@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "scope": "Orin NX, real stationary raw Livox/IMU/wheel recording, private domain 164. Aggregate excerpts captured locally from completed field checks. No motion or visual-LIVO accuracy measurement.",
+  "identity": {
+    "port_commit": "00fc6e397fa2d1844549ed2c03b7eec844f0e713",
+    "upstream": "0d2c034",
+    "baseline_sha256": "de0c72e655fcbe59804e5d7df4b293a32412a030aef2e7740d06c6414726833f",
+    "candidate_sha256": "e40eb502b9fbebab60b6087e437c67f12a67433e95450fcad82fc37ea66f5a4b",
+    "patch_sha256": "fd4d8c82fff711c4a1af7aaf2bc117405b24a54d8a99c3ce3034664cd985fd4f",
+    "binary_bundle_sha256": "a250cc6d23fec3a679558b7ecbfd74f238b33d819fe21a28483c98fd5c80c63f",
+    "profile_sha256": "3686220b0ddd50cf5ffbf78b9ef0fb90e068f9fd1011e7a580c42a02f9e0e599",
+    "dds_transport_sha256": "50095e3da431e9de83b15a8eb08e693f0e4cc8bb1723bbedcbb3432ebbb5cd8d",
+    "launcher_sha256": "414f425e72f53d33ec110f181ac83aed193c8f5b6fa77d3ac16dca150e54b3bb",
+    "build": "aarch64 Cortex-A78AE, L4T R36.5.2, ROS Humble, Release -O3 FAST_LIVO2_NATIVE=OFF, MP_PROC_NUM=4",
+    "gtest": {
+      "cases": 14,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "recording": {
+    "db_sha256": "aed1f9f307b3f8a4777a75ed5cf48678a7400c3fc421d71f8fc86e664032753a",
+    "lidar": 256,
+    "imu": 5049,
+    "wheel": 501,
+    "max_abs_wheel_vx_mps": 0.00035814146394841373,
+    "max_abs_wheel_wz_radps": 0.001374823390506208,
+    "raw_points": 5120352,
+    "geometric_valid_line_range_before_body_crop": 2912798,
+    "mask_12_rejected_raw": 17128,
+    "mask_12_rejected_geometric_valid_before_body_crop": 17126,
+    "raw_scan_duration_ms": {
+      "min": 92.529152,
+      "max": 103.541248
+    },
+    "raw_lidar_interval_ms": {
+      "sample_start_p95": 102.7595723,
+      "sample_start_max": 107.219274,
+      "recorded_arrival_p95": 113.1217943,
+      "recorded_arrival_max": 127.31473
+    },
+    "largest_raw_imu_gaps_ms": {
+      "source": 275.73999,
+      "source_gap_bracketing_lidar_indices": [
+        130,
+        132
+      ],
+      "recorder_arrival": 324.496909,
+      "recorder_gap_bracketing_lidar_indices": [
+        140,
+        144
+      ]
+    }
+  },
+  "replay": {
+    "environment": "Stock field LIO node continued running during isolated tests. Host load varied. All timing rows use a fresh process; metrics exclude the first 20 lidar inputs. No real-time priority or command topics.",
+    "timing_definition": "send_to_corrected_odom uses monotonic time immediately before raw lidar publication to independent corrected Odometry receipt, matched to measured scan end within 20 ms; sample_age maps archived sensor/arrival clocks onto playback time.",
+    "baseline_4_threads_no_cloud": [
+      {
+        "run": "A4",
+        "odom": 245,
+        "send_to_odom_p95_ms": 100.97,
+        "approx_sample_age_p95_ms": 119.02,
+        "arrival_gap_max_ms": 388.7,
+        "average_cpu_cores": 0.54,
+        "kernel_p95_ms": 50.92,
+        "effective_points_median": 4834,
+        "residual_median_m": 0.01248
+      },
+      {
+        "run": "A4-repeat",
+        "odom": 246,
+        "send_to_odom_p95_ms": 57,
+        "approx_sample_age_p95_ms": 80.6,
+        "arrival_gap_max_ms": 393.4
+      },
+      {
+        "run": "A4-tail",
+        "odom": 247,
+        "send_to_odom_p95_ms": 116.43,
+        "approx_sample_age_p95_ms": 130.5,
+        "arrival_gap_max_ms": 394.2,
+        "over_linear_threshold_frames": 1,
+        "over_angular_threshold_frames": 3
+      }
+    ],
+    "candidate_2_threads_strict_mask12_no_cloud": [
+      {
+        "run": "B2",
+        "odom": 246,
+        "send_to_odom_p95_ms": 49.2,
+        "approx_sample_age_p95_ms": 64.04,
+        "arrival_gap_max_ms": 388.6,
+        "average_cpu_cores": 0.41,
+        "kernel_p95_ms": 38.52,
+        "effective_points_median": 4802,
+        "residual_median_m": 0.01272
+      },
+      {
+        "run": "B2-repeat",
+        "odom": 244,
+        "send_to_odom_p95_ms": 52.7,
+        "approx_sample_age_p95_ms": 62.2,
+        "arrival_gap_max_ms": 393.3,
+        "over_linear_threshold_frames": 0,
+        "over_angular_threshold_frames": 3
+      },
+      {
+        "run": "B2-tail",
+        "odom": 245,
+        "send_to_odom_p95_ms": 45.16,
+        "approx_sample_age_p95_ms": 60.6,
+        "arrival_gap_max_ms": 389.3,
+        "over_linear_threshold_frames": 2,
+        "over_angular_threshold_frames": 3,
+        "max_corrected_linear_mps": 0.02541816482937361,
+        "max_corrected_angular_radps": 0.035608632936945696,
+        "p95_pose_delta_within_400ms_m": 0.00304,
+        "p95_orientation_delta_within_400ms_rad": 0.00182
+      }
+    ],
+    "other_no_cloud_send_to_odom_p95_ms": {
+      "A1": 71.7,
+      "A2": 100.6,
+      "B4-legacy": 55.35,
+      "B4-strict-mask0": 51.97,
+      "B1-strict-mask12": 69.63,
+      "B4-strict-mask12": 57.9
+    },
+    "dense_cloud_runs": [
+      {
+        "run": "A4-cloud",
+        "messages": 246,
+        "send_to_odom_p95_ms": 93.1,
+        "arrival_gap_max_ms": 373
+      },
+      {
+        "run": "A4-cloud-repeat",
+        "messages": 248,
+        "send_to_odom_p95_ms": 449,
+        "arrival_gap_max_ms": 1011.4
+      },
+      {
+        "run": "B2-cloud",
+        "messages": 245,
+        "send_to_odom_p95_ms": 359.5,
+        "arrival_gap_max_ms": 812.9
+      },
+      {
+        "run": "B2-cloud-repeat",
+        "messages": 251,
+        "send_to_odom_p95_ms": 91.9,
+        "arrival_gap_max_ms": 392.8
+      },
+      {
+        "run": "B4-cloud",
+        "messages": 248,
+        "send_to_odom_p95_ms": 263.9,
+        "arrival_gap_max_ms": 1000.4
+      }
+    ],
+    "largest_send_latency_input_indices": {
+      "A4_tail": [
+        143,
+        144,
+        141,
+        145,
+        142
+      ],
+      "B2_tail": [
+        143,
+        144,
+        141,
+        142,
+        145
+      ]
+    },
+    "propagation_test": {
+      "run": "B2-propagation",
+      "outputs_after_warmup": 2893,
+      "distinct_source_stamps": 2893,
+      "child_frame_ids": [
+        ""
+      ],
+      "max_angular_velocity": 0,
+      "arrival_gap_p95_ms": 34.16,
+      "arrival_gap_max_ms": 360.4,
+      "max_delta_from_latest_corrected_stamp_ms": 213.26,
+      "default_enabled": false
+    }
+  },
+  "network": {
+    "native_driver": {
+      "uid": 0,
+      "input_point_port": 56301,
+      "input_imu_port": 56401,
+      "rcvbuf_bytes_both": 4194304,
+      "observed_socket_drops_30s_both": 0
+    },
+    "native_lio": {
+      "uid": 1000,
+      "initial_dds_rcvbuf": 212992
+    },
+    "sysctl": {
+      "rmem_default": 212992,
+      "rmem_max": 2097152,
+      "wmem_default": 212992,
+      "wmem_max": 2097152
+    },
+    "host_rmem_errors_delta_30s": 16402,
+    "eno1_rx_dropped_delta_30s": 60,
+    "wire_30s": {
+      "capture_kernel_drops": 0,
+      "front": {
+        "frames": 5981,
+        "time_type": 0,
+        "device_stamp_gap_max_ms": 6.02071,
+        "kernel_arrival_gap_max_ms": 7.137
+      },
+      "rear": {
+        "frames": 5980,
+        "time_type": 0,
+        "device_stamp_gap_max_ms": 6.00844,
+        "kernel_arrival_gap_max_ms": 7.175
+      }
+    },
+    "separate_initial_dds_best5_30s": {
+      "front": {
+        "received": 5943,
+        "source_stamp_gap_max_ms": 219.27,
+        "arrival_gap_max_ms": 329.58
+      },
+      "rear": {
+        "received": 5942,
+        "source_stamp_gap_max_ms": 281.79,
+        "arrival_gap_max_ms": 337.04
+      }
+    },
+    "tip": "Time type 0 is device uptime; on-wire time and ROS epoch are distinct. Observations do not attribute all production lapses to one cause.",
+    "matched_dds_40s": {
+      "consumer": "two concurrent UID1000 read-only nodes with the same QoS and front Livox source",
+      "start_epoch_s": 1796285668,
+      "baseline": {
+        "active_data_rcvbuf": 212992,
+        "udp_drops": 325,
+        "front_lidar_msgs": 307,
+        "front_lidar_max_source_gap_ms": 499.9,
+        "front_lidar_p95_arrival_gap_ms": 297.7,
+        "imu_best4000_msgs": 7994,
+        "imu_best5_msgs": 7991,
+        "imu_reliable4000_msgs": 7964
+      },
+      "explicit_loopback_transport": {
+        "active_data_rcvbuf": 4194304,
+        "udp_drops": 0,
+        "front_lidar_msgs": 400,
+        "front_lidar_max_source_gap_ms": 109.2,
+        "front_lidar_p95_arrival_gap_ms": 106,
+        "imu_best4000_msgs": 8000,
+        "imu_best5_msgs": 7993,
+        "imu_reliable4000_msgs": 8000
+      }
+    },
+    "consumer_multi_stream_check": "Requested as two bounded 25-second read-only subscriptions. Final results not collected before field connectivity changed. No acceptance for camera, filtered cloud, map, Console or public_scope yet."
+  },
+  "remaining": [
+    "moving trajectory and mapping accuracy",
+    "camera-enabled LIVO and RGB/IMU/lidar timesync",
+    "full candidate + expanded DDS buffer + guard under real movement",
+    "consumer-level timings and stability with a dense-cloud subscriber"
+  ],
+  "distribution_note": {
+    "derived_from": "results.json",
+    "source_sha256": "503cdc796a8abb665917af6dfdab4763a8d3fa76afda770a68a3c58cdd76b8fe",
+    "removed_fields": [
+      "remote_private_run_dir"
+    ],
+    "metrics_unchanged": true,
+    "raw_sensor_recording_included": false
+  }
+}

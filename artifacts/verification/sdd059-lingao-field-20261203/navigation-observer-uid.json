@@ -1,0 +1,199 @@
+{
+  "scope": "Stationary, read-only navigation observations on the LingAo Orin NX. Each archive was decoded and scored by the station's pose_at, scan_at and sectors consumers. Distances describe occupied geometry at the recorded time.",
+  "observed_utc": "2026-12-03T04:43:50.487529+00:00",
+  "middleware": {
+    "ros": "ROS 2 Humble",
+    "rmw": "rmw_fastrtps_cpp",
+    "sensor_qos": "BEST_EFFORT/VOLATILE",
+    "ipc": "host",
+    "observer_uid_after": 1000,
+    "perception_uid_after": 1000,
+    "observer_image_sha256": "ed42e86f2834849de02793a251a6c0611c0276b3a6ef29cb8e4e9bb186a9f295",
+    "perception_image_sha256": "03eb35e11d9cda6fdaa3e64e1221110397ac2788049bbcf2313c6b7c04f0ca7c"
+  },
+  "before": {
+    "observer_uid": 0,
+    "perception_uid": 0,
+    "perimeter_and_motion_pose_publisher_uid": 1000,
+    "navigation_http": {
+      "calls": 4,
+      "archives_returned": 0,
+      "fresh_each_call": [
+        "camera",
+        "info",
+        "front"
+      ]
+    },
+    "independent_readers_9s": [
+      {
+        "uid": 0,
+        "matched_frames": 0,
+        "boot_pose_received": false,
+        "perimeter_received": false,
+        "rear_filtered_frames": 27,
+        "rear_raw_frames": 36,
+        "depth_frames": 200
+      },
+      {
+        "uid": 1000,
+        "matched_frames": 49,
+        "boot_pose_received": true,
+        "perimeter_received": true,
+        "rear_filtered_frames": 0,
+        "rear_raw_frames": 54,
+        "depth_frames": 215,
+        "last_unobserved_bins": 168,
+        "last_nearest_sector_m": {
+          "front": 2.48,
+          "left": null,
+          "rear": null,
+          "right": null
+        }
+      }
+    ]
+  },
+  "after": {
+    "navigation_http": {
+      "route": "/snapshot",
+      "request": {
+        "mode": "navigation"
+      },
+      "samples": [
+        {
+          "returned": true,
+          "fresh_streams": {
+            "camera": true,
+            "info": true,
+            "front": true
+          },
+          "archive_sha256": "9a54fcf6e0a587aed6ba04af26d54893cbe37e3dba48bc78733f520b5a9af6d6",
+          "camera_stamp_ns": "1796273029128687256",
+          "robot_stamp_ns": "1796273029106671621",
+          "perimeter_stamp_ns": "1796273029105742401",
+          "return_age_ms": 247.4,
+          "rgb_lidar_skew_ms": 12.38,
+          "scan_minus_camera_ms": -22.94,
+          "pose_minus_camera_ms": -22.02,
+          "perimeter_frame": "fixture_clearance",
+          "pose_frame": "boot_odom",
+          "scan_bins": 360,
+          "unobserved_bins": 0,
+          "nearest_sector_m": {
+            "front": 2.46,
+            "left": 1.85,
+            "rear": 1.66,
+            "right": 1.37
+          },
+          "front_raw_points": 19968
+        },
+        {
+          "returned": true,
+          "fresh_streams": {
+            "camera": true,
+            "info": true,
+            "front": true
+          },
+          "archive_sha256": "8907a521390943784c52a45ed6667fc770653059429a31db31a3762f5794c543",
+          "camera_stamp_ns": "1796273029629045410",
+          "robot_stamp_ns": "1796273029613156634",
+          "perimeter_stamp_ns": "1796273029630466337",
+          "return_age_ms": 158.6,
+          "rgb_lidar_skew_ms": 14.61,
+          "scan_minus_camera_ms": 1.42,
+          "pose_minus_camera_ms": -15.89,
+          "perimeter_frame": "fixture_clearance",
+          "pose_frame": "boot_odom",
+          "scan_bins": 360,
+          "unobserved_bins": 0,
+          "nearest_sector_m": {
+            "front": 2.47,
+            "left": 1.85,
+            "rear": 1.66,
+            "right": 1.35
+          },
+          "front_raw_points": 20352
+        },
+        {
+          "returned": true,
+          "fresh_streams": {
+            "camera": true,
+            "info": true,
+            "front": true
+          },
+          "archive_sha256": "059aa52ed2ba12bdc346811343d5f0b95c605033a5f1e69f1e8a62f0f0fb8d9a",
+          "camera_stamp_ns": "1796273029695760010",
+          "robot_stamp_ns": "1796273029666379092",
+          "perimeter_stamp_ns": "1796273029696933521",
+          "return_age_ms": 347.2,
+          "rgb_lidar_skew_ms": 33.36,
+          "scan_minus_camera_ms": 1.17,
+          "pose_minus_camera_ms": -29.38,
+          "perimeter_frame": "fixture_clearance",
+          "pose_frame": "boot_odom",
+          "scan_bins": 360,
+          "unobserved_bins": 0,
+          "nearest_sector_m": {
+            "front": 2.47,
+            "left": 1.85,
+            "rear": 1.66,
+            "right": 1.35
+          },
+          "front_raw_points": 20064
+        },
+        {
+          "returned": true,
+          "fresh_streams": {
+            "camera": true,
+            "info": true,
+            "front": true
+          },
+          "archive_sha256": "82bb4252a9348f9fa57c0f93a23dafc0c02642061d9924fbe0cf2500062edd38",
+          "camera_stamp_ns": "1796273029929260498",
+          "robot_stamp_ns": "1796273029972495255",
+          "perimeter_stamp_ns": "1796273029900041615",
+          "return_age_ms": 374.6,
+          "rgb_lidar_skew_ms": 12.91,
+          "scan_minus_camera_ms": -29.22,
+          "pose_minus_camera_ms": 43.23,
+          "perimeter_frame": "fixture_clearance",
+          "pose_frame": "boot_odom",
+          "scan_bins": 360,
+          "unobserved_bins": 0,
+          "nearest_sector_m": {
+            "front": 2.46,
+            "left": 1.84,
+            "rear": 1.65,
+            "right": 1.35
+          },
+          "front_raw_points": 19968
+        }
+      ]
+    },
+    "independent_reader_9s": {
+      "uid": 1000,
+      "matched_frames": 39,
+      "last_frame": {
+        "age_ms": 87,
+        "robot_skew_ms": 4,
+        "scan_skew_ms": -2,
+        "front_pts": 19968,
+        "sectors": {
+          "front": 2.46,
+          "left": 1.85,
+          "rear": 1.65,
+          "right": 1.35
+        },
+        "unobserved": 0,
+        "count": 360
+      },
+      "rear_filtered_frames": 52,
+      "rear_raw_frames": 37,
+      "depth_frames": 177
+    }
+  },
+  "motion_effects": {
+    "task_started": false,
+    "operator_lock_changed": false,
+    "chassis_command_issued": false
+  }
+}

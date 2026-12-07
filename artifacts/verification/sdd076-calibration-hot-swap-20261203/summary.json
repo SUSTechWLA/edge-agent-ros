@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "scope": "loopback processes, synthetic images, clouds, task and chassis-lock owner",
+  "station_pid": 25,
+  "provider_pids": [
+    24,
+    106
+  ],
+  "fixture_source_sha256": {
+    "original": "30f36a79d5c2f992dbf4125286fd240b0f96b1926a05da0bc10a724549a928d1",
+    "updated": "8e25adad0077004f7cb3fb23b2784f02c814d7c50ebdcad1401cd05e06191568"
+  },
+  "method_sha256": [
+    "e5bd2dab83179fa94b3f9ab4ae22994340468ef57803c73e4daadc00fc0784ce",
+    "8d5bd7616460dac45611b511220ce25df035da45cddc4f8839fc79d47df2947a"
+  ],
+  "archived_samples": 1,
+  "archived_sample_sha256": "18b87ab245c77cf6b3f3d00d81b89a00dc031c7ebe6d17407fb6f0b8ac47640d",
+  "archived_media_verified": 21,
+  "new_epoch_samples": 0,
+  "admission_errors": {
+    "wrong_method": "method_upgrade_source_identity_changed",
+    "wrong_auxiliary_source": "calibration_provider_release_identity_changed",
+    "inflight_upgrade": "method_upgrade_requires_idle_locked_task",
+    "draining": "board.method.updated is draining; calibration.method.four_hole_updated is closed to new work",
+    "inflight_binding_changed": "installed binding for calibration.method.four_hole_updated differs",
+    "removed": "calibration.method.four_hole_updated has 0 installed providers"
+  },
+  "preview_after_withdrawal": true,
+  "maintenance_lock_requests": [
+    "field-calibration-fixture/method-upgrade/forward"
+  ],
+  "forward_epoch": "d366751ce5fec20d9ebc73208a6a7116764e954d838be20d4fa5ce75f30b8f7b",
+  "rollback_epoch": "dab9da896dbd4c9f9d51df0d2bbc0b9f1d032d3bdd832dc6e925b8c294313a09",
+  "updated_detection_calls": 2
+}

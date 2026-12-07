@@ -13,6 +13,7 @@
   "clip": {"frames":4,"duration_s":1.0,"max_gap_s":1.5,"max_drift_m":0.018,"max_rotation_deg":1.5},
   "entrypoints": {
     "score_view_geometry": "calibration.circle_target:score_view_geometry",
+    "inspect_lidar": "calibration.circle_target:inspect_lidar",
     "observe_lidar": "calibration.circle_target:observe_lidar",
     "fit": "calibration.circle_target:fit_extrinsics",
     "verify": "calibration.circle_target:verify_extrinsics"

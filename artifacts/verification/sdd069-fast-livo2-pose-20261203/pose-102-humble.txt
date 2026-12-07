@@ -1,0 +1,15 @@
+test_data_faults_latch_no_reanchor (test_fast_livo2_pose.PoseMath) ... ok
+test_disputed_lio_twist_never_excuses_wheel_or_pose_motion (test_fast_livo2_pose.PoseMath) ... ok
+test_disputed_lio_twist_restarts_long_window_without_changing_pose_anchor (test_fast_livo2_pose.PoseMath) ... ok
+test_epoch_cannot_be_reanchored_after_process_or_lio_restart (test_fast_livo2_pose.PoseMath) ... ok
+test_pitched_mount_lever_and_stationary_anchor (test_fast_livo2_pose.PoseMath) ... ok
+test_recovery_rejects_motion_missing_wheels_identity_and_second_gap (test_fast_livo2_pose.PoseMath) ... ok
+test_suspended_gap_requires_continuous_dual_clock_stationary_witness (test_fast_livo2_pose.PoseMath) ... ok
+test_two_continuous_overlapping_windows (test_fast_livo2_pose.PoseMath) ... ok
+test_live_ros_transport_and_foreign_publisher (test_fast_livo2_pose.RosLoopback) ... ok
+test_stationary_gap_recovery_and_permanent_long_gap (test_fast_livo2_pose.RosLoopback) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 13.708s
+
+OK

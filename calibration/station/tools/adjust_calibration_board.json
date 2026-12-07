@@ -1,0 +1,9 @@
+{
+  "id": "adjust_calibration_board",
+  "version": "2",
+  "effect": "idempotent",
+  "description": "With an independently stopped and locked robot, prompt the operator for one specific missing board angle and automatically record the stabilized paired RGB and LiDAR sample into the current task. Available only after reachable robot viewpoints cannot supply the missing coverage.",
+  "parameters": {},
+  "accepts_trace": true,
+  "endpoint": "http://calibration-session:8141/board-adjust"
+}

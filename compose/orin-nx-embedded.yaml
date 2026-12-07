@@ -1,0 +1,187 @@
+# Standalone two-service replacement on commissioned LingAo sites. See SDD-077 AC-R1/R4.
+# External perception, GNSS, body adapter, guard, mux and native HMI retain their field ownership.
+name: edge-orin-nx-embedded
+
+x-orin-dds: &orin-dds
+  ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:-61}
+  ROS_LOCALHOST_ONLY: ${EDGE_ROS_LOCALHOST_ONLY:-1}
+  RMW_IMPLEMENTATION: ${EDGE_RMW:-rmw_fastrtps_cpp}
+  ROS_HOME: /tmp/ros-cas
+  ROS_LOG_DIR: /tmp/ros-cas/log
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MALLOC_ARENA_MAX: "2"
+
+services:
+  realtime:
+    image: ${EDGE_HARDWARE_IMAGE:?provide the verified site ARM64 release image}
+    pull_policy: never
+    network_mode: host
+    ipc: host
+    user: "1000:1000"
+    init: true
+    restart: unless-stopped
+    cpus: "1.10"
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 96
+    stop_grace_period: 6s
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    environment:
+      <<: *orin-dds
+      EDGE_ACTIVE_CALIBRATION_PATH: ${EDGE_ACTIVE_CALIBRATION_PATH:-/var/lib/edge-calibration/active_calibration.json}
+    volumes:
+      - state:/var/lib/edge-agent
+      - calibration-state:/var/lib/edge-calibration:ro
+      - survey-maps:/var/lib/edge-survey-maps:ro
+      - survey-state:/var/lib/survey
+      - ${EDGE_HARDWARE_SITE_YAML:-./capabilities/hardware-autonomy/hardware-site.yaml}:/etc/edge/hardware-site.yaml:ro
+    command:
+      - /opt/edge/install/lib/edge_gateway/edge_realtime_node
+      - --no-bridge
+      - --no-perception
+      - --ros-args
+      - --params-file
+      - /etc/edge/hardware-site.yaml
+      - -p
+      - attest_idle_ledger:=true
+      - -p
+      - body_runtime:=true
+      - -p
+      - enable_wheeled_adapter:=true
+      - -p
+      - wheeled_operating_mode:=attended_survey
+      - -p
+      - adapter_status_topic:=/edge/gateway/wheeled_status
+      - -p
+      - stop_topic:=/stop_cmd_vel
+      - -p
+      - odom_frame_id:=explore_odom
+      - -p
+      - base_frame_id:=base_foot
+      - -p
+      - scan_frame_id:=laser_link
+      - -p
+      - max_linear_mps:=0.18
+      - -p
+      - max_angular_radps:=0.25
+      - -p
+      - max_pivot_angular_radps:=0.25
+      - -p
+      - max_linear_accel_mps2:=0.35
+      - -p
+      - max_angular_accel_radps2:=0.80
+      - -p
+      - require_scan:=true
+      - -p
+      - enable_path_action:=true
+      - -p
+      - local_planner:=footprint_follow
+      - -p
+      - trajectory_tracker:=regulated_pursuit
+      - -p
+      - vehicle_profile:=/opt/edge/src/edge_gateway/config/footprints/lingao-archive-v1.json
+      - -p
+      - footprint_margin_m:=0.22
+      - -p
+      - scan_source_id:=lingao.fused.scan
+      - -p
+      - scan_calibration:=${EDGE_SURVEY_CALIBRATION_ID:?provide the field verified calibration revision}
+      - -p
+      - scan_origin_x_m:=0.08
+      - -p
+      - scan_range_resolution_m:=0.02
+      - -p
+      - core_http_port:=8129
+
+  control-plane:
+    image: ${EDGE_HARDWARE_IMAGE:?provide the verified site ARM64 release image}
+    pull_policy: never
+    network_mode: host
+    ipc: host
+    user: "1000:1000"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: "0.75"
+    mem_limit: 384m
+    memswap_limit: 384m
+    pids_limit: 128
+    stop_grace_period: 6s
+    tmpfs: [/tmp]
+    working_dir: /opt/edge
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    environment:
+      <<: *orin-dds
+      ROS_HOME: /tmp/ros
+      ROS_LOG_DIR: /tmp/ros-logs
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+      EDGE_AGENT_BIND: ${EDGE_AGENT_BIND:-127.0.0.1}
+      EDGE_CORE_BRIDGE_URL: ${EDGE_CORE_BRIDGE_URL:-http://127.0.0.1:8129}
+      EDGE_FAST_GRID_LIB: /opt/edge/install/lib/libedge_fast_grid.so
+      EDGE_SESSION_WAL_MODE: "${EDGE_SESSION_WAL_MODE:-1}"
+      EDGE_ENABLE_FACTS: "${EDGE_ENABLE_FACTS:-1}"
+      EDGE_AGENT_ODOM_TOPIC: /edge/perception/pose
+      EDGE_TASK_DIR: /var/lib/edge-tasks
+      EDGE_EXTRA_PLUGIN_DIR: /etc/edge/hardware-autonomy/tools
+      EDGE_OLLAMA_URL: ${EDGE_OLLAMA_URL:-http://127.0.0.1:8134}
+      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen2.5:1.5b}
+      EDGE_OLLAMA_KEEP_ALIVE: ${EDGE_OLLAMA_KEEP_ALIVE:-90s}
+      EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-2048}
+      EDGE_SURVEY_MODE: attended_hardware
+      EDGE_HARDWARE_AUTONOMY_ACK: ${EDGE_HARDWARE_AUTONOMY_ACK:-0}
+      EDGE_SURVEY_BIND: 127.0.0.1
+      EDGE_SURVEY_CONFIG: /run/edge-survey-site/site.json
+      EDGE_SURVEY_STATE: /var/lib/survey/sessions.json
+      EDGE_SURVEY_REGISTRY: /etc/edge/hardware-autonomy/runtime
+      EDGE_SURVEY_AGENT: http://127.0.0.1:8090
+      EDGE_SURVEY_DYNAMIC_RECOVERY: "1"
+      EDGE_SURVEY_CLEARANCE_TIMEOUT_S: "38"
+      EDGE_SURVEY_AUTONOMOUS_SKIP: ${EDGE_SURVEY_AUTONOMOUS_SKIP:-1}
+      EDGE_AUTO_RELOCALIZE: "0"
+      EDGE_ODOM_FRAME: explore_odom
+      EDGE_MAPS_STATE: /var/lib/edge-survey-maps
+      EDGE_MODEL_ROUTES: /etc/edge/model-routes
+      EDGE_MODEL_JOURNAL: /var/lib/edge-model-journal/module-events.sqlite
+    volumes:
+      - ${EDGE_SURVEY_SITE_DIR:?provide commissioned site directory}:/run/edge-survey-site:ro
+      - task-state:/var/lib/edge-tasks
+      - survey-maps:/var/lib/edge-survey-maps
+      - survey-state:/var/lib/survey
+      - model-journal:/var/lib/edge-model-journal
+      - ${EDGE_PLUGINS_DIR:?provide commissioned plugin directory}:/etc/edge/plugins:ro
+      - ${EDGE_CONTRACTS_DIR:-./contracts}:/etc/edge/contracts:ro
+      - ${EDGE_HARDWARE_AUTONOMY_DIR:?provide commissioned tools and runtime directory}:/etc/edge/hardware-autonomy:ro
+      - ${EDGE_HARDWARE_AUTONOMY_DIR:?provide commissioned tools and runtime directory}/runtime:/etc/edge/plugins/runtime:ro
+      - ${EDGE_MODEL_ROUTES_DIR:?provide approved model routes directory}:/etc/edge/model-routes:ro
+    command:
+      - python3
+      - -B
+      - /opt/edge/scripts/embedded_control_plane.py
+
+volumes:
+  state:
+    external: true
+    name: ${EDGE_CORE_STATE_VOLUME:?set current Core ledger volume}
+  task-state:
+    external: true
+    name: ${EDGE_TASK_STATE_VOLUME:?set current Agent task volume}
+  survey-maps:
+    external: true
+    name: ${EDGE_SURVEY_MAP_VOLUME:?set current survey map volume}
+  survey-state:
+    external: true
+    name: ${EDGE_SURVEY_STATE_VOLUME:?set current survey session volume}
+  model-journal:
+    external: true
+    name: ${EDGE_MODEL_JOURNAL_VOLUME:?set current model journal volume}
+  calibration-state:
+    external: true
+    name: ${EDGE_CALIBRATION_STATE_VOLUME:-edge-calibration-state}

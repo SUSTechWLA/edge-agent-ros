@@ -1,0 +1,75 @@
+{
+  "environment": {
+    "architecture": "x86_64",
+    "ros": "jazzy",
+    "rmw": "rmw_cyclonedds_cpp",
+    "binary_sha256": "074540570568d16488113ce8090e17932360a6d51f77e2b9e3b6dd183e94f62b",
+    "embedded_source_sha256": {
+      "edge_gateway_node.cpp": "24f54613d4b3a1e65f4a339e083dbbbb73daa5b37fe6636897f0f3b2f174e0ad",
+      "wheeled_clamp.hpp": "e6e71cc835343485c5fcb42c8ca85178445f52aff2e54e1d7832ea67c33ca2c5"
+    },
+    "image_id": "sha256:ed5910cb8fe0ee750401cc05dbfb0bfa8f24436d36f31944e03bce9fbd99635c"
+  },
+  "input": "isolated synthetic stop messages, no goal or body driver",
+  "deployment_planner": {
+    "exit": 1,
+    "fatal": [
+      "obstacle planning requires scan identity and reviewed base_link extrinsics"
+    ]
+  },
+  "default_legacy": {
+    "starting_latched": false,
+    "startup_nodes": [
+      "edge_core",
+      "edge_gateway",
+      "edge_perception",
+      "slam_gnss_bridge"
+    ],
+    "cmd_writers": [
+      "edge_gateway"
+    ],
+    "body_command_writers": [],
+    "twist_stop_matched_readers": 0,
+    "twist_stop_events": 0,
+    "twist_latched": false,
+    "idle_linear_after_twist": 0.0,
+    "string_stop_matched_readers": 1,
+    "exit_after_string_stop": null,
+    "last_status_latched": true,
+    "observed_reset": true
+  },
+  "lease_mode": {
+    "starting_latched": false,
+    "startup_nodes": [
+      "edge_core",
+      "edge_gateway",
+      "edge_perception",
+      "slam_gnss_bridge"
+    ],
+    "cmd_writers": [],
+    "body_command_writers": [
+      "edge_gateway"
+    ],
+    "string_stop_matched_readers": 1,
+    "exit_after_string_stop": -11,
+    "last_status_latched": false
+  },
+  "documented_merge": {
+    "service_count": 9,
+    "services": [
+      "agent",
+      "console",
+      "control-plane",
+      "core",
+      "evidence",
+      "perception",
+      "realtime",
+      "session",
+      "task-facts"
+    ],
+    "explicit_body_runtime": [],
+    "command_remap": [
+      "/cmd_vel:=/cmd_vel"
+    ]
+  }
+}

@@ -108,6 +108,8 @@ def run(args, selected, reasons):
     started_sim=False
     board_image = "edge-agent-ros/hardware:system-" + run_id.lower()
     board_built = False
+    calibration_image = "edge-agent-ros/calibration:system-" + run_id.lower()
+    calibration_built = False
     try:
         if "repository" in selected:
             stage("repository",[[PY,"scripts/check_sdd.py"],test("repository_contract.py","-v"),
@@ -115,6 +117,7 @@ def run(args, selected, reasons):
                                 test("test_kernel.py","-v"),test("test_offline_analysis.py","-v"),
                                 test("test_conformance.py","-v"),
                                 test("test_selection.py","-v"),test("test_robot_release.py","-v"),
+                                test("test_console_theme.py","-v"),
                                 test("test_calibration_station_cli.py","-v"),
                                 test("test_mission_recording.py","-v"),
                                 test("test_task_recorder.py","-v"),test("test_recorder_cli.py","-v"),
@@ -130,6 +133,7 @@ def run(args, selected, reasons):
                                 ["docker","compose","-f","compose.hardware.yaml","-f","compose/task-recorder.yaml","config","--quiet"],
                                 ["docker","compose","config","--quiet"],
                                 ["docker","compose","-f","compose.hardware.yaml","config","--quiet"],
+                                ["docker","compose","-f","compose/livox-driver.yaml","config","--no-interpolate","--quiet"],
                                 ["docker","compose","-f","compose.hardware.yaml","-f","compose/hardware-autonomy.yaml","config","--quiet"],
                                 ["docker","compose","-f","compose.yaml","-f","compose/camera.yaml","-f","compose/rgbd.yaml",
                                  "-f","compose/rgbd-sensor.yaml","-f","compose/model-provider.yaml","config","--quiet"],
@@ -152,14 +156,19 @@ def run(args, selected, reasons):
                              [PY,"-m","unittest","discover","-s","tests","-p","test_review055*.py","-v"],
                              test("test_navigation_planner.py","-v"),test("test_local_preview.py","-v"),test("test_navigation_physical.py","-v"),
                              test("test_feedback_planner.py","-v"), test("test_feedback_admission.py","-v"),
+                             test("test_skill_workflows.py","-v"),
                              test("test_semantic_scene.py","-v"), test("test_semantic_costmap.py","-v"),
                              test("test_semantic_map_workbench.py","-v"), test("test_planar_pose.py","-v"),
                              [PY,"-m","unittest","discover","-s","tests","-p","test_time_pairing.py","-v"],
                              test("test_survey_providers.py","-v"),test("test_survey_session.py","-v"),test("test_survey_recovery.py","-v"),
+                             test("test_survey_floor.py","-v"),test("test_scan_store.py","-v"),
                              test("test_campus_long_horizon.py","-v"),test("test_fastlivo2_rtk_fusion.py","-v"),test("test_topological_patrol.py","-v"),
-                             test("test_ros_control_adapter.py","-v"),test("test_end_to_end_autonomy_loop.py","-v"),
+                             [PY,"-m","unittest","discover","-s","tests","-p","test_vehicle_tracking_gnss.py","-v"],
+                             test("test_outdoor_resource_accounting.py","-v"),
+                             test("test_ros_control_adapter.py","-v"),test("test_survey_native_guard.py","-v"),
+                             test("test_end_to_end_autonomy_loop.py","-v"),
                              test("test_hardware_autonomy_readiness.py","-v"),
-                             test("test_navigation_pack.py","-v"),
+                             test("test_navigation_pack.py","-v"),test("test_public_scope.py","-v"),
                              test("test_planner_model_selection.py","-v"),
                              [PY,str(ROOT/"model_provider/test_provider.py"),"-v"],
                              test("test_map3d.py","-v"),test("test_rgbd.py","-v"),
@@ -194,7 +203,8 @@ def run(args, selected, reasons):
                 board_python = [board_image,"python3","-B"]
                 board_test = [*board_container,*board_python]
                 stage("board",[test("test_board_preflight.py","-v"),test("test_site_pack.py","-v"),
-                               test("test_board_plugins.py","-v"),
+                               test("test_board_plugins.py","-v"), test("test_livox_startup_quality.py","-v"),
+                               [*board_container,"-e","EDGE_TEST_POSE_ROS=1",*board_python,"/opt/edge/tests/test_fast_livo2_pose.py","-v"],
                                [*board_test,"/opt/edge/tests/test_navigation_planner.py","-v"],
                                [*board_test,"/opt/edge/tests/test_navigation_physical.py","-v"],
                                [*board_test,"/opt/edge/tests/test_spatial_facts.py","-v"],
@@ -298,6 +308,14 @@ def run(args, selected, reasons):
                                     test("system/runtime_plugin_acceptance.py","--image",image,"--out",directory/"runtime-plugins.json")],
                     "resilience":[test("console_resilience.py")],
                 }
+                if "plugin-isolation" in selected:
+                    calibration_built = stage("calibration-method-build", [["docker","build","--build-arg",
+                        f"BASE_IMAGE={image}","-f","docker/Dockerfile.board-calibration","-t",calibration_image,"."]])
+                    if calibration_built:
+                        checks["plugin-isolation"].append(["docker","run","--rm","--network","none","--read-only",
+                            "--tmpfs","/tmp","-e","OPENBLAS_NUM_THREADS=1","--mount",
+                            f"type=bind,source={directory},target=/evidence","--entrypoint","python3",calibration_image,
+                            "-B","/opt/edge/tests/system/calibration_hot_swap.py","--out","/evidence/calibration-hot-swap.json"])
                 if board_built:
                     checks["observations"].append(test("system/evolution_mounts.py","--image",image,
                         "--hardware-image",board_image,"--out",directory/"evolution-mounts.json"))
@@ -420,6 +438,13 @@ def run(args, selected, reasons):
                                 commands[name]=[current if arg==url else arg for arg in commands[name]]
                             stage(name,[commands[name]])
                             if name=="ui":
+                                stage("monitor",[
+                                    [PY, "-m", "unittest", "tests.test_cockpit_and_local_fusion",
+                                     "tests.test_cockpit_colored_cloud", "tests.test_cockpit_semantics"],
+                                    ["node", "--test", "tests/map_console_scan.test.mjs", "tests/scan_map.test.mjs", "tests/cockpit_semantics.test.mjs",
+                                     "tests/map_semantic_workbench.test.mjs"],
+                                    ["node", str(ROOT/"tests/system/console_browser.mjs"), current,
+                                     str(directory/"monitor.json"), "--monitor"]])
                                 stage("session-evidence",[test("system/session_evidence_acceptance.py","--url",current,
                                       "--project",project,"--registry",plugin_dir,"--out",directory/"session-evidence.json")])
                                 stage("session-plugin",[test("system/session_plugin_acceptance.py","--url",current,
@@ -441,6 +466,8 @@ def run(args, selected, reasons):
                 if any(row["status"]=="failed" for row in report["stages"]):
                     stage("simulation-logs",[[*compose,"logs","--no-color","--tail","200"]])
                 stage("simulation-cleanup",[[*compose,"down","--volumes","--remove-orphans","--timeout","3"]])
+            if calibration_built:
+                stage("calibration-method-cleanup",[["docker","image","rm",calibration_image]])
             if docker_used and report.get("image_id"):
                 stage("image-cleanup",[["docker","image","rm",image]])
             if board_built:

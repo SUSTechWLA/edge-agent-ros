@@ -4,14 +4,17 @@
 const RunReview = (() => {
   const get = id => document.getElementById(id);
   const stateNames = {
-    PLANNING:'规划中', RUNNING:'执行中', WAITING:'等待结果', SUCCEEDED:'已成功', BLOCKED:'已受阻',
+    PLANNING:'规划中', RUNNING:'执行中', WAITING:'等待结果', PAUSED:'已暂停', SUCCEEDED:'已成功', BLOCKED:'已受阻',
     RECOVERY_REQUIRED:'待恢复', FAILED:'已失败', CANCELED:'已取消', PENDING:'待执行', VERIFYING:'核验中'
   };
   const stateTone = state => state==='SUCCEEDED' ? 'ok' :
+    state==='PAUSED' ? 'paused' :
     ['BLOCKED','RECOVERY_REQUIRED','FAILED'].includes(state) ? 'warn' : '';
+  const pausable = state => ['PLANNING','RUNNING','WAITING','BLOCKED','RECOVERY_REQUIRED'].includes(state);
   const titleOf = {
     'agent.accepted':'受理任务', 'agent.planned':'生成执行计划', 'agent.dispatch':'记录工具执行意图',
-    'agent.verified':'步骤证据已核验', 'agent.blocked':'任务受阻', 'agent.error':'任务需要恢复',
+    'agent.verified':'步骤证据已核验', 'agent.paused':'操作员暂停任务', 'agent.resumed':'操作员恢复任务',
+    'agent.blocked':'任务受阻', 'agent.error':'任务需要恢复',
     'agent.retry':'准备重试', 'agent.retry_exhausted':'达到重试上限', 'agent.retry_requested':'请求续办',
     'agent.transition':'任务状态改变', 'motion.changed':'运动状态改变', 'perception.mode':'感知模式改变',
     'source.online':'数据源更新', 'source.stale':'数据源过期', 'mission.created':'创建 ROS 委托',
@@ -36,8 +39,23 @@ const RunReview = (() => {
   const detailLink = id => '#review?'+new URLSearchParams({task:id});
   const pager = () => ({cursors:[null], next:null, ticket:0, pending:false});
   const list = pager(), history = pager();
-  let open=false, taskId=null, task=null, taskFilter='all', historyView='changes';
+  let open=false, taskId=null, task=null, taskFilter='all', historyView='changes', canWrite=false, controlBusy=false;
   let ownerRequest=0, evidenceRequest=0, evidence=[], more=false;
+  function syncPauseButtons() {
+    const pauseBtn=get('review-pause'), resumeBtn=get('review-resume');
+    if(!pauseBtn || !resumeBtn)return;
+    const state=task?.state;
+    const allowPause=Boolean(canWrite && taskId && (task?.can_pause || pausable(state)));
+    const allowResume=Boolean(canWrite && taskId && (task?.can_resume || state==='PAUSED'));
+    pauseBtn.hidden=!allowPause;
+    resumeBtn.hidden=!allowResume;
+    pauseBtn.disabled=controlBusy || !allowPause;
+    resumeBtn.disabled=controlBusy || !allowResume;
+  }
+  function syncWriteMode(writable) {
+    canWrite=Boolean(writable);
+    syncPauseButtons();
+  }
   function notice(id,message='') {
     get(id).textContent=message; get(id).hidden=!message;
   }
@@ -217,6 +235,7 @@ const RunReview = (() => {
       const dd=node('dd');dd.append(link);get('review-identities').append(node('dt','','父任务'),dd);
     }
     showSteps(t.steps);get('review-scope').querySelector('[value="trace_id"]').disabled=!t.trace_id;
+    syncPauseButtons();
   }
   async function loadOwner() {
     const ticket=++ownerRequest;
@@ -226,7 +245,7 @@ const RunReview = (() => {
       task=t;showTask(t);
     } catch(e) {
       if(ticket!==ownerRequest)return;
-      task=null; get('review-result').className='badge warn';get('review-result').textContent='账本详情不可用';
+      task=null;syncPauseButtons(); get('review-result').className='badge warn';get('review-result').textContent='账本详情不可用';
       get('review-task-goal').textContent=e.status===404?'任务账本未找到记录':'无法读取任务账本';
       get('review-task-outcome').textContent=e.message+'。仍可检查此任务 ID 的归档证据。';
       fields(get('review-identities'),[['任务 ID',taskId]]);
@@ -291,6 +310,7 @@ const RunReview = (() => {
     get('review-task-outcome').textContent='';get('review-steps').replaceChildren();
     fields(get('review-identities'),[['任务 ID',taskId]]);get('review-scope').value='task_id';
     get('review-scope').querySelector('[value="trace_id"]').disabled=true;
+    syncPauseButtons();
     loadOwner();loadEvidence();
   }
   function refresh() {
@@ -311,8 +331,29 @@ const RunReview = (() => {
     get('review-history-tabs').querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
     loadHistory();
   });
+  const reviewPauseBtn=get('review-pause');
+  if(reviewPauseBtn){
+    reviewPauseBtn.onclick=async()=>{
+      if(!taskId || controlBusy || !canWrite || typeof pauseTaskById!=='function')return;
+      controlBusy=true;syncPauseButtons();
+      try{task=await pauseTaskById(taskId);showTask(task);loadEvidence();}
+      catch(err){notice('review-evidence-notice','暂停未确认 · '+err.message);}
+      finally{controlBusy=false;syncPauseButtons();}
+    };
+  }
+  const reviewResumeBtn=get('review-resume');
+  if(reviewResumeBtn){
+    reviewResumeBtn.onclick=async()=>{
+      if(!taskId || controlBusy || !canWrite || typeof resumeTaskById!=='function')return;
+      controlBusy=true;syncPauseButtons();
+      try{task=await resumeTaskById(taskId);showTask(task);loadEvidence();}
+      catch(err){notice('review-evidence-notice','恢复未确认 · '+err.message);}
+      finally{controlBusy=false;syncPauseButtons();}
+    };
+  }
   get('review-scope').onchange=()=>loadEvidence();
   get('review-evidence-more').onclick=()=>loadEvidence(true);
   get('review-detail-refresh').onclick=()=>{loadOwner();loadEvidence();};
-  return {route,refresh,liveStatus};
+  return {route,refresh,liveStatus,syncWriteMode};
 })();
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.run-review', RunReview);

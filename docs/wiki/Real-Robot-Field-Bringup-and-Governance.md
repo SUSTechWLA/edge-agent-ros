@@ -71,8 +71,10 @@ sh scripts/robot.sh observe
 在 GitHub 仓库的 **Settings → Features** 中勾选开启 **Wikis**（首次在网页点一次 *Create the first page* 初始化 `.wiki.git` 仓库），随后在本地执行：
 
 ```sh
-git clone https://github.com/ChaosOrderAI/dsh-edge-agent-ros.wiki.git ../dsh-edge-agent-ros.wiki
-python3 scripts/publish_wiki.py --wiki-repo ../dsh-edge-agent-ros.wiki
-cd ../dsh-edge-agent-ros.wiki
-git add -A && git commit -m "docs(wiki): sync Edge Agent ROS v1.0.0 ROAM-style wiki" && git push
+git clone https://github.com/<owner>/<repo>.wiki.git ../edge-agent-ros.wiki
+python3 scripts/publish_wiki.py --wiki-repo ../edge-agent-ros.wiki
+cd ../edge-agent-ros.wiki
+git add -A && git commit -m "docs(wiki): sync Edge Agent ROS wiki and bundled images" && git push
 ```
+
+`scripts/publish_wiki.py` 会自动从 `../edge-agent-ros.wiki` 的 Git `origin` 远端识别 `<owner>/<repo>`，并将全部引用图片（PNG）自包含拷贝至 `<wiki-repo>/images/` 目录下生成原生 `[[/images/...]]` 标签，兼容公开仓与私有仓。

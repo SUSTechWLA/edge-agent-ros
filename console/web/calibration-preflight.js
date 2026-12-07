@@ -101,3 +101,4 @@ const CalibrationPreflight = (() => {
   window.addEventListener('offline',()=>render(false));
   return {refresh,stop};
 })();
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-preflight', CalibrationPreflight);

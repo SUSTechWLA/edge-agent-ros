@@ -5,18 +5,21 @@ from urllib.parse import urlencode
 
 STATE_NAMES = {
     "PLANNING": "正在规划", "RUNNING": "正在执行", "WAITING": "正在等待结果",
+    "PAUSED": "已暂停",
     "SUCCEEDED": "已成功", "BLOCKED": "已受阻", "RECOVERY_REQUIRED": "需要恢复",
     "FAILED": "已失败", "CANCELED": "已取消",
     "UNKNOWN": "状态未知",
 }
 IMPORTANT = (
     "agent.accepted", "agent.planned", "agent.dispatch", "agent.verified", "agent.transition",
+    "agent.paused", "agent.resumed",
     "agent.blocked", "agent.error", "agent.timeout", "agent.retry", "agent.retry_requested",
     "agent.retry_exhausted", "agent.canceled", "action.braking", "action.result", "step.verified",
 )
 TEXT_LIMIT = 240
 FINAL_KINDS = {
-    "SUCCEEDED":("agent.verified",), "BLOCKED":("agent.blocked","agent.retry_exhausted"),
+    "SUCCEEDED":("agent.verified",), "PAUSED":("agent.paused",),
+    "BLOCKED":("agent.blocked","agent.retry_exhausted"),
     "RECOVERY_REQUIRED":("agent.error","agent.timeout","agent.retry_exhausted"),
     "CANCELED":("agent.canceled",), "FAILED":("agent.error","agent.blocked"),
 }
@@ -97,6 +100,8 @@ def description(event):
     labels = {
         "agent.verified":"执行步骤已取得并核验结果证据。",
         "agent.dispatch":"已登记本步骤的执行意图，开始调用对应工具。",
+        "agent.paused":"操作员已手动暂停任务，当前进度与已采集证据已保留，可随时恢复。",
+        "agent.resumed":"操作员已恢复任务，系统继续从暂停前位置执行。",
         "agent.retry_requested":"已收到续办请求，将从原步骤继续核对。",
         "agent.retry":"曾因暂时问题进入重试。",
         "agent.retry_exhausted":"已达到自动重试上限，需要处理记录中的原因。",

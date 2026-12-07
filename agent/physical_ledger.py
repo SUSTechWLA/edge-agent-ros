@@ -89,9 +89,22 @@ class PhysicalLedger:
 
     @contextmanager
     def write(self):
-        with self.db:
-            self.db.execute("BEGIN IMMEDIATE")
-            yield
+        if getattr(self, "_write_depth", 0) > 0:
+            self._write_depth += 1
+            try:
+                yield
+            finally:
+                self._write_depth -= 1
+            return
+        if self.db.in_transaction:
+            self.db.rollback()
+        self._write_depth = 1
+        try:
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                yield
+        finally:
+            self._write_depth = 0
 
     def close(self):
         self.journal.close()

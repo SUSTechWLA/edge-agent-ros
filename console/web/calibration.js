@@ -5,12 +5,27 @@ const CalibrationGuide = (() => {
   const form = byId('cal-geometry-form');
   const inputs = form.elements;
   let profileToken = null;
-  let writable = false, saving = false, pausedTask = null, resuming = false;
+  let writable = false, saving = false, pausedTask = null, activeTaskId = null, resuming = false;
   let reference = {};
   const text = (id, value) => {
     const element = byId(id);
     if (element.textContent !== value) element.textContent = value;
   };
+  const isPanelVisible = () => Boolean(byId('calibration-panel') && !byId('calibration-panel').hidden && (!byId('calibration') || !byId('calibration').hidden));
+  function syncNavDot(tone) {
+    const dot = byId('nav-calibration-dot');
+    if (!dot) return;
+    dot.hidden = !tone;
+    if (tone) dot.dataset.tone = tone;
+    else delete dot.dataset.tone;
+  }
+  function setPanelVisible(visible) {
+    if (!visible) {
+      CalibrationCamera.stop();
+      CalibrationPreflight.stop();
+      if (typeof EdgeCalibrationStudio !== 'undefined') EdgeCalibrationStudio.stop();
+    }
+  }
 
 
   const fields = {
@@ -109,6 +124,79 @@ const CalibrationGuide = (() => {
     finally { resuming=false; byId('cal-resume').disabled=false; }
   };
 
+  const zoneClearBtn = byId('cal-zone-clear');
+  if (zoneClearBtn) {
+    zoneClearBtn.onclick = async () => {
+      if (!pausedTask || !writable || resuming || !taskWritesEnabled()) return;
+      const id = pausedTask;
+      resuming = true;
+      zoneClearBtn.disabled = true;
+      try {
+        await api('/api/calibration-zone-clear', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({task_id: id, confirmed: true}),
+        });
+        const task = await readTask(id);
+        if (task.id === id && task.can_retry) {
+          const result = await api('/agent/retry', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({id}),
+          });
+          renderTask(result);
+        }
+        text('cal-resume-note', '已确认人员退出运动区域，已重新授权原任务继续换位。');
+        await refreshCalibration(true);
+      } catch (error) {
+        text('cal-resume-note', error.message);
+      } finally {
+        resuming = false;
+        zoneClearBtn.disabled = false;
+      }
+    };
+  }
+
+  const pauseCalBtn = byId('cal-pause');
+  if (pauseCalBtn) {
+    pauseCalBtn.onclick = async () => {
+      const id = activeTaskId || pausedTask;
+      if (!id || !writable || resuming || !taskWritesEnabled() || typeof pauseTaskById !== 'function') return;
+      resuming = true;
+      pauseCalBtn.disabled = true;
+      try {
+        await pauseTaskById(id, '操作员在标定工位暂停任务');
+        text('cal-resume-note', '标定任务已安全暂停，已采样本已保留，可随时点击“恢复标定任务”继续。');
+        await refreshCalibration(true);
+      } catch (error) {
+        text('cal-resume-note', '暂停失败：' + error.message);
+      } finally {
+        resuming = false;
+        pauseCalBtn.disabled = false;
+      }
+    };
+  }
+
+  const userResumeCalBtn = byId('cal-user-resume');
+  if (userResumeCalBtn) {
+    userResumeCalBtn.onclick = async () => {
+      const id = activeTaskId || pausedTask;
+      if (!id || !writable || resuming || !taskWritesEnabled() || typeof resumeTaskById !== 'function') return;
+      resuming = true;
+      userResumeCalBtn.disabled = true;
+      try {
+        await resumeTaskById(id);
+        text('cal-resume-note', '已恢复标定任务，继续执行原步骤。');
+        await refreshCalibration(true);
+      } catch (error) {
+        text('cal-resume-note', '恢复失败：' + error.message);
+      } finally {
+        resuming = false;
+        userResumeCalBtn.disabled = false;
+      }
+    };
+  }
+
   function readings(pairs) {
     const list = byId('cal-readings'), elements = [];
     for (const [name,value,needsAttention] of pairs) {
@@ -125,30 +213,63 @@ const CalibrationGuide = (() => {
     board_observed:'四孔已识别', board_missing_in_lidar:'未识别完整四孔',
     partial_markers:'本帧仅识别到部分方码', marker_geometry_mismatch:'投影与登记尺寸不符',
     board_geometry_required:'等待登记板的实测尺寸', board_moved:'检测到板姿变化，需重新举稳',
-    hold_still:'正在采集稳态数据', target_visible:'已检测到标定板'
+    hold_still:'正在采集稳态数据', target_visible:'已检测到标定板',
+    operator_angle_needed:'可达视点已用尽，等待人工补姿',
+    waiting_for_board_tilt:'等待按提示偏转标定板（当前板姿未变化）',
+    operator_zone_clear_required:'等待确认退出车辆运动区域',
+    sensor_stream_dropout:'传感器数据断流', front_direction_unobserved:'前向传感器未观测'
   };
   function render(status, canWrite, station, motion=null, resultRows=[], corridor=null) {
     if (motion && !motion.same) status={...status,task_id:motion.id,samples:0,capture_feedback:null,revision:null,
       state:'NEEDS_CALIBRATION',phase:'STARTUP'};
     const method = status.method;
+    const panelVisible = isPanelVisible();
     const fourHoles = method?.geometry_type === 'four_holes' || method?.target === 'four_hole_board';
-    if (fourHoles) CalibrationPreflight.refresh(station);
+    if (fourHoles && panelVisible) CalibrationPreflight.refresh(station);
     else CalibrationPreflight.stop();
     const guided = fourHoles || method?.guided_capture === true;
     byId('cal-station').hidden = !guided;
     byId('cal-help').hidden = !fourHoles || !!motion;
     writable = canWrite && guided;
-    const nextPaused = status.phase === 'PAUSED_FOR_OPERATOR' || status.state === 'PAUSED_FOR_OPERATOR';
-    if (pausedTask !== (nextPaused ? status.task_id : null)) text('cal-resume-note','');
+    const fbCheck = status.capture_feedback || {};
+    const hasBoardAssistPause = Boolean(fbCheck.board_deficit || fbCheck.operator_deficit) || [
+      'board_missing_in_lidar', 'board_not_visible', 'target_absent', 'repeated_pose',
+      'operator_angle_needed', 'waiting_for_board_tilt', 'front_four_holes_required',
+      'front_markers_required', 'place_board_front_and_grounded',
+    ].includes(fbCheck.condition);
+    const needZoneClear = Boolean(status.operator_zone_clear_required || fbCheck.operator_zone_clear_required) &&
+      (fbCheck.condition === 'operator_zone_clear_required' || ((status.phase === 'PAUSED_FOR_OPERATOR' || status.state === 'PAUSED_FOR_OPERATOR') && !hasBoardAssistPause));
+    const userPaused = status.user_paused === true;
+    const nextPaused = !userPaused && (status.phase === 'PAUSED_FOR_OPERATOR' || status.state === 'PAUSED_FOR_OPERATOR');
+    const activeFaultCheck = status.fault_kind || fbCheck.fault_kind;
+    const ongoingForPause = Boolean(status.task_id) && (motion?.active || ['CALIBRATING','PAUSED_FOR_OPERATOR','RECOVERY_REQUIRED'].includes(status.state));
+    syncNavDot(
+      userPaused ? 'paused'
+      : (nextPaused || activeFaultCheck || status.state === 'RECOVERY_REQUIRED') ? 'attention'
+      : (motion?.active || status.state === 'CALIBRATING') ? 'active'
+      : null
+    );
+    if (pausedTask !== (nextPaused ? status.task_id : null) && !userPaused) text('cal-resume-note','');
     pausedTask = nextPaused ? status.task_id : null;
-    byId('cal-resume').hidden = !(pausedTask && writable);
+    activeTaskId = status.task_id || null;
+    byId('cal-resume').hidden = !(pausedTask && writable && !needZoneClear && !userPaused);
+    if (zoneClearBtn) zoneClearBtn.hidden = !(pausedTask && writable && needZoneClear && !userPaused);
+    if (pauseCalBtn) pauseCalBtn.hidden = !(activeTaskId && writable && ongoingForPause && !userPaused);
+    if (userResumeCalBtn) userResumeCalBtn.hidden = !(activeTaskId && writable && userPaused);
     if (!guided) {
       CalibrationCamera.stop();
+      if (typeof EdgeCalibrationStudio !== 'undefined') EdgeCalibrationStudio.stop();
       if (typeof CalibrationCorridorMap !== 'undefined') CalibrationCorridorMap.clear();
       SessionView.preferCalibration(null);
+      if (typeof InteractionCenter !== 'undefined') InteractionCenter.observeCalibration(status, canWrite);
       return;
     }
-    CalibrationCamera.connect(station);
+    if (panelVisible) CalibrationCamera.connect(station);
+    else CalibrationCamera.stop();
+    if (typeof EdgeCalibrationStudio !== 'undefined') {
+      if (panelVisible) EdgeCalibrationStudio.start();
+      else EdgeCalibrationStudio.stop();
+    }
     renderGeometry(fourHoles ? status.board_geometry : null);
     text('cal-method', method.label || method.id);
     const taskLink = byId('cal-active-task');
@@ -175,14 +296,39 @@ const CalibrationGuide = (() => {
       status.state === 'CALIBRATING' ? phases[status.phase] || titles.CALIBRATING : titles[status.state] || '读取工位状态');
     let instruction = feedback.guidance || status.message || '';
     if (!configured) instruction = '请核对板编号，按实物或该板加工图填写下方的方码和圆孔尺寸。';
-    else if (status.state === 'NEEDS_CALIBRATION') instruction = '将车停稳。提交“请帮我标定当前传感器”，按取景反馈摆放板子。';
+    else if (status.state === 'NEEDS_CALIBRATION') instruction = '将车停稳并确认场地后，提交“帮我标定当前传感器”；若四孔板已在共同视野内将直接开始。';
     else if (status.state === 'VERIFIED') instruction = '本次采集已完成，可以收起标定板。可下载已保存的片段复核取景。';
     else if (status.state === 'RECOVERY_REQUIRED') instruction = status.message;
-    if (nextPaused) instruction = (configured ? '请按上次取景提示摆放标定板。' : '请先填写实测尺寸，将板放入共同视野。') +
-      '板就位后点“续办原步骤”，已保存样本将继续使用。';
-    if (motion) text('cal-instruction',motion.title);
-    text('cal-guidance', motion?.detail || instruction);
+    if (nextPaused) {
+      instruction = needZoneClear
+        ? (feedback.guidance || status.message || '请现场人员退出车辆运动区域，确认安全后点击下方按钮重新取得运动授权。')
+        : (configured ? (feedback.guidance || '请按上次取景提示摆放标定板。板就位后点“续办原步骤”，已保存样本将继续使用。')
+                      : '请先填写实测尺寸，将板放入共同视野。板就位后点“续办原步骤”，已保存样本将继续使用。');
+    }
+    const faultLabels = {
+      sensor_stream_dropout: '传感器断流 · 底盘保持静止',
+      navigation_sensor_unavailable: '运动方向观测缺失 · 已阻断移动',
+      standstill_unverified: '停车状态未证实 · 请勿靠近车辆',
+      chassis_fault: '底盘或仲裁链异常 · 已阻断移动',
+    };
+    const activeFault = status.fault_kind || feedback.fault_kind;
+    if (userPaused) {
+      text('cal-instruction', '标定任务已手动暂停');
+      instruction = `已保存 ${accepted} 组有效板姿，底盘保持锁止。你可以先去处理其他事务，随时点击“恢复标定任务”继续。`;
+    }
+    else if (activeFault && faultLabels[activeFault]) text('cal-instruction', faultLabels[activeFault]);
+    else if (needZoneClear) text('cal-instruction', '请确认人员已退出车辆运动区域');
+    else if (motion) text('cal-instruction',motion.title);
+    text('cal-guidance', (userPaused || activeFault || needZoneClear) ? instruction : (motion?.detail || instruction));
     const info = motion ? [...motion.info] : [...resultRows];
+    if (status.chassis_locked || feedback.chassis_locked) {
+      info.push(['底盘锁止状态', '已取得停稳证据并保持底盘锁止']);
+    }
+    if (Array.isArray(status.sample_provenance) && status.sample_provenance.length) {
+      const autoCount = status.sample_provenance.filter(r => r.source_kind === 'robot_relocation' || r.source_kind === 'initial_stationary').length;
+      const opCount = status.sample_provenance.filter(r => r.source_kind === 'operator_board_assist').length;
+      info.push(['样本来源追溯', `机器人自主采姿 ${autoCount} 组 · 人工补姿 ${opCount} 组`]);
+    }
     if (Array.isArray(feedback.covered_cells) && Array.isArray(feedback.missing_cells)) {
       const labels = {top:'上',middle:'中',bottom:'下',left:'左',center:'中',right:'右'};
       const tile = name => name.split('_').map(part=>labels[part]).join('');
@@ -260,20 +406,27 @@ const CalibrationGuide = (() => {
     download.hidden = !(status.task_id && feedback.video_available);
     if (download.hidden) download.removeAttribute('href');
     else download.href = '/api/calibration-capture.avi?' + new URLSearchParams({task_id:status.task_id});
-    if (typeof CalibrationCorridorMap !== 'undefined') {
+    if (panelVisible && typeof CalibrationCorridorMap !== 'undefined') {
       const resolvedCorridor = corridor || (typeof window.calibrationCorridorState === 'function'
         ? window.calibrationCorridorState(null, status, station) : null);
       CalibrationCorridorMap.render(resolvedCorridor);
     }
+    if (typeof InteractionCenter !== 'undefined') {
+      InteractionCenter.observeCalibration(status, canWrite);
+    }
   }
   function offline() {
+    syncNavDot(null);
     CalibrationPreflight.stop();
     if (typeof CalibrationCorridorMap !== 'undefined') CalibrationCorridorMap.clear();
+    if (typeof InteractionCenter !== 'undefined') InteractionCenter.clearCalibration();
     writable = false;
     pausedTask = null;
     byId('cal-station').hidden = true;
     CalibrationCamera.stop();
+    if (typeof EdgeCalibrationStudio !== 'undefined') EdgeCalibrationStudio.stop();
     SessionView.preferCalibration(null);
   }
-  return {render,offline};
+  return {render,offline,setPanelVisible};
 })();
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-guide', CalibrationGuide);

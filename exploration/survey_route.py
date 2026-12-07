@@ -2,7 +2,7 @@
 import math
 
 from edge_contracts.navigation import NavigationError
-from edge_contracts.occupancy import finite
+from edge_contracts.occupancy import clamp_negative_cells_to_free, finite, grid_cells_view
 from edge_contracts.semantic_costmap import conditional_preference_cost, validate_semantic_layers
 from exploration.survey_strategy import validate_avoid_regions, xy
 from navigation.grid_corridor import route_admission, segment_admitted
@@ -16,16 +16,18 @@ def clearance_distances(grid, published, preferred, live_grid=None):
     stride = grid.width + 2
     cap = min(max(grid.width,grid.height)+1, math.ceil(preferred/grid.resolution)+2)
     field = [cap] * (stride*(grid.height+2))
-    same_len = len(grid.cells) == len(published["cells"]) and (live_grid is None or len(live_grid["cells"]) == len(grid.cells))
+    pub_cells = grid_cells_view(published)
+    live_cells_opt = grid_cells_view(live_grid) if live_grid is not None else None
+    same_len = len(grid.cells) == len(pub_cells) and (live_cells_opt is None or len(live_cells_opt) == len(grid.cells))
     if same_len:
-        live_cells = live_grid["cells"] if live_grid is not None else grid.cells
-        for i, (a,b) in enumerate(zip(live_cells, published["cells"])):
+        live_cells = live_cells_opt if live_cells_opt is not None else grid.cells
+        for i, (a,b) in enumerate(zip(live_cells, pub_cells)):
             if a > 0 or b > 0:
                 field[(i//grid.width+1)*stride+i%grid.width+1] = 0
     else:
         from edge_contracts.occupancy import Grid as _Grid
         live_obj = _Grid(live_grid) if live_grid is not None else None
-        for i, b in enumerate(published["cells"]):
+        for i, b in enumerate(pub_cells):
             occ = b > 0
             if not occ and live_obj is not None:
                 j = live_obj.index(grid.center(i))
@@ -100,17 +102,148 @@ def through_points(full, grid, admitted, horizon, rejected, gaps=None, preferred
     return result
 
 
+def _smooth_continuous_points(full, grid, admitted, horizon, rejected, gaps=None, preferred=0., departure=0.):
+    """Reduce grid-staircase zigzags into collision-checked sweeping curves (<= horizon chords).
+
+    1. Global LOS string-pulling across the A* grid polyline eliminates 45°/90° staircases;
+    2. Two-pass collision-verified quadratic corner filleting replaces sharp turn vertices
+       with smooth rolling curves (cutting physical skid-steer friction error);
+    3. Uniform arc-length resampling keeps every chord strictly within `<= horizon` and
+       `<= 256` waypoints while preserving exact start/goal endpoints.
+    """
+    if departure or rejected or len(full) < 3:
+        return through_points(full, grid, admitted, horizon, rejected, gaps, preferred, departure)
+
+    raw = [full[0]]
+    for p in full[1:]:
+        if math.dist(raw[-1], p) > 1e-7:
+            raw.append(p)
+    raw[-1] = full[-1]
+    if len(raw) < 3:
+        return through_points(full, grid, admitted, horizon, rejected, gaps, preferred, departure)
+
+    def _edge_ok(a, b, strict_gaps=True):
+        if not segment_admitted(a, b, grid, admitted):
+            return False
+        if not strict_gaps or gaps is None:
+            return True
+        ia, ib = grid.index(a), grid.index(b)
+        if ia < 0 or ib < 0:
+            return False
+        min_gap = min(preferred, gaps[ia], gaps[ib])
+        return segment_admitted(a, b, grid, lambda j: admitted(j) and gaps[j] >= min_gap - 1e-6)
+
+    # Pass 1: Global LOS string-pulling (removes jagged grid staircases across multi-meter spans)
+    pulled = [raw[0]]
+    s = 0
+    n = len(raw)
+    while s < n - 1:
+        best = s + 1
+        for j in range(n - 1, s + 1, -1):
+            if _edge_ok(raw[s], raw[j], strict_gaps=True):
+                best = j
+                break
+        pulled.append(raw[best])
+        s = best
+
+    # Pass 2: Two-pass clearance-verified quadratic Bezier corner filleting
+    # Pass 2a (trim_cap=4.5 m, 5-pt arc) carves wide sweeping R >= 2.5-3.5 m outdoor turns;
+    # Pass 2b (trim_cap=1.4 m, 3-pt polish) softens remaining >14 deg sub-bends with minimal CPU.
+    def _toward(p0, p1, dist_m):
+        d = math.dist(p0, p1)
+        if d <= 1e-9:
+            return list(p0)
+        t = min(1.0, dist_m / d)
+        return [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]
+
+    strict_modes = (True, False) if gaps is not None else (False,)
+    curved = pulled
+    for trim_cap, samples, min_cos in (
+        (4.5, (0.0, 0.25, 0.50, 0.75, 1.0), 0.985),
+        (1.4, (0.0, 0.50, 1.0), 0.970),
+    ):
+        if len(curved) < 3:
+            break
+        nxt = [curved[0]]
+        for a, corner, b in zip(curved, curved[1:], curved[2:]):
+            da = math.dist(a, corner)
+            db = math.dist(corner, b)
+            if da < 0.22 or db < 0.22:
+                nxt.append(corner)
+                continue
+            v1x, v1y = (corner[0] - a[0]) / da, (corner[1] - a[1]) / da
+            v2x, v2y = (b[0] - corner[0]) / db, (b[1] - corner[1]) / db
+            cos_turn = max(-1.0, min(1.0, v1x * v2x + v1y * v2y))
+            if cos_turn > min_cos:
+                nxt.append(corner)
+                continue
+            max_trim = min(trim_cap, 0.44 * da, 0.44 * db)
+            filleted = False
+            for strict_mode in strict_modes:
+                trim = max_trim
+                while trim >= 0.25:
+                    entry = _toward(corner, a, trim)
+                    leave = _toward(corner, b, trim)
+                    arc_pts = [
+                        [
+                            (1.0 - t) ** 2 * entry[0] + 2.0 * (1.0 - t) * t * corner[0] + t ** 2 * leave[0],
+                            (1.0 - t) ** 2 * entry[1] + 2.0 * (1.0 - t) * t * corner[1] + t ** 2 * leave[1],
+                        ]
+                        for t in samples
+                    ]
+                    chain = [nxt[-1], *arc_pts, b]
+                    if all(_edge_ok(u, v, strict_gaps=strict_mode) for u, v in zip(chain, chain[1:])):
+                        for pt in arc_pts:
+                            if math.dist(nxt[-1], pt) > 0.08:
+                                nxt.append(pt)
+                        filleted = True
+                        break
+                    trim *= 0.55
+                if filleted:
+                    break
+            if not filleted:
+                nxt.append(corner)
+        if math.dist(nxt[-1], curved[-1]) > 1e-6:
+            nxt.append(curved[-1])
+        else:
+            nxt[-1] = curved[-1]
+        curved = nxt
+
+    # Pass 3: Subdivide chords strictly to <= horizon (with safety margin) and verify every chord
+    max_chord = max(0.15, horizon * 0.96)
+    resampled = [curved[0]]
+    for a, b in zip(curved, curved[1:]):
+        dist = math.dist(a, b)
+        if dist <= 1e-6:
+            continue
+        steps = max(1, math.ceil(dist / max_chord))
+        for k in range(1, steps + 1):
+            t = k / steps
+            pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] if k < steps else list(b)
+            if math.dist(resampled[-1], pt) > 1e-6:
+                resampled.append(pt)
+    resampled[0] = list(full[0])
+    resampled[-1] = list(full[-1])
+
+    if (2 <= len(resampled) <= 256
+            and all(1e-7 < math.dist(a, b) <= horizon + 1e-8 and segment_admitted(a, b, grid, admitted)
+                    for a, b in zip(resampled, resampled[1:]))):
+        return resampled
+    return through_points(full, grid, admitted, horizon, rejected, gaps, preferred, departure)
+
+
 def route(request):
     allow_window = bool(request.get("allow_live_window", False))
     if request.get("observed_prefix") and request.get("execution_mode") == "continuous_path":
         live = request["live_grid"]
         # Unobserved live cells carry no evidence for a global route on the published
         # site. Only the independently checked, positively observed prefix is executable.
-        reference_layer = {**live, "cells":[max(0,c) for c in live["cells"]]}
+        reference_layer = clamp_negative_cells_to_free(live)
         reference = plan_route({**request, "live_grid":reference_layer, "_outside_live_free": allow_window})
         if reference["state"] not in ("WAYPOINT","COMPLETE"):
             return reference
-        sem = (validate_semantic_layers(request["semantic_layers"], len(request["published_grid"]["cells"]), now_ns=request.get("stamp_ns"))
+        pub_n = int(request["published_grid"]["width"]) * int(request["published_grid"]["height"])
+        sem = (validate_semantic_layers(request["semantic_layers"], pub_n, now_ns=request.get("stamp_ns"))
                if "semantic_layers" in request and request["semantic_layers"] is not None else None)
         grid, safe = route_admission(request["published_grid"], live, request["bounds"],
                                      request["footprint_radius"], validate_avoid_regions(request.get("avoid", [])),
@@ -127,7 +260,8 @@ def route(request):
             prefix.append(b)
         if len(prefix) < 2:
             return {"state":"PARTIAL","reason":"no_observed_departure","global_path":full}
-        return {**reference,"through_points":prefix,"global_path":full,"path":prefix}
+        return {**reference,"through_points":prefix,"global_path":full,"path":prefix,
+                "route_curve":rounded_route(prefix, grid, safe)}
     return plan_route(request)
 
 
@@ -150,7 +284,8 @@ def plan_route(request):
         raise ValueError("exploration.route_input_invalid")
     sem = None
     if "semantic_layers" in request and request["semantic_layers"] is not None:
-        sem = validate_semantic_layers(request["semantic_layers"], len(request["published_grid"]["cells"]),
+        pub_n = int(request["published_grid"]["width"]) * int(request["published_grid"]["height"])
+        sem = validate_semantic_layers(request["semantic_layers"], pub_n,
                                        now_ns=request.get("stamp_ns"))
     current, safe = route_admission(request["published_grid"], request["live_grid"], bounds, radius, deferred,
                                     semantic=sem, allow_live_window=allow_window, outside_live_free=outside_free)
@@ -200,16 +335,52 @@ def plan_route(request):
     def adjacent(i):
         return adjacent_cells(current,i,safe,gaps if mode=="continuous_path" else None,preferred)
     try:
-        cells = _shortest_path(first,last,adjacent,current.center,math.dist,edge_cost=cost,max_nodes=4096)
+        from edge_contracts.fast_grid_native import native_astar_grid, native_available
+        cells = None
+        if native_available():
+            safe_mask = getattr(safe, "fast_mask", None)
+            if safe_mask is None:
+                safe_mask = bytearray(1 if safe(i) else 0 for i in range(current.width * current.height))
+            sem_active = sem is not None and not sem["stale"]
+            nres = native_astar_grid(
+                safe_mask=safe_mask,
+                w=current.width,
+                h=current.height,
+                res=current.resolution,
+                start_idx=first,
+                goal_idx=last,
+                gaps=gaps,
+                sem_risk=sem["risk"] if sem_active else None,
+                sem_pref=sem["preferred"] if sem_active else None,
+                sem_step=sem.get("steppable") if sem_active else None,
+                preferred_gap=preferred if gaps is not None else 0.0,
+                robot_pref=sem["preferred"][first] if sem_active else 0.0,
+                risk_weight=sem["risk_weight"] if sem_active else 4.0,
+                pref_weight=sem["pref_weight"] if sem_active else 2.5,
+                step_weight=sem.get("steppable_weight", 0.0) if sem_active else 0.0,
+                max_nodes=4096,
+            )
+            if nres is not None:
+                rc, idxs = nres
+                if rc > 0:
+                    cells = [current.center(i) for i in idxs]
+                elif rc == 0:
+                    raise NavigationError("no_path")
+                elif rc == -1:
+                    raise NavigationError("search_budget_exceeded")
+        if cells is None:
+            cells = _shortest_path(first,last,adjacent,current.center,math.dist,edge_cost=cost,max_nodes=4096)
     except NavigationError as error:
         return _with_semantic_meta({"state": "PARTIAL", "reason": error.code})
     full = [start, *cells, goal]
     if mode == "continuous_path":
-        points = through_points(full, current, safe, horizon, rejected, gaps, preferred, departure)
+        points = _smooth_continuous_points(full, current, safe, horizon, rejected, gaps, preferred, departure)
         if len(points) < 2:
             return _with_semantic_meta({"state": "PARTIAL", "reason": "no_safe_continuous_path"})
         result = {"state":"WAYPOINT", "reason":"continuous_map_route", "goal":points[1],
-                  "through_points": points, "path": points, "frame": current.frame}
+                  "through_points": points, "path": points,
+                  "route_curve": rounded_route(points, current, safe),
+                  "frame": current.frame}
         if departure and len(points)>2:
             # Alternatives join the same remaining route after the second chord. Both connecting
             # chords must be legal on both maps. The session separately proves observed clearance.

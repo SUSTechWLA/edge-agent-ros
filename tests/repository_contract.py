@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from check_sdd import SECTIONS, check, git
 from check_release import verify
+from publish_wiki import detect_repo_slug, export_wiki, parse_github_repo_slug
 
 
 class SpecCheck(unittest.TestCase):
@@ -76,6 +77,59 @@ class SpecCheck(unittest.TestCase):
         git("update-ref", "refs/remotes/origin/release/0.1", "HEAD")
         with self.assertRaisesRegex(ValueError, "fetched refs/remotes/origin/main"):
             verify("v0.1.1")
+
+
+class WikiExportContract(unittest.TestCase):
+    def test_publish_wiki_auto_detects_remote_and_bundles_png_assets(self):
+        self.assertEqual(
+            parse_github_repo_slug("https://github.com/SUSTechWLA/edge-agent-ros.wiki.git"),
+            "SUSTechWLA/edge-agent-ros",
+        )
+        self.assertEqual(
+            parse_github_repo_slug("git@github.com:SUSTechWLA/edge-agent-ros.wiki.git"),
+            "SUSTechWLA/edge-agent-ros",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki_dir = Path(tmp) / "edge-agent-ros.wiki"
+            wiki_dir.mkdir()
+            subprocess.run(["git", "init", "-q", str(wiki_dir)], check=True)
+            subprocess.run(
+                ["git", "-C", str(wiki_dir), "remote", "add", "origin", "https://github.com/SUSTechWLA/edge-agent-ros.wiki.git"],
+                check=True,
+            )
+            self.assertEqual(detect_repo_slug(wiki_dir), "SUSTechWLA/edge-agent-ros")
+            written = export_wiki(wiki_dir)
+            self.assertIn("Home.md", written)
+            home = (wiki_dir / "Home.md").read_text(encoding="utf-8")
+            self.assertIn("[[/images/core-architecture.png|alt=Edge Agent ROS 核心架构全景]]", home)
+            self.assertIn(
+                "| [[/images/01-map-occupancy-clearance-probe.png]] | [[/images/02-map-multiview-semantic-landmarks.png]] |",
+                home,
+            )
+            self.assertNotIn("raw.githubusercontent.com", home)
+            self.assertIn("https://github.com/SUSTechWLA/edge-agent-ros/blob/main/", home)
+            arch = (wiki_dir / "Architecture-and-DSH-Harness.md").read_text(encoding="utf-8")
+            self.assertIn("[[/images/wiki-l4-l0-stack.png|alt=Edge Agent ROS 五层具身导航与控制栈（L4 → L0）]]", arch)
+            for page in written:
+                self.assertNotIn(
+                    "```mermaid",
+                    (wiki_dir / page).read_text(encoding="utf-8"),
+                    f"{page} must use self-contained PNG diagrams instead of viewscreen Mermaid iframes",
+                )
+            images = sorted((wiki_dir / "images").glob("*"))
+            image_names = {img.name for img in images}
+            for expected in (
+                "core-architecture.png",
+                "wiki-l4-l0-stack.png",
+                "wiki-three-stage-loop.png",
+                "wiki-ros-slam-adapter.png",
+                "wiki-cloud-frontier-safety.png",
+            ):
+                self.assertIn(expected, image_names)
+            self.assertGreaterEqual(len(images), 19)
+            for img in images:
+                self.assertEqual(img.suffix.lower(), ".png", img.name)
+                self.assertTrue(img.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), img.name)
 
 
 if __name__ == "__main__":

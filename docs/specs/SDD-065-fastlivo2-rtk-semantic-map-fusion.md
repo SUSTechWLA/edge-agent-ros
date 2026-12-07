@@ -14,6 +14,14 @@
 
 ## 设计与契约
 
+### AC-GNSS-6 显式车体定位来源与真实 ENU 原点
+
+AC-GNSS-7：单天线同停车位和旧航向不能证明重启后的全局朝向。缓存仅用于有相同地理原点的真实结构匹配，单点定位等待新基线。标准 NavSatFix 只输出实际质量与协方差，缺失精度不得进入紧约束。连续互相矛盾的 RTK 残差不改变已发布变换。传统双源桥须匹配新鲜的观测、保留同时间区间的轮速位移，跨源时钟空洞无法覆盖时显式停止提供连续位姿。地图消费者可用 `tracking_frame/global_frame/robot_base_frame/odom_epoch/odom_boot_id/tracking_source_gid/enu_origin/alignment_map_ref/tracking_stamp_ns` 核对对应关系。未知地图绑定不能借地理对齐回执确认地图匹配。局部扫描记录的创建时间不充当设备定位代次。
+
+同一扫描的 `explore_odom` 发布者、原点与地图代次不随 GPS 变化。首次对齐与丢星后重获均需要可观测的真实运动基线，定位桥无运动接口。已对齐后，固定全局变换可跨越室内无星区，局部里程继续推进不确定度。重获需连续多条合格、时钟配对且对原变换残差一致的观测与足够基线，再恢复平滑约束。暂时的单帧波动不切换为新的全局坐标系。
+
+实机可通过 `--tracking-manifest` 选用带车体帧与具名发布者的既有 SlamBackendManifest。定位桥只接纳该端点严格递增、新鲜的车体 Odometry，固定其 DDS 归属、frame pair 与配置身份。输入失联、源变更、时间倒退时撤下实时位姿。室内初次上电可依靠局部 LIO 报告 `INDOOR_ODOM_HOLD`、`aligned=false`，全局坐标与变换为空。GNSS 约束仅由同采样时段的真实合格 Fix、可溯源的天线安装与可观测基线产生。第一次有效 Fix 可建立该桥代次独有的 ENU 原点。室外约束失联后保留原变换、标注实时 Fix 失效并延续局部 LIO。此模式保持轮速、算法原生 IMU 原点、示例地理原点和上一地图的缓存与当前定位隔离。重启重新绑定；跨地图复用地理注册须另有确认。原仿真模式、显式传入原点与既有适配器清单保留行为。实车看到 GPS 数据与实测户外 GNSS 约束分别验收。
+
 ### 扩展点与所有者
 
 | 项目 | 本次设计 |
@@ -52,6 +60,18 @@
 - **回退入口**：撤下 `compose/campus-fastlivo2-rtk.yaml` 即可退回 `SDD-064` 单一 `odom` 模式，所有历史地图与任务契约完全兼容。
 
 ## 变更记录
+
+### 2026-12-03　车体定位清单与单天线故障复测
+
+AC-GNSS-8（1.0.1）要求重定位短基线提案同时收到实测覆盖、足够的测距和当前里程坐标系下的已知可通行栅格。以车体半径和安全余量构造从当前位置到候选终点的完整扫掠范围，包括转向、路径侧面和终点。任一覆盖缺口、范围内未知或占用栅格、越过地图边缘时拒绝提案。ROS 栅格原点可以旋转，负坐标使用向下取整。返回候选仍需要 Survey 的正常仲裁，准入函数只计算几何结果。
+
+1.0.1 按原导航评审输入复跑，无扫描、全未知仅一条远距射线、全方位近障均无提案；360 条已覆盖远距射线与可通行栅格得到 1.05 m 候选。新增检查包含栅格旋转、近侧未知和越图，Humble 联合通过 22 项。安装时 Survey 执行进程与定位桥应同时使用相同的公共几何准入版本。1.0.0 原包保留供审计。[原反例复跑](../../artifacts/verification/sdd065-gnss-upgrade-20261203/bootstrap-after.json) · [Humble 22 项](../../artifacts/verification/sdd065-gnss-upgrade-20261203/humble-regression-1.0.1.txt) · [1.0.1 发行清单](../../artifacts/verification/sdd065-gnss-upgrade-20261203/release-1.0.1.json)
+
+车体定位桥 1.0.0 通过 `--tracking-manifest` 选择既有 `SlamBackendManifest`，固定车体位姿与健康回执的发布者、端点 GID、启动身份和定位代次。现场清单接受 `/edge/slam/base_pose` 的 `explore_odom → base_foot`。传感器健康区分没有报文、收到明确无解、源未经登记和已收到合格报文。首次实测合格观测可以冻结 ENU 原点，产生全局约束还需要经过验证的天线杆臂和实际运动基线。GNSS 安装被撤下仅影响全局约束，局部 LIO 可继续使用。现场 GPS 端点、天线杆臂与选定 HD 地图的绝对注册仍待核实。
+
+AC-GNSS-6/7 的联合回归在隔离的 ROS 2 Humble 跑完 21 项，另一独立 Jazzy 实例通过 7 项。以单个真实 DDS 里程计消息和新 GGA 复测超时，过期后撤下当前位置，更新数保持零。两个合成输入分别以 50 Hz 和 10 Hz 驱动，连续轮速可见时覆盖落在两帧 LIO 之间的完整位移。单天线旋转 180° 后停在同一地点不能复用旧航向，10 次交替多径全部拒绝。复测命令为 `EDGE_TEST_GNSS_ROS=1 PYTHONPATH=.:tests:$PYTHONPATH python3 -m unittest test_vehicle_tracking_gnss test_fastlivo2_rtk_fusion test_outdoor_gnss_relocalization -v`，在独立 DDS 域执行。[Humble 联合回归](../../artifacts/verification/sdd065-gnss-upgrade-20261203/humble-regression.txt) · [Jazzy 回归](../../artifacts/verification/sdd065-gnss-upgrade-20261203/jazzy-regression.txt) · [过期里程计回执](../../artifacts/verification/sdd065-gnss-upgrade-20261203/dds-expired-odometry-after.json) · [GNSS 健康与坐标](../../artifacts/verification/sdd065-gnss-upgrade-20261203/dds-site-manifest-after.json) · [门控与异步位移](../../artifacts/verification/sdd065-gnss-upgrade-20261203/engine-after.json)
+
+站点在停车安全点切换桥接进程。安装包包含四个 Python 模块和清单，依赖文件的 SHA 在同目录发布记录里。回退时停用新桥，恢复原备份镜像、挂载和启动参数，发布者按旧契约重新出现。两个进程不得同时发布同一定位状态。跨进程重启的 ENU 注册需重新确认，扫描会话保留自己的原始里程代次。室外接入时在清单显式登记接收机话题与发布节点 FQN，通过站点标定记录提供实测的 `gnss_extrinsics`，在真实运动上另验掉星、重获及地图对准误差。此次接收机样例来自隔离 DDS 测试。[部署文件与 SHA-256](../../artifacts/verification/sdd065-gnss-upgrade-20261203/release.json)
 
 - **2026-11-27（实地勘察与规格立项）**：远程勘察车端 `NVIDIA Jetson Orin NX Super (16GB)`，确认 `lingao_mid360.urdf.xacro` 实测尺寸（`467×329×190 mm`，`base_foot`）、前俯 `40°` `front_mid360`（`192.168.123.210`）+ `RealSense D435` 共视组合、后向零共视 `rear_mid360`（`192.168.123.211`，仅用于局部避障）及单天线 `/rtk/gngga` JSON 协议，制定 `SDD-065` 融合规格与 `AC-1`–`AC-5`。
 - **2026-11-27（融合实现与校园 Gazebo 室内外消漂闭环验收）**：

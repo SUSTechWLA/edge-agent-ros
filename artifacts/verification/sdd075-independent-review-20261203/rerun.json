@@ -1,0 +1,94 @@
+{
+  "scope": "Isolated synthetic public inputs, default SDD-075 behavior, explicit tracking manifest disabled.",
+  "ros_distro": "humble",
+  "worktree_source_sha256": {
+    "edge_contracts/gnss_enu.py": "f47024aedd390028027f3ce5c6567153b7293cc76e04bb4395d3127ddb371523",
+    "edge_contracts/gnss_relocalization.py": "0eb6b1303b2761ce1d63c06f7e1d7a454ce9f7ca65453771fac00875f0ea6c29",
+    "perception/slam_gnss_bridge.py": "44876b0abd81e17d021e5ac79656d3261e120ae004903e3bd50306032808a889"
+  },
+  "warm_cache_rotated_in_place": {
+    "stored_yaw_deg": 0.0,
+    "physical_yaw_deg": 180.0,
+    "true_base_xy": [
+      0.0,
+      0.0
+    ],
+    "true_antenna_xy": [
+      0.08,
+      0.0
+    ],
+    "actual_antenna_shift_m": 0.16,
+    "aligned": true,
+    "method": "WARM_START_GNSS_VERIFIED",
+    "reported_map_base": {
+      "x": 0.1600244906554859,
+      "y": 1.2753531564158038e-09,
+      "yaw": 0.0
+    },
+    "reported_yaw_std_deg": 2.5,
+    "mode": "RTK_FIXED"
+  },
+  "navsatfix_unknown_covariance": {
+    "input": {
+      "status": 2,
+      "position_covariance_type": 0,
+      "position_covariance": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "normalized": {
+      "fix_quality": 4,
+      "quality_label": "RTK_FIXED",
+      "latitude": 43.123456,
+      "longitude": -77.123456,
+      "altitude": 130.0,
+      "satellites": 16,
+      "hdop": 0.9,
+      "diff_age": 0.5,
+      "admitted_tight": true,
+      "admitted_coarse": true,
+      "pos_std_m": 0.03,
+      "heading_rad": null,
+      "heading_std_rad": null
+    }
+  },
+  "expired_odometry": {
+    "number_of_odom_inputs": 1,
+    "odometry_stamp_ns": "1796283148468939721",
+    "fresh_gga_utc_hms": "073231.867975",
+    "status_after_quiet": {
+      "age_from_status_stamp_s": 3.398518252,
+      "aligned": true,
+      "map_pose": {
+        "x": 1.0,
+        "y": 2.0,
+        "yaw": 0.0
+      },
+      "mode": "PRIOR_ALIGNED",
+      "rtk_eligible": false,
+      "outliers_rejected": 0,
+      "updates_applied": 0
+    },
+    "fresh_gga_after_odom_expired": {
+      "age_from_status_stamp_s": 3.59847118,
+      "aligned": true,
+      "map_pose": {
+        "x": 1.0,
+        "y": 2.0,
+        "yaw": 0.0
+      },
+      "mode": "PRIOR_ALIGNED",
+      "rtk_eligible": true,
+      "outliers_rejected": 1,
+      "updates_applied": 0
+    }
+  }
+}

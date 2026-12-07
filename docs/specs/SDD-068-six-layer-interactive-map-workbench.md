@@ -78,3 +78,8 @@
   - **变更路径**：`exploration/survey_session.py`（新增 `_build_map_atlas` 有界只读投影）、`tests/system/campus_dynamic_map.py`、`console/web/exploration-mission.html`、`console/web/exploration-mission.css`、`console/web/exploration-local.js`、`console/web/exploration-campus.js`、`console/web/exploration-mission.js`、`tests/test_semantic_map_workbench.py`、`tests/map_semantic_workbench.test.mjs` 及归档证据 `artifacts/verification/sdd068-six-map-workbench-20261128/`。
   - **复测命令与结果**：`node --test tests/map_semantic_workbench.test.mjs`（`5/5`）、`python tests/system_suite.py --stages repository planner`、`python scripts/check_sdd.py --base main`、`git diff --check` 及浏览器 CDP 实测全部通过（`pageErrors = []`）。
   - **待验范围**：实车 `Jetson Orin NX` 在线运行 `FAST-LIVO2` 真彩点云流时的前端远程高帧率预览带宽压测。
+- **2026-12-02（主控制台 `#monitor` 三维/二维六层 ROAM 图谱融合）**：
+  - **原因**：用户希望直接在主控制台「实时监控」页签的 3D（`EdgeCockpit`）与 2D（`EdgeMap`）局部感知地图中切换并叠加全部六种 ROAM 地图图层，无需跳转暗色独立子页。
+  - **变更路径**：新增 `console/web/monitor-roam-atlas.js`（`EdgeMonitorAtlas` 纯计算与三维/二维图层叠加器），更新 `console/web/index.html`（在 `#monitor` 内嵌入浅色 `#monitor-six-map-deck` 六卡切换器、`#monitor-atlas-bar` 上下文控件与 `#monitor-semantic-ribbon` 语义实体快捷自然语言指令条）、`console/web/cockpit.css`、`console/web/cockpit.js`（三维地面热力格着色 + 全模式融合语义区底纹 + 三维语义拓扑分区/设施/材质路边/实时观测目标叠加与 3D 点击拾取）、`console/web/map.js`（二维同源叠图）及 `tests/map_semantic_workbench.test.mjs`。
+  - **复测命令与结果**：`node --test tests/calibration_studio.test.mjs tests/human_interaction.test.mjs tests/map_semantic_workbench.test.mjs`、`python -m unittest tests.test_package_boundaries tests.test_selection tests.repository_contract -v`、`python scripts/check_sdd.py --base HEAD`、`git diff --check` 与本地 Gazebo 实跑浏览器实测验证。
+  - **待验范围**：待灵遨实车充电上线后同步推送前端静态文件并实测实车点云与六层图谱叠加效果。

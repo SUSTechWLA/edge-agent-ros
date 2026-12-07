@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Edge Agent ROS (v1.0.0) — Verifiable Language-Driven Embodied Autonomy</title>
+  <title>Edge Agent ROS (v1.1.1) — Verifiable Language-Driven Embodied Autonomy &amp; 3D Digital Twin Cockpit</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -558,15 +558,17 @@
     <div class="topnav-inner">
       <a class="brand" href="#top">
         <span>Edge Agent ROS</span>
-        <span class="tag-pill">v1.0.0 Real-Robot Ready</span>
+        <span class="tag-pill">v1.1.1 · 3D Cockpit &amp; HIL UI</span>
       </a>
       <div class="nav-links">
         <a href="#showcase">实测演示</a>
+        <a href="#cockpit-ui">3D 驾驶舱与 UI 升级</a>
         <a href="#abstract">核心思想</a>
         <a href="#interactive-atlas">六层交互地图</a>
         <a href="#architecture">DSH×ROAM 架构</a>
         <a href="#comparison">方案对比</a>
         <a href="#hardware">实车与版本治理</a>
+        <a href="../architecture/team-sharing.html">技术分享 Deck ↗</a>
         <a href="../wiki/Home.md">GitHub Wiki ↗</a>
       </div>
     </div>
@@ -575,7 +577,7 @@
   <header class="hero" id="top">
     <div class="hero-inner">
       <div class="venue-banner">
-        <span>Release Milestone v1.0.0</span>
+        <span>Release Milestone v1.1.1 (SDD-064 ~ SDD-073)</span>
         <span>·</span>
         <span>Inspired by ROAM (Science Robotics) &amp; DeepSeek Harness (dsh)</span>
       </div>
@@ -583,22 +585,24 @@
         Bridging Language Reasoning, Six-Layer Semantic Costmaps, and Verifiable Control for Real-World Robot Autonomy
       </h1>
       <p class="paper-subtitle">
-        一套面向单机边缘计算单元（Jetson Orin NX / RK3588）的可验证具身智能 ROS 2 系统：打通「传感器移动自动标定 → 零先验空白探索建图 → ROAM 四通道长程与拓扑自然语言导航 → 异构底盘与 SLAM 无关实车闭环」。
+        一套面向单机边缘计算单元（Jetson Orin NX / RK3588）的可验证具身智能 ROS 2 系统：打通「传感器移动自动标定 → 零先验空白探索建图 → ROAM 四通道长程与拓扑自然语言导航 → 异构底盘与 SLAM 无关实车闭环」，并全面升级<strong>零构建 3D 数字孪生驾驶舱、通用人机协同中心与全视图任务暂停/恢复交互（SDD-071 ~ 073）</strong>。
       </p>
       <div class="pillar-tags">
         <span>DSH Plugin/Service/Tool 三元解耦</span>
         <span>ROAM 四通道语义代价委托</span>
+        <span>3D URDF 数字孪生驾驶舱 (SDD-071)</span>
+        <span>通用人机协同中心 + 暂停恢复 (SDD-072/073)</span>
+        <span>C++20 -O3 稳态感知 (-95% 闪烁)</span>
         <span>SLAM-Agnostic 双帧消漂 (97.5%)</span>
-        <span>5 类异构本体适配 (Wheeled/Legged/UAV)</span>
         <span>Claude / GPT-Astra 自修复与 20Hz 直接控车护盾</span>
-        <span>C++20 后置独立停稳见证</span>
       </div>
       <div class="cta-row">
-        <a class="btn accent" href="../wiki/Home.md">📖 打开 GitHub Wiki 全景百科</a>
-        <a class="btn" href="https://github.com/ChaosOrderAI/dsh-edge-agent-ros">💻 GitHub 代码仓</a>
-        <a class="btn secondary" href="#interactive-atlas">🗺️ 交互体验六层语义图谱</a>
+        <a class="btn accent" href="#cockpit-ui">🖥️ 体验新一代 3D 驾驶舱 UI</a>
+        <a class="btn" href="../wiki/Home.md">📖 GitHub Wiki 全景百科</a>
+        <a class="btn secondary" href="../architecture/team-sharing.html">🎞️ 全景架构技术分享 Deck</a>
+        <a class="btn secondary" href="#interactive-atlas">🗺️ 六层语义图谱</a>
         <a class="btn secondary" href="../../deploy/robot/README.md">🤖 实车上车手册 (LingAo + Orin NX)</a>
-        <a class="btn secondary" href="../engineering-governance.md">📏 代码·分支·Tag·AI 规范</a>
+        <a class="btn secondary" href="https://github.com/ChaosOrderAI/dsh-edge-agent-ros">💻 GitHub 代码仓</a>
       </div>
     </div>
   </header>
@@ -638,13 +642,34 @@
             <div class="metric-lbl">断头路 / 台阶零误动作</div>
             <div class="metric-sub">几何单调硬否决 + 边界面板解释</div>
           </div>
+          <div class="metric-card">
+            <div class="metric-val">-95.0%</div>
+            <div class="metric-lbl">实机激光/栅格静止闪烁</div>
+            <div class="metric-sub">C++20 -O3 滤噪 0.42ms · 10.1 Hz</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">SDD-071~073</div>
+            <div class="metric-lbl">3D 驾驶舱 · 人机协同 · 暂停</div>
+            <div class="metric-sub">零构建 URDF 孪生 · 实车 Orin 验收</div>
+          </div>
         </div>
 
         <div class="section-header">
-          <div class="eyebrow">Closed-Loop Demonstrations</div>
-          <h2>全自然语言驱动的具身闭环实录</h2>
-          <p class="section-desc">所有演示均在真实 ROS 2 + C++20 运动内核与 Gazebo 物理仿真/板端容器中闭环录制，由零控制权 PromoStudio 自动导播生成。</p>
+          <div class="eyebrow">Closed-Loop &amp; UI Upgrade Demonstrations</div>
+          <h2>全自然语言闭环与新一代 3D 驾驶舱 UI 实录</h2>
+          <p class="section-desc">所有演示均基于真实 ROS 2 + C++20 运动与感知内核、Orin NX 实机验收证据及 Gazebo 高保真测绘仿真录制生成。</p>
         </div>
+
+        <article class="video-card" style="margin-bottom: 1.35rem;">
+          <video controls muted loop playsinline preload="metadata"
+            poster="../../artifacts/verification/monitor-desktop-20261130/desktop-1440x900.png"
+            src="assets/cockpit-ui-showcase.mp4"></video>
+          <div class="video-caption">
+            <h3><span>★ 新一代零构建 3D 数字孪生驾驶舱与人机协同 UI 升级宣传片</span><span class="badge teal">SDD-071 ~ 073 · Orin NX 实机验收</span></h3>
+            <p>完整展示升级后的观测台交互体验：按真实 URDF/DAE 渲染的灵遨四驱车体与 6 传感器热点浮窗、激光真彩/来源色/RViz 20 段高程三模式切换、统一规划路径与 ROAM 扫掠走廊叠加、跨页签 SVG/语音人机协同中心、全视图一键暂停锁车恢复，以及独立按需 <code>#calibration</code> 标定页签。</p>
+            <span class="cmd-quote">http://&lt;robot&gt;:8765/#monitor · 360 ms 实时刷新 · 零构建原生 Canvas 3D · 0 控制台报错</span>
+          </div>
+        </article>
 
         <div class="video-grid">
           <article class="video-card">
@@ -690,6 +715,61 @@
               <span class="cmd-quote">“自主探索当前区域并发布地图” → “先去前广场看看，再去南露台”</span>
             </div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upgraded 3D Digital Twin Cockpit & HIL UI Showcase (SDD-071 ~ SDD-073) -->
+    <section id="cockpit-ui">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Next-Gen Web Console · SDD-071 / SDD-072 / SDD-073</div>
+          <h2>新一代 3D 数字孪生驾驶舱、通用人机协同与全局暂停恢复</h2>
+          <p class="section-desc">告别笨重的桌面 RViz 与分散文字卡片：零构建原生 Web 观测台在一屏内统一实时 3D 融合点云、URDF 车体热点浮窗、规划走廊、跨页签语音/SVG 人机协同引导与一键任务暂停锁车。</p>
+        </div>
+
+        <div class="atlas-shell" style="margin-bottom: 1.4rem;">
+          <div class="atlas-tabs" role="tablist" id="cockpit-tabs">
+            <button class="atlas-tab active" data-cockpit="0">① 3D 驾驶舱 · 相机真彩投色 (1440×900)</button>
+            <button class="atlas-tab" data-cockpit="1">② 3D 驾驶舱 · 传感器来源着色</button>
+            <button class="atlas-tab" data-cockpit="2">③ RGB-D 点云与空间语义依据</button>
+            <button class="atlas-tab" data-cockpit="3">④ 移动端窄屏响应式监控 (390px)</button>
+          </div>
+
+          <div class="atlas-body">
+            <div class="atlas-stage">
+              <img id="cockpit-img"
+                src="../../artifacts/verification/monitor-desktop-20261130/desktop-1440x900.png"
+                alt="3D Digital Twin Cockpit Preview" />
+            </div>
+            <div class="atlas-info">
+              <div id="cockpit-badges" class="meta-badges"></div>
+              <h3 id="cockpit-title"></h3>
+              <p id="cockpit-desc"></p>
+              <div id="cockpit-formula" class="formula-card"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="info-card">
+            <h3>🧊 3D 数字孪生驾驶舱与 C++20 稳态感知（SDD-071）</h3>
+            <ul>
+              <li><strong>真实 URDF/DAE 本体建模</strong>：按 <code>lingao_mid360.urdf.xacro</code> 精准呈现四轮圆柱轮胎、车头 40° 斜面、双 Mid-360、D435 双目、Orin 散热片与 RTK 天线，支持 <code>3D 跟随 / 第一视角 / 3D 俯视 / 2D 栅格</code> 与 <code>↻ 旋转 / ✥ 移动</code>。</li>
+              <li><strong>可拖拽实时传感器浮窗</strong>：点击车体 6 处传感器引脚弹出实时 RGB/深度、单雷达高密 3D 点云、RTK/IMU/底盘仪表，支持多浮窗同开拖拽。</li>
+              <li><strong>三模式着色 + 统一规划走廊</strong>：未标定默认 RViz 20 段高程色谱，标定后经 <code>active_calibration.json</code> 零重启热刷新激光真彩融合；同图叠加 <code>nav_msgs/Path</code> 与 ROAM <code>±0.24m</code> 扫掠走廊。</li>
+              <li><strong>C++20 -O3 四层稳态去抖</strong>：Orin NX 实机滤噪 <code>0.42 ms</code>、栅格 <code>85 µs</code>，静止 <code>/scan</code> 闪烁 <code>-95.0%</code>、地图闪烁栅格 <code>-94.6%</code>。</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h3>🤝 人机协同中心、全局暂停恢复与页签隔离（SDD-072 / 073）</h3>
+            <ul>
+              <li><strong>跨页签人机协同中心（SDD-072）</strong>：支持 <code>physical_action / confirm / choice / text_answer / form_input</code> 5 类通用请求；无待处理时零布局增量，需协助时自动触发顶栏角标、高辨识提醒条、可选中文语音与右侧无裁切 SVG 动作指引抽屉。</li>
+              <li><strong>全视图一键暂停与恢复（SDD-073）</strong>：在 <code>#sessions / #monitor / #review / #calibration</code> 与 HIL 横幅统一提供 <code>PAUSED</code> 控制；保留在途步骤进度、立即锁止底盘并静默待介入提醒，重启不丢失。</li>
+              <li><strong>标定工位独立页签隔离（AC-18）</strong>：按需显示顶栏 <code>#calibration</code> 页签，切离即停相机 JPEG/预检轮询省下板端算力，后台继续为 3D 地图走廊与 HIL 供数。</li>
+              <li><strong>零 404 统一导航</strong>：消除「现场感知」重复入口（旧书签 <code>#field/#live</code> 自动跳转 <code>#monitor</code>），<code>field-review.html</code> 专注归档任务与签名 RGB-D 回执复核。</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -805,7 +885,7 @@
                 <th>能力与安全维度</th>
                 <th>扁平 LLM 直连 ROS / 端到端像素选点</th>
                 <th>ROAM 原论文（Science Robotics）</th>
-                <th>Edge Agent ROS (<code>v1.0.0</code>)</th>
+                <th>Edge Agent ROS (<code>v1.1.1</code>)</th>
               </tr>
             </thead>
             <tbody>
@@ -838,6 +918,12 @@
                 <td>接口返回即视为完成，无幂等账本</td>
                 <td>科研实验日志</td>
                 <td class="highlight"><strong>唯一 <code>operation_id</code> 账本 + C++20 连续停稳见证 + SDD/SemVer Tag/多 AI 强门禁</strong></td>
+              </tr>
+              <tr>
+                <td><strong>现场观测、人机协同与任务可控性</strong></td>
+                <td>依赖笨重桌面 RViz 或命令行日志，无统一人工介入与安全暂停</td>
+                <td>内部调试界面</td>
+                <td class="highlight"><strong>零构建 3D URDF 数字孪生驾驶舱（<code>#monitor</code>）+ 语音/SVG 人机协同中心（SDD-072）+ 全视图锁车暂停恢复（SDD-073）</strong></td>
               </tr>
             </tbody>
           </table>
@@ -901,9 +987,9 @@ git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime for v1.0.0"</code></pre>
   title        = {Edge Agent ROS: Verifiable Language-Driven Embodied Autonomy via Semantic-Spatial Delegation and Dual-Track Harness},
   author       = {ChaosOrderAI Team},
   year         = {2026},
-  version      = {1.0.0},
+  version      = {1.1.1},
   url          = {https://github.com/ChaosOrderAI/dsh-edge-agent-ros},
-  note         = {ROS 2 C++20/Python Embodied Agentic Stack with 6-Layer ROAM Semantic Atlas and Heterogeneous Hardware Adapters}
+  note         = {ROS 2 C++20/Python Embodied Agentic Stack with 6-Layer ROAM Semantic Atlas, 3D Digital Twin Cockpit, and Human-in-the-Loop Controls}
 }</code></pre>
         </div>
       </div>
@@ -912,8 +998,10 @@ git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime for v1.0.0"</code></pre>
 
   <footer>
     <p>
-      <strong>Edge Agent ROS (<code>v1.0.0</code>)</strong> ·
+      <strong>Edge Agent ROS (<code>v1.1.1</code>)</strong> ·
+      <a href="../architecture/team-sharing.html">技术分享 Deck</a> ·
       <a href="../wiki/Home.md">GitHub Wiki</a> ·
+      <a href="../console.md">观测台与 3D 驾驶舱手册</a> ·
       <a href="../engineering-governance.md">代码与 AI 开发规范</a> ·
       <a href="../../CHANGELOG.md">CHANGELOG</a> ·
       <a href="../README.md">文档总目录</a>
@@ -1055,12 +1143,12 @@ git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime for v1.0.0"</code></pre>
         subbar.innerHTML = "";
       }
 
-      document.querySelectorAll(".atlas-tab").forEach((tab, idx) => {
+      document.querySelectorAll("#interactive-atlas .atlas-tab").forEach((tab, idx) => {
         tab.classList.toggle("active", idx === activeLayer);
       });
     }
 
-    document.querySelectorAll(".atlas-tab").forEach(tab => {
+    document.querySelectorAll("#interactive-atlas .atlas-tab").forEach(tab => {
       tab.addEventListener("click", () => {
         activeLayer = Number(tab.dataset.layer);
         activeVariant = 0;
@@ -1078,6 +1166,71 @@ git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime for v1.0.0"</code></pre>
         e.target.textContent = "请手动选中复制";
       }
     });
+
+    const COCKPIT_VIEWS = [
+      {
+        title: "① 3D 数字孪生驾驶舱 · 相机真彩投色点云（1440×900 首屏）",
+        badges: [
+          { text: "SDD-071 AC-11~15", cls: "teal" },
+          { text: "激光真彩 2,759 点逐点核对", cls: "blue" }
+        ],
+        desc: "1440×900 首屏零滚动一屏呈现：精确 URDF/DAE 灵遨四驱车体、6 枚互不遮挡的传感器引线热点、基于深度一致性门限的相机真彩投色 3D 激光点云、带来源依据的空间语义标签（观测候选 vs 场景先验），以及右侧 6/6 传感器新鲜度、四向净空雷达与同帧 RGB 预览。",
+        formula: "URL: http://<robot>:8765/#monitor  (360 ms live refresh, 0 write requests)\nModes: 3D 跟随 / 第一视角 / 3D 俯视 / 2D 栅格 · ↻ 旋转 / ✥ 移动\nColor: 相机真彩优先 (RGB) / 传感器来源 / RViz 20段高程 (未标定自动切换)",
+        img: "../../artifacts/verification/monitor-desktop-20261130/desktop-1440x900.png"
+      },
+      {
+        title: "② 3D 数字孪生驾驶舱 · 传感器来源着色（双 Mid-360 + D435）",
+        badges: [
+          { text: "同帧几何零抖动切换", cls: "amber" },
+          { text: "前 3,463 + 后 1,000 + D435 650 点", cls: "teal" }
+        ],
+        desc: "在「相机真彩优先」与「传感器来源」之间切换时完全复用同帧点坐标：黄绿前向 Mid-360、橙红后向 Mid-360 与青蓝 D435 近场深度估投一目了然，配合 C++20 -O3 静止态 6 帧玫瑰扫描共识稳态滤波，彻底消除静态扫描闪烁。",
+        formula: "Engine: src/edge_perception_cpp (-O3) · 滤噪 0.42 ms · 栅格 85 µs · 10.1 Hz\nStabilization: /scan 闪烁 -95.0% · 地图闪烁栅格 -94.6% · 运动态零延迟清空",
+        img: "../../artifacts/verification/monitor-desktop-20261130/desktop-source-1440x900.png"
+      },
+      {
+        title: "③ 已配准 RGB-D 真彩点云与有来源空间语义标签",
+        badges: [
+          { text: "EdgeCockpitSemantics", cls: "blue" },
+          { text: "缺帧/时钟回退自动清旧", cls: "rose" }
+        ],
+        desc: "独立消费同帧配准的 RGB-D PointCloud2 与空间语义观测；点击「查看标签依据」可核对每条标签的坐标系、采样时间域与观测来源，缺流或仿真钟回退时自动清除过期点云与标签，绝不把旧标签强附到邻近障碍。",
+        formula: "Contract: cockpit.rgbd_cloud (paired XYZ + RGB) & cockpit_semantics.py\nCalibration Hot-Reload: active_calibration.json (零重启刷新真彩 + 30天复标定提醒)",
+        img: "../../artifacts/verification/monitor-interaction-20261130/monitor-ros-rgb.png"
+      },
+      {
+        title: "④ 移动端 / 窄屏现场响应式监控（390px 零横向溢出）",
+        badges: [
+          { text: "手机现场随手巡检", cls: "teal" },
+          { text: "支持 SDD-072 语音与 SDD-073 暂停", cls: "amber" }
+        ],
+        desc: "面向手持手机/平板跟车调试优化的 390px 窄屏布局：无横向溢出，保留 3D/2D 视图切换、方向净空读数、传感器数据源检查及键盘焦点恢复；配合 SDD-072 语音/SVG 抽屉与 SDD-073 一键暂停锁车，站在车旁 1–2 米即可安全配合标定与巡检。",
+        formula: "Verified: console_browser.mjs --monitor (1440×900 / 1920×1080 / 390px)\nTabs: #sessions · #monitor · #review · #events · #calibration (按需隔离)",
+        img: "../../artifacts/verification/monitor-interaction-20261130/monitor-390.png"
+      }
+    ];
+
+    let activeCockpit = 0;
+    function renderCockpit() {
+      const item = COCKPIT_VIEWS[activeCockpit];
+      document.getElementById("cockpit-img").src = item.img;
+      document.getElementById("cockpit-title").textContent = item.title;
+      document.getElementById("cockpit-desc").textContent = item.desc;
+      document.getElementById("cockpit-formula").textContent = item.formula;
+      document.getElementById("cockpit-badges").innerHTML = item.badges
+        .map(b => `<span class="badge ${b.cls}">${b.text}</span>`)
+        .join("");
+      document.querySelectorAll("#cockpit-tabs .atlas-tab").forEach((tab, idx) => {
+        tab.classList.toggle("active", idx === activeCockpit);
+      });
+    }
+    document.querySelectorAll("#cockpit-tabs .atlas-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        activeCockpit = Number(tab.dataset.cockpit);
+        renderCockpit();
+      });
+    });
+    renderCockpit();
 
     renderAtlas();
   </script>

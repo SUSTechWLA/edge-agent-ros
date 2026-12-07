@@ -1,0 +1,200 @@
+/* Edge Agent ROS console theme.
+   Semantic tokens for the light and dark palettes plus the shared design layer.
+   Linked after the page stylesheets so the design layer can add depth without
+   replacing the per-page layout rules. Generated token names from
+   scripts/console_theme_tokens.py are resolved here. */
+
+:root{
+  color-scheme:light;
+  --bg:#f1f3ed;
+  --surface:#ffffff;
+  --surface-2:#eaf0e8;
+  --surface-hover:#eff3ec;
+  --surface-selected:#e2f0e8;
+  --text:#172e33;
+  --text-2:#546b6c;
+  --text-3:#566a67;
+  --border:#d7ddd3;
+  --border-strong:#bccabf;
+  --brand:#115b50;
+  --brand-strong:#0d4b42;
+  --brand-fg:#115b50;
+  --brand-border:#b7d5c8;
+  --accent:#c8f17c;
+  --accent-fg:#4f6810;
+  --ok:#1c8f6c;
+  --ok-fg:#186451;
+  --ok-soft:#e0f1dd;
+  --ok-border:#c8e2cc;
+  --warn:#c98118;
+  --warn-fg:#83491e;
+  --warn-soft:#fff1d9;
+  --warn-border:#eccb9a;
+  --danger:#c0392b;
+  --danger-fg:#953d29;
+  --danger-soft:#fdecea;
+  --danger-border:#ebc2bc;
+  --info:#2b6f9c;
+  --info-fg:#264b6f;
+  --info-soft:#e6f0f9;
+  --info-border:#b8cfe5;
+  --focus:#de8b28;
+  --stage-bg:#102b30;
+  --shadow-1:0 1px 2px rgba(19,43,25,.08);
+  --shadow-2:0 10px 30px rgba(16,43,48,.08);
+  --glow:0 0 0 3px rgba(17,91,80,.16);
+  --sheen:rgba(255,255,255,.75);
+  --backdrop:rgba(12,37,41,.55);
+  --on-accent:#152e27;
+  --on-brand:#ffffff;
+  --nav-bg:#152f32;
+  --nav-text:#ffffff;
+  --nav-muted:#bdceca;
+  --nav-border:rgba(255,255,255,.14);
+  --nav-brand:#7fe0cf;
+  --nav-ok:#c4eb83;
+  --nav-warn:#ffb44c;
+  --nav-danger:#ff8a70;
+  --nav-info:#8cc4f8;
+  --stage-text:#d7e8e2;
+  --stage-muted:#a3bdb7;
+  --stage-border:#2f4d51;
+}
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#070d0f;
+  --surface:#0f191b;
+  --surface-2:#142221;
+  --surface-hover:#1a2b2c;
+  --surface-selected:#12292a;
+  --text:#e6f0ec;
+  --text-2:#9bb0ac;
+  --text-3:#7d9491;
+  --border:#1f3337;
+  --border-strong:#2e484c;
+  --brand:#1b7566;
+  --brand-strong:#228a78;
+  --brand-fg:#5fe0c2;
+  --brand-border:#25594f;
+  --accent:#c8f17c;
+  --accent-fg:#c8f17c;
+  --ok:#3fbf94;
+  --ok-fg:#6fdcab;
+  --ok-soft:#10261f;
+  --ok-border:#1f4a3b;
+  --warn:#d99a3c;
+  --warn-fg:#f0b060;
+  --warn-soft:#2a2113;
+  --warn-border:#4d3c1c;
+  --danger:#c0392b;
+  --danger-fg:#f08a78;
+  --danger-soft:#2b1714;
+  --danger-border:#532722;
+  --info:#4c93c7;
+  --info-fg:#7cc4f0;
+  --info-soft:#10222b;
+  --info-border:#1e4257;
+  --focus:#f5b04a;
+  --stage-bg:#08181c;
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 14px 38px rgba(0,0,0,.5);
+  --glow:0 0 0 3px rgba(95,224,194,.18);
+  --sheen:rgba(255,255,255,.05);
+  --backdrop:rgba(3,8,10,.72);
+  --on-accent:#0b1618;
+  --on-brand:#f2fbf8;
+  --nav-bg:#0b1618;
+  --nav-text:#e6f0ec;
+  --nav-muted:#9bb0ac;
+  --nav-border:rgba(255,255,255,.10);
+  --nav-brand:#5fe0c2;
+  --nav-ok:#c4eb83;
+  --nav-warn:#ffb44c;
+  --nav-danger:#ff8a70;
+  --nav-info:#8cc4f8;
+  --stage-text:#d7e8e2;
+  --stage-muted:#a3bdb7;
+  --stage-border:#2f4d51;
+}
+
+/* ---------- shared design layer ---------- */
+
+body{
+  background-image:
+    radial-gradient(1100px 520px at 12% -12%, rgba(102,223,209,.10), transparent 62%),
+    radial-gradient(900px 480px at 100% -6%, rgba(200,241,124,.08), transparent 58%);
+  background-attachment:fixed;
+}
+:root[data-theme="dark"] body{
+  background-image:
+    radial-gradient(1100px 560px at 10% -14%, rgba(95,224,194,.13), transparent 60%),
+    radial-gradient(900px 520px at 100% -8%, rgba(200,241,124,.07), transparent 58%),
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto,auto,56px 56px,56px 56px;
+}
+
+::selection{background:var(--accent);color:#0b1618}
+
+/* panels gain a hairline highlight and a soft elevation */
+.panel,.card,.cal-subcard,.review-history,.session-directory,.session-reader{
+  box-shadow:var(--shadow-1), inset 0 1px 0 var(--sheen);
+}
+
+/* controls keep their own colours and gain a subtle sheen */
+button,.button,.pill-action{
+  background-image:linear-gradient(180deg, var(--sheen), transparent 60%);
+  transition:background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+button:not(:disabled):hover,.button:not(:disabled):hover{box-shadow:var(--shadow-1)}
+.primary,button.primary,.button.primary{
+  box-shadow:var(--shadow-1), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.primary:not(:disabled):hover,button.primary:not(:disabled):hover{box-shadow:var(--shadow-2), inset 0 1px 0 rgba(255,255,255,.18)}
+:root[data-theme="dark"] .primary,
+:root[data-theme="dark"] button.primary,
+:root[data-theme="dark"] .button.primary{box-shadow:var(--shadow-1), inset 0 1px 0 rgba(255,255,255,.14)}
+
+/* navigation text stays legible on the dark header in both themes */
+.topbar,header,header .top,.top-inner{color:var(--nav-text)}
+.topbar a,header a,header .top a{color:var(--nav-text)}
+
+/* navigation reads as glass over the page */
+.topbar,header.top,header .top{backdrop-filter:blur(10px) saturate(1.2)}
+.topbar{box-shadow:0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(4,12,14,.28)}
+
+/* numerals and status read as instrument readouts */
+.metric strong,.metrics strong,.clock strong,.session-filters strong,
+.review-states strong,.fusion-body dd,.sensor-fields b{font-variant-numeric:tabular-nums}
+.metric strong{letter-spacing:-.035em}
+.pip.ok,.chip-pip.live,.nav-dot[data-tone="active"]{box-shadow:0 0 0 4px rgba(196,235,131,.16)}
+
+/* inputs and dialogs follow the palette */
+input,select,textarea{transition:border-color .16s ease, box-shadow .16s ease}
+input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:var(--glow)}
+dialog{box-shadow:var(--shadow-2)}
+dialog::backdrop{background:var(--backdrop)}
+
+/* theme toggle */
+.theme-toggle{
+  display:inline-flex;align-items:center;gap:.4rem;
+  border-radius:999px;padding:.3rem .7rem;
+  font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08);color:inherit;
+  box-shadow:none;background-image:none;
+}
+.theme-toggle:hover{background:rgba(255,255,255,.16)}
+.theme-toggle-icon{width:14px;height:14px;border-radius:50%;flex:0 0 auto;
+  background:radial-gradient(circle at 35% 35%, #fff, var(--accent) 70%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+:root[data-theme="dark"] .theme-toggle-icon{
+  background:radial-gradient(circle at 35% 35%, #fff, #7dd3fc 70%);
+  box-shadow:0 0 8px rgba(125,211,252,.55)}
+.theme-toggle-floating{position:fixed;right:1rem;bottom:1rem;z-index:40;
+  background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:var(--shadow-2)}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+}

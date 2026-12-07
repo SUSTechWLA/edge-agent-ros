@@ -1,0 +1,87 @@
+# Local Docker resource-emulation overlay for NVIDIA Jetson Orin NX (16GB / 8GB) (SDD-084 AC-5).
+# Enforces zero-swap hard memory limits (mem_limit == memswap_limit), calibrated x86->A78AE CPU quotas,
+# bounded /dev/shm & pids_limit, and zero-rclpy CoreHttpBridge consolidation.
+name: edge-emulate-orin-nx
+
+x-emulate-orin-common: &orin-common
+  image: ${EDGE_EMULATE_IMAGE:-edge-agent-ros/hardware:v0.1}
+  pull_policy: never
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &orin-env
+    ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:-86}
+    ROS_LOCALHOST_ONLY: "1"
+    RMW_IMPLEMENTATION: ${EDGE_RMW:-rmw_cyclonedds_cpp}
+    ROS_HOME: /tmp/ros
+    ROS_LOG_DIR: /tmp/ros/log
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MALLOC_ARENA_MAX: "2"
+    PYTHONDONTWRITEBYTECODE: "1"
+    EDGE_FAST_GRID_LIB: /opt/edge/install/lib/libedge_fast_grid.so
+    EDGE_SESSION_WAL_MODE: "1"
+
+services:
+  realtime:
+    <<: *orin-common
+    network_mode: host
+    ipc: shareable
+    shm_size: "128m"
+    cpus: "${EDGE_ORIN_RT_CPUS:-0.65}"
+    mem_limit: "${EDGE_ORIN_RT_MEM:-224m}"
+    memswap_limit: "${EDGE_ORIN_RT_MEM:-224m}"
+    pids_limit: 96
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+    volumes:
+      - orin-core-state:/var/lib/edge-agent
+      - orin-survey-maps:/var/lib/edge-survey-maps:ro
+    command:
+      - /opt/edge/install/lib/edge_gateway/edge_realtime_node
+      - --threads
+      - "3"
+      - --gateway-cmd-topic
+      - /edge/cmd_vel_raw
+      - --ros-args
+      - -p
+      - core_http_port:=8129
+
+  control-plane:
+    <<: *orin-common
+    network_mode: host
+    ipc: "service:realtime"
+    cpus: "${EDGE_ORIN_CTRL_CPUS:-0.45}"
+    mem_limit: "${EDGE_ORIN_CTRL_MEM:-384m}"
+    memswap_limit: "${EDGE_ORIN_CTRL_MEM:-384m}"
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+    environment:
+      <<: *orin-env
+      PYTHONPATH: /opt/edge
+      EDGE_CORE_BRIDGE_URL: http://127.0.0.1:8129
+      EDGE_AGENT_MAX_HTTP_WORKERS: "12"
+      EDGE_ENABLE_FACTS: "1"
+      EDGE_SURVEY_MODE: attended_hardware
+      EDGE_HARDWARE_AUTONOMY_ACK: "1"
+      EDGE_SURVEY_CONFIG: /opt/edge/capabilities/hardware-autonomy/site-default.json
+      EDGE_SURVEY_STATE: /var/lib/survey/sessions.json
+      EDGE_SURVEY_REGISTRY: /opt/edge/capabilities/hardware-autonomy/runtime
+      EDGE_SURVEY_AGENT: http://127.0.0.1:8090
+      EDGE_MAPS_STATE: /var/lib/edge-survey-maps
+    volumes:
+      - orin-task-state:/var/lib/edge-tasks
+      - orin-survey-maps:/var/lib/edge-survey-maps
+      - orin-survey-state:/var/lib/survey
+    command:
+      - python3
+      - -B
+      - /opt/edge/scripts/embedded_control_plane.py
+
+volumes:
+  orin-core-state:
+  orin-task-state:
+  orin-survey-maps:
+  orin-survey-state:

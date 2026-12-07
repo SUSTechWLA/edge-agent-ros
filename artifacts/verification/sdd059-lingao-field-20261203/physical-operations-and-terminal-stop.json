@@ -1,0 +1,385 @@
+{
+  "scope": "Physical operations and final native stop only. Calibration fit, holdouts, and acceptance of sensor observations are owned by the calibration service. Displacement is endpoint distance measured by the chassis in odom, not driven path length or independent external ground truth.",
+  "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+  "readback": "The controller database /state/physical.sqlite was opened in SQLite URI mode=ro. Every listed step has a distinct original operation ID ending in /step/<number>. Only chassis-motion operations are counted.",
+  "by_phase": [
+    {
+      "phase": "previous measuring stage, before remote replacement",
+      "receipt_file": "four-view-motions-and-stop.json",
+      "steps": [
+        13,
+        16,
+        19,
+        22
+      ],
+      "count": 4,
+      "terminal_states": [
+        "SUCCEEDED"
+      ],
+      "all_settled": true,
+      "sum_endpoint_distances_m": 1.7910658158075399
+    },
+    {
+      "phase": "replacement measuring stage r2",
+      "count": 9,
+      "terminal_states": [
+        "SUCCEEDED"
+      ],
+      "all_settled": true,
+      "sum_endpoint_distances_m": 4.802397810344396,
+      "operations": [
+        {
+          "step": 26,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.62cf6bac4185f2eac34a",
+            "sample_count": 31,
+            "start_pose": [
+              0.3453890150564944,
+              -0.1847025984599959,
+              -0.03378463681091652
+            ],
+            "stop_pose": [
+              0.23860312657680685,
+              -0.1891511331039358,
+              0.04566453137479975
+            ],
+            "position_error_m": 0.03319027553318518,
+            "heading_error_rad": 0.013429408220861395,
+            "measured_translation_m": 0.1068785078436006,
+            "max_linear_mps": 0.00035805082703686765,
+            "max_angular_radps": 0.0010314159288498303,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T05:58:11.287+00:00",
+            "quiet_duration_s": 1.52831
+          }
+        },
+        {
+          "step": 29,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.440f2fa815072067b557",
+            "sample_count": 31,
+            "start_pose": [
+              0.23866337778674915,
+              -0.18908576472307514,
+              0.046020688834841394
+            ],
+            "stop_pose": [
+              -0.054009691261955234,
+              -0.18759574554735983,
+              -0.028485070750312463
+            ],
+            "position_error_m": 0.027448766990126206,
+            "heading_error_rad": 0.015286378346831556,
+            "measured_translation_m": 0.2926768619203296,
+            "max_linear_mps": 0.0003581498758479372,
+            "max_angular_radps": 0.0013751193750293717,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T05:58:34.407+00:00",
+            "quiet_duration_s": 1.51982
+          }
+        },
+        {
+          "step": 32,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.11b417d23b54c016bd81",
+            "sample_count": 31,
+            "start_pose": [
+              -0.053986410617569154,
+              -0.18753826461254008,
+              -0.02933477071316157
+            ],
+            "stop_pose": [
+              -0.34381665441131465,
+              -0.2362875183193416,
+              -0.01878684593391834
+            ],
+            "position_error_m": 0.02686549954680716,
+            "heading_error_rad": 0.004454179340607704,
+            "measured_translation_m": 0.29390144598914797,
+            "max_linear_mps": 0.0002832109440172497,
+            "max_angular_radps": 0.001031428185858598,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T05:59:08.382+00:00",
+            "quiet_duration_s": 1.52386
+          }
+        },
+        {
+          "step": 35,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.363c3689c2f40f974d87",
+            "sample_count": 31,
+            "start_pose": [
+              -0.34385924329118667,
+              -0.2363504461156657,
+              -0.019273048235968503
+            ],
+            "stop_pose": [
+              0.951612701915824,
+              -0.22809478782998727,
+              0.08781708869275132
+            ],
+            "position_error_m": 0.02450272116720454,
+            "heading_error_rad": 0.01827978862140464,
+            "measured_translation_m": 1.2954982503701677,
+            "max_linear_mps": 0.0002533490460716136,
+            "max_angular_radps": 0.0006875261726870808,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T05:59:49.144+00:00",
+            "quiet_duration_s": 1.53041
+          }
+        },
+        {
+          "step": 38,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.8c0dc176dcfe4ca04297",
+            "sample_count": 31,
+            "start_pose": [
+              0.951642071354067,
+              -0.22811405311820368,
+              0.08702528707282217
+            ],
+            "stop_pose": [
+              0.8385802879830623,
+              -0.23862886341324746,
+              0.0025173424744659397
+            ],
+            "position_error_m": 0.026460077127320097,
+            "heading_error_rad": 0.005479975573764071,
+            "measured_translation_m": 0.11354967236664645,
+            "max_linear_mps": 0.0002832633110490239,
+            "max_angular_radps": 0.0010312496836772313,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T06:00:26.983+00:00",
+            "quiet_duration_s": 1.52958
+          }
+        },
+        {
+          "step": 41,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.b8b0aad2c4470344a359",
+            "sample_count": 31,
+            "start_pose": [
+              0.838512337668637,
+              -0.23878597512158947,
+              0.002323163166525575
+            ],
+            "stop_pose": [
+              0.4362696925883209,
+              -0.29934683237608095,
+              0.1753505017188234
+            ],
+            "position_error_m": 0.03359472647112814,
+            "heading_error_rad": 0.019484593659288535,
+            "measured_translation_m": 0.4067760599551159,
+            "max_linear_mps": 0.0002831744262362297,
+            "max_angular_radps": 0.0010305841644080882,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T06:00:57.126+00:00",
+            "quiet_duration_s": 1.52671
+          }
+        },
+        {
+          "step": 44,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.7b1f441854588febea13",
+            "sample_count": 31,
+            "start_pose": [
+              0.435575245486019,
+              -0.3007847476221472,
+              0.1661887214214323
+            ],
+            "stop_pose": [
+              -0.39413929810190274,
+              -0.4820725232061631,
+              0.1288212622143094
+            ],
+            "position_error_m": 0.03090650062895373,
+            "heading_error_rad": 0.011997258827443763,
+            "measured_translation_m": 0.8492888091912631,
+            "max_linear_mps": 0.00035825611578111434,
+            "max_angular_radps": 0.0010313427697398523,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T06:16:49.614+00:00",
+            "quiet_duration_s": 1.525
+          }
+        },
+        {
+          "step": 47,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.923482d4835b651b5fff",
+            "sample_count": 31,
+            "start_pose": [
+              -0.3940360796088757,
+              -0.48238241391341874,
+              0.1295919321419707
+            ],
+            "stop_pose": [
+              0.649199364150851,
+              -0.40752880359446203,
+              0.0693372416263867
+            ],
+            "position_error_m": 0.03450390974624817,
+            "heading_error_rad": 0.00249867955966826,
+            "measured_translation_m": 1.0459174222157006,
+            "max_linear_mps": 0.0003581161602633342,
+            "max_angular_radps": 0.001030898454569805,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T06:17:29.074+00:00",
+            "quiet_duration_s": 1.52733
+          }
+        },
+        {
+          "step": 50,
+          "state": "SUCCEEDED",
+          "settled": true,
+          "proof": {
+            "goal_ref": "view.6d779f7c4d7aa3d668ac",
+            "sample_count": 31,
+            "start_pose": [
+              0.6494126883488368,
+              -0.4074891998161295,
+              0.06855377892265403
+            ],
+            "stop_pose": [
+              0.26523915846838675,
+              -0.511140963772585,
+              0.26699493099197413
+            ],
+            "position_error_m": 0.04330132556293851,
+            "heading_error_rad": 0.0031158840543092925,
+            "measured_translation_m": 0.39791078049242373,
+            "max_linear_mps": 0.00035811266169631645,
+            "max_angular_radps": 0.0013749755776192784,
+            "frame_id": "odom",
+            "evidence_ref": "/lingao/odom",
+            "sensor_utc": "2026-12-03T06:18:01.907+00:00",
+            "quiet_duration_s": 1.52651
+          }
+        }
+      ]
+    }
+  ],
+  "all_physical_operations": 13,
+  "unsettled_before_lock_check": {
+    "utc": "2026-12-03T06:19:42.246Z",
+    "rover_base": 0
+  },
+  "stop_lock": {
+    "observed_native_guard_estop_utc": "2026-12-03T06:19:47.212Z",
+    "stop_topic": "/stop_cmd_vel",
+    "stop_type": "std_msgs/msg/String",
+    "latching_value": "stop",
+    "hmi_readback": "GET http://127.0.0.1:7070/api/status",
+    "monitor_uid": 1000,
+    "earlier_observation": {
+      "window_start_utc": "2026-12-03T06:20:31.315+00:00",
+      "window_end_utc": "2026-12-03T06:20:35.439+00:00",
+      "selected": 82,
+      "safe": 83,
+      "all_six_zero": true,
+      "odom": 81,
+      "maximum_header_age_ms": 281.55,
+      "interpretation": "The initial HMI HTTP call shared the observation loop, and this window included stale callbacks. Repeated with the HMI request before the warm-up and with no HTTP call during collection."
+    },
+    "qualified_independent_window": {
+      "window_start_utc": "2026-12-03T06:21:07.161+00:00",
+      "window_end_utc": "2026-12-03T06:21:11.664+00:00",
+      "native_hmi_start": {
+        "ok": true,
+        "estop": true,
+        "takeover": false,
+        "control": false
+      },
+      "native_hmi_end": {
+        "ok": true,
+        "estop": true,
+        "takeover": false,
+        "control": false
+      },
+      "topics": {
+        "selected": {
+          "count": 90,
+          "receipt_span_s": 4.4497,
+          "max_receipt_gap_s": 0.056,
+          "writers": [
+            "/vehicle_mode_mux"
+          ],
+          "all_six_components_zero": true
+        },
+        "safe": {
+          "count": 101,
+          "receipt_span_s": 4.4551,
+          "max_receipt_gap_s": 0.0539,
+          "writers": [
+            "/vehicle_web_remote"
+          ],
+          "all_six_components_zero": true
+        },
+        "odom": {
+          "count": 88,
+          "receipt_span_s": 4.4395,
+          "max_receipt_gap_s": 0.0602,
+          "writers": [
+            "/lingao_base_driver"
+          ],
+          "source_span_s": 4.43785,
+          "max_header_age_ms": 8.89,
+          "frames": [
+            "odom/base_foot"
+          ],
+          "max_abs_linear_mps": 0.00035814146394841373,
+          "max_abs_angular_radps": 0.001374823390506208,
+          "max_xy_drift_m": 0.00012544778623142948,
+          "max_yaw_drift_rad": 0.00026188512897035165,
+          "last_xy_yaw": [
+            0.2655633619523875,
+            -0.5110513093398652,
+            0.2674031374169194
+          ]
+        },
+        "guard": {
+          "count": 106,
+          "receipt_span_s": 4.46,
+          "max_receipt_gap_s": 0.0713,
+          "writers": [
+            "/lingao_cal_body_arbiter"
+          ],
+          "states": [
+            "estop"
+          ]
+        }
+      }
+    },
+    "unsettled_after_qualified_window": 0,
+    "settlement_query": "SELECT COUNT(*) FROM physical_ops WHERE resource='rover.base' AND settled=0"
+  },
+  "remaining_motion_quality": {
+    "observation": "During step 47 the guard alternated blocked and ready three times in 0.27 s. Against the same scanned rear bin, a turning proposal was disallowed on an unknown range, then the zero-velocity proposal was allowed. A subsequent scan was clear.",
+    "independent_replay": "guard-transient-unknown-beam.json",
+    "scope": "The recording establishes the correlated per-topic observations for this episode. Previous brief transitions and other zero-speed pulses have not been individually attributed."
+  }
+}

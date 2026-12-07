@@ -19,7 +19,7 @@
 
 **Edge Agent ROS** 将 **dsh** 的可组合 Harness 思想与 **Cordis** 的 `Context / Fiber` 生命周期模型落地为严格解耦的 Python + C++20/ROS 2 原生系统：
 
-![Edge Agent ROS 核心架构蓝图](../architecture/core-architecture.svg)
+![Edge Agent ROS 核心架构蓝图](../architecture/core-architecture.png)
 
 ### 1. `Plugin ≠ Service ≠ Tool` 三元能力解耦
 - **`Plugin`（装卸与隔离单元）**：声明依赖、版本、配置 Schema 与资源边界。
@@ -47,18 +47,6 @@
 
 ## 三、五层具身导航与控制栈（`L4 → L0`）
 
-```mermaid
-flowchart TB
-    L4["L4 · 语言意图与拓扑环路层 (agent/planning.py · navigation/topological_patrol.py)<br/>DeepSeek / 本地 Qwen3 (think=false) · 具名地点解析 · WGS84 吸附 · |ΣΔθ| ≥ 315° 闭合环路核验"]
-    L3["L3 · 长程接力与探索会话层 (exploration/survey_session.py)<br/>空白地图前沿探索 · 多视角语义地标确认 · 400m+ 滚动局部子走廊分段接力 · attended_hardware 门禁"]
-    L2["L2 · ROAM 四通道走廊规划层 (navigation/grid_corridor.py · edge_contracts/semantic_costmap.py)<br/>占据几何单调硬否决 + Risk / Traversable / Preferred / Steppable 条件虚拟抬高 A*"]
-    L1["L1 · SLAM 无关双帧融合与感知层 (ros_adapter/slam_adapter.py · perception/slam_gnss_bridge.py)<br/>FAST-LIVO2 / LIO-SAM / RTAB-Map / slam_toolbox + 单天线 RTK map↔odom 消漂 · 双 MID-360 切片"]
-    L0["L0 · C++20 运动权威与异构控制适配层 (src/edge_core · src/edge_gateway · ros_adapter/)<br/>包络扫掠与 TTC 制动 · SafeHoldStateMachine · 接入原厂 vehicle_mode_mux 遥控优先仲裁"]
-
-    L4 --> L3 --> L2 --> L0
-    L1 -->|"有来源空间事实 + 实时滚动栅格"| L3
-    L1 -->|"语义代价层 + TF 位姿"| L2
-    L1 -->|"新鲜里程计 + /scan 净空"| L0
-```
+![Edge Agent ROS 五层具身导航与控制栈（L4 → L0）](../architecture/wiki-l4-l0-stack.png)
 
 继续阅读下一章：**[六层交互式语义图谱与 ROAM 论文深度对比 →](Six-Layer-Semantic-Atlas-and-ROAM.md)**

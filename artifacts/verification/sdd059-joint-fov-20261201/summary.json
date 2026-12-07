@@ -1,0 +1,188 @@
+{
+  "task_id": "sim-joint-fov-113ab553cd",
+  "terminal": "SUCCEEDED",
+  "step_count": 16,
+  "model": "ollama/qwen3:4b-instruct",
+  "plugin_version": "navigation.pose_motion v1.5.4",
+  "calibration_revision": "cal.rev.6f34dbd51d802dd8",
+  "verified": true,
+  "joint_fov_ros2_witness": {
+    "moving_samples": 3090,
+    "rgb_track_visible_count": 3090,
+    "rgb_track_min_margin": 0.0737,
+    "rgb_geom_in_fov_count": 3090,
+    "rgb_geom_min_margin_px": 46.6,
+    "mid360_in_fov_count": 3090,
+    "mid360_center_in_fov_count": 3090,
+    "mid360_max_top_el_deg": 52.11,
+    "mid360_max_center_top_el_deg": 49.77,
+    "mid360_min_bot_el_deg": 35.56,
+    "max_bearing_err_deg": 18.6,
+    "max_abs_yaw_deg": 14.4,
+    "max_abs_y_m": 0.301,
+    "min_x_m": -1.373,
+    "max_x_m": 0.0
+  },
+  "planned_moves": [
+    {
+      "plan_step": 3,
+      "options": 3,
+      "chosen_path": "reverse_right",
+      "lidar_path_verified": true,
+      "max_path_lidar_el_deg": 52.18,
+      "path_margin_px": 74.1,
+      "rejected_counts": {},
+      "move_step": 4,
+      "goal_ref": "view.1b5a57ab59fcfd268080",
+      "outcome": "arrived",
+      "status": "SUCCEEDED"
+    },
+    {
+      "plan_step": 6,
+      "options": 2,
+      "chosen_path": "reverse_straight",
+      "lidar_path_verified": true,
+      "max_path_lidar_el_deg": 49.13,
+      "path_margin_px": 79.4,
+      "rejected_counts": {},
+      "move_step": 7,
+      "goal_ref": "view.3e3e485d18a3bec4b1cb",
+      "outcome": "arrived",
+      "status": "SUCCEEDED"
+    },
+    {
+      "plan_step": 9,
+      "options": 2,
+      "chosen_path": "forward_left",
+      "lidar_path_verified": true,
+      "max_path_lidar_el_deg": 48.98,
+      "path_margin_px": 44.4,
+      "rejected_counts": {},
+      "move_step": 10,
+      "goal_ref": "view.5b227d765208ec607273",
+      "outcome": "arrived",
+      "status": "SUCCEEDED"
+    },
+    {
+      "plan_step": 12,
+      "options": 3,
+      "chosen_path": "forward_straight",
+      "lidar_path_verified": true,
+      "max_path_lidar_el_deg": 50.33,
+      "path_margin_px": 67.5,
+      "rejected_counts": {},
+      "move_step": 13,
+      "goal_ref": "view.244a21e6a8c1b16cf374",
+      "outcome": "arrived",
+      "status": "SUCCEEDED"
+    }
+  ],
+  "coverage": {
+    "captured_lateral_left_m": 0.308,
+    "captured_lateral_right_m": 0.171,
+    "captured_rgb_cells": "middle_center, middle_left, middle_right, top_center, top_left, top_right",
+    "minimum_lateral_each_m": 0.14
+  },
+  "fit_and_holdout": {
+    "child_frame": "front_mid360",
+    "fit": {
+      "count": 3,
+      "max_angle_deg": 1.0658571753265496,
+      "max_hole_error_m": 0.0163852067133815,
+      "max_plane_distance_m": 0.011818018309771361,
+      "rms_hole_error_m": 0.010013158251992844,
+      "rms_plane_distance_m": 0.009239087772964293
+    },
+    "initializer": "plane_anchors",
+    "parent_frame": "camera_color_optical_frame",
+    "rotation_xyzw": [
+      0.2994452306033908,
+      -0.29933131106223587,
+      0.6410906512710013,
+      0.6401063169033475
+    ],
+    "translation_m": [
+      -0.002531936217064018,
+      0.20003441047112225,
+      0.052523140698195636
+    ],
+    "validation": {
+      "count": 2,
+      "max_angle_deg": 0.6431412764152807,
+      "max_hole_error_m": 0.013835946458472805,
+      "max_plane_distance_m": 0.010170735563177047,
+      "rms_hole_error_m": 0.008999386167526094,
+      "rms_plane_distance_m": 0.0076189839593671154
+    }
+  },
+  "mount_errors_vs_gazebo_sdf": {
+    "front": {
+      "translation_mm": 7.94,
+      "rotation_deg": 0.109,
+      "gt_translation_m": [
+        0.0,
+        0.2,
+        0.045
+      ],
+      "estimated_translation_m": [
+        -0.00253,
+        0.20003,
+        0.05252
+      ]
+    }
+  },
+  "sample_provenance": [
+    {
+      "manifest_sha256": "d08879651eba3bdf055a376b5bcfe1ee9a5c53c8d5c754487d6230a38df56ef3",
+      "observation_id": "93200000000",
+      "record_operation_id": "sim-joint-fov-113ab553cd/step/2",
+      "role": "fit",
+      "sample_index": 1,
+      "source_kind": "initial_stationary"
+    },
+    {
+      "manifest_sha256": "1958c97587fadbc5c645504da1a584aca26f16429bd330b7331e8588a79283eb",
+      "motion_goal_ref": "view.1b5a57ab59fcfd268080",
+      "motion_operation_id": "sim-joint-fov-113ab553cd/step/4",
+      "observation_id": "128000000000",
+      "record_operation_id": "sim-joint-fov-113ab553cd/step/5",
+      "role": "fit",
+      "sample_index": 2,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 123335000000
+    },
+    {
+      "manifest_sha256": "013c56c4646a3ba19d871437b079156fa9287aead4dbfed61f57958755effa0f",
+      "motion_goal_ref": "view.3e3e485d18a3bec4b1cb",
+      "motion_operation_id": "sim-joint-fov-113ab553cd/step/7",
+      "observation_id": "168400000000",
+      "record_operation_id": "sim-joint-fov-113ab553cd/step/8",
+      "role": "fit",
+      "sample_index": 3,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 163065000000
+    },
+    {
+      "manifest_sha256": "e67b9fbdae05b560e88ee1f372e73d221ddcc2d4c35589b4ac7e28bf947bc8d0",
+      "motion_goal_ref": "view.5b227d765208ec607273",
+      "motion_operation_id": "sim-joint-fov-113ab553cd/step/10",
+      "observation_id": "204400000000",
+      "record_operation_id": "sim-joint-fov-113ab553cd/step/11",
+      "role": "holdout",
+      "sample_index": 4,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 199155000000
+    },
+    {
+      "manifest_sha256": "44d318862a60e15599e7fc2410fd31556d75b11b88d02bab460b64232a591819",
+      "motion_goal_ref": "view.244a21e6a8c1b16cf374",
+      "motion_operation_id": "sim-joint-fov-113ab553cd/step/13",
+      "observation_id": "233000000000",
+      "record_operation_id": "sim-joint-fov-113ab553cd/step/14",
+      "role": "holdout",
+      "sample_index": 5,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 227845000000
+    }
+  ]
+}

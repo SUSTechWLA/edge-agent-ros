@@ -1,0 +1,27 @@
+test_asynchronous_wheel_bridge_preserves_covered_intervals_only (test_vehicle_tracking_gnss.TrackingTests) ... ok
+test_bootstrap_checks_measured_sector_and_known_swept_footprint (test_vehicle_tracking_gnss.TrackingTests) ... ok
+test_epoch_fresh_registration_baseline_and_loss (test_vehicle_tracking_gnss.TrackingTests) ... ok
+test_gga_midnight_and_navsat_metadata (test_vehicle_tracking_gnss.TrackingTests) ... ok
+test_registration_withdrawal_preserves_local_pose_and_health_identity (test_vehicle_tracking_gnss.TrackingTests) ... ok
+test_rotated_warm_cache_and_repeated_inconsistent_multipath (test_vehicle_tracking_gnss.TrackingTests) ... ok
+test_expired_legacy_odometry_cannot_pair_with_fresh_gga (test_vehicle_tracking_gnss.TransportTests) ... ok
+test_only_registered_base_source_and_live_gga (test_vehicle_tracking_gnss.TransportTests) ... ok
+test_ac1_rtk_gngga_validation_enu_roundtrip_and_single_antenna_alignment (test_fastlivo2_rtk_fusion.FastLivo2RtkFusionTests) ... ok
+test_ac2_livo_colored_pcd_semantic_builder_and_asymmetric_dual_mid360 (test_fastlivo2_rtk_fusion.FastLivo2RtkFusionTests) ... ok
+test_ac3_gnss_walk_graph_snapping_and_natural_language_routing (test_fastlivo2_rtk_fusion.FastLivo2RtkFusionTests) ... ok
+test_sanitized_vehicle1_profile_contains_no_private_credentials (test_fastlivo2_rtk_fusion.FastLivo2RtkFusionTests) ... ok
+test_ac1_all_five_relocalization_modes_and_open_field_safety (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_ac1_ekf_multipath_gate_float_drift_and_fastlivo2_degeneration_fuser (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_ac1_multi_grade_gnss_navsatfix_and_lever_arm_provenance (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_ac2_stage1_to_stage2_manual_fastlivo2_gnss_hd_map_and_mapstore_tiles (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_ac3_survey_cold_boot_relocalizing_indoor_and_outdoor_plus_safety_blocks (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_ac4_orin_nx_docker_resource_caps_and_fast_scan_matcher_latency (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_alignment_requires_finite_transform_exact_subject_and_records_only_measured_uncertainty (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_coarse_occupancy_covers_all_fine_cells_and_prefers_obstacles (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_registration_preserves_inflight_task_and_same_operation_after_other_promote (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+test_sparse_mapping_never_infers_a_floor_from_a_route_marker_or_ceiling (test_outdoor_gnss_relocalization.OutdoorGnssRelocalizationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 10.836s
+
+OK

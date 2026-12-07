@@ -212,22 +212,25 @@ async def serve(controller, directory, state, site):
         last_config_check = 0
         interval = 60000
         while True:
-            controller.ledger.expire()
-            now = time.monotonic()
-            if now - last_config_check >= 1:
-                try:
-                    with (site / "runtime-config.json").open("rb") as stream:
-                        raw = stream.read(4097)
-                except FileNotFoundError:
-                    raw = b'{"diagnostic_interval_ms":60000}'
-                except OSError:
-                    raw = b"unreadable"
-                interval = controller.ledger.diagnostic_config(controller.resource, raw)
-                last_config_check = now
-            if now - last_report >= interval/1000:
-                with controller.ledger.write():
-                    controller.ledger.event(controller.resource,"diagnostic", phase=controller.ledger.device(controller.resource)["phase"])
-                last_report = now
+            try:
+                controller.ledger.expire()
+                now = time.monotonic()
+                if now - last_config_check >= 1:
+                    try:
+                        with (site / "runtime-config.json").open("rb") as stream:
+                            raw = stream.read(4097)
+                    except FileNotFoundError:
+                        raw = b'{"diagnostic_interval_ms":60000}'
+                    except OSError:
+                        raw = b"unreadable"
+                    interval = controller.ledger.diagnostic_config(controller.resource, raw)
+                    last_config_check = now
+                if now - last_report >= interval/1000:
+                    with controller.ledger.write():
+                        controller.ledger.event(controller.resource,"diagnostic", phase=controller.ledger.device(controller.resource)["phase"])
+                    last_report = now
+            except sqlite3.OperationalError as err:
+                print("physical.controller observe transient sqlite error:", err, flush=True)
             await asyncio.sleep(.2)
 
     servers = []

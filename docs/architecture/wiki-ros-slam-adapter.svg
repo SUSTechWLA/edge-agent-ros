@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="620" viewBox="0 0 1520 620" font-family='"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif' role="img" aria-label="ros_adapter 异构机器人控制适配与 SLAM 无关架构">
+<defs>
+  <marker id="rs-cmd" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#0E7165"/></marker>
+  <marker id="rs-up" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#2B53A1"/></marker>
+  <marker id="rs-probe" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#8A621C"/></marker>
+</defs>
+<rect width="1520" height="620" fill="#F4F7F6"/>
+<rect x="0" y="0" width="1520" height="86" fill="#13313F"/>
+<text x="36" y="38" font-size="24" fill="#F7FBFC" font-weight="700">ros_adapter/ · 异构本体控制适配、SLAM 无关接入与计算图在线自省</text>
+<text x="36" y="66" font-size="13.2" fill="#D2E6EA">上层规划器与探索会话对“什么底盘、什么 SLAM”彻底无感：只消费标准地图/位姿契约，只下发标准 NavigateTo Action</text>
+
+<!-- UPPER -->
+<rect x="180" y="108" width="1160" height="86" rx="13" fill="#EBF4F2" stroke="#9AC6BD" stroke-width="1.6"/>
+<text x="760" y="138" font-size="16.5" fill="#0E7165" font-weight="700" text-anchor="middle">上层 Agent / Exploration / ROAM Navigation（零 SLAM 节点名与驱动硬编码）</text>
+<text x="760" y="164" font-size="13" fill="#23424A" text-anchor="middle">只消费标准 /edge/perception/map · /edge/perception/pose · INDOOR_ODOM_HOLD  |  只下发标准 NavigateTo Action</text>
+
+<!-- Arrows between UPPER and ADAPTER -->
+<path d="M590 236 V196" stroke="#2B53A1" stroke-width="2.8" marker-end="url(#rs-up)"/>
+<text x="576" y="220" font-size="11.8" fill="#2B53A1" font-weight="700" text-anchor="end">标准位姿与定位状态上行</text>
+
+<path d="M1190 194 V234" stroke="#0E7165" stroke-width="2.8" marker-end="url(#rs-cmd)"/>
+<text x="1204" y="220" font-size="11.8" fill="#0E7165" font-weight="700">标准运动指令下行</text>
+
+<!-- ADAPTER Subgraph -->
+<rect x="36" y="238" width="1448" height="194" rx="15" fill="#F7F5EE" stroke="#D1C6AB" stroke-width="1.6"/>
+<text x="58" y="268" font-size="15.5" fill="#6E531D" font-weight="700">ros_adapter/ 标准解耦适配层（声明式 JSON 清单驱动 · 纯算法零顶层 rclpy 耦合）</text>
+
+<!-- GI -->
+<rect x="58" y="284" width="430" height="128" rx="11" fill="#FFFFFF" stroke="#DFD3B6" stroke-width="1.4"/>
+<rect x="58" y="284" width="430" height="5" rx="2.5" fill="#8A621C"/>
+<text x="76" y="314" font-size="15" fill="#8A621C" font-weight="700">graph_inspector.py (:8137/graph)</text>
+<text x="76" y="340" font-size="12.6" fill="#324B52">• DDS 在线节点枚举与 SLAM 后端自动识别</text>
+<text x="76" y="362" font-size="12.6" fill="#324B52">• 话题类型与 QoS Durability 错配拦截</text>
+<text x="76" y="384" font-size="12.6" fill="#324B52">• 关键 Service 与 TF 树 (odom → base_foot) 探针</text>
+
+<!-- SA -->
+<rect x="514" y="284" width="462" height="128" rx="11" fill="#FFFFFF" stroke="#C5D4EB" stroke-width="1.4"/>
+<rect x="514" y="284" width="462" height="5" rx="2.5" fill="#2B53A1"/>
+<text x="532" y="314" font-size="15" fill="#2B53A1" font-weight="700">BaseSlamAdapter (slam_adapter.py)</text>
+<text x="532" y="340" font-size="12.6" fill="#324B52">• 5 份内置 slam_manifests/*.json 声明式契约</text>
+<text x="532" y="362" font-size="12.6" fill="#324B52">• INITIALIZING → TRACKING_LOCAL → DEGRADED → LOST</text>
+<text x="532" y="384" font-size="12.6" fill="#2B53A1" font-weight="600">• 屏蔽底层建图差异，统一暴露 INDOOR_ODOM_HOLD</text>
+
+<!-- CA -->
+<rect x="1002" y="284" width="460" height="128" rx="11" fill="#FFFFFF" stroke="#BFD8D3" stroke-width="1.4"/>
+<rect x="1002" y="284" width="460" height="5" rx="2.5" fill="#0E7165"/>
+<text x="1020" y="314" font-size="15" fill="#0E7165" font-weight="700">BaseRosControlAdapter (contract.py)</text>
+<text x="1020" y="340" font-size="12.6" fill="#324B52">• 5 份内置 manifests/*.json 本体运动学能力清单</text>
+<text x="1020" y="362" font-size="12.6" fill="#324B52">• SafeHoldStateMachine 四态安全机 (250ms 断联锁零)</text>
+<text x="1020" y="384" font-size="12.6" fill="#0E7165" font-weight="600">• 线速度 / 角速度 / 加速度钳位与越障门限解耦</text>
+
+<!-- Arrows between ADAPTER and Bottom -->
+<path d="M620 492 V434" stroke="#2B53A1" stroke-width="2.8" marker-end="url(#rs-up)"/>
+<path d="M1190 432 V490" stroke="#0E7165" stroke-width="2.8" marker-end="url(#rs-cmd)"/>
+
+<!-- GI Read-only Probe Dotted Arrows -->
+<path d="M273 412 V540 H354" stroke="#8A621C" stroke-width="2.4" stroke-dasharray="6 4" fill="none" marker-end="url(#rs-probe)"/>
+<path d="M273 462 H940 V490" stroke="#8A621C" stroke-width="2.4" stroke-dasharray="6 4" fill="none" marker-end="url(#rs-probe)"/>
+<rect x="150" y="446" width="214" height="24" rx="12" fill="#FFFFFF" stroke="#DBC79E"/>
+<text x="257" y="462" font-size="11.5" fill="#8A621C" font-weight="700" text-anchor="middle">启动前与运行期只读体检</text>
+
+<!-- Bottom Row -->
+<rect x="358" y="494" width="460" height="98" rx="13" fill="#EBF0F8" stroke="#A9BEE0" stroke-width="1.6"/>
+<text x="588" y="528" font-size="15.5" fill="#2B53A1" font-weight="700" text-anchor="middle">任意 ROS 2 SLAM 节点</text>
+<text x="588" y="556" font-size="12.8" fill="#233854" text-anchor="middle">FAST-LIVO2 · LIO-SAM · RTAB-Map · slam_toolbox · Wheel-IMU</text>
+
+<rect x="862" y="494" width="622" height="98" rx="13" fill="#E7EEF2" stroke="#A6BECF" stroke-width="1.6"/>
+<text x="1173" y="528" font-size="15.5" fill="#1F4256" font-weight="700" text-anchor="middle">异构机器人本体驱动（保留原厂遥控急停仲裁）</text>
+<text x="1173" y="556" font-size="12.8" fill="#1E3645" text-anchor="middle">LingAo 四驱轮式 · Unitree Go1 四足 · G1 人形 · Crazyflie 无人机 · 移动操作臂</text>
+</svg>

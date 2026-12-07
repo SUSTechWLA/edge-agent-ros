@@ -1,0 +1,525 @@
+{
+  "scope": "Passive native LingAo chassis odometry, arbitration outputs, perimeter bridge and controller settlement receipts. Odometry pose is not external ground truth.",
+  "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+  "platform": {
+    "node_uid": 1000,
+    "rmw": "rmw_fastrtps_cpp",
+    "domain": 61
+  },
+  "receipts_source": "Live hardware controller /state/physical.sqlite opened mode=ro; original independent witness per step.",
+  "receipts": [
+    {
+      "step": "13",
+      "state": "SUCCEEDED",
+      "settled": true,
+      "proof": {
+        "goal_ref": "view.8f9d26226185af77a775",
+        "sample_count": 31,
+        "start_pose": [
+          0.7960120236536573,
+          -0.0632005111429618,
+          -0.12436831814427383
+        ],
+        "stop_pose": [
+          0.9089135343540672,
+          -0.07040644088467297,
+          0.08251925165973706
+        ],
+        "target_pose": [
+          0.935788950263544,
+          -0.07110056098421813,
+          0.10287513089315913
+        ],
+        "position_error_m": 0.02688437804785436,
+        "heading_error_rad": 0.020355879233422067,
+        "max_linear_mps": 0.00028306483576256633,
+        "max_angular_radps": 0.0010312880681314844,
+        "frame_id": "odom",
+        "source_time_utc": "2026-12-03T05:28:02.606Z",
+        "translation_m": 0.11313123592481983
+      }
+    },
+    {
+      "step": "16",
+      "state": "SUCCEEDED",
+      "settled": true,
+      "proof": {
+        "goal_ref": "view.ba165241e62588498c6a",
+        "sample_count": 31,
+        "start_pose": [
+          0.9090066420454024,
+          -0.07046842181826227,
+          0.08214846057669739
+        ],
+        "stop_pose": [
+          0.49863006269700777,
+          -0.09975607446174611,
+          0.0304054519521926
+        ],
+        "target_pose": [
+          0.4699878948550206,
+          -0.09983744657884562,
+          0.010640988470516824
+        ],
+        "position_error_m": 0.028642283430446037,
+        "heading_error_rad": 0.019764463481675775,
+        "max_linear_mps": 0.0002831157184066319,
+        "max_angular_radps": 0.0010318082033838702,
+        "frame_id": "odom",
+        "source_time_utc": "2026-12-03T05:28:32.692Z",
+        "translation_m": 0.4114203488830549
+      }
+    },
+    {
+      "step": "19",
+      "state": "SUCCEEDED",
+      "settled": true,
+      "proof": {
+        "goal_ref": "view.94f4fac3821896ad5025",
+        "sample_count": 31,
+        "start_pose": [
+          0.4988152465824157,
+          -0.09978566464583183,
+          0.03164963636206093
+        ],
+        "stop_pose": [
+          1.0531867870131082,
+          -0.11916212531190755,
+          -0.05168202069991147
+        ],
+        "target_pose": [
+          1.078261829536906,
+          -0.12511662401110135,
+          -0.05228633025219799
+        ],
+        "position_error_m": 0.025772345883310028,
+        "heading_error_rad": 0.0006043095522865194,
+        "max_linear_mps": 0.00035825041538601216,
+        "max_angular_radps": 0.0013747566224139827,
+        "frame_id": "odom",
+        "source_time_utc": "2026-12-03T05:29:16.457Z",
+        "translation_m": 0.5547100612639388
+      }
+    },
+    {
+      "step": "22",
+      "state": "SUCCEEDED",
+      "settled": true,
+      "proof": {
+        "goal_ref": "view.97df3881947c04082781",
+        "sample_count": 31,
+        "start_pose": [
+          1.0533706937723974,
+          -0.1188469336960993,
+          -0.05050979157620802
+        ],
+        "stop_pose": [
+          0.34465310590333675,
+          -0.18506291891286322,
+          -0.02975060581801481
+        ],
+        "target_pose": [
+          0.31734514781819817,
+          -0.19543933346802744,
+          -0.036567944695036776
+        ],
+        "position_error_m": 0.029212917584526023,
+        "heading_error_rad": 0.006817338877021965,
+        "max_linear_mps": 0.0003582888988912484,
+        "max_angular_radps": 0.00068736947036396,
+        "frame_id": "odom",
+        "source_time_utc": "2026-12-03T05:30:02.308Z",
+        "translation_m": 0.7118041697357261
+      }
+    }
+  ],
+  "independent_monitor": {
+    "source": "Native readonly subscriptions to /lingao/odom, /cmd_vel_safe, /mode_mux/selected_cmd_vel, /fixed/motion_guard and /fixed/perimeter_scan; HMI status via GET.",
+    "baseline": {
+      "kind": "sample",
+      "t": "2026-12-03T05:26:51.588+00:00",
+      "state": "ready",
+      "hmi": {
+        "ok": true,
+        "estop": false,
+        "takeover": false,
+        "control": false
+      },
+      "quiet": true,
+      "relative_xy_yaw": [
+        0,
+        0,
+        0.0001
+      ],
+      "latest_linear_angular": {
+        "selected": [
+          0,
+          0
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "odom": [
+          -0.0001,
+          0.0003
+        ]
+      },
+      "peak_abs_linear_angular": {
+        "safe": [
+          0,
+          0
+        ],
+        "selected": [
+          0,
+          0
+        ],
+        "odom": [
+          0.00026860611978918314,
+          0.0010311176301911473
+        ]
+      },
+      "counts": {
+        "safe": 120,
+        "selected": 120,
+        "odom": 117,
+        "guard": 137,
+        "scan": 90
+      },
+      "odom_age_ms": 38.4,
+      "front_rear_left_right_min_m": [
+        2.463,
+        1.66,
+        1.842,
+        1.361
+      ]
+    },
+    "first_command_and_final_quiet": [
+      {
+        "kind": "safe_start",
+        "t": "2026-12-03T05:27:55.859+00:00",
+        "state": "ready",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        },
+        "quiet": true,
+        "relative_xy_yaw": [
+          0.0001,
+          -0.0001,
+          0.002
+        ],
+        "latest_linear_angular": {
+          "selected": [
+            0,
+            0.1019
+          ],
+          "safe": [
+            0,
+            0.1019
+          ],
+          "odom": [
+            -0.0001,
+            0.001
+          ]
+        },
+        "peak_abs_linear_angular": {
+          "safe": [
+            0,
+            0.10189425348195791
+          ],
+          "selected": [
+            0,
+            0.10189425348195791
+          ],
+          "odom": [
+            0.00035814146394841373,
+            0.001374823390506208
+          ]
+        },
+        "counts": {
+          "safe": 1406,
+          "selected": 1406,
+          "odom": 1381,
+          "guard": 1621,
+          "scan": 1054
+        },
+        "odom_age_ms": 18.9,
+        "front_rear_left_right_min_m": [
+          2.459,
+          1.664,
+          1.844,
+          1.365
+        ]
+      },
+      {
+        "kind": "guard_transition",
+        "t": "2026-12-03T05:26:45.675+00:00",
+        "state": "ready",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        }
+      },
+      {
+        "kind": "wheel_standstill",
+        "t": "2026-12-03T05:28:01.366+00:00",
+        "state": "ready",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        },
+        "quiet": true,
+        "relative_xy_yaw": [
+          0.113,
+          -0.0072,
+          0.2082
+        ],
+        "latest_linear_angular": {
+          "selected": [
+            0,
+            0
+          ],
+          "safe": [
+            0,
+            0
+          ],
+          "odom": [
+            0,
+            0
+          ]
+        },
+        "peak_abs_linear_angular": {
+          "safe": [
+            0.1045442233841063,
+            0.25
+          ],
+          "selected": [
+            0.1045442233841063,
+            0.25
+          ],
+          "odom": [
+            0.07603045552968979,
+            0.225070059299469
+          ]
+        },
+        "counts": {
+          "safe": 1516,
+          "selected": 1516,
+          "odom": 1489,
+          "guard": 1749,
+          "scan": 1136
+        },
+        "odom_age_ms": 31.2,
+        "front_rear_left_right_min_m": [
+          2.366,
+          1.778,
+          1.837,
+          1.368
+        ]
+      },
+      {
+        "kind": "guard_transition",
+        "t": "2026-12-03T05:29:57.309+00:00",
+        "state": "blocked",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        }
+      },
+      {
+        "kind": "guard_transition",
+        "t": "2026-12-03T05:29:57.391+00:00",
+        "state": "ready",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        }
+      },
+      {
+        "kind": "wheel_standstill",
+        "t": "2026-12-03T05:30:01.009+00:00",
+        "state": "ready",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        },
+        "quiet": true,
+        "relative_xy_yaw": [
+          -0.4513,
+          -0.1219,
+          0.0959
+        ],
+        "latest_linear_angular": {
+          "selected": [
+            0,
+            0
+          ],
+          "safe": [
+            0,
+            0
+          ],
+          "odom": [
+            0,
+            0
+          ]
+        },
+        "peak_abs_linear_angular": {
+          "safe": [
+            0.1799999770128627,
+            0.25
+          ],
+          "selected": [
+            0.1799999770128627,
+            0.25
+          ],
+          "odom": [
+            0.17202728986740112,
+            0.225070059299469
+          ]
+        },
+        "counts": {
+          "safe": 3909,
+          "selected": 3909,
+          "odom": 3840,
+          "guard": 4454,
+          "scan": 2931
+        },
+        "odom_age_ms": 22.3,
+        "front_rear_left_right_min_m": [
+          2.928,
+          1.183,
+          2.057,
+          1.225
+        ]
+      },
+      {
+        "kind": "guard_transition",
+        "t": "2026-12-03T05:31:16.757+00:00",
+        "state": "blocked",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        }
+      },
+      {
+        "kind": "guard_transition",
+        "t": "2026-12-03T05:31:16.882+00:00",
+        "state": "estop",
+        "hmi": {
+          "ok": true,
+          "estop": false,
+          "takeover": false,
+          "control": false
+        }
+      }
+    ],
+    "locked_snapshot": {
+      "kind": "sample",
+      "t": "2026-12-03T05:33:03.940+00:00",
+      "state": "estop",
+      "hmi": {
+        "ok": true,
+        "estop": true,
+        "takeover": false,
+        "control": false
+      },
+      "quiet": true,
+      "relative_xy_yaw": [
+        -0.4512,
+        -0.122,
+        0.0958
+      ],
+      "latest_linear_angular": {
+        "selected": [
+          0,
+          0
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "odom": [
+          -0.0001,
+          0.0003
+        ]
+      },
+      "peak_abs_linear_angular": {
+        "safe": [
+          0.1799999770128627,
+          0.25
+        ],
+        "selected": [
+          0.1799999770128627,
+          0.25
+        ],
+        "odom": [
+          0.17202728986740112,
+          0.225070059299469
+        ]
+      },
+      "counts": {
+        "safe": 7833,
+        "selected": 7568,
+        "odom": 7434,
+        "guard": 8713,
+        "scan": 5668
+      },
+      "odom_age_ms": 29,
+      "front_rear_left_right_min_m": [
+        2.933,
+        1.181,
+        2.05,
+        1.21
+      ]
+    },
+    "interpretation": "Mid-run terminal capture was truncated. The four complete stop witnesses come from the separately queried controller database. No continuous trajectory is claimed. Peak speeds are cumulative absolute sensor/command values reported by the on-robot passive monitor."
+  },
+  "transient_block": {
+    "blocked_utc": "2026-12-03T05:29:57.309Z",
+    "safe_zero_utc": "2026-12-03T05:29:57.359Z",
+    "ready_utc": "2026-12-03T05:29:57.391Z",
+    "safe_nonzero_utc": "2026-12-03T05:29:57.459Z",
+    "reason": "Guard publishes a state string. The per-frame cause is unavailable in retained evidence. HMI stayed released and guard did not publish interlock_unavailable."
+  },
+  "perimeter_source_witness": {
+    "scope": "In the same perimeter bridge container as the deployed process, queried its actual subscriptions, then sampled with sensor-data QoS for 10 seconds. Fresh column uses header wall clock age in [-20,500) ms.",
+    "input": [
+      {
+        "topic": "/camera/camera/aligned_depth_to_color/image_raw",
+        "writer": "/camera/camera",
+        "count": 237,
+        "fresh": 237,
+        "last_age_ms": 44
+      },
+      {
+        "topic": "/livox/lidar_192_168_123_210",
+        "writer": "/livox_driver_node",
+        "count": 81,
+        "fresh": 81,
+        "last_age_ms": 102.6
+      },
+      {
+        "topic": "/livox/lidar_rear/filtered",
+        "writer": "/edge_perception",
+        "count": 46,
+        "fresh": 46,
+        "last_age_ms": 109.8
+      }
+    ]
+  }
+}

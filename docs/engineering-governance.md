@@ -4,11 +4,13 @@
 
 关联入口：[Coding Agent 顶层入口](../AGENTS.md) · [贡献与发版流程](../CONTRIBUTING.md) · [插件开发规范](plugin-development.md) · [SDD 规格模板](specs/TEMPLATE.md) · [全系统精读手册](architecture/system-study-and-troubleshooting.md)
 
+**长期架构原则是“尽量一切皆插件”。** 新模块按现有插件契约设计与开发，旧模块在后续迭代中逐步改进职责、状态和生命周期边界。实现使用已有注册与服务发现路径，保留最小稳定内核和物理安全所有者。当前实机阶段先完成稳定闭环，旧模块的大范围改造单独规划与验收；不能因这一原则在现场任务中自动开展无关重构。具体要求见 [AGENTS 第 1 条](../AGENTS.md) 与 [插件开发规范](plugin-development.md)。
+
 ---
 
 ## 一、多 AI Coding Agent 协作强制铁律（AI Agent Enforcement）
 
-为避免不同协作者使用的 AI 工具破坏具身安全边界、造成目录膨胀或“无证据口头宣称通过”，任何 AI 在本仓执行任务时必须遵守以下 **10 条不可逾越的红线**：
+为避免不同协作者使用的 AI 工具破坏具身安全边界、造成目录膨胀、滥用高延迟 LLM 或“无证据口头宣称通过”，任何 AI 在本仓执行任务时必须遵守以下 **11 条不可逾越的红线**：
 
 1. **开工必读上下文**：修改任何代码前，AI 必须先阅读 [`AGENTS.md`](../AGENTS.md)、本规范、[`docs/plugin-development.md`](plugin-development.md) 以及覆盖目标模块的最新 `docs/specs/SDD-*.md`。禁止把远期概念图（如未落地的跨机调度器）当作已存在 SDK 调用。
 2. **先落 SDD，再改实现**：任何非纯文档改动（含 Python、C++20、JS、Compose、工具清单、Prompt、测试夹具、`package.xml`）必须新增或更新对应 `docs/specs/SDD-NNN-slug.md` 的 `## 变更记录`，并写明 `AC-1..N` 可复测判据。`python3 scripts/check_sdd.py --base main` 会在本地和 CI 强拦截无规格覆盖的代码变更。
@@ -20,6 +22,7 @@
 8. **同步维护消费者选测矩阵**：新增模块、跨模块依赖或 `compose/*.yaml` 文件时，必须在同一提交中更新 [`tests/test_selection.py`](../tests/test_selection.py) 的规则与单测断言。
 9. **严禁绕过门禁或伪造通过**：禁止使用 `--no-verify`、删除失败断言、放宽安全阈值掩盖 Bug，或把 `descriptor ready` 当成“服务健康”。未在真机/Gazebo 实跑的部分必须诚实列为“待验范围”。
 10. **标准交付闭环格式**：每次任务结束必须向协作者输出可点击追溯链：**`SDD 规格 → 代码实现路径 → AC 对应测试 → 实测证据路径 → 一键回退入口 → 未验证边界`**，严禁仅回复“测试已通过”。
+11. **确定性优先与 LLM 必要性铁律（`SDD-074`）**：凡是能用确定性算法、状态机或声明式 Skill Workflow（[`plugins/skills/`](../plugins/skills/) + [`edge_contracts/skill_workflow.py`](../edge_contracts/skill_workflow.py)）可靠完成的任务与步骤，**严禁走 LLM 逐步编排**；高频任务（标定、自主探索、常规语义/拓扑导航等）必须沉淀为 0-LLM Skill，同时保持原子工具在 `/agent/capabilities` 中完整开放。**调用 LLM 必须具备明确必要性**（如自由意图理解、跨领域复合任务编排、模糊消歧或未覆盖异常诊断），新增 LLM 调用须在对应 SDD 中说明为什么无法用确定性代码/Workflow 解决。
 
 > [!TIP]
 > **给团队成员的 AI 工具配置建议**

@@ -1,0 +1,111 @@
+{
+  "environment": "hardware",
+  "robot_id": "lingao-orin-nx-01",
+  "clock_domain": "jetson_orin_realtime",
+  "base_frame": "base_link",
+  "calibration_method": "four_hole_board",
+  "four_hole_board": {
+    "confirmed": true,
+    "board_id": "four-hole-1400x1000-lingao",
+    "marker_size_m": 0.20,
+    "marker_spacing_m": [1.10, 0.70],
+    "hole_spacing_m": [0.50, 0.40],
+    "hole_diameter_m": 0.24
+  },
+  "board_asset": {
+    "outline_m": [1.4, 1.0],
+    "render_thickness_m": 0.012,
+    "front_center_xy_m": [2.4, 0.0]
+  },
+  "view_tracking": {
+    "target": "four_hole_board",
+    "topic": "/fixed/vision/target_track",
+    "outline_from_board": true,
+    "forward_limit_mps": 0.18,
+    "yaw_limit_radps": 0.25,
+    "reverse_limit_mps": 0.14
+  },
+  "capture_navigation": {
+    "minimum_lateral_m": 0.14,
+    "swept_radius_m": 0.35,
+    "boot_pose_topic": "/fixed/capture/boot_pose",
+    "perimeter_scan_topic": "/fixed/perimeter_scan",
+    "front_depth_topic": "/camera/camera/aligned_depth_to_color/image_raw",
+    "rear_lidar_topic": "/livox/lidar_rear/filtered",
+    "rear_lidar_message_type": "sensor_msgs/msg/PointCloud2",
+    "perimeter_range_m": 12.0
+  },
+  "front_placement": {
+    "lidar_role": "front",
+    "forward_range_m": [1.4, 4.2],
+    "max_lateral_m": 0.55,
+    "max_facing_deg": 20,
+    "allow_camera_guided_approach": true,
+    "camera_guided_forward_range_m": [1.25, 4.8],
+    "camera_guided_max_lateral_m": 1.05,
+    "camera_guided_max_facing_deg": 28,
+    "ground_z_base_m": 0.0,
+    "max_bottom_height_error_m": 0.14,
+    "operator_wait_s": 120,
+    "scope": "initial stationary board placement only; independent of motion clearance and extrinsic validation"
+  },
+  "camera": {
+    "id": "d435_color",
+    "serial": "d435-orin-nx-01",
+    "frame": "camera_color_optical_frame",
+    "topic": "/camera/camera/color/image_raw",
+    "info_topic": "/camera/camera/color/camera_info",
+    "image_geometry": "raw"
+  },
+  "imu": {
+    "id": "lingao_onboard_imu",
+    "serial": "lingao-imu-01",
+    "frame": "livox_frame",
+    "topic": "/lingao/imu/onboard_imu"
+  },
+  "lidars": [
+    {
+      "id": "front",
+      "serial": "mid360-front-210",
+      "frame": "front_mid360",
+      "wire_frame": "livox_frame",
+      "topic": "/livox/lidar_192_168_123_210",
+      "message_type": "sensor_msgs/msg/PointCloud2"
+    }
+  ],
+  "extrinsics": {
+    "rgbd": {
+      "method": "surveyed_mount",
+      "reference": "lingao-orin-nx-nominal-rgb-mount-v1",
+      "robot_id": "lingao-orin-nx-01",
+      "serial": "d435-orin-nx-01",
+      "parent_frame": "base_link",
+      "child_frame": "camera_color_optical_frame",
+      "translation_m": [0.17, 0.0, 0.40],
+      "rotation_xyzw": [-0.5, 0.5, -0.5, 0.5]
+    },
+    "imu": {
+      "method": "surveyed_mount",
+      "reference": "lingao-orin-nx-onboard-imu-v1",
+      "robot_id": "lingao-orin-nx-01",
+      "serial": "lingao-imu-01",
+      "parent_frame": "base_link",
+      "child_frame": "livox_frame",
+      "translation_m": [0.1950843444, 0.02329, 0.1591228540],
+      "rotation_xyzw": [0.0, 0.3418173023, 0.0, 0.9397664241]
+    }
+  },
+  "max_skew_ns": 25000000,
+  "capture_view_envelope": {
+    "frame": "front_mid360",
+    "reference": "lingao-mid360-archived-mount-v1",
+    "translation_m": [0.215, 0.0, 0.20],
+    "rotation_xyzw": [0.0, 0.3418, 0.0, 0.93986],
+    "elevation_deg": [-7, 52]
+  },
+  "solver": {
+    "camera_frame": "camera_color_optical_frame",
+    "lidar_frames": {"front": "front_mid360"},
+    "capture_range_m": [0.4, 4.5]
+  }
+}

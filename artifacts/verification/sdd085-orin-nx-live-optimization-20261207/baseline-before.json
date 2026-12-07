@@ -1,0 +1,190 @@
+﻿{
+  "captured_utc": "2026-12-07T02:43:10Z",
+  "host": "192.168.0.144 (NVIDIA Jetson Orin NX 16GB, 8x Cortex-A78AE)",
+  "loadavg": "7.69 7.10 6.58 13/1264 33662",
+  "free_m": "               total        used        free      shared  buff/cache   available\nMem:           15655        2963       10271          80        2419       12327\nSwap:           7827           0        7827\n",
+  "scan_rate_hz_before": 273.6,
+  "front_filtered_rate_hz_before": 273.6,
+  "scan_publishers_before": [
+    "edge_perception",
+    "edge_slam_gnss_bridge"
+  ],
+  "containers": [
+    {
+      "BlockIO": "275MB / 13.9MB",
+      "CPUPerc": "70.43%",
+      "Container": "c68c5d0f4b4e2bdb11cac30b50bc6fbe401d077c36e49cb26785836e617e34dc",
+      "ID": "c68c5d0f4b4e",
+      "MemPerc": "1.87%",
+      "MemUsage": "292.1MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-console-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "23"
+    },
+    {
+      "BlockIO": "987kB / 0B",
+      "CPUPerc": "0.01%",
+      "Container": "d042568d20b7b10a64b84e50113034af0c7be0c1d4f4d4f41e78b0fd93ab5a5f",
+      "ID": "d042568d20b7",
+      "MemPerc": "0.11%",
+      "MemUsage": "17.71MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-survey-providers-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "2"
+    },
+    {
+      "BlockIO": "12.2MB / 4.1kB",
+      "CPUPerc": "106.57%",
+      "Container": "0ff0af87c7d3e15add1bd4cda48f53dc2159d8fccfabe71c48965566c982ea52",
+      "ID": "0ff0af87c7d3",
+      "MemPerc": "0.35%",
+      "MemUsage": "54.17MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-perception-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "14"
+    },
+    {
+      "BlockIO": "15.1MB / 4.1kB",
+      "CPUPerc": "40.22%",
+      "Container": "3b10b5d186e9e01d7b171c8bb6f73cbcb8e4d505ed0b8f8445ad983db9e73072",
+      "ID": "3b10b5d186e9",
+      "MemPerc": "0.59%",
+      "MemUsage": "91.66MiB / 15.29GiB",
+      "Name": "edge-livox-driver2",
+      "NetIO": "0B / 0B",
+      "PIDs": "21"
+    },
+    {
+      "BlockIO": "6.59MB / 0B",
+      "CPUPerc": "48.34%",
+      "Container": "79538e858d90ebfbb683224129ca8d6c09f30521467ce94caeaf5fc3903f84c8",
+      "ID": "79538e858d90",
+      "MemPerc": "0.31%",
+      "MemUsage": "48.73MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-edge-adapter-wheeled-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "20"
+    },
+    {
+      "BlockIO": "4.51MB / 0B",
+      "CPUPerc": "41.34%",
+      "Container": "bf616174135530342c6e7ee154e3e500b384d0ed7d99afad0cabce54e282b1bd",
+      "ID": "bf6161741355",
+      "MemPerc": "0.28%",
+      "MemUsage": "43.64MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-slam-gnss-bridge-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "20"
+    },
+    {
+      "BlockIO": "9.6MB / 7.52MB",
+      "CPUPerc": "4.97%",
+      "Container": "23d4ca281da0b0f1a6e260f3468f25d538cc9683554c3129edba7c569214c238",
+      "ID": "23d4ca281da0",
+      "MemPerc": "0.32%",
+      "MemUsage": "50.12MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-agent-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "25"
+    },
+    {
+      "BlockIO": "2.11MB / 1.27MB",
+      "CPUPerc": "1.20%",
+      "Container": "c105497459372e2c93a662cb30bb67a9227948850e73cba382f923c4fb01618c",
+      "ID": "c10549745937",
+      "MemPerc": "0.45%",
+      "MemUsage": "71.21MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-core-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "33"
+    },
+    {
+      "BlockIO": "1.25MB / 0B",
+      "CPUPerc": "57.61%",
+      "Container": "62b6e82f1fe10995e4fc48fdf89865f0804fee82e53c6a00d5b2094116c1e981",
+      "ID": "62b6e82f1fe1",
+      "MemPerc": "0.33%",
+      "MemUsage": "51.61MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-survey-session-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "21"
+    },
+    {
+      "BlockIO": "65.5kB / 0B",
+      "CPUPerc": "0.01%",
+      "Container": "5eb1f39a8de3f942176cd79d64b612ec7ea19e0964dfa65f90ddafe9654f4d89",
+      "ID": "5eb1f39a8de3",
+      "MemPerc": "0.07%",
+      "MemUsage": "11.39MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-task-facts-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "1"
+    },
+    {
+      "BlockIO": "102kB / 0B",
+      "CPUPerc": "0.01%",
+      "Container": "e5f6b475c17e392cbbad4dfb44d4204b82377cfcda4d19ec38d0b8ee11b98311",
+      "ID": "e5f6b475c17e",
+      "MemPerc": "0.08%",
+      "MemUsage": "11.75MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-session-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "2"
+    },
+    {
+      "BlockIO": "709kB / 0B",
+      "CPUPerc": "0.01%",
+      "Container": "5a81e3db3f8451f9d55c383809b8459fdaf8773becf6ef9005ccba53d4fe0b36",
+      "ID": "5a81e3db3f84",
+      "MemPerc": "0.07%",
+      "MemUsage": "11.73MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-evidence-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "2"
+    },
+    {
+      "BlockIO": "2.32MB / 0B",
+      "CPUPerc": "15.45%",
+      "Container": "bd022bee60784f240d0156e3655ef6d0c82132c44d0b2ae1976c6b1943987885",
+      "ID": "bd022bee6078",
+      "MemPerc": "0.18%",
+      "MemUsage": "27.48MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-gateway-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "14"
+    },
+    {
+      "BlockIO": "1.48MB / 0B",
+      "CPUPerc": "0.17%",
+      "Container": "29ff409507546c82602f573bdc177ca113744074b57f7fc507b6f173995d499c",
+      "ID": "29ff40950754",
+      "MemPerc": "0.26%",
+      "MemUsage": "41.29MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-ros-graph-probe-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "20"
+    },
+    {
+      "BlockIO": "14.3MB / 0B",
+      "CPUPerc": "0.01%",
+      "Container": "1b0805e75798b469a476e1157d6259329f89ce1c8b2501973b44d333a1daa6ca",
+      "ID": "1b0805e75798",
+      "MemPerc": "19.82%",
+      "MemUsage": "25.36MiB / 128MiB",
+      "Name": "edge-agent-hardware-model-provider-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "2"
+    },
+    {
+      "BlockIO": "12.5MB / 1.29MB",
+      "CPUPerc": "8.93%",
+      "Container": "ee27c9d349afd2aa7be126d1e01bf7284072a050318e747f6185b9cd9ac59cf0",
+      "ID": "ee27c9d349af",
+      "MemPerc": "0.34%",
+      "MemUsage": "53.57MiB / 15.29GiB",
+      "Name": "edge-agent-hardware-native-remote-1",
+      "NetIO": "0B / 0B",
+      "PIDs": "21"
+    }
+  ]
+}

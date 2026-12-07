@@ -35,7 +35,7 @@ async function main() {
     const task = clockMode?'请为当前两台 MID360 与 D435 自主标定软件时间偏移。':
       recognitionOnly?'请识别当前画面中的校园标志牌。':'请帮我标定当前传感器';
     const save = (file, value) => fs.writeFile(path.join(out, file), JSON.stringify(value,null,2)+'\n');
-    await page.goto(resumedId ? origin+'/#sessions?task='+encodeURIComponent(resumedId) : origin);
+    await page.goto(resumedId ? origin+'/#sessions?task='+encodeURIComponent(resumedId) : origin+'/#calibration');
     if (clockProof) {
       const moving = process.argv[3]==='clock-proof-moving';
       await page.waitForFunction(ok => {

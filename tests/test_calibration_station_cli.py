@@ -42,6 +42,48 @@ def valid_hw_profile():
 
 
 class CalibrationStationCliTest(unittest.TestCase):
+    def test_live_mobile_preflight_requires_commissioned_native_owners_and_manual_takeover(self):
+        from io import BytesIO
+        from unittest.mock import patch
+
+        links = {
+            "/cmd_vel": (None, "vehicle_mode_mux"),
+            "/mode_mux/selected_cmd_vel": ("vehicle_mode_mux", "vehicle_web_remote"),
+            "/cmd_vel_safe": ("vehicle_web_remote", "lingao_base_driver"),
+            "/stop_cmd_vel": (None, "vehicle_web_remote"),
+        }
+        def ros_topic(argv, **kwargs):
+            topic = argv[-1]
+            if "-v" not in argv:
+                output = "Publisher count: 1"
+            else:
+                msg_type = "std_msgs/msg/String" if topic == "/stop_cmd_vel" else "geometry_msgs/msg/Twist"
+                output = "\n".join(
+                    f"Node name: {name}\nNode namespace: /\nTopic type: {msg_type}\nEndpoint type: {kind}"
+                    for name, kind in zip(links[topic], ("PUBLISHER", "SUBSCRIPTION")) if name
+                )
+            return station.subprocess.CompletedProcess(argv, 0, stdout=output, stderr="")
+
+        env = {"EDGE_CAL_HOST_GATEWAY":"172.17.0.1", "EDGE_CAL_ROS_DOMAIN":"61", "EDGE_CAL_PLANNER_URL":"http://planner"}
+        plan = station.build_plan("hardware-mobile", attended_motion=True, env=env,
+                                  profile_path=ROOT / "calibration/station/lingao-orin-nx-mobile.example.json")
+        def live():
+            return station.preflight(plan, env=env, check_live=True)
+        with patch.object(station.subprocess, "run", side_effect=ros_topic):
+            self.assertIn("EDGE_CAL_HMI_STATUS_URL", " ".join(live()["issues"]))
+            env["EDGE_CAL_HMI_STATUS_URL"] = "http://native/status"
+            with patch.object(station, "urlopen", return_value=BytesIO(b'{"ok":true}')):
+                self.assertIn("incomplete manual takeover", " ".join(live()["issues"]))
+            idle = b'{"ok":true,"takeover":{"estop":false,"active":false},"control":{"active":false}}'
+            with patch.object(station, "urlopen", side_effect=lambda *a, **kw: BytesIO(idle)):
+                report = live()
+                self.assertTrue(report["ok"], report)
+                links["/mode_mux/selected_cmd_vel"] = ("vehicle_mode_mux", None)
+                links["/cmd_vel_safe"] = ("edge_adapter_wheeled", "lingao_base_driver")
+                issues = " ".join(live()["issues"])
+                self.assertIn("/mode_mux/selected_cmd_vel", issues)
+                self.assertIn("/cmd_vel_safe", issues)
+
     def test_simulation_plans_and_preflight_pass_out_of_the_box(self):
         for mode, port, expected_count in (("sim-stationary", "8911", 4), ("sim-mobile", "8916", 5)):
             plan = station.build_plan(mode, env={})
@@ -137,6 +179,25 @@ class CalibrationStationCliTest(unittest.TestCase):
                  patch.object(station.subprocess, "run", return_value=ok_proc):
                 rep_ready = station.preflight(plan_8b, env=hw_env, check_live=True)
             self.assertTrue(rep_ready["ok"], rep_ready)
+
+            filtered_prof = valid_hw_profile()
+            filtered_prof["lidars"][0]["topic"] = "/livox/lidar_front/filtered"
+            filt_path = Path(tmp) / "installed-sensors-filtered.json"
+            filt_path.write_text(json.dumps(filtered_prof), encoding="utf-8")
+            filt_plan = station.build_plan("hardware", profile_path=filt_path, ollama_model="qwen3:8b", env=hw_env)
+            rep_filt = station.preflight(filt_plan, env=hw_env, check_live=False)
+            self.assertFalse(rep_filt["ok"], rep_filt)
+            self.assertTrue(any("filtered" in msg and "split-beam" in msg for msg in rep_filt["issues"]), rep_filt["issues"])
+
+            raw_wire_prof = valid_hw_profile()
+            raw_wire_prof["lidars"][0]["topic"] = "/livox/lidar_192_168_123_210"
+            raw_wire_prof["lidars"][0]["wire_frame"] = "livox_frame"
+            raw_wire_prof["lidars"][0]["frame"] = "front_mid360"
+            wire_path = Path(tmp) / "installed-sensors-wire.json"
+            wire_path.write_text(json.dumps(raw_wire_prof), encoding="utf-8")
+            wire_plan = station.build_plan("hardware", profile_path=wire_path, ollama_model="qwen3:8b", env=hw_env)
+            rep_wire = station.preflight(wire_plan, env=hw_env, check_live=False)
+            self.assertTrue(rep_wire["ok"], rep_wire)
 
 
 if __name__ == "__main__":

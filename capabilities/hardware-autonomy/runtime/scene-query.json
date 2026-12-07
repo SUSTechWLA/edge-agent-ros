@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "hardware.semantic-scene",
+  "id": "scene-query",
   "version": "1.0.0",
   "endpoint": "http://127.0.0.1:8138/scene",
   "provides": ["semantic.scene_query"],

@@ -1,8 +1,9 @@
-### Edge Agent ROS (`v1.0.0`)
+### Edge Agent ROS (`v1.1.1`)
 
 * [项目概览 (Home)](Home.md)
 * [边缘端首次部署与自检 QA](Edge-First-Deployment-and-Self-Test-Guide.md)
 * [ROAM 交互展示主页](../project-page/index.html)
+* [全景架构技术分享 Deck](../architecture/team-sharing.html)
 
 #### 核心设计与理论
 * [DSH 具身架构与双轨宿主](Architecture-and-DSH-Harness.md)
@@ -19,4 +20,5 @@
 * [全系统精读与排障手册](../architecture/system-study-and-troubleshooting.md)
 * [代码·分支·Tag·AI 规范](../engineering-governance.md)
 * [变更记录 (CHANGELOG)](../../CHANGELOG.md)
-* [全部 SDD 规格 (001–069)](../specs/)
+* [观测台与 3D 驾驶舱手册](../console.md)
+* [全部 SDD 规格 (001–073)](../specs/)

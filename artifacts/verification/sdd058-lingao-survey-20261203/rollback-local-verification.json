@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-12-03T08:52:55.634288+00:00",
+  "scope": "Local synthetic rollback transactions and an isolated local Docker Compose probe.",
+  "robot_contacted": false,
+  "field_rollback_executed": false,
+  "rollback_script_sha256": "912f6a25835d60ec43c9c85099be196d3d1dc1284065e7c2288745a5828800a6",
+  "verifier_sha256": "f24a32b19186514bed16bf6d1c106f129e0d199f1a633cf462d540e2b2133a16",
+  "rerun_windows": "scripts/project-python.ps1 artifacts/verification/sdd058-lingao-survey-20261203/verify-rollback.py",
+  "transaction_evidence": "Real restore, catalog digest comparisons, file replacements and checkpoints run in temporary directories. Docker ownership, HTTP, image lookup and task ledger readings are synthetic.",
+  "transactions": [
+    {
+      "scenario": "normal",
+      "result": "passed",
+      "injected_failure": null,
+      "final_phase": "completed",
+      "stop_calls": 1,
+      "up_calls": 1,
+      "completed_replay_additional_operations": 0,
+      "prior_manifest_restored": true,
+      "site_overlay_persisted": true,
+      "gnss_running": false,
+      "software_lock_reads": 8,
+      "native_estop_reads": 8
+    },
+    {
+      "scenario": "interrupted_after_stop",
+      "result": "passed",
+      "injected_failure": [
+        "read-only reconciliation interrupted"
+      ],
+      "final_phase": "completed",
+      "stop_calls": 2,
+      "up_calls": 1,
+      "completed_replay_additional_operations": 0,
+      "prior_manifest_restored": true,
+      "site_overlay_persisted": true,
+      "gnss_running": false,
+      "software_lock_reads": 11,
+      "native_estop_reads": 11
+    },
+    {
+      "scenario": "partial_recreate",
+      "result": "passed",
+      "injected_failure": [
+        "compose lost a stopped owner"
+      ],
+      "final_phase": "completed",
+      "stop_calls": 1,
+      "up_calls": 2,
+      "completed_replay_additional_operations": 0,
+      "prior_manifest_restored": true,
+      "site_overlay_persisted": true,
+      "gnss_running": false,
+      "software_lock_reads": 11,
+      "native_estop_reads": 11
+    },
+    {
+      "scenario": "catalog_changed",
+      "result": "passed",
+      "outcome": "refused before stopping owners",
+      "stop_calls": 0,
+      "up_calls": 0,
+      "foreign_manifest_preserved": true
+    },
+    {
+      "scenario": "software_unlocked",
+      "result": "passed",
+      "outcome": "refused",
+      "phase": null,
+      "stop_calls": 0,
+      "up_calls": 0,
+      "retry_additional_operations": 0,
+      "software_lock_reads": 2,
+      "native_estop_reads": 0
+    },
+    {
+      "scenario": "unsettled_after_stop",
+      "result": "passed",
+      "outcome": "refused",
+      "phase": "prepared",
+      "stop_calls": 1,
+      "up_calls": 0,
+      "retry_additional_operations": 0,
+      "software_lock_reads": 5,
+      "native_estop_reads": 3
+    },
+    {
+      "scenario": "native_estop_off_before_up",
+      "result": "passed",
+      "outcome": "refused",
+      "phase": "restored_catalog",
+      "stop_calls": 1,
+      "up_calls": 0,
+      "retry_additional_operations": 0,
+      "software_lock_reads": 8,
+      "native_estop_reads": 8
+    }
+  ],
+  "malformed_or_offline_owner_responses_refused": [
+    "wrong_task",
+    "suffix_only_operation",
+    "boolean_unsettled_count",
+    "missing_unsettled_count",
+    "missing_native_estop",
+    "software_unreachable",
+    "native_unreachable"
+  ],
+  "physical_standstill_witness": "Requires independent on-site observation.",
+  "lock_identity_source": "Expected full ID from the field handover. The original board receipt has not been re-read.",
+  "local_docker": {
+    "result": "passed",
+    "compose_version": "5.8.1",
+    "image_id": "sha256:f2e26c836af48ba77a3043950c04aa28f6159dda17d583d6b67b6b29549de7fa",
+    "config_sha256": "59bdb0064327e287e49816561f4dd3dab19478e74598ddf2d670c14fe2df4867",
+    "running_container_label": "59bdb0064327e287e49816561f4dd3dab19478e74598ddf2d670c14fe2df4867",
+    "network_mode": "none",
+    "default_profile_services": [
+      "probe"
+    ],
+    "created_services": [
+      "probe"
+    ],
+    "retired_profile": "retired-strict-gnss",
+    "remaining_test_containers": 0
+  }
+}

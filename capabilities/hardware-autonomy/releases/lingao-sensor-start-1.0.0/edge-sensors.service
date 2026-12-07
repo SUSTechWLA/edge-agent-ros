@@ -1,0 +1,12 @@
+[Unit]
+Description=LingAo dual Mid-360, D435 and monitor startup quality
+Wants=vehicle1-d435.service
+After=vehicle1-d435.service edge-agent-ros.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/edge-sensors
+TimeoutStartSec=240
+
+[Install]
+WantedBy=default.target

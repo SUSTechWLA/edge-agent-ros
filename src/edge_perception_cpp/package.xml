@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>edge_perception_cpp</name>
+  <version>1.1.0</version>
+  <description>High-frequency C++20 sensor perception node: Livox Mid-360 PointXYZRTLT denoising, dual-LiDAR + D435 depth LaserScan fusion, wheel/IMU odometry fusion, and 10 Hz rolling Bresenham occupancy mapping.</description>
+  <maintainer email="maintainers@example.invalid">Edge Agent ROS developers</maintainer>
+  <license>Unspecified</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>nav_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>libjson-c-dev</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

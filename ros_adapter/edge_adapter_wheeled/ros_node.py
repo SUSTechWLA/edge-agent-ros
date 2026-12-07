@@ -8,7 +8,8 @@ from pathlib import Path
 import signal
 import time
 
-from ros_adapter.contract import ActuationCommand, SafeHoldState, TelemetrySample
+from ros_adapter.contract import ActuationCommand, BodyAuthorityWire, SafeHoldState, TelemetrySample
+from ros_adapter import guarded_survey
 from ros_adapter.edge_adapter_wheeled.adapter import DEFAULT_MANIFEST_PATH, LingAoWheeledAdapter
 
 
@@ -20,6 +21,8 @@ def run_ros_node(argv: list[str] | None = None) -> int:
                         help="Observe existing safe command stream without publishing motor Twist")
     parser.add_argument("--body-runtime", action="store_true",
                         help="Accept BodyAuthority v1 string commands on --body-cmd-topic")
+    parser.add_argument("--guarded-survey", action="store_true",
+                        help="Publish only leased proposals to the commissioned native survey guard")
     parser.add_argument("--raw-cmd-topic", default=None)
     parser.add_argument("--safe-cmd-topic", default=None)
     parser.add_argument("--odom-topic", default=None)
@@ -29,6 +32,12 @@ def run_ros_node(argv: list[str] | None = None) -> int:
     parser.add_argument("--body-state-topic", default=None)
     parser.add_argument("--status-topic", default=None)
     args = parser.parse_args(argv)
+    if args.guarded_survey and (not args.body_runtime or args.mode != "attended_survey" or args.passive_monitor
+                                or args.raw_cmd_topic or args.safe_cmd_topic or args.body_cmd_topic
+                                or args.body_state_topic or args.stop_topic not in (None, "/stop_cmd_vel")):
+        parser.error("guarded survey requires attended_survey, body-runtime and commissioned endpoints")
+    if not args.passive_monitor and args.safe_cmd_topic == "/cmd_vel_safe":
+        parser.error("only the native HMI owns /cmd_vel_safe")
 
     adapter = LingAoWheeledAdapter.from_manifest_file(args.manifest, operating_mode=args.mode)
     ep = adapter.manifest["ros_endpoints"]
@@ -45,6 +54,7 @@ def run_ros_node(argv: list[str] | None = None) -> int:
     from geometry_msgs.msg import Twist
     from nav_msgs.msg import Odometry
     from rclpy.qos import qos_profile_sensor_data
+    from rclpy.signals import SignalHandlerOptions
     from sensor_msgs.msg import LaserScan
     from std_msgs.msg import String
 
@@ -57,13 +67,24 @@ def run_ros_node(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _handle_sig)
     signal.signal(signal.SIGINT, _handle_sig)
 
-    rclpy.init(args=[])
+    # Keep the context alive for the final zero or native stop on SIGTERM.
+    rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node("edge_adapter_wheeled")
-    safe_pub = None if args.passive_monitor else node.create_publisher(Twist, safe_cmd_topic, 10)
+    safe_pub = None if args.passive_monitor or args.guarded_survey else node.create_publisher(Twist, safe_cmd_topic, 10)
+    proposal_pub = native_stop = None
+    guard_at = float("-inf")
+    guard_state = ""
+    saw_estop = False
+    if args.guarded_survey:
+        proposal_pub = node.create_publisher(String, guarded_survey.PROPOSAL, 1)
+        native_stop = node.create_publisher(String, stop_topic, 10)
+        adapter.latch_emergency_stop("survey_startup")
     body_state_pub = node.create_publisher(String, body_state_topic, 10)
     status_pub = node.create_publisher(String, status_topic, 10)
 
     latest_forward_range: list[float | None] = [None]
+    last_passive_odom_s: list[float] = [0.0]
+    last_passive_scan_s: list[float] = [0.0]
 
     def _publish_twist(vx: float, wz: float) -> None:
         if safe_pub is None:
@@ -76,6 +97,11 @@ def run_ros_node(argv: list[str] | None = None) -> int:
     def _on_scan(msg: LaserScan) -> None:
         if not msg.ranges:
             return
+        if args.passive_monitor:
+            now_s = time.monotonic()
+            if (now_s - last_passive_scan_s[0]) < 0.08:
+                return
+            last_passive_scan_s[0] = now_s
         fwd = [
             float(r)
             for idx, r in enumerate(msg.ranges)
@@ -86,6 +112,10 @@ def run_ros_node(argv: list[str] | None = None) -> int:
         latest_forward_range[0] = min(fwd) if fwd else None
 
     def _on_odom(msg: Odometry) -> None:
+        now_m = time.monotonic()
+        if args.passive_monitor and (now_m - last_passive_odom_s[0]) < 0.08:
+            return
+        last_passive_odom_s[0] = now_m
         p = msg.pose.pose.position
         q = msg.pose.pose.orientation
         t = msg.twist.twist
@@ -96,7 +126,7 @@ def run_ros_node(argv: list[str] | None = None) -> int:
         adapter.record_telemetry(
             TelemetrySample(
                 stamp_ns=stamp_ns,
-                monotonic_s=time.monotonic(),
+                monotonic_s=now_m,
                 x_m=float(p.x),
                 y_m=float(p.y),
                 z_m=float(p.z),
@@ -130,15 +160,52 @@ def run_ros_node(argv: list[str] | None = None) -> int:
         if val == "stop":
             adapter.latch_emergency_stop("ros_stop_topic")
             _publish_twist(0.0, 0.0)
-        elif val == "reset_stop":
+        elif val == "reset_stop" and not args.guarded_survey:
             adapter.fsm.clear_estop_latch()
 
+    def _on_guard(msg: String) -> None:
+        nonlocal guard_at, guard_state, saw_estop
+        if not guarded_survey.only_endpoint(node, guarded_survey.GUARD_STATE, "lingao_cal_body_arbiter"):
+            return
+        guard_at, guard_state = time.monotonic(), msg.data
+        if guard_state == "estop":
+            saw_estop = True
+            adapter.latch_emergency_stop("native_estop")
+        elif guard_state == "ready" and saw_estop:
+            # Survey guard only publishes ready after the same-task witnessed recovery.
+            adapter.fsm.clear_estop_latch()
+            saw_estop = False
+
+    def _survey_trip(reason):
+        if adapter.fsm.state != SafeHoldState.ESTOP_LATCHED:
+            adapter.latch_emergency_stop(reason)
+            native_stop.publish(String(data="stop"))
+            proposal_pub.publish(String(data=""))
+
     def _on_body_cmd(msg: String) -> None:
+        if args.guarded_survey:
+            if (time.monotonic() - guard_at > .35 or guard_state not in ("ready", "blocked")
+                    or not guarded_survey.only_endpoint(node, body_cmd_topic, "edge_gateway")):
+                if adapter.fsm.state == SafeHoldState.LEASE_HELD:
+                    _survey_trip("guard_or_gateway_unavailable")
+                return
+            if adapter.fsm.state == SafeHoldState.ESTOP_LATCHED:
+                return
         try:
             checked = adapter.handle_body_wire_command(msg.data, now_s=time.monotonic())
-        except ValueError:
+        except (ValueError, RuntimeError):
             adapter.rejected_commands += 1
             _publish_twist(0.0, 0.0)
+            if args.guarded_survey:
+                _survey_trip("invalid_body_command")
+            return
+        if args.guarded_survey:
+            wire = ""
+            if checked.admitted:
+                p = BodyAuthorityWire.parse_command(msg.data)
+                if p["verb"] == "drive":
+                    wire = " ".join(msg.data.split()[:6] + [str(checked.linear_x_mps), str(checked.angular_z_radps)])
+            proposal_pub.publish(String(data=wire))
             return
         if checked.admitted and adapter.fsm.state == SafeHoldState.LEASE_HELD:
             _publish_twist(checked.linear_x_mps, checked.angular_z_radps)
@@ -152,16 +219,23 @@ def run_ros_node(argv: list[str] | None = None) -> int:
         node.create_subscription(String, body_cmd_topic, _on_body_cmd, 10)
     else:
         node.create_subscription(Twist, raw_cmd_topic, _on_raw_twist, 10)
+    if args.guarded_survey:
+        node.create_subscription(String, guarded_survey.GUARD_STATE, _on_guard, 1)
 
     last_state_pub = 0.0
     last_status_pub = 0.0
+    spin_timeout_s = 0.05 if args.passive_monitor else 0.01
     try:
         while rclpy.ok() and not stopping:
-            rclpy.spin_once(node, timeout_sec=0.01)
+            rclpy.spin_once(node, timeout_sec=spin_timeout_s)
             now = time.monotonic()
+            if args.guarded_survey and adapter.fsm.state == SafeHoldState.LEASE_HELD and now - guard_at > .35:
+                _survey_trip("guard_heartbeat_timeout")
             hold = adapter.step_watchdog(now)
             if hold is not None:
                 _publish_twist(0.0, 0.0)
+                if args.guarded_survey:
+                    _survey_trip("body_lease_timeout")
             if now - last_state_pub >= 0.08:
                 last_state_pub = now
                 body_state_pub.publish(String(data=adapter.fsm.body_wire_state()))
@@ -172,6 +246,8 @@ def run_ros_node(argv: list[str] | None = None) -> int:
                     snap["commissioned_control_sha256"] = adapter.commissioned_control_sha256
                 status_pub.publish(String(data=json.dumps(snap, ensure_ascii=False, separators=(",", ":"))))
     finally:
+        if args.guarded_survey and adapter.fsm.state == SafeHoldState.LEASE_HELD:
+            _survey_trip("adapter_shutdown")
         _publish_twist(0.0, 0.0)
         node.destroy_node()
         rclpy.try_shutdown()

@@ -9,14 +9,15 @@ REF = "refs/heads/deploy/robot"
 ROOT = Path(__file__).resolve().parents[1]
 # agent/ includes the kernel and its independent reader. Providers also need
 # edge_contracts/ on the board. analysis/ runs on exported copies at the workstation.
-DIRS = ("src/edge_core/", "src/edge_gateway/", "src/edge_interfaces/", "agent/", "edge_contracts/", "client/", "perception/", "console/",
+DIRS = ("src/edge_core/", "src/edge_gateway/", "src/edge_interfaces/", "src/edge_perception_cpp/", "agent/", "edge_contracts/", "client/", "perception/", "console/",
         "sessions_plugin/", "evidence/", "model_provider/", "calibration/", "exploration/",
         "contracts/", "policies/", "task_recorder/", "navigation/", "ros_adapter/", "frontier_harness/",
+        "plugins/skills/",
         "capabilities/hardware-autonomy/", "capabilities/frontier-brain/")
-FILES = {"compose.hardware.yaml", "compose/hardware-observe.yaml", "compose/hardware-autonomy.yaml", "compose/frontier-brain.yaml", "compose/sensor-health.yaml",
+FILES = {"compose.hardware.yaml", "compose/hardware-observe.yaml", "compose/hardware-autonomy.yaml", "compose/orin-nx-embedded.yaml", "compose/frontier-brain.yaml", "compose/sensor-health.yaml",
          "compose/camera.yaml", "compose/camera-hardware.yaml", "compose/rgbd.yaml",
          "compose/rgbd-hardware.yaml", "compose/model-provider.yaml", "compose/model-provider-hardware.yaml",
-         "compose/model-provider-cloud.yaml", "docker/entrypoint.sh", "scripts/deploy.sh", "scripts/robot.sh",
+         "compose/model-provider-cloud.yaml", "compose/ollama-hardware.yaml", "docker/entrypoint.sh", "scripts/deploy.sh", "scripts/robot.sh",
          "compose/task-recorder.yaml", "scripts/record-task.sh", "scripts/record-task.ps1", ".dockerignore", "LICENSE"}
 FILES.update({"compose/soft-runtime.yaml","compose/soft-runtime-hardware.yaml","compose/physical-camera.yaml",
               "scripts/prepare_soft_pilots.py","scripts/prepare_physical_camera.py","scripts/robot-plugins.sh","scripts/check_board_plugins.py",
@@ -36,6 +37,7 @@ FILES.update({"scripts/prepare_navigation.py", "scripts/navigation_odometry_benc
              "capabilities/perception-queries/pack.json", "capabilities/perception-operators/pack.json",
              "profiles/region-operator-contracts.json", "compose/perception-operators.yaml"})
 FILES.update({"compose/calibration-board.yaml", "compose/calibration-console.yaml", "compose/calibration-hardware.yaml",
+              "compose/calibration-hardware-mobile.yaml",
               "compose/calibration-passive-livox.yaml", "compose/calibration-extra-source.yaml",
               "compose/calibration-model.yaml", "compose/field-plugin-author.yaml",
               "compose/perception-autostart.yaml", "compose/review-comparison.yaml",
@@ -48,7 +50,14 @@ FILES.update({"compose/calibration-board.yaml", "compose/calibration-console.yam
               "scripts/robot_bringup_selftest.py",
               "scripts/lingao_control/CMakeLists.txt", "scripts/lingao_control/brake.py",
               "scripts/lingao_control/chassis.py", "scripts/lingao_control/control_profile.py",
-              "scripts/lingao_control/field_raw_gid.cpp", "scripts/lingao_control/lingao-chassis-control.json"})
+              "scripts/lingao_control/field_raw_gid.cpp", "scripts/lingao_control/lingao-chassis-control.json",
+              "scripts/embedded_control_plane.py"})
+FILES.update({
+    "compose/livox-driver.yaml",
+    "capabilities/hardware-autonomy/releases/livox-1.2.6-transport1/rollback.sh",
+    *("capabilities/hardware-autonomy/releases/lingao-sensor-start-1.0.0/" + name for name in
+      ("install.sh", "start.sh", "rollback.sh", "edge-sensors.service", "edge-sensors.desktop")),
+})
 RUNTIME_SUFFIXES = {".py", ".yaml", ".yml", ".json", ".cpp", ".hpp", ".h", ".c", ".action",
                     ".srv", ".msg", ".xml", ".js", ".css", ".html", ".svg", ".png", ".wasm"}
 BOARD_SCAFFOLD = {"README.md", ".gitattributes", ".gitignore", "map-inputs/.gitkeep", "observations/.gitkeep",
@@ -87,7 +96,7 @@ def projection(source, *, legacy=False, fmt=None):
         elif name not in FILES:
             if not name.startswith(DIRS) or path.suffix in {".md", ".pyc"} or path.name.startswith("test_"):
                 continue
-            if "tests" in path.parts or name == "exploration/ros_sim.py":
+            if "tests" in path.parts or name in {"exploration/ros_sim.py", "perception/sim_lingao_twin.py"}:
                 continue
             if mode_fmt != "v1" and (any(p.lower() in {"docs", "doc", "manuals"} for p in path.parts)
                                      or path.stem.lower() == "readme"):

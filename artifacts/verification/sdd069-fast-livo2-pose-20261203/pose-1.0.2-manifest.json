@@ -1,0 +1,27 @@
+{
+  "version": "1.0.2",
+  "entrypoint": "ros_adapter/fast_livo2_pose.py",
+  "preinstalled_python_imports": [
+    "edge_contracts/spatial_facts.py",
+    "edge_contracts/descriptor.py"
+  ],
+  "runtime": [
+    "Python 3",
+    "numpy",
+    "rclpy",
+    "nav_msgs/msg/Odometry",
+    "std_msgs/msg/String"
+  ],
+  "source_sha256": {
+    "ros_adapter/fast_livo2_pose.py": "12e5b3f6a0a28d08cc4840f04cc8fa791b8fc95fd2f6430f30191ff7690c128b",
+    "edge_contracts/spatial_facts.py": "2315436fa7fbc52bc5786a89378a7ac6b49bc2a1eef66cef7c5c0ff8907bf6aa",
+    "edge_contracts/descriptor.py": "3765176fa50ab893308de9bef0333bf17504f50ae02bdb10a6cdd6fb0c0a5de3",
+    "artifacts/verification/sdd069-fast-livo2-pose-20261203/disputed-twist-humble.json": "bf92cbc2bbfff0b868a20476cf8a11f369060f2d4541a0b805f01556c9752c6d",
+    "artifacts/verification/sdd069-fast-livo2-pose-20261203/disputed-twist-jazzy.json": "b47f9a3f32dad79d5bc415a5864e5ab89d9675c87ef0e0c9f3211c5f5f2290f8",
+    "artifacts/verification/sdd069-fast-livo2-pose-20261203/field-stationary-65s.json": "c45a8f7e0db6469a56b034782e49fb2a2a160ed2839c10fbddbc17373934e538",
+    "artifacts/verification/sdd069-fast-livo2-pose-20261203/pose-102-humble.txt": "f085f8d391f28bd5bd947c5313bfd110bf57e2a595ab507eb47b2aff57c0d5e8",
+    "artifacts/verification/sdd069-fast-livo2-pose-20261203/pose-102-jazzy.txt": "68419128eb5c11f3b6db8c3f5c1afbb5cb6e2f350ce70134f1b890bd1f48d123",
+    "artifacts/verification/sdd069-fast-livo2-pose-20261203/pose-1.0.2-release.md": "7cea464e89e9dfa04b1260ce987dbc28cc5b51a8067bde7e45084172bce83812"
+  },
+  "requires_new_epoch_on_process_start": true
+}

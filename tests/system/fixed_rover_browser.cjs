@@ -39,7 +39,7 @@ async function record() {
       }
       return req.abort();
     });
-    await page.goto(origin+'/#sessions',{waitUntil:'domcontentloaded'});
+    await page.goto(origin+'/#calibration',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#cal-station:not([hidden])',{timeout:45000});
     let lastState = '', terminalFrames = 0, frame = 0;
     async function capture(row){
@@ -94,10 +94,12 @@ async function record() {
       const placement=await page.$eval('#cal-instruction',e=>e.innerText.includes('车头正前方'));
       const done=terminal.has(snapshot.state);
       const showSession = done ? terminalFrames===1 : frame===0 || (!placement && (frame < 4 || frame % 34 >= 29));
-      await page.evaluate(session => {
+      await page.evaluate((session, id) => {
+        const targetHash = session ? '#sessions?task=' + encodeURIComponent(id) : '#calibration';
+        if (location.hash !== targetHash) location.hash = targetHash;
         const panel=document.querySelector(session ? '#session-reader' : '#calibration-panel');
         if(panel) panel.scrollIntoView({block:'start',behavior:'instant'});
-      },showSession);
+      },showSession, task);
       const active = await page.evaluate(id => ({
         instruction:document.querySelector('#cal-instruction')?.innerText,
         guidance:document.querySelector('#cal-guidance')?.innerText || '',

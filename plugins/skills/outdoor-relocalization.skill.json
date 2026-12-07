@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "outdoor_relocalization",
+  "version": "1.0.0",
+  "name": "室内外全工况 FAST-LIVO2+GPS 自动重定位工作流",
+  "description": "将开机自动重定位、外场 GPS/RTK 短基线对齐与室内无 GPS 的 FAST-LIVO2 先验地图结构重定位沉淀为 0-LLM 直达确定性 Skill；复合多步指令交由 LLM 组合原子工具。",
+  "workflow_kind": "direct_workflow",
+  "atomic_tools": [
+    "relocalize_outdoor_pose"
+  ],
+  "compound_block_pattern": "(?:标定|校准|探索建图|扫描建图|(?:然后|接着|随后|再|并)(?:前往|去|到|导航|巡检|巡航))",
+  "patterns": [
+    {
+      "rule": "reloc.indoor_prior",
+      "tool": "relocalize_outdoor_pose",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|立即)\\s*)?(?:执行|启动|开始|完成)?(?:室内|门厅|无\\s*gps\\s*)(?:先验|结构|fast[-_]?livo2?)?重定位(?:当前位置|小车|机器人)?$",
+      "default_args": {
+        "mode": "indoor_prior"
+      }
+    },
+    {
+      "rule": "reloc.auto_all_condition",
+      "tool": "relocalize_outdoor_pose",
+      "mode": "fullmatch",
+      "regex": "^(?:(?:请|麻烦|帮我|立即)\\s*)?(?:开机)?(?:自动)?(?:执行|启动|开始|进行|完成)?(?:室内外|外场|全局|gps|rtk|fast[-_]?livo2?\\+gps|融合)?(?:自动)?重定位(?:当前位置|当前位姿|小车|机器人)?$",
+      "default_args": {
+        "mode": "auto"
+      }
+    }
+  ]
+}

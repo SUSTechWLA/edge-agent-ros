@@ -1,0 +1,71 @@
+{
+  "spec": "SDD-083",
+  "timestamp_utc": "2026-12-04T14:23:37Z",
+  "ac2_core_http_bridge": {
+    "boot_ms": 53.12,
+    "core_metrics": {
+      "rss_mib": 20.44,
+      "peak_rss_mib": 20.44,
+      "threads": 13
+    },
+    "odom_parity_verified": true,
+    "idempotent_duplicate_verified": true,
+    "conflict_and_oob_rejected": true,
+    "cancel_verified": true,
+    "ros_nodes_core_only": [
+      "edge_core",
+      "sdd083_odom_pub"
+    ]
+  },
+  "ac3_cpp20_agent_supervisor": {
+    "status_task_state": "SUCCEEDED",
+    "skill_nav_task_state": "SUCCEEDED",
+    "skill_nav_provider": "skill/semantic_navigation@1.2.0",
+    "compound_barrier_state": "BLOCKED",
+    "wal_crash_recovery_verified": true
+  },
+  "ac4_three_way_benchmark": {
+    "python_rclpy_legacy": {
+      "boot_ms": 390.09,
+      "rss_mib": 68.42,
+      "peak_rss_mib": 68.42,
+      "threads": 33,
+      "dds_agent_node_spawned": true,
+      "http_bench": {
+        "requests": 120,
+        "concurrency": 12,
+        "p50_ms": 9.865,
+        "p99_ms": 1010.607,
+        "max_ms": 1017.051
+      }
+    },
+    "python_zero_rclpy_bridge": {
+      "boot_ms": 185.06,
+      "rss_mib": 34.47,
+      "peak_rss_mib": 34.47,
+      "threads": 21,
+      "dds_agent_node_spawned": false,
+      "http_bench": {
+        "requests": 120,
+        "concurrency": 12,
+        "p50_ms": 9.148,
+        "p99_ms": 1019.472,
+        "max_ms": 1019.527
+      }
+    },
+    "cpp20_agent_supervisor": {
+      "boot_ms": 42.14,
+      "rss_mib": 6.0,
+      "peak_rss_mib": 6.0,
+      "threads": 8,
+      "dds_agent_node_spawned": false,
+      "http_bench": {
+        "requests": 120,
+        "concurrency": 12,
+        "p50_ms": 6.819,
+        "p99_ms": 11.706,
+        "max_ms": 12.461
+      }
+    }
+  }
+}

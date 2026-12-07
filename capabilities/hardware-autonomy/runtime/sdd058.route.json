@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "hardware.route",
+  "id": "sdd058.route",
   "version": "1.7.0",
   "endpoint": "http://127.0.0.1:8138/route",
   "provides": ["planning.survey_route"],

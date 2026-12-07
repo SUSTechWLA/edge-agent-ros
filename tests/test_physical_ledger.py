@@ -363,6 +363,19 @@ class CameraLedgerContract(unittest.TestCase):
         self.assertEqual(len(rejected),3)
         self.assertTrue(all(e["data"]["observed_digest"] != e["data"]["accepted_digest"] for e in rejected))
 
+    def test_write_recovers_from_stray_implicit_transaction_and_nested_calls(self):
+        # Reproduce Python sqlite3 isolation_level="" leaving an implicit transaction open before BEGIN IMMEDIATE.
+        self.ledger.db.execute("INSERT OR IGNORE INTO physical_versions VALUES('dummy.plugin','0.0.1','sha256:0')")
+        self.assertTrue(self.ledger.db.in_transaction)
+        # Background expire() must not crash with OperationalError: cannot start a transaction within a transaction.
+        self.ledger.expire()
+        self.assertFalse(self.ledger.db.in_transaction)
+        # Nested write() calls must reuse the active transaction cleanly without raising.
+        with self.ledger.write():
+            with self.ledger.write():
+                self.ledger.event(self.resource, "diagnostic", phase="ACTIVE")
+        self.assertFalse(self.ledger.db.in_transaction)
+
 
 if __name__ == "__main__":
     unittest.main()

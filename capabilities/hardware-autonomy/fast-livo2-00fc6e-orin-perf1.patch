@@ -1,0 +1,278 @@
+--- a/include/preprocess.h
++++ b/include/preprocess.h
+@@ -183,6 +183,8 @@
+   
+   double blind, blind_sqr;
+   bool feature_enabled, given_offset_time;
++  bool strict_mid360 = false;
++  int mid360_noise_mask = 0;
+ 
+ private:
+   void livox_handler(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &msg);
+--- a/src/LIVMapper.cpp
++++ b/src/LIVMapper.cpp
+@@ -101,6 +101,8 @@
+   livo::param(nh, "preprocess.scan_line", p_pre->N_SCANS, 6);
+   livo::param(nh, "preprocess.point_filter_num", p_pre->point_filter_num, 3);
+   livo::param(nh, "preprocess.feature_extract_enabled", p_pre->feature_enabled, false);
++  livo::param(nh, "preprocess.strict_mid360", p_pre->strict_mid360, false);
++  livo::param(nh, "preprocess.mid360_noise_mask", p_pre->mid360_noise_mask, 0);
+ 
+   livo::param(nh, "pcd_save.interval", pcd_save_interval, -1);
+   livo::param(nh, "pcd_save.pcd_save_en", pcd_save_en, false);
+@@ -429,7 +431,6 @@
+ 
+   voxelmap_manager->StateEstimation(state_propagat);
+   _state = voxelmap_manager->state_;
+-  _pv_list = voxelmap_manager->pv_list_;
+ 
+   double t2 = omp_get_wtime();
+ 
+@@ -487,7 +488,7 @@
+   }
+   voxelmap_manager->UpdateVoxelMap(voxelmap_manager->pv_list_);
+   std::cout << "[ LIO ] Update Voxel Map" << std::endl;
+-  _pv_list = voxelmap_manager->pv_list_;
++  if (slam_mode_ == LIVO) _pv_list = voxelmap_manager->pv_list_;
+   
+   double t4 = omp_get_wtime();
+ 
+@@ -496,17 +497,16 @@
+     voxelmap_manager->mapSliding();
+   }
+   
+-  PointCloudXYZI::Ptr laserCloudFullRes(dense_map_en ? feats_undistort : feats_down_body);
+-  int size = laserCloudFullRes->points.size();
+-  PointCloudXYZI::Ptr laserCloudWorld(new PointCloudXYZI(size, 1));
+-
+-  for (int i = 0; i < size; i++) 
+-  {
+-    RGBpointBodyToWorld(&laserCloudFullRes->points[i], &laserCloudWorld->points[i]);
+-  }
+-  *pcl_w_wait_pub = *laserCloudWorld;
+-
+-  publish_frame_world(pubLaserCloudFullRes, vio_manager);
++  if (slam_mode_ != ONLY_LIO || pcd_save_en || img_save_en ||
++      pubLaserCloudFullRes->get_subscription_count() != 0)
++  {
++    const auto &source = dense_map_en ? feats_undistort : feats_down_body;
++    PointCloudXYZI world(source->size(), 1);
++    for (size_t i = 0; i < source->size(); ++i)
++      RGBpointBodyToWorld(&source->points[i], &world.points[i]);
++    pcl_w_wait_pub->swap(world);
++    publish_frame_world(pubLaserCloudFullRes, vio_manager);
++  }
+   if (pub_effect_point_en) publish_effect_world(pubLaserCloudEffect, voxelmap_manager->ptpl_list_);
+   if (voxelmap_manager->config_setting_.is_pub_plane_map_) voxelmap_manager->pubVoxelMap();
+   publish_path(pubPath);
+@@ -526,18 +526,22 @@
+   // printf("\033[1;36m[ LIO mapping time ]: current scan: icp: %0.6f secs, map incre: %0.6f secs, total: %0.6f secs.\033[0m\n"
+   //         "\033[1;36m[ LIO mapping time ]: average: icp: %0.6f secs, map incre: %0.6f secs, total: %0.6f secs.\033[0m\n",
+   //         t2 - t1, t4 - t3, t4 - t0, aver_time_icp, aver_time_map_inre, aver_time_consu);
+-  printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
+-  printf("\033[1;34m|                         LIO Mapping Time                    |\033[0m\n");
+-  printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
+-  printf("\033[1;34m| %-29s | %-27s |\033[0m\n", "Algorithm Stage", "Time (secs)");
+-  printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
+-  printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "DownSample", t_down - t0);
+-  printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "ICP", t2 - t1);
+-  printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "updateVoxelMap", t4 - t3);
+-  printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
+-  printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "Current Total Time", t4 - t0);
+-  printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "Average Total Time", aver_time_consu);
+-  printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
++  if (!debug_log_en) {
++    printf("[ LIO timing ] ICP %.6f total %.6f\n", t2 - t1, t4 - t0);
++  } else {
++    printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
++    printf("\033[1;34m|                         LIO Mapping Time                    |\033[0m\n");
++    printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
++    printf("\033[1;34m| %-29s | %-27s |\033[0m\n", "Algorithm Stage", "Time (secs)");
++    printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
++    printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "DownSample", t_down - t0);
++    printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "ICP", t2 - t1);
++    printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "updateVoxelMap", t4 - t3);
++    printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
++    printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "Current Total Time", t4 - t0);
++    printf("\033[1;36m| %-29s | %-27f |\033[0m\n", "Average Total Time", aver_time_consu);
++    printf("\033[1;34m+-------------------------------------------------------------+\033[0m\n");
++  }
+ 
+   euler_cur = RotMtoEuler(_state.rot_end);
+   fout_out << std::setw(20) << LidarMeasures.last_lio_update_time - _first_lidar_time << " " << euler_cur.transpose() * 57.3 << " "
+@@ -820,6 +824,13 @@
+     return;
+   }
+ 
++  if (p_pre->strict_mid360 && p_pre->lidar_type == LIVOX) {
++    // Packet blocks can overlap in time. The synchronizer uses back() as
++    // the scan end, and the undistorter then sorts by actual acquisition time.
++    const auto latest = std::max_element(ptr->begin(), ptr->end(),
++      [](const PointType &a, const PointType &b) { return a.curvature < b.curvature; });
++    std::iter_swap(latest, ptr->end() - 1);
++  }
+   lid_raw_data_buffer.push_back(ptr);
+   lid_header_time_buffer.push_back(cur_head_time);
+   last_timestamp_lidar = cur_head_time;
+--- a/src/preprocess.cpp
++++ b/src/preprocess.cpp
+@@ -12,6 +12,32 @@
+ 
+ #include "preprocess.h"
+ #include <omp.h>
++#include <array>
++#include <cstring>
++
++namespace {
++// Livox driver2 xfer_format=0 uses a packed 26-byte record. Validate field
++// identity as well as stride before reading unaligned doubles with memcpy.
++bool mid360_layout(const sensor_msgs::msg::PointCloud2 &msg)
++{
++  using Field = sensor_msgs::msg::PointField;
++  struct Entry { const char *name; uint32_t offset; uint8_t type; };
++  static const std::array<Entry, 7> fields{{
++    {"x", 0, Field::FLOAT32}, {"y", 4, Field::FLOAT32}, {"z", 8, Field::FLOAT32},
++    {"intensity", 12, Field::FLOAT32}, {"tag", 16, Field::UINT8},
++    {"line", 17, Field::UINT8}, {"timestamp", 18, Field::FLOAT64}}};
++  if (msg.is_bigendian || msg.height != 1 || msg.point_step != 26 ||
++      uint64_t(msg.width) * 26 != msg.row_step || msg.data.size() != msg.row_step ||
++      msg.fields.size() != fields.size()) return false;
++  for (const auto &expected : fields) {
++    if (std::none_of(msg.fields.begin(), msg.fields.end(), [&](const Field &f) {
++          return f.name == expected.name && f.offset == expected.offset &&
++                 f.datatype == expected.type && f.count == 1;
++        })) return false;
++  }
++  return true;
++}
++} // namespace
+ 
+ #define RETURN0 0x00
+ #define RETURN0AND1 0x10
+@@ -96,6 +122,39 @@
+   pl_surf.clear();
+   pl_corn.clear();
+   pl_full.clear();
++  if (strict_mid360) {
++    if (feature_enabled || point_filter_num < 1 || mid360_noise_mask < 0 ||
++        mid360_noise_mask > 0x3f || !mid360_layout(*msg)) return;
++    const double header_ns = double(int64_t(msg->header.stamp.sec) * 1000000000LL +
++                                    msg->header.stamp.nanosec);
++    pl_surf.reserve(msg->width);
++    unsigned valid = 0;
++    for (size_t i = 0; i < msg->width; ++i) {
++      const auto *record = msg->data.data() + 26 * i;
++      double absolute_ns;
++      std::memcpy(&absolute_ns, record + 18, sizeof(absolute_ns));
++      const double dt_ms = (absolute_ns - header_ns) / 1e6;
++      // The site streams 10 Hz. A bad clock invalidates the complete scan.
++      if (!std::isfinite(dt_ms) || dt_ms < 0 || dt_ms > 250) {
++        pl_surf.clear();
++        return;
++      }
++      if (record[17] >= N_SCANS || (record[16] & mid360_noise_mask)) continue;
++      if (++valid % point_filter_num != 0) continue;
++      float xyzi[4];
++      std::memcpy(xyzi, record, sizeof(xyzi));
++      const float r2 = xyzi[0]*xyzi[0] + xyzi[1]*xyzi[1] + xyzi[2]*xyzi[2];
++      if (!std::isfinite(r2) || !std::isfinite(xyzi[3]) || r2 < blind_sqr) continue;
++      PointType point{};
++      point.x = xyzi[0]; point.y = xyzi[1]; point.z = xyzi[2];
++      point.intensity = xyzi[3];
++      point.curvature = static_cast<float>(dt_ms);
++      pl_surf.push_back(point);
++    }
++    printf("[ Preprocess ] Input point number: %u \n", msg->width);
++    printf("[ Preprocess ] Output point number: %zu \n", pl_surf.size());
++    return;
++  }
+   double t1 = omp_get_wtime();
+   pcl::PointCloud<livox_ros::Point> pl_orig;
+   pcl::fromROSMsg(*msg, pl_orig);
+--- a/src/voxel_map.cpp
++++ b/src/voxel_map.cpp
+@@ -651,21 +651,16 @@
+   int max_layer = config_setting_.max_layer_;
+   double voxel_size = config_setting_.max_voxel_size_;
+   double sigma_num = config_setting_.sigma_num_;
+-  std::mutex mylock;
+   ptpl_list.clear();
+   std::vector<PointToPlane> all_ptpl_list(pv_list.size());
+-  std::vector<bool> useful_ptpl(pv_list.size());
+-  std::vector<size_t> index(pv_list.size());
+-  for (size_t i = 0; i < index.size(); ++i)
+-  {
+-    index[i] = i;
+-    useful_ptpl[i] = false;
+-  }
++  // One byte per point allows independent parallel writes. Compact in input
++  // order below to keep the numerical accumulation order deterministic.
++  std::vector<uint8_t> useful_ptpl(pv_list.size(), 0);
+   #ifdef MP_EN
+     omp_set_num_threads(MP_PROC_NUM);
+     #pragma omp parallel for
+   #endif
+-  for (int i = 0; i < index.size(); i++)
++  for (size_t i = 0; i < pv_list.size(); i++)
+   {
+     pointWithVar &pv = pv_list[i];
+     float loc_xyz[3];
+@@ -697,16 +692,8 @@
+       }
+       if (is_sucess)
+       {
+-        mylock.lock();
+         useful_ptpl[i] = true;
+         all_ptpl_list[i] = single_ptpl;
+-        mylock.unlock();
+-      }
+-      else
+-      {
+-        mylock.lock();
+-        useful_ptpl[i] = false;
+-        mylock.unlock();
+       }
+     }
+   }
+--- a/test/test_preprocess.cpp
++++ b/test/test_preprocess.cpp
+@@ -18,7 +18,7 @@
+ };
+ #pragma pack(pop)
+ 
+-sensor_msgs::msg::PointCloud2::ConstSharedPtr livox_cloud(uint64_t base_ns, const std::vector<DriverPoint> &points)
++sensor_msgs::msg::PointCloud2::SharedPtr livox_cloud(uint64_t base_ns, const std::vector<DriverPoint> &points)
+ {
+   auto cloud = std::make_shared<sensor_msgs::msg::PointCloud2>();
+   cloud->header.stamp.sec = static_cast<int32_t>(base_ns / 1000000000ULL);
+@@ -78,4 +78,30 @@
+   EXPECT_FLOAT_EQ(out->points[2].intensity, 50.0f);
+ }
+ 
++TEST(Preprocess, StrictMid360PreservesGapsAndValidatesBeforeUsingAnyPoint)
++{
++  const uint64_t base = 1700000000000000000ULL;
++  auto cloud = livox_cloud(base, {{1,0,0,1,0,0,double(base)},
++                                  {2,0,0,1,4,0,double(base + 3000000)},
++                                  {3,0,0,1,0,0,double(base + 9000000)}});
++  Preprocess pre;
++  pre.lidar_type = LIVOX;
++  pre.strict_mid360 = true;
++  pre.mid360_noise_mask = 0x0c;
++  pre.N_SCANS = 4;
++  pre.blind_sqr = 0.25;
++  PointCloudXYZI::Ptr out(new PointCloudXYZI());
++  pre.process(cloud, out);
++  ASSERT_EQ(out->size(), 2u);
++  EXPECT_NEAR(out->points.back().curvature, 9.0, 0.001);
++  cloud->fields.back().name = "offset_time";
++  pre.process(cloud, out);
++  EXPECT_TRUE(out->empty());
++  cloud->fields.back().name = "timestamp";
++  double relative = 9000000.0;
++  std::memcpy(cloud->data.data() + 2 * 26 + 18, &relative, sizeof(relative));
++  pre.process(cloud, out);
++  EXPECT_TRUE(out->empty());
++}
++
+ } // namespace

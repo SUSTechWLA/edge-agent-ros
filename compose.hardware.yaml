@@ -92,10 +92,11 @@ services:
         WORKDIR /opt/edge
         RUN if [[ -n "$$UBUNTU_MIRROR" ]]; then if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then sed -i "s|^URIs: .*|URIs: $$UBUNTU_MIRROR|" /etc/apt/sources.list.d/ubuntu.sources; elif [[ -f /etc/apt/sources.list ]]; then sed -i -e "s|http://ports.ubuntu.com/ubuntu-ports|$$UBUNTU_MIRROR|g" -e "s|http://archive.ubuntu.com/ubuntu|$$UBUNTU_MIRROR|g" /etc/apt/sources.list; fi; fi && \
             if [[ -n "$$ROS_MIRROR" ]]; then if [[ -f /etc/apt/sources.list.d/ros2.sources ]]; then sed -i -e "s|^URIs: .*|URIs: $$ROS_MIRROR|" -e 's/^Types: deb deb-src$$/Types: deb/' /etc/apt/sources.list.d/ros2.sources; elif [[ -f /etc/apt/sources.list.d/ros2-latest.list ]]; then sed -i "s|http://packages.ros.org/ros2/ubuntu|$$ROS_MIRROR|g" /etc/apt/sources.list.d/ros2-latest.list; fi; fi && \
-            apt-get -o Acquire::Retries=3 update && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends build-essential cmake python3-colcon-common-extensions libsqlite3-dev libjson-c-dev ros-$${ROS_DISTRO}-rosidl-default-generators ros-$${ROS_DISTRO}-rclcpp-action ros-$${ROS_DISTRO}-rmw-cyclonedds-cpp ros-$${ROS_DISTRO}-nav-msgs ros-$${ROS_DISTRO}-sensor-msgs && rm -rf /var/lib/apt/lists/*
+            apt-get -o Acquire::Retries=3 update && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends build-essential cmake python3-colcon-common-extensions libsqlite3-dev libjson-c-dev ros-$${ROS_DISTRO}-rosidl-default-generators ros-$${ROS_DISTRO}-rclcpp-action ros-$${ROS_DISTRO}-rmw-cyclonedds-cpp ros-$${ROS_DISTRO}-nav-msgs ros-$${ROS_DISTRO}-sensor-msgs ros-$${ROS_DISTRO}-std-srvs ros-$${ROS_DISTRO}-rosgraph-msgs && rm -rf /var/lib/apt/lists/*
         COPY src/edge_interfaces src/edge_interfaces
         COPY src/edge_core src/edge_core
         COPY src/edge_gateway src/edge_gateway
+        COPY src/edge_perception_cpp src/edge_perception_cpp
         RUN source /opt/ros/$${ROS_DISTRO}/setup.bash && MAKEFLAGS=-j2 colcon build --merge-install --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPython3_EXECUTABLE=/usr/bin/python3
         COPY client client
         COPY console console
@@ -108,6 +109,10 @@ services:
         ENV PYTHONPATH=/opt/edge
         COPY edge_contracts edge_contracts
         COPY agent agent
+        COPY plugins plugins
+        COPY capabilities capabilities
+        COPY scripts/lingao_control scripts/lingao_control
+        COPY scripts/embedded_control_plane.py scripts/embedded_control_plane.py
         COPY evidence evidence
         COPY sessions_plugin sessions_plugin
         ARG EDGE_REVISION=unknown

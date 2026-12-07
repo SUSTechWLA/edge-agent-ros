@@ -146,6 +146,10 @@ class RosControlAdapterTests(unittest.TestCase):
         self.assertFalse(dup.admitted)
         self.assertEqual(dup.reason, "non_monotonic_sequence")
 
+        held_zero = adapter.handle_body_wire_command(f"v1 {boot} {ep} gw-1 drive 2 0 0", now_s=50.08)
+        self.assertTrue(held_zero.admitted)
+        self.assertEqual(adapter.fsm.body_wire_state(), f"v1 {boot} {ep} held gw-1")
+
         # Stop releases lease and advances epoch
         stopped = adapter.handle_body_wire_command(f"v1 {boot} {ep} gw-1 stop", now_s=50.10)
         self.assertTrue(stopped.admitted)

@@ -1,0 +1,279 @@
+{
+  "spec": "SDD-088",
+  "console": "http://127.0.0.1:8921/",
+  "ready": true,
+  "capturedAt": "2026-12-07T03:35:05.842Z",
+  "live": {
+    "hash": "#monitor",
+    "theme": "light",
+    "pos": "0.00",
+    "posY": "0.00",
+    "yaw": "15.9",
+    "speed": "0.000",
+    "action": "无活动动作",
+    "sparks": [
+      {
+        "lines": 2,
+        "hidden": false,
+        "empty": ""
+      },
+      {
+        "lines": 1,
+        "hidden": false,
+        "empty": ""
+      },
+      {
+        "lines": 1,
+        "hidden": false,
+        "empty": ""
+      }
+    ],
+    "notes": [
+      {
+        "hidden": true,
+        "text": "回放"
+      },
+      {
+        "hidden": true,
+        "text": "回放"
+      },
+      {
+        "hidden": true,
+        "text": "回放"
+      }
+    ],
+    "freshBars": 6,
+    "freshStates": [
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh"
+    ],
+    "freshAges": [
+      "0.0s",
+      "0.3s",
+      "0.1s",
+      "0.0s",
+      "0.0s",
+      "0.1s"
+    ],
+    "chip": "模块 16/16",
+    "chipTone": "ok",
+    "dialogOpen": false,
+    "connection": "服务已连接",
+    "historyBarHidden": true,
+    "mounted": 16,
+    "declared": 16,
+    "services": 17,
+    "hostErrors": []
+  },
+  "dark": {
+    "hash": "#monitor",
+    "theme": "dark",
+    "pos": "0.00",
+    "posY": "0.00",
+    "yaw": "15.9",
+    "speed": "0.000",
+    "action": "无活动动作",
+    "sparks": [
+      {
+        "lines": 2,
+        "hidden": false,
+        "empty": ""
+      },
+      {
+        "lines": 1,
+        "hidden": false,
+        "empty": ""
+      },
+      {
+        "lines": 1,
+        "hidden": false,
+        "empty": ""
+      }
+    ],
+    "notes": [
+      {
+        "hidden": true,
+        "text": "回放"
+      },
+      {
+        "hidden": true,
+        "text": "回放"
+      },
+      {
+        "hidden": true,
+        "text": "回放"
+      }
+    ],
+    "freshBars": 6,
+    "freshStates": [
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh"
+    ],
+    "freshAges": [
+      "0.0s",
+      "0.1s",
+      "0.2s",
+      "0.0s",
+      "0.0s",
+      "1.2s"
+    ],
+    "chip": "模块 16/16",
+    "chipTone": "ok",
+    "dialogOpen": false,
+    "connection": "服务已连接",
+    "historyBarHidden": true,
+    "mounted": 16,
+    "declared": 16,
+    "services": 17,
+    "hostErrors": []
+  },
+  "dialog": {
+    "open": true,
+    "summary": "已挂载 16 / 清单声明 16 个插件，17 个服务，0 条宿主错误。",
+    "pluginRows": 16,
+    "serviceRows": 17,
+    "errorRows": 0,
+    "writeControls": 0
+  },
+  "replay": {
+    "hash": "#monitor",
+    "theme": "light",
+    "pos": "0.00",
+    "posY": "0.00",
+    "yaw": "15.9",
+    "speed": "0.000",
+    "action": "无活动动作",
+    "sparks": [
+      {
+        "lines": 0,
+        "hidden": true,
+        "empty": "replay"
+      },
+      {
+        "lines": 0,
+        "hidden": true,
+        "empty": "replay"
+      },
+      {
+        "lines": 0,
+        "hidden": true,
+        "empty": "replay"
+      }
+    ],
+    "notes": [
+      {
+        "hidden": false,
+        "text": "回放"
+      },
+      {
+        "hidden": false,
+        "text": "回放"
+      },
+      {
+        "hidden": false,
+        "text": "回放"
+      }
+    ],
+    "freshBars": 6,
+    "freshStates": [
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay",
+      "replay"
+    ],
+    "freshAges": [
+      "快照",
+      "快照",
+      "快照",
+      "快照",
+      "快照",
+      "快照"
+    ],
+    "chip": "模块 16/16",
+    "chipTone": "ok",
+    "dialogOpen": false,
+    "connection": "历史回放",
+    "historyBarHidden": false,
+    "mounted": 16,
+    "declared": 16,
+    "services": 17,
+    "hostErrors": []
+  },
+  "afterResume": {
+    "hash": "#monitor",
+    "theme": "light",
+    "pos": "0.00",
+    "posY": "0.00",
+    "yaw": "15.9",
+    "speed": "0.000",
+    "action": "无活动动作",
+    "sparks": [
+      {
+        "lines": 2,
+        "hidden": false,
+        "empty": ""
+      },
+      {
+        "lines": 1,
+        "hidden": false,
+        "empty": ""
+      },
+      {
+        "lines": 1,
+        "hidden": false,
+        "empty": ""
+      }
+    ],
+    "notes": [
+      {
+        "hidden": true,
+        "text": "回放"
+      },
+      {
+        "hidden": true,
+        "text": "回放"
+      },
+      {
+        "hidden": true,
+        "text": "回放"
+      }
+    ],
+    "freshBars": 6,
+    "freshStates": [
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh",
+      "fresh"
+    ],
+    "freshAges": [
+      "0.1s",
+      "0.2s",
+      "0.1s",
+      "0.1s",
+      "0.1s",
+      "0.9s"
+    ],
+    "chip": "模块 16/16",
+    "chipTone": "ok",
+    "dialogOpen": false,
+    "connection": "服务已连接",
+    "historyBarHidden": true,
+    "mounted": 16,
+    "declared": 16,
+    "services": 17,
+    "hostErrors": []
+  },
+  "eventRows": 30
+}

@@ -33,14 +33,19 @@ function calibrationMotion(task, station, odom) {
     result.title = task.state === 'RECOVERY_REQUIRED' ? '等待核对原操作' : '查看本次任务结果';
     result.detail = task.detail || '请在任务会话中查看最后一次操作的结果。';
   } else if (placementRequested && !frontConfirmed) {
-    result.title = '请将标定板立在车头正前方';
-    result.detail = '板面正对车头，底边触地。请让四个方码和四个圆孔都在相机与前雷达的共同视野内，然后退到车侧。工位识别并确认正面板位后，Agent 会自动规划取景，板保持原位即可。';
+    if (same && station.phase === 'OBSERVING') {
+      result.title = '正在核对 D435 与前雷达的初始共同视野';
+      result.detail = station.capture_feedback?.guidance || '若四孔板已在共同视野内，将直接确认并开始规划。';
+    } else {
+      result.title = '车辆已锁止，请将标定板放入共同视野';
+      result.detail = '板面正对车头，底边触地。请让四个方码和四个圆孔都在相机与前雷达的共同视野内，然后退到车侧。工位确认后会自动规划取景。';
+    }
   } else if (last && !arrived && task.steps.at(-1) === last.s) {
     const moving = odom?.fresh && (Math.abs(odom.data?.v)>.001 || Math.abs(odom.data?.w)>.001);
-    result.title = moving ? '底盘正在自主换位' : '等待底盘换位回执';
-    result.detail = '标定板保持原位。到位情况由独立运动见证确认。';
+    result.title = moving ? '底盘正在自主换位' : '等待底盘换位与独立停稳回执';
+    result.detail = '标定板保持原位，请勿靠近运动区域。到位与停稳由独立运动见证确认。';
   } else if (same && station.phase==='WAITING_FOR_TILT') {
-    result.title = '底盘已停稳，请按提示倾斜标定板';
+    result.title = '车辆已停稳并锁止，请按提示调整标定板';
     result.detail = station.capture_feedback?.guidance || station.message;
   } else if (same && ['CAMERA_VIEW_PLAN','CAMERA_COVERAGE'].includes(station.phase)) {
     result.title = station.phase==='CAMERA_VIEW_PLAN'?'Agent 正在选择标定视点':'Agent 正在检查 RGB 覆盖';
@@ -208,3 +213,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined') {
   module.exports=calibrationMotion;
 }
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-motion', calibrationMotion);
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-results', calibrationResultRows);
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-corridor', calibrationCorridorState);

@@ -1,0 +1,87 @@
+{
+  "review_scope": "12月4日工作树。在开发机仅渲染Compose、运行现有消费者、本机回环HTTP和定向单测，未连接或启动实车。",
+  "repo_relative_sources": {
+    "documented_launch": [
+      "docs/testing/orin-nx-consolidation-and-real-las-field.md:75",
+      "compose.hardware.yaml:126",
+      "compose.hardware.yaml:136",
+      "compose.hardware.yaml:154",
+      "compose.hardware.yaml:157",
+      "agent/kernel/ledger.py:64",
+      "agent/service.py:318",
+      "scripts/embedded_control_plane.py:110",
+      "scripts/embedded_control_plane.py:136",
+      "compose/orin-nx-embedded.yaml:158",
+      "tests/test_orin_nx_consolidation_and_las_field.py:246"
+    ],
+    "standalone_mounts_and_legacy_storage": [
+      "compose/README.md:101",
+      "compose/orin-nx-embedded.yaml:11",
+      "compose/orin-nx-embedded.yaml:162",
+      "compose/orin-nx-embedded.yaml:172",
+      "artifacts/verification/sdd058-lingao-survey-20261203/commissioned-backend.json:12",
+      "artifacts/verification/sdd058-lingao-survey-20261203/commissioned-backend.json:19"
+    ],
+    "hardware_motion_ownership_must_be_commissioned_separately": [
+      "compose/orin-nx-embedded.yaml:54",
+      "src/edge_gateway/src/edge_gateway_node.cpp:139",
+      "src/edge_gateway/src/edge_gateway_node.cpp:145",
+      "src/edge_gateway/src/edge_gateway_node.cpp:453",
+      "src/edge_gateway/src/edge_gateway_node.cpp:520",
+      "artifacts/verification/sdd058-lingao-survey-20261203/commissioned-backend.json:110"
+    ],
+    "reachable_public_exploration_admission": [
+      "compose/orin-nx-embedded.yaml:137",
+      "compose/orin-nx-embedded.yaml:143",
+      "compose/orin-nx-embedded.yaml:145",
+      "compose/orin-nx-embedded.yaml:153",
+      "capabilities/hardware-autonomy/site-default.json:3",
+      "capabilities/hardware-autonomy/site-default.json:20",
+      "capabilities/hardware-autonomy/tools/survey-area.json:3",
+      "capabilities/hardware-autonomy/releases/floor-survey-v3/survey-area.json:3",
+      "capabilities/hardware-autonomy/releases/floor-survey-v3/manage-scan-session.json:2",
+      "capabilities/hardware-autonomy/releases/floor-survey-v3/runtime/indoor.public-scope.json:5",
+      "edge_contracts/skill_workflow.py:353",
+      "exploration/survey_floor.py:17",
+      "exploration/survey_floor.py:44",
+      "exploration/survey_session.py:1882",
+      "exploration/survey_session.py:1902",
+      "exploration/survey_session.py:1992",
+      "exploration/survey_session.py:3414"
+    ],
+    "inprocess_release_and_deadline": [
+      "scripts/embedded_control_plane.py:86",
+      "scripts/embedded_control_plane.py:188",
+      "scripts/embedded_control_plane.py:191",
+      "scripts/embedded_control_plane.py:199",
+      "exploration/survey_session.py:206",
+      "exploration/survey_session.py:858",
+      "exploration/survey_session.py:867",
+      "exploration/survey_session.py:872",
+      "tests/test_orin_nx_consolidation_and_las_field.py:181"
+    ],
+    "las_acceptance_scope": [
+      "tests/system/real_field_las_orin_nx_sim.py:383",
+      "tests/system/real_field_las_orin_nx_sim.py:626",
+      "tests/system/real_field_las_orin_nx_sim.py:873",
+      "tests/system/real_field_las_orin_nx_sim.py:956",
+      "tests/system/real_field_las_orin_nx_sim.py:990",
+      "docs/testing/sdd077-real-field-comprehensive-experiment-report.md:105",
+      "docs/testing/sdd077-real-field-comprehensive-experiment-report.md:165",
+      "artifacts/verification/sdd077-orin-nx-real-field-20261203/summary.json:20"
+    ]
+  },
+  "existing_targeted_unittest_results_on_review_machine": {
+    "test_orin_nx_consolidation_and_las_field.py": 5,
+    "test_scan_store.py": 3,
+    "test_survey_floor.py": 15,
+    "test_survey_session.py": 10,
+    "failed": 0
+  },
+  "interpretation": [
+    "文档命令展开九服务，两个Agent共用账本且同绑8090。独立双服务用项目根渲染后仍需明确目录、卷交接、车辆标定和位姿、公共区域提供者与现场唯一运动所有者。",
+    "两容器默认目录会让探索技能显示ready，但其工具为v2。请求可达公共区域会被实际消费者拒绝。仅换3.1工具仍会因缺少站点授权而被拒绝。",
+    "新请求在同一地址换实现和描述符后可记录v2却返回v1。独立HTTP新地址仍可工作，目录核验和draining仍在。在本次进程内路径中直接慢调用越过HTTP超时，阻塞至显式释放。共享主循环在等待期间不能继续推进Survey。",
+    "七个LAS任务验证真实点云导入和基于预建图的合成传感器导航。该收据未运行室内未知区域扫描、房门准入与实测返起点；资源指标来自受限x86_64/Jazzy环境。"
+  ]
+}

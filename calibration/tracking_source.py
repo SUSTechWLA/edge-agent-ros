@@ -47,7 +47,7 @@ def main():
 
     path = Path(os.environ["EDGE_CALIBRATION_PROFILE"])
     profile = json.loads(path.read_bytes())
-    recognizers = path.parent / "recognizers"
+    recognizers = Path(os.getenv("EDGE_TARGET_DETECTORS", str(path.parent / "recognizers")))
     cv2.setNumThreads(1)
     with BoardSource(profile, preview_only=True, node_name="edge_target_track") as source:
         publisher = source.node.create_publisher(String, profile["view_tracking"]["topic"], qos_profile_sensor_data)

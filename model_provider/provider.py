@@ -1,6 +1,7 @@
 """Ollama-compatible Model Adapter for Edge Agent ROS (Local Ollama + Frontier Cloud Providers)."""
 import argparse
 import hashlib
+import ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -22,6 +23,7 @@ from edge_contracts.frontier_brain import route_matches_provider
 from module_journal import ModuleJournal
 from author_tool import writer_lock
 from structured import current_schema, matches
+import indoor_vision
 
 MODEL_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9./:_-]{0,127}")
 KEEP_ALIVE = re.compile(r"-1|0|[1-9][0-9]{0,3}[smh]")
@@ -288,21 +290,38 @@ class Adapter:
         meta = {"request_sha256": digest(body), "protocol": path.removeprefix("/api/")}
         started = time.monotonic()
         try:
-            messages = validate(path, body)
+            if path == indoor_vision.PATH:
+                try:
+                    request_body, messages = indoor_vision.request(body)
+                except ValueError as error:
+                    raise Fault("vision_request_invalid" if str(error) != "vision_role_disabled" else str(error)) from error
+                meta.update(capture_sha256=body["capture_sha256"], image_sha256=body["image_sha256"],
+                            role_version="1.0.0",source_sha256=indoor_vision.SOURCE_SHA256)
+            else:
+                request_body, messages = body, validate(path, body)
             routes, version = read_routes(self.routes)
-            alias = body["model"]
+            alias = request_body["model"]
             if alias not in routes:
                 raise Fault("route_missing", 404)
             provider, model = routes[alias]["provider"], routes[alias]["model"]
+            if path == indoor_vision.PATH and (provider, model) != ("deepseek", indoor_vision.MODEL):
+                raise Fault("vision_route_invalid", 503)
             meta.update(route_sha256=version, alias=alias, provider=provider, model=model)
-            payload = (cloud_payload(provider, body, model, messages) if provider in CLOUD_PROVIDERS
-                       else {**body, "model": model, "stream": False})
+            payload = (cloud_payload(provider, request_body, model, messages) if provider in CLOUD_PROVIDERS
+                       else {**request_body, "model": model, "stream": False})
             parent = self.emit(call, "requested", meta)
-            result = normalized_reply(provider, path, body, transport(provider, path, payload))
+            protocol = "/api/chat" if path == indoor_vision.PATH else path
+            result = normalized_reply(provider, protocol, request_body, transport(provider, protocol, payload))
+            if path == indoor_vision.PATH:
+                if result["done_reason"] != "stop":
+                    raise Fault("vision_output_incomplete", 502)
+                result["observation"] = loads(result.pop("message")["content"])
             completed = self.emit(call, "completed", {**meta, "done_reason": result["done_reason"],
                                                       "elapsed_ms": round((time.monotonic() - started) * 1000),
                                                       **{k: result[k] for k in ("eval_count", "prompt_eval_count") if k in result}}, parent)
             result["adapter"] = {"call_id": call, "event_id": completed, "route_sha256": version, "upstream_model": model}
+            if path == indoor_vision.PATH:
+                result["adapter"].update(role_version="1.0.0",source_sha256=indoor_vision.SOURCE_SHA256)
             return result
         except Fault as ex:
             info = {**meta, "reason": ex.reason, "elapsed_ms": round((time.monotonic() - started) * 1000)}
@@ -339,13 +358,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = False
         try:
-            if self.path not in ("/api/chat", "/api/generate"):
+            if self.path not in ("/api/chat", "/api/generate", indoor_vision.PATH):
                 raise Fault("not_found", 404)
+            if self.path == indoor_vision.PATH and not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                raise Fault("vision_local_only", 403)
             lengths = self.headers.get_all("Content-Length", [])
             if len(lengths) != 1 or self.headers.get("Transfer-Encoding") is not None:
                 raise Fault("request_invalid")
             size = int(lengths[0])
-            if size > MAX_BODY:
+            limit = indoor_vision.MAX_JPEG * 4 // 3 + 1024 if self.path == indoor_vision.PATH else MAX_BODY
+            if size > limit:
                 raise Fault("request_too_large", 413)
             if size <= 0 or self.headers.get_content_type() != "application/json":
                 raise Fault("request_invalid")

@@ -6,6 +6,10 @@
 
 ## 设计与契约
 
+2026-12-03 运行 `python model_provider/test_provider.py -v`，9 项通过。真实 JPEG 经隔离传输替身验证固定请求、route 身份与私有日志字段。禁用角色、摘要错误、增加自定义提示、非 DeepSeek Flash 路由均无上游调用。真实账号、网络和现场图片由站点验收。
+
+`POST /api/vision/indoor-scope` v1 是独立的本机观察角色。只有配置 `EDGE_MODEL_SURVEY_VISION=deepseek-flash`、路由别名确指 DeepSeek 的 `deepseek-flash`、图像摘要一致且编码尺寸合格才可发送。固定提示和返回结构仅描述可见公共地面、房门和地标像素。普通 chat/generate 保留原文本协议。沿用上游固定 HTTPS 地址、凭据文件及 ModuleJournal，只记录身份、摘要、模型回执及失败码。回退时撤销角色配置并排空旧服务，服务商故障时视觉消费者保持未知。协议依据 [DeepSeek Vision](https://api-docs.deepseek.com/guides/vision/)。
+
 新插件提供 GET /health、/api/tags 与 POST /api/chat、/api/generate。按部署者只读路由目录中 routes.json 的模型别名选择本地 Ollama 或固定的 DeepSeek HTTPS 端点。每次调用固定接口快照，热更新只影响后续请求。已有 planner-profile.json 和各作者的 URL/model 参数即接入点。已部署本地模型可单独使用。云凭据只以文件进入授权插件。相同请求最多向一个上游发送一次，模型输出只作建议，参数与业务结果仍由调用方独立校验。
 
 DeepSeek 的 JSON object 模式附带来自调用方的 schema 提示。服务将长度限制、终止原因、用量映射回 Ollama 契约，并支持顶层 `think`（布尔值）与本地驻留参数 `keep_alive`（整数秒或时长字符串，仅转发至本地 Ollama，不向云端透传）。HTTP 异常、格式错误、认证失败、限流、不可达等有独立错误码。各请求在 ModuleJournal 中记录开始与结果以及路由摘要、请求摘要和上游模型。公开事实只包含受限元数据。原生消费者当前不传 trace 头时，可使用请求规范摘要和时间窗口比对。移除插件不会授予动作权限。
@@ -25,6 +29,8 @@ DeepSeek 的 JSON object 模式附带来自调用方的 schema 提示。服务�
 使用独立 Compose overlay 安装，默认绑定本机回环。启用云路由还需单独挂载 secret。现有规划器可原子替换既有契约目录的 planner-profile.json 来换来源，无需重启 Agent。现有作者如果此前直连 Ollama，首次换 URL 需重建相应作者，后续改变已配置别名可更新路由目录。停用前先切回原有调用配置并排空在途模型请求。
 
 ## 变更记录
+
+2026-11-30 补齐板端内置 Ollama 部署清单（`compose/ollama-hardware.yaml`，已纳入 `scripts/release_robot.py` 机器人发行投影）与实车云端 `deepseek-flash` 模型适配器验证：新增 `compose/ollama-hardware.yaml` 在真机（Jetson Orin NX / Linux）上以 `network_mode: host` 与持久化卷 `edge-ollama-models` 托管本地 Ollama（`http://127.0.0.1:11434`），并与既有 `compose/model-provider.yaml` + `compose/model-provider-hardware.yaml` + `compose/model-provider-cloud.yaml` 配合提供本地 Qwen 与云端 DeepSeek（`deepseek-flash`）热切换路由；API 凭据仅存于仓库外私有只读密钥文件，严禁进入源码或公共事件。回退上述清单可恢复原部署结构。
 
 2026-11-26 边缘端 Ollama / Qwen3 推理加速与低延迟优化：（1）`agent/planning.py` 新增混合推理模型识别（对 `qwen3`、`qwen3:8b`、`qwen3:4b` 等非 `-instruct` / `-thinking` 混合标签自动默认 `think: false`，避免结构化工具选择前空转生成数百至上千个 `<think>` token），支持在 `planner-profile.json` 及环境变量（`EDGE_OLLAMA_THINK`、`EDGE_OLLAMA_KEEP_ALIVE`、`EDGE_OLLAMA_NUM_CTX`、`EDGE_OLLAMA_NUM_PREDICT`、`EDGE_OLLAMA_NUM_THREAD`）中受控配置 `think` 与 `keep_alive`（非法值按 `planner.profile_invalid` 失败关闭），并为 Ollama 模式下的 `feedback_plan` / `response_schema` 增加 `reason.maxLength=160` 输出收敛约束；（2）`agent/author_tool.py` 对齐 `num_ctx: 4096` 与混合 Qwen3 的 `think: false`，消除跨入口调用触发的 Ollama runner 重载；（3）`model_provider/provider.py`、`model_provider/select_planner.py` 与 `model_provider/config/routes.json` 支持校验并透传 `think` / `keep_alive`、热切换推理预算参数，并预置 `qwen3:4b-instruct` 与 `qwen3:8b` 本地路由；（4）`compose.yaml`、`compose.hardware.yaml`、`compose.calibration-model.yaml` 默认启用 `OLLAMA_FLASH_ATTENTION=1`、`OLLAMA_KV_CACHE_TYPE=q8_0`、`OLLAMA_NUM_PARALLEL=1` 与 `OLLAMA_KEEP_ALIVE=30m` 以降低边缘统一内存占用并消除 5 分钟空闲冷卸载。
 

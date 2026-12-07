@@ -66,7 +66,7 @@ def load(path):
     raw = path.read_bytes()
     spec = json.loads(raw)
     if (spec["schema_version"] != 1 or spec["id"] != path.stem or
-            not {"observe_lidar","fit","verify"} <= set(spec["entrypoints"]) <= {"observe_lidar","fit","verify","score_view_geometry"} or
+            not {"observe_lidar","fit","verify"} <= set(spec["entrypoints"]) <= {"observe_lidar","inspect_lidar","fit","verify","score_view_geometry"} or
             not all(type(spec[k]) is int and 1 <= spec[k] <= 32 for k in ("min_fit","min_holdout"))):
         raise ValueError("invalid_calibration_method_manifest")
     digest = hashlib.sha256(raw)

@@ -1,0 +1,128 @@
+{
+  "base_commit": "00fc6e397fa2d1844549ed2c03b7eec844f0e713",
+  "candidate_id": "00fc6e-orin-perf1",
+  "architecture": "aarch64",
+  "kernel": "5.15.199-tegra",
+  "os_release": "# R36 (release), REVISION: 5.2, GCID: 46426093, BOARD: generic, EABI: aarch64, DATE: Thu Jul 16 18:56:22 UTC 2026",
+  "binary_sha256": {
+    "baseline": "de0c72e655fcbe59804e5d7df4b293a32412a030aef2e7740d06c6414726833f",
+    "candidate": "e40eb502b9fbebab60b6087e437c67f12a67433e95450fcad82fc37ea66f5a4b"
+  },
+  "source_patch_sha256": "fd4d8c82fff711c4a1af7aaf2bc117405b24a54d8a99c3ce3034664cd985fd4f",
+  "field_parameter_sha256": "6470a3b41704a254986fb7aead9c5bdee70d16ae7beb82b2faef2cfa18894ef4",
+  "replay_script_sha256": "93829ab57ba40e92b46a09ab2d0061f8add1c9b4a0ff05dbd2878f0ab0e9087a",
+  "bag_sha256": "aed1f9f307b3f8a4777a75ed5cf48678a7400c3fc421d71f8fc86e664032753a",
+  "private_replay_domain": 164,
+  "upstream_overlay_sources": {
+    "src/LIVMapper.cpp": "66d918347cdc686a79d591c12da79b8f0b0c9f7e76623be7ad021d02661250fd",
+    "src/voxel_map.cpp": "a880b663fd7d84fb9c7f2b2d8ac35147fa8ea724c042e44870853f3a79fec6bf",
+    "src/preprocess.cpp": "a160d204dd1f3c00442b399ed6621c4b5d0c4b5761847c519b82d5b33ce1891d",
+    "include/preprocess.h": "082a5a3261f8d6271caf2aabd49f5ed823dfbcaa4d21c10a1acb86ae73c4da46",
+    "test/test_preprocess.cpp": "08bdf25d17a4d82b05f76a60872cf53736aacc7d3716818ddaa4770818e7240b"
+  },
+  "candidate_sources": {
+    "src/LIVMapper.cpp": "aba08d2469f508a0b3cec150974e7ead482012a194bbb47950fc93b89f13b8a9",
+    "src/voxel_map.cpp": "eaba0b8cf14dfa08fa31fecc8d19e385189d1fe8d3e0d83535d7a50f0c7668d2",
+    "src/preprocess.cpp": "65a0c72b74a0bb617a8b80c2d64da29bc3843f45a42f2c04c9558ab82c59279f",
+    "include/preprocess.h": "107c04a34e61a4ca41d48db501e5f49d79f6413fb7fafe0d9d7109854eb3e0bd",
+    "test/test_preprocess.cpp": "336ee513301b5066a7a5984caa8343629bc333569401d27740e391bd11296c82"
+  },
+  "upstream_field_profile": {
+    "/**": {
+      "ros__parameters": {
+        "common": {
+          "debug_log_en": false,
+          "img_en": 0,
+          "imu_topic": "/livox/imu_192_168_123_210",
+          "lid_topic": "/livox/lidar_192_168_123_210",
+          "lidar_en": 1,
+          "reliable_sensors": false,
+          "ros_driver_bug_fix": false
+        },
+        "evo": {
+          "pose_output_en": false,
+          "seq_name": "lingao-field-20261203"
+        },
+        "extrin_calib": {
+          "extrinsic_R": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "extrinsic_T": [
+            -0.011,
+            -0.02329,
+            0.04412
+          ]
+        },
+        "image_save": {
+          "img_save_en": false
+        },
+        "imu": {
+          "acc_cov": 0.5,
+          "gyr_cov": 0.3,
+          "imu_en": true,
+          "imu_int_frame": 30
+        },
+        "lio": {
+          "beam_err": 0.05,
+          "dept_err": 0.02,
+          "layer_init_num": [
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "max_iterations": 5,
+          "max_layer": 2,
+          "max_points_num": 50,
+          "min_eigen_value": 0.0025,
+          "voxel_size": 0.5
+        },
+        "local_map": {
+          "half_map_size": 60,
+          "map_sliding_en": true,
+          "sliding_thresh": 8.0
+        },
+        "pcd_save": {
+          "colmap_output_en": false,
+          "pcd_save_en": false
+        },
+        "preprocess": {
+          "blind": 0.5,
+          "crop_en": false,
+          "filter_size_surf": 0.1,
+          "lidar_type": 1,
+          "point_filter_num": 1,
+          "scan_line": 4
+        },
+        "publish": {
+          "body_frame": "lio_imu",
+          "dense_map_en": true,
+          "pub_effect_point_en": false,
+          "pub_plane_en": false,
+          "pub_scan_num": 1,
+          "tf_en": false,
+          "world_frame": "lio_candidate_world"
+        },
+        "time_offset": {
+          "img_time_offset": 0.0,
+          "imu_time_offset": 0.0,
+          "lidar_time_offset": 0.0
+        },
+        "uav": {
+          "gravity_align_en": true,
+          "imu_rate_odom": false
+        }
+      }
+    }
+  },
+  "field_cloud_subscribers_at_preflight": "cloud subscriber names []"
+}

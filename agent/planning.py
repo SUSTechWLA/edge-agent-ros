@@ -11,7 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 if __package__:
-    from . import runtime_plugins, series_tools
+    from . import runtime_plugins, series_tools, skill_workflows
     from .kernel import authorization, read_authority, verification
     from .kernel.catalog import BASE, binding, catalog, is_series, reference_utterance, registry, valid_utterance, valid_verbatim_manifest
     from .tracing import CODE, artifact, contract, exchange
@@ -19,6 +19,7 @@ else:
     import _contract_path
     import runtime_plugins
     import series_tools
+    import skill_workflows
     from kernel import authorization, read_authority, verification
     from kernel.catalog import BASE, binding, catalog, is_series, reference_utterance, registry, valid_utterance, valid_verbatim_manifest
     from tracing import CODE, artifact, contract, exchange
@@ -239,6 +240,8 @@ def local_plan(text, caps):
         if match.group(1):
             steps.append({"tool":"status","args":{}})
         return steps
+    if re.search(r"[，,；;]\s*(?:然后|之后|接着|顺便|再(?:帮我|去|到|进行|做)?|并且|并).*(?:标定|校准|探索|建图|报告状态|查看状态)", request):
+        return None
     if not coordinates and "navigate_survey_place" in caps and TOPOLOGY_PATROL_UTTERANCE_RE.search(request):
         return [{"tool": "navigate_survey_place", "args": {"place": request}}]
     matched = match_utterances(request,caps, text)
@@ -253,15 +256,19 @@ def local_plan(text, caps):
     return matched
 
 
-def plan(text, caps, trace=None, *, model_profile=None, model_request=None, operator_task=None):
+def plan(text, caps, trace=None, *, model_profile=None, model_request=None, operator_task=None, use_skills=None,
+         direct_match=None):
     diagnostic = {"stage":"capability_check"}
     try:
         policy = runtime_plugins.load_policy()
         authority = read_authority.load()
         if authority is None:
             provider, steps = build_plan(text, caps, diagnostic, trace,
-                                         model_profile=model_profile, model_request=model_request)
+                                         model_profile=model_profile, model_request=model_request,
+                                         use_skills=use_skills, direct_match=direct_match)
         else:
+            if direct_match is not None:
+                raise Refused("本站直达计划不可代替专用只读规划")
             read_authority.check_read_request(text)
             eligible = {name:cap for name, cap in caps.items()
                         if read_authority.admitted(authority, name, cap, cap.get("_soft"))
@@ -468,7 +475,39 @@ def feedback_tool_ids(policy, field):
     return set(names)
 
 
-def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_request=None):
+def operator_continuation_state(task, probe, grant):
+    locked = False
+    cleared_step = 0
+    cleared_at = 0
+    for index, step in enumerate(task["steps"], 1):
+        feedback = step.get("feedback") or {}
+        evidence = step.get("evidence") or {}
+        if feedback.get("locked_operator_continuation") is True:
+            locked = True
+        operation = f"{task['id']}/step/{index}"
+        if (not grant or step.get("operation_id") != operation or step.get("status") != "SUCCEEDED"
+                or feedback.get("station_grant") != grant["digest"] or step.get("physical_pin")):
+            continue
+        if cleared_step and evidence.get("operator_zone_clear_required") is True:
+            locked = True
+        if not (locked and probe and step.get("tool") == probe and feedback.get("operator_clearance_probe") is True
+                and evidence.get("operator_zone_clear_required") is False):
+            continue
+        receipt = evidence.get("operator_zone_clear_receipt") or {}
+        source = evidence.get("source") or {}
+        if not isinstance(receipt, dict) or not isinstance(source, dict):
+            continue
+        stamp = str(receipt.get("confirmed_at_ns", ""))
+        observed = str(source.get("stamp_ns", ""))
+        if (receipt.get("task_id") == task["id"] == source.get("task_id") and source.get("operation_id") == operation
+                and stamp.isascii() and stamp.isdigit() and len(stamp) <= 20
+                and observed.isascii() and observed.isdigit() and len(observed) <= 20
+                and cleared_at < int(stamp) < int(observed)):
+            locked, cleared_step, cleared_at = False, index, int(stamp)
+    return locked, cleared_step
+
+
+def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_request=None, use_skills=None):
     """Select one installed station capability against persisted tool observations."""
     policy = json.loads(Path(policy_file).read_bytes())
     history = task["steps"]
@@ -517,7 +556,43 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
             pin = cap.get("_physical")
             if verification.commissioned_motion_binding(name, cap, pin) and "reservation_id" not in pin:
                 motion_tools[name] = cap
-    if motion_tools:
+    rule = next(iter(goals.values())).get("locked_operator_continuation", {}) if len(goals) == 1 else {}
+    probe = rule.get("clearance_probe")
+    epoch_field = next(iter(goals.values())).get("observation_epoch_field") if len(goals) == 1 else None
+    epoch_start, epoch = 0, None
+    if epoch_field:
+        for index, step in enumerate(history):
+            evidence = step.get("evidence") or {}
+            marker = evidence.get(epoch_field)
+            if (step.get("status") == "SUCCEEDED" and step.get("operation_id") == f"{task['id']}/step/{index+1}"
+                    and step.get("tool") in allowed - motion_ids and not step.get("physical_pin")
+                    and isinstance(marker,str) and re.fullmatch(r"[0-9a-f]{64}",marker) and marker != epoch):
+                epoch_start, epoch = index, marker
+    measurement_history = history[epoch_start:]
+    locked_mode, cleared_step = operator_continuation_state(task, probe, station_grant)
+    stationary_tools = set()
+    probe_now = False
+    if station_grant and prior_roles and not prior_denial and (locked_mode or not motion_tools):
+        # Only a task whose original grant and placement are still verifiable can finish
+        # a non-motion goal under its existing operator lock. The provider checks the live owner.
+        last = history[-1]
+        last_evidence = last.get("evidence") or {}
+        capture_paused = (last.get("tool") == rule.get("pause_tool") and last.get("status") == "SUCCEEDED"
+                          and last.get("operation_id") == f"{task['id']}/step/{len(history)}"
+                          and last.get("feedback", {}).get("station_grant") == station_grant["digest"]
+                          and not last.get("physical_pin") and last_evidence.get("paused_for_operator") is True
+                          and last_evidence.get("operator_zone_clear_required") is True)
+        if rule and (locked_mode or capture_paused) and authorization.has_placement_receipt(task, station_grant):
+            stationary_tools = feedback_tool_ids(rule, "tools") - motion_ids
+            probe_now = bool(motion_tools and probe in tools and tools[probe]["effect"] == "read"
+                             and (capture_paused or last.get("feedback", {}).get("operator_clearance_probe") is True
+                                  and last_evidence.get("paused_for_operator") is True))
+    if locked_mode or stationary_tools:
+        motion_tools.clear()
+    if stationary_tools:
+        permitted = {probe} if probe_now else stationary_tools
+        tools = {name: cap for name, cap in tools.items() if name in permitted}
+    elif motion_tools:
         goals = {name:g for name,g in goals.items() if motion_tools.keys() & set(g["tools"])}
         tools.update(motion_tools)
     elif motion_requested or prior_denial or prior_roles:
@@ -551,12 +626,27 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
     elif station_grant and motion_tools and station_grant.get("placement_tools_only_before_receipt") is True:
         for name in (station_grant["requires_evidence"]["tool"], *station_grant.get("diagnostics",[])):
             tools.pop(name, None)
+    if motion_tools:
+        zone_clear_needed = next(
+            ((s.get("evidence") or {}).get("operator_zone_clear_required")
+             for s in reversed(history)
+             if s.get("status") == "SUCCEEDED" and "operator_zone_clear_required" in (s.get("evidence") or {})),
+            False,
+        )
+        if zone_clear_needed is True:
+            for name in list(motion_tools):
+                tools.pop(name, None)
+            unmet_inputs["motion_zone_clear"] = {
+                "required_fact": "operator_zone_clear_confirmed",
+                "observed": False,
+                "reason": "人工补姿后须现场人员确认已退出车辆运动区域，才能重新取得运动授权",
+            }
     for tool, parameters in policy.get("argument_receipts", {}).items():
         if tool not in tools:
             continue
         for arg, source in parameters.items():
             choices = []
-            for step in reversed(history):
+            for step in reversed(history[max(epoch_start, cleared_step - 1):]):
                 if step.get("physical_pin"):
                     break  # Body-local references expire as soon as a motion is issued.
                 if step["tool"] == source["tool"]:
@@ -584,7 +674,7 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
                 unmet_inputs[name] = {"superseded_by":superseded, "observed":True}
                 continue
             sources = set(rule.get("sources") or [name])
-            for step in reversed(history):
+            for step in reversed(measurement_history):
                 if step.get("physical_pin"):
                     break
                 receipt = step.get("evidence") or {}
@@ -605,7 +695,7 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
         latest = None
         skip = None
         settled_motion = False
-        for s in reversed(history):
+        for s in reversed(measurement_history):
             if condition.get("invalidate_on_motion") is True and s.get("physical_pin"):
                 settled_motion = s.get("status")=="SUCCEEDED"
                 break
@@ -626,9 +716,13 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
         elif (latest is True and condition.get("confirmed_progress") is True
               or latest is None and settled_motion and condition.get("confirmed_after_motion") is True):
             progress_tools.add(name)
-    newest_view = next((s for s in reversed(history) if s["tool"] in policy.get("view_evidence_tools", [])
+    if history and (history[-1].get("evidence") or {}).get("paused_for_operator") is True:
+        resumed_tool = history[-1].get("tool")
+        if resumed_tool in tools and tools[resumed_tool].get("effect") == "read":
+            progress_tools.add(resumed_tool)
+    newest_view = next((s for s in reversed(measurement_history) if s["tool"] in policy.get("view_evidence_tools", [])
                         or s.get("physical_pin")), None)
-    has_spatial_views = any("navigation_context" in (step.get("evidence") or {}) for step in history)
+    has_spatial_views = any("navigation_context" in (step.get("evidence") or {}) for step in measurement_history)
 
     def summary(step):
         evidence = step.get("evidence") or {}
@@ -671,7 +765,7 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
                                         and all(type(x) in (float,int) and math.isfinite(x) for x in v))}
                                   for opt in options[:6] if isinstance(opt,dict)]
         return row
-    recent = [summary(s) for s in history[-5:]]
+    recent = [summary(s) for s in measurement_history[-5:]]
     if recent:
         last = recent[-1]
         key = last["tool"]
@@ -700,42 +794,58 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
             for path in sorted((Path(policy_file).parent/source["directory"]).glob("*.json")):
                 installed.extend(json.loads(path.read_bytes())[source["field"]])
             values_by_tool[tool][arg] = sorted(name for name in set(installed) if installed.count(name)==1)
-    active_profile = planner_profile() if model_profile is None else model_profile
-    reason_schema = {"type":"string","maxLength":160} if active_profile.get("protocol") == "ollama" else {"type":"string"}
-    branches = []
-    decline_available = unmet or not (progress_tools & tools.keys())
-    for name in [*sorted(tools), *(["decline"] if decline_available else [])]:
-        arg_schema = autonomous_argument_schema(tools[name]) if name in tools else {"type":"object","properties":{}}
-        for arg,values in values_by_tool.get(name,{}).items():
-            arg_schema["properties"][arg]["enum"]=values
-        branches.append({"type":"object","properties":{"goal":{"type":"string","enum":list(goals)},
-                         "tool":{"type":"string","enum":[name]},"args":arg_schema,"reason":reason_schema},
-                         "required":["goal","tool","args","reason"],"additionalProperties":False})
-    schema={"oneOf":branches}
-    instructions = ("Choose one available tool that makes progress on the user's task based on the latest facts. "
-                    "If initial state is unknown inspect it. Respect prerequisites. Reobserve when the situation "
-                    "changes. A person may take minutes to respond; when waiting for external input use a suitable "
-                    "observation or armed recording tool to wait, even if prior attempts did not see anything. "
-                    "Once a condition is verified, do not keep checking it. Use an action that advances the requested "
-                    "outcome. Multiple distinct samples require repeated acquisitions until the required count is met. "
-                    "Choose decline only for an unsupported "
-                    "request. Give a short reason in Chinese based on observable evidence.")
-    if has_spatial_views and policy.get("view_collection_guidance") is True:
-        instructions += (" If the rover has stopped at a new view or an inspection reports a recordable pose, "
-                         "prefer the goal's stationary sample tool when available. Compare lateral shortfall, "
-                         "new image regions, predicted tilt and margin before selecting another route.")
-    if not decline_available:
-        instructions += (" A provider has confirmed a ready tool: " + ", ".join(sorted(progress_tools & tools.keys())) +
-                         ". Use a listed capability to continue.")
-    if unmet:
-        instructions = ("区分用户原任务中的动作和可独立核实的事实。unmet_requirement 表示动作受限。"
-                        "若目标、传感器或执行条件仍有未知事实，且本轮工具可直接测量、能推进原任务，"
-                        "请选择最有用的一项工具取得证据。根据 observations 判断哪些事实已知。"
-                        "若现有观测已足够、工具无法增加相关证据，或本轮没有工具，请选择 decline，"
-                        "用中文说明实测发现与缺失的能力。采集观察不授予动作权限，保留原任务的完成条件。")
-    diagnostic = {}
-    provider, answer = model_proposal(context,schema,"planner.station_feedback",diagnostic,trace,active_profile,
-                                      model_request,prompt_text=instructions)
+    skill_decision = None
+    allow_skill = use_skills is True or (use_skills is None and model_request is None)
+    if allow_skill:
+        skill_decision = skill_workflows.select_feedback_step(
+            task, goals, tools, values_by_tool, measurement_history, unmet=unmet, trace=trace
+        )
+    if skill_decision is not None:
+        provider = skill_decision["provider"]
+        answer = {
+            "goal": skill_decision["goal"],
+            "tool": skill_decision["tool"],
+            "args": skill_decision["args"],
+            "reason": skill_decision["reason"],
+        }
+        diagnostic = {"stage": "skill_workflow", "skill": skill_decision["skill"]}
+    else:
+        active_profile = planner_profile() if model_profile is None else model_profile
+        reason_schema = {"type":"string","maxLength":160} if active_profile.get("protocol") == "ollama" else {"type":"string"}
+        branches = []
+        decline_available = unmet or not (progress_tools & tools.keys())
+        for name in [*sorted(tools), *(["decline"] if decline_available else [])]:
+            arg_schema = autonomous_argument_schema(tools[name]) if name in tools else {"type":"object","properties":{}}
+            for arg,values in values_by_tool.get(name,{}).items():
+                arg_schema["properties"][arg]["enum"]=values
+            branches.append({"type":"object","properties":{"goal":{"type":"string","enum":list(goals)},
+                             "tool":{"type":"string","enum":[name]},"args":arg_schema,"reason":reason_schema},
+                             "required":["goal","tool","args","reason"],"additionalProperties":False})
+        schema={"oneOf":branches}
+        instructions = ("Choose one available tool that makes progress on the user's task based on the latest facts. "
+                        "If initial state is unknown inspect it. Respect prerequisites. Reobserve when the situation "
+                        "changes. A person may take minutes to respond; when waiting for external input use a suitable "
+                        "observation or armed recording tool to wait, even if prior attempts did not see anything. "
+                        "Once a condition is verified, do not keep checking it. Use an action that advances the requested "
+                        "outcome. Multiple distinct samples require repeated acquisitions until the required count is met. "
+                        "Choose decline only for an unsupported "
+                        "request. Give a short reason in Chinese based on observable evidence.")
+        if has_spatial_views and policy.get("view_collection_guidance") is True:
+            instructions += (" If the rover has stopped at a new view or an inspection reports a recordable pose, "
+                             "prefer the goal's stationary sample tool when available. Compare lateral shortfall, "
+                             "new image regions, predicted tilt and margin before selecting another route.")
+        if not decline_available:
+            instructions += (" A provider has confirmed a ready tool: " + ", ".join(sorted(progress_tools & tools.keys())) +
+                             ". Use a listed capability to continue.")
+        if unmet:
+            instructions = ("区分用户原任务中的动作和可独立核实的事实。unmet_requirement 表示动作受限。"
+                            "若目标、传感器或执行条件仍有未知事实，且本轮工具可直接测量、能推进原任务，"
+                            "请选择最有用的一项工具取得证据。根据 observations 判断哪些事实已知。"
+                            "若现有观测已足够、工具无法增加相关证据，或本轮没有工具，请选择 decline，"
+                            "用中文说明实测发现与缺失的能力。采集观察不授予动作权限，保留原任务的完成条件。")
+        diagnostic = {}
+        provider, answer = model_proposal(context,schema,"planner.station_feedback",diagnostic,trace,active_profile,
+                                          model_request,prompt_text=instructions)
     if unmet and (not isinstance(answer, dict) or not isinstance(answer.get("tool"), str)
                   or answer["tool"] not in tools):
         message = "本站缺少机体运动权限，原任务受阻"
@@ -768,6 +878,12 @@ def feedback_plan(task, caps, policy_file, trace, *, model_profile=None, model_r
             "verification":verification_plan(cap,runtime_plugins.load_policy()),
             "feedback":{"rationale":answer["reason"][:400], "goal":{k:goal[k] for k in
                         ("tool","field","equals","operator_pause_field") if k in goal}}}
+    if skill_decision is not None:
+        step["feedback"]["skill"] = skill_decision["skill"]
+    if stationary_tools:
+        step["feedback"]["locked_operator_continuation"] = True
+    if probe_now:
+        step["feedback"]["operator_clearance_probe"] = True
     if unmet:
         step["feedback"]["unmet_requirement"] = unmet
     if station_grant:
@@ -1018,13 +1134,16 @@ def autonomous_read_plan(text, caps, diagnostic, trace, model_profile, model_req
             trace("planner.revision", {"layer":"planner", "module":"planner", **feedback})
 
 
-def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_request=None):
+def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_request=None, use_skills=None,
+               direct_match=None):
     if trace:
         trace("planner.context",{"layer":"planner","module":"registry",
               "artifact":artifact([dict(item,binding=binding(caps[item["id"]])) for item in catalog(caps)])})
     # Coordinates and action words inside the delimited string belong to the text tool.
     exact = verbatim_step(text, caps)
     if exact:
+        if direct_match is not None:
+            raise Refused("本站直达请求与原文工具存在歧义")
         cap = caps[exact["tool"]]
         return "local", [{**exact, "version":cap["version"], "binding":binding(cap), "status":"PENDING"}]
     required = requested_outcomes(text,caps)
@@ -1032,8 +1151,19 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
     missing = required - available
     if missing:
         raise Refused("当前能力目录缺少任务要求的产物或测量："+"、".join(sorted(missing)))
-    steps = local_plan(text,caps)
+    steps = None
     provider = "local"
+    skill_meta = None
+    allow_skill = use_skills is True or (use_skills is None and model_request is None)
+    skill_hit = skill_workflows.trace_direct_match(direct_match, trace) if direct_match is not None else None
+    if skill_hit is None and allow_skill:
+        skill_hit = skill_workflows.match_direct_request(text, caps, trace=trace)
+    if skill_hit is not None:
+        steps = skill_hit["steps"]
+        provider = skill_hit["provider"]
+        skill_meta = skill_hit["skill"]
+    if steps is None:
+        steps = local_plan(text,caps)
     if steps is None:
         # Navigation by this adapter requires explicit coordinates. Withhold a
         # capability that could never pass validation for the current request.
@@ -1091,7 +1221,10 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
             validate_series_input(text, args, cap)
         if cap["id"]=="inspect" and not MOVE_TERMS.search(text):
             raise Refused("请求未明确要求移动或巡检")
-        validated.append({"tool":cap["id"],"args":args,"version":cap["version"],"binding":binding(cap),"status":"PENDING"})
+        row = {"tool":cap["id"],"args":args,"version":cap["version"],"binding":binding(cap),"status":"PENDING"}
+        if skill_meta is not None:
+            row["skill"] = skill_meta
+        validated.append(row)
     check_points=planned_coordinates or (coordinates and (MOVE_TERMS.search(text) or all(s["tool"] in BASE for s in validated)))
     if check_points and planned_coordinates!=coordinates:
         raise Refused("规划结果遗漏、重复或调整了请求中的坐标顺序")

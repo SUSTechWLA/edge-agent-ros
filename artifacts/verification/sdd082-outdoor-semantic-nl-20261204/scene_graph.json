@@ -1,0 +1,2517 @@
+{
+  "entities": [
+    {
+      "aliases": [
+        "三号充电桩",
+        "连廊充电桩"
+      ],
+      "anchor": [
+        -12.8,
+        19.8
+      ],
+      "attributes": [
+        "慢充"
+      ],
+      "building": null,
+      "category": "charging_dock",
+      "entity_id": "poi-cf4bcae09762b623",
+      "entrance_pose": [
+        -12.799999999999997,
+        19.0,
+        1.570796326794901
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "f2996d71c17e96adfbdcbaa4df945467b54c398e0af5831c394c71e548d0e44a",
+      "floor": null,
+      "fungible": true,
+      "name": "3号充电桩",
+      "ocr_text": "CH-03",
+      "parent_zone_id": "zone.courtyard",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.courtyard",
+      "zone_label": "连廊建筑区"
+    },
+    {
+      "aliases": [
+        "西侧出口",
+        "连廊入口",
+        "连廊大门"
+      ],
+      "anchor": [
+        -12.8,
+        11.8
+      ],
+      "attributes": [
+        "西侧"
+      ],
+      "building": null,
+      "category": "exit",
+      "entity_id": "poi-47a243f4c3612c50",
+      "entrance_pose": [
+        -12.799999999999997,
+        12.600000000000009,
+        -1.570796326794901
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "01b75290d8187ae57463d3e97b8a03ca34878169f44540dff275bd8ebcd22c86",
+      "floor": null,
+      "fungible": true,
+      "name": "建筑连廊入口",
+      "ocr_text": "GATE-W",
+      "parent_zone_id": "zone.courtyard",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.courtyard",
+      "zone_label": "连廊建筑区"
+    },
+    {
+      "aliases": [
+        "一号充电桩",
+        "广场充电桩"
+      ],
+      "anchor": [
+        -17.6,
+        50.2
+      ],
+      "attributes": [
+        "快充"
+      ],
+      "building": null,
+      "category": "charging_dock",
+      "entity_id": "poi-582265f4b8fb00ca",
+      "entrance_pose": [
+        -17.599999999999994,
+        49.400000000000006,
+        1.5707963267949054
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "372fff86a2a59f42bb49cb267bce6094f2744a10f0b397ff064cf797cef7407a",
+      "floor": null,
+      "fungible": true,
+      "name": "1号充电桩",
+      "ocr_text": "CH-01",
+      "parent_zone_id": "zone.plaza",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.plaza",
+      "zone_label": "中心广场区"
+    },
+    {
+      "aliases": [
+        "中心广场",
+        "开阔广场"
+      ],
+      "anchor": [
+        -15.2,
+        50.2
+      ],
+      "attributes": [
+        "大"
+      ],
+      "building": null,
+      "category": "landmark",
+      "entity_id": "poi-def1b2f16d4dc5d9",
+      "entrance_pose": [
+        -15.599999999999994,
+        49.400000000000006,
+        1.107148717794094
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "a197df833925d9f8a3615a3ba6ab4890245959a63c41c5f1ab34789dd86bca24",
+      "floor": null,
+      "fungible": false,
+      "name": "中心开阔广场",
+      "ocr_text": null,
+      "parent_zone_id": "zone.plaza",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.plaza",
+      "zone_label": "中心广场区"
+    },
+    {
+      "aliases": [
+        "一号消防栓",
+        "广场消防栓"
+      ],
+      "anchor": [
+        -12.8,
+        52.2
+      ],
+      "attributes": [
+        "红色"
+      ],
+      "building": null,
+      "category": "fire_hydrant",
+      "entity_id": "poi-b1527835788ebbe0",
+      "entrance_pose": [
+        -13.199999999999989,
+        51.400000000000006,
+        1.107148717794101
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "cc6432fb2b41c2468b26a0f0b190ecc8b819f802c038ae5782871b73446ea4bb",
+      "floor": null,
+      "fungible": false,
+      "name": "1号消防栓",
+      "ocr_text": "FH-01",
+      "parent_zone_id": "zone.plaza",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.plaza",
+      "zone_label": "中心广场区"
+    },
+    {
+      "aliases": [
+        "二号消防栓",
+        "林荫消防栓"
+      ],
+      "anchor": [
+        -3.6,
+        51.8
+      ],
+      "attributes": [
+        "红色"
+      ],
+      "building": null,
+      "category": "fire_hydrant",
+      "entity_id": "poi-7f26a73df00cc13e",
+      "entrance_pose": [
+        -4.3999999999999915,
+        51.80000000000001,
+        -1.7763568394002697e-14
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "ff0d986c1463c7791048e1f27fda16ba47a605b064abbd34a0cfa2588e6854c0",
+      "floor": null,
+      "fungible": false,
+      "name": "2号消防栓",
+      "ocr_text": "FH-02",
+      "parent_zone_id": "zone.avenue",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.avenue",
+      "zone_label": "林荫主干道区"
+    },
+    {
+      "aliases": [
+        "林荫大道",
+        "林荫路"
+      ],
+      "anchor": [
+        0.0,
+        55.0
+      ],
+      "attributes": [
+        "绿植"
+      ],
+      "building": null,
+      "category": "landmark",
+      "entity_id": "poi-bd1ec9f32e35429a",
+      "entrance_pose": [
+        -0.7999999999999972,
+        55.0,
+        0.0
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "d3b030157c1043a85d15146e82395f9237e6c6ea807a904d5b9cabcd728fd0e7",
+      "floor": null,
+      "fungible": false,
+      "name": "林荫主干道",
+      "ocr_text": null,
+      "parent_zone_id": "zone.avenue",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.avenue",
+      "zone_label": "林荫主干道区"
+    },
+    {
+      "aliases": [
+        "二号充电桩",
+        "林荫充电桩"
+      ],
+      "anchor": [
+        3.6,
+        54.2
+      ],
+      "attributes": [
+        "快充"
+      ],
+      "building": null,
+      "category": "charging_dock",
+      "entity_id": "poi-69006c062deefec1",
+      "entrance_pose": [
+        2.8000000000000114,
+        54.20000000000002,
+        -1.7763568394002754e-14
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "4e739a0936508be85674be2c1f9c58ed9ed5778ffb9971d0ed851697b067cab9",
+      "floor": null,
+      "fungible": true,
+      "name": "2号充电桩",
+      "ocr_text": "CH-02",
+      "parent_zone_id": "zone.avenue",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.avenue",
+      "zone_label": "林荫主干道区"
+    },
+    {
+      "aliases": [
+        "三号消防栓",
+        "北区消防栓"
+      ],
+      "anchor": [
+        15.6,
+        51.8
+      ],
+      "attributes": [
+        "北侧",
+        "红色"
+      ],
+      "building": null,
+      "category": "fire_hydrant",
+      "entity_id": "poi-7b2b2d34a02a83f8",
+      "entrance_pose": [
+        14.800000000000011,
+        52.20000000000002,
+        -0.46364760900083185
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "7667b6c11bce4d6c5f220d7e34bb0a5545daaeb52bb6347f9a5dfe9485d4cd8e",
+      "floor": null,
+      "fungible": false,
+      "name": "3号消防栓",
+      "ocr_text": "FH-03",
+      "parent_zone_id": "zone.north_hub",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.north_hub",
+      "zone_label": "北区枢纽区"
+    },
+    {
+      "aliases": [
+        "北区枢纽"
+      ],
+      "anchor": [
+        17.6,
+        53.8
+      ],
+      "attributes": [
+        "北侧"
+      ],
+      "building": null,
+      "category": "landmark",
+      "entity_id": "poi-a5c45c4987836dea",
+      "entrance_pose": [
+        16.80000000000001,
+        53.80000000000001,
+        -1.7763568394002726e-14
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "1da928f210ce6dcbd3ffa9a76b88329bb7d92e20ec16b32c6732d1fd38d566aa",
+      "floor": null,
+      "fungible": false,
+      "name": "北区路口枢纽",
+      "ocr_text": null,
+      "parent_zone_id": "zone.north_hub",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.north_hub",
+      "zone_label": "北区枢纽区"
+    },
+    {
+      "aliases": [
+        "东侧出口",
+        "东门",
+        "北区出口"
+      ],
+      "anchor": [
+        19.2,
+        53.4
+      ],
+      "attributes": [
+        "东侧"
+      ],
+      "building": null,
+      "category": "exit",
+      "entity_id": "poi-8dc32d32c4678621",
+      "entrance_pose": [
+        18.400000000000006,
+        53.400000000000006,
+        -8.881784197001323e-15
+      ],
+      "environment": "outdoor",
+      "evidence_ref": "16d5b9b751a4b8cb68a7829c91758f82c69cb1dd9c3f84a6e3a81fa338d39760",
+      "floor": null,
+      "fungible": true,
+      "name": "东侧大门",
+      "ocr_text": "GATE-E",
+      "parent_zone_id": "zone.north_hub",
+      "reason": "multi_view_and_reachable",
+      "source_kind": null,
+      "state": "confirmed",
+      "zone": "zone.north_hub",
+      "zone_label": "北区枢纽区"
+    }
+  ],
+  "map_ref": {
+    "frame": "map",
+    "id": "real-las-outdoor-field"
+  },
+  "rejected_dynamic": [],
+  "schema_version": 1,
+  "stats": {
+    "confirmed_count": 11,
+    "entity_count": 11,
+    "rejected_dynamic_count": 0,
+    "zone_count": 4
+  },
+  "walk_graph": {
+    "edges": [
+      {
+        "from": "las_wp_122",
+        "length_m": 9.364,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_132",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_132",
+        "length_m": 8.246,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_144",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_132",
+        "length_m": 16.243,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_158",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_132",
+        "length_m": 3.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_133",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_132",
+        "length_m": 8.616,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_145",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_132",
+        "length_m": 16.317,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_159",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_133",
+        "length_m": 8.089,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_144",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_133",
+        "length_m": 16.005,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_158",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_133",
+        "length_m": 8.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_145",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_133",
+        "length_m": 16.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_159",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_144",
+        "length_m": 17.545,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_177",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_144",
+        "length_m": 8.04,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_158",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_144",
+        "length_m": 8.438,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_178",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_144",
+        "length_m": 1.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_145",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_144",
+        "length_m": 8.089,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_159",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_144",
+        "length_m": 8.485,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_145",
+        "length_m": 18.071,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_177",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_145",
+        "length_m": 8.01,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_158",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_145",
+        "length_m": 8.41,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_178",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_145",
+        "length_m": 8.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_159",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_145",
+        "length_m": 8.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_146",
+        "length_m": 9.765,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_165",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_146",
+        "length_m": 10.77,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_185",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_146",
+        "length_m": 2.433,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_147",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_146",
+        "length_m": 11.538,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_166",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_146",
+        "length_m": 14.244,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_147",
+        "length_m": 9.372,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_166",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_147",
+        "length_m": 12.166,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 8.207,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_166",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 15.559,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_186",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 4.079,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_167",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 9.304,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 6.106,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_168",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 9.139,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_188",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_148",
+        "length_m": 13.971,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_169",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 11.314,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_177",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 11.893,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 0.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_178",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 11.328,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 0.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_159",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 0.566,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 16.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_160",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_158",
+        "length_m": 15.605,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 11.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_177",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 12.166,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 0.566,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_178",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 11.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 0.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 15.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_160",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 15.205,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 16.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_161",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_159",
+        "length_m": 18.004,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_181",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 16.005,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_178",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 15.605,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 0.566,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 1.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_161",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 2.433,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_181",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 12.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_162",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_160",
+        "length_m": 10.469,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_161",
+        "length_m": 16.805,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_161",
+        "length_m": 1.649,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_161",
+        "length_m": 1.265,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_181",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_161",
+        "length_m": 11.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_162",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_161",
+        "length_m": 9.278,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_161",
+        "length_m": 15.221,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_183",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 12.806,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 10.008,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_181",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 2.332,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 8.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_163",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 4.079,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_183",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 12.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_164",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_162",
+        "length_m": 15.205,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_184",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_163",
+        "length_m": 10.866,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_163",
+        "length_m": 4.866,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_183",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_163",
+        "length_m": 3.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_164",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_163",
+        "length_m": 6.412,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_184",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_164",
+        "length_m": 14.45,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_164",
+        "length_m": 8.438,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_183",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_164",
+        "length_m": 2.828,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_184",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_165",
+        "length_m": 1.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_185",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_165",
+        "length_m": 14.244,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_202",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_166",
+        "length_m": 7.376,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_186",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_166",
+        "length_m": 6.705,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_167",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_166",
+        "length_m": 2.884,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_166",
+        "length_m": 8.836,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_168",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_166",
+        "length_m": 9.508,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_188",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_167",
+        "length_m": 13.793,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_186",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_167",
+        "length_m": 6.512,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_167",
+        "length_m": 2.683,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_168",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_167",
+        "length_m": 5.215,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_188",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_167",
+        "length_m": 12.106,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_169",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_168",
+        "length_m": 15.451,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_186",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_168",
+        "length_m": 7.879,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_168",
+        "length_m": 3.225,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_188",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_168",
+        "length_m": 9.608,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_169",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_168",
+        "length_m": 15.925,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_189",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_168",
+        "length_m": 17.573,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_190",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_169",
+        "length_m": 17.032,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_187",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_169",
+        "length_m": 9.617,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_188",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_169",
+        "length_m": 6.621,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_189",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_169",
+        "length_m": 8.246,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_190",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_175",
+        "length_m": 14.977,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_207",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_175",
+        "length_m": 4.866,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_195",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_175",
+        "length_m": 8.635,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_208",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_175",
+        "length_m": 2.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_176",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_175",
+        "length_m": 5.06,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_196",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_176",
+        "length_m": 16.975,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_207",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_176",
+        "length_m": 6.053,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_195",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_176",
+        "length_m": 10.253,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_208",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_177",
+        "length_m": 0.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_177",
+        "length_m": 11.034,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_178",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_177",
+        "length_m": 0.566,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_177",
+        "length_m": 15.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_210",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_177",
+        "length_m": 11.328,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_177",
+        "length_m": 15.646,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_211",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_178",
+        "length_m": 11.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_178",
+        "length_m": 11.034,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_178",
+        "length_m": 0.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_179",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_178",
+        "length_m": 15.6,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_179",
+        "length_m": 11.879,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_179",
+        "length_m": 11.314,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_179",
+        "length_m": 15.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_180",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_179",
+        "length_m": 18.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_181",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_180",
+        "length_m": 2.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_181",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_180",
+        "length_m": 10.83,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_181",
+        "length_m": 8.04,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_182",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_181",
+        "length_m": 14.006,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_183",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_182",
+        "length_m": 6.013,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_183",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_182",
+        "length_m": 17.219,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_184",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_183",
+        "length_m": 12.56,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_201",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_183",
+        "length_m": 11.207,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_184",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_186",
+        "length_m": 5.824,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_202",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_186",
+        "length_m": 14.45,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_217",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_189",
+        "length_m": 1.649,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_190",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_189",
+        "length_m": 15.718,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_191",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_190",
+        "length_m": 14.068,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_191",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_191",
+        "length_m": 8.237,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_203",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_191",
+        "length_m": 7.889,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_204",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_191",
+        "length_m": 6.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_192",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_191",
+        "length_m": 14.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_193",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_192",
+        "length_m": 13.793,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_203",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_192",
+        "length_m": 13.41,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_204",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_192",
+        "length_m": 5.215,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_205",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_192",
+        "length_m": 8.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_193",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_192",
+        "length_m": 5.657,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_206",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_192",
+        "length_m": 11.207,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_194",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_193",
+        "length_m": 7.122,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_205",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_193",
+        "length_m": 5.946,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_206",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_193",
+        "length_m": 2.828,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_194",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_193",
+        "length_m": 6.248,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_207",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_193",
+        "length_m": 18.004,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_195",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_194",
+        "length_m": 9.304,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_205",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_194",
+        "length_m": 8.05,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_206",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_194",
+        "length_m": 4.118,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_207",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_194",
+        "length_m": 15.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_195",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_194",
+        "length_m": 16.0,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_196",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_195",
+        "length_m": 4.561,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_208",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_195",
+        "length_m": 0.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_196",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_195",
+        "length_m": 16.881,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_196",
+        "length_m": 5.091,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_208",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_196",
+        "length_m": 16.105,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_197",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_196",
+        "length_m": 16.594,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_197",
+        "length_m": 0.566,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_198",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_197",
+        "length_m": 14.865,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_210",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_197",
+        "length_m": 17.018,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_197",
+        "length_m": 14.977,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_211",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_198",
+        "length_m": 15.078,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_210",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_198",
+        "length_m": 17.233,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_198",
+        "length_m": 15.094,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_211",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_199",
+        "length_m": 11.879,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_199",
+        "length_m": 1.442,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_200",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_200",
+        "length_m": 13.297,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_202",
+        "length_m": 8.809,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_217",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_203",
+        "length_m": 0.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_204",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_205",
+        "length_m": 1.265,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_206",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_209",
+        "length_m": 6.119,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_210",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_209",
+        "length_m": 7.515,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_209",
+        "length_m": 8.4,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_211",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_209",
+        "length_m": 9.675,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_220",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_210",
+        "length_m": 6.325,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_218",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_210",
+        "length_m": 2.154,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_210",
+        "length_m": 2.683,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_211",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_210",
+        "length_m": 4.327,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_220",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_211",
+        "length_m": 8.989,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_218",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_211",
+        "length_m": 3.578,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_211",
+        "length_m": 4.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_220",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_212",
+        "length_m": 4.817,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_221",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_212",
+        "length_m": 7.589,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_222",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_213",
+        "length_m": 5.2,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_214",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_213",
+        "length_m": 7.473,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_223",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_213",
+        "length_m": 16.637,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_215",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_213",
+        "length_m": 8.944,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_224",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 15.925,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_221",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 12.238,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_222",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 2.828,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_223",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 11.545,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_215",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 3.94,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_224",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 12.419,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_216",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_214",
+        "length_m": 11.607,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_225",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_215",
+        "length_m": 10.377,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_223",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_215",
+        "length_m": 8.782,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_224",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_215",
+        "length_m": 0.894,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_216",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_215",
+        "length_m": 3.225,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_225",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_216",
+        "length_m": 11.271,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_223",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_216",
+        "length_m": 9.675,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_224",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_216",
+        "length_m": 3.622,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_225",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_218",
+        "length_m": 6.8,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_219",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_218",
+        "length_m": 8.551,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_220",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_219",
+        "length_m": 2.263,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_220",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_220",
+        "length_m": 12.856,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_221",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_220",
+        "length_m": 16.405,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_222",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_221",
+        "length_m": 3.688,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_222",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_221",
+        "length_m": 17.641,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_223",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_222",
+        "length_m": 14.006,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_223",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_222",
+        "length_m": 15.62,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_224",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_223",
+        "length_m": 1.649,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_224",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_223",
+        "length_m": 9.732,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_225",
+        "width_m": 3.2
+      },
+      {
+        "from": "las_wp_224",
+        "length_m": 8.089,
+        "steppable": 1.0,
+        "surface": "paved",
+        "to": "las_wp_225",
+        "width_m": 3.2
+      }
+    ],
+    "frame": "map",
+    "node_labels": {
+      "avenue.tree_canopy": "林荫主干道",
+      "courtyard.building_gate": "建筑连廊入口",
+      "junction.north_hub": "北区路口枢纽",
+      "plaza.open_square": "中心开阔广场",
+      "station.south_dock": "南区巡检终点"
+    },
+    "nodes": {
+      "las_wp_122": [
+        -12.8,
+        3.0
+      ],
+      "las_wp_132": [
+        -16.0,
+        11.8
+      ],
+      "las_wp_133": [
+        -12.8,
+        11.8
+      ],
+      "las_wp_144": [
+        -14.0,
+        19.8
+      ],
+      "las_wp_145": [
+        -12.8,
+        19.8
+      ],
+      "las_wp_146": [
+        -119.2,
+        27.4
+      ],
+      "las_wp_147": [
+        -116.8,
+        27.8
+      ],
+      "las_wp_148": [
+        -104.0,
+        27.8
+      ],
+      "las_wp_158": [
+        -13.2,
+        27.8
+      ],
+      "las_wp_159": [
+        -12.8,
+        27.8
+      ],
+      "las_wp_160": [
+        2.8,
+        27.8
+      ],
+      "las_wp_161": [
+        4.0,
+        27.8
+      ],
+      "las_wp_162": [
+        15.2,
+        27.8
+      ],
+      "las_wp_163": [
+        24.0,
+        27.8
+      ],
+      "las_wp_164": [
+        27.6,
+        27.8
+      ],
+      "las_wp_165": [
+        -124.8,
+        35.4
+      ],
+      "las_wp_166": [
+        -109.6,
+        33.8
+      ],
+      "las_wp_167": [
+        -103.2,
+        31.8
+      ],
+      "las_wp_168": [
+        -100.8,
+        33.0
+      ],
+      "las_wp_169": [
+        -91.2,
+        33.4
+      ],
+      "las_wp_175": [
+        -38.4,
+        35.8
+      ],
+      "las_wp_176": [
+        -36.8,
+        34.6
+      ],
+      "las_wp_177": [
+        -21.2,
+        35.8
+      ],
+      "las_wp_178": [
+        -13.2,
+        28.2
+      ],
+      "las_wp_179": [
+        -12.8,
+        28.2
+      ],
+      "las_wp_180": [
+        2.4,
+        28.2
+      ],
+      "las_wp_181": [
+        5.2,
+        28.2
+      ],
+      "las_wp_182": [
+        13.2,
+        29.0
+      ],
+      "las_wp_183": [
+        19.2,
+        28.6
+      ],
+      "las_wp_184": [
+        30.4,
+        28.2
+      ],
+      "las_wp_185": [
+        -124.8,
+        36.6
+      ],
+      "las_wp_186": [
+        -115.2,
+        38.6
+      ],
+      "las_wp_187": [
+        -108.0,
+        36.2
+      ],
+      "las_wp_188": [
+        -100.4,
+        36.2
+      ],
+      "las_wp_189": [
+        -85.2,
+        36.2
+      ],
+      "las_wp_190": [
+        -83.6,
+        36.6
+      ],
+      "las_wp_191": [
+        -70.0,
+        40.2
+      ],
+      "las_wp_192": [
+        -64.0,
+        40.2
+      ],
+      "las_wp_193": [
+        -55.6,
+        40.2
+      ],
+      "las_wp_194": [
+        -52.8,
+        40.6
+      ],
+      "las_wp_195": [
+        -37.6,
+        40.6
+      ],
+      "las_wp_196": [
+        -36.8,
+        40.6
+      ],
+      "las_wp_197": [
+        -21.2,
+        36.6
+      ],
+      "las_wp_198": [
+        -20.8,
+        36.2
+      ],
+      "las_wp_199": [
+        -6.0,
+        43.8
+      ],
+      "las_wp_200": [
+        -4.8,
+        43.0
+      ],
+      "las_wp_201": [
+        9.2,
+        36.2
+      ],
+      "las_wp_202": [
+        -113.6,
+        44.2
+      ],
+      "las_wp_203": [
+        -77.2,
+        44.2
+      ],
+      "las_wp_204": [
+        -76.8,
+        44.2
+      ],
+      "las_wp_205": [
+        -61.2,
+        44.6
+      ],
+      "las_wp_206": [
+        -60.0,
+        44.2
+      ],
+      "las_wp_207": [
+        -50.8,
+        44.2
+      ],
+      "las_wp_208": [
+        -40.4,
+        44.2
+      ],
+      "las_wp_209": [
+        -21.2,
+        49.0
+      ],
+      "las_wp_210": [
+        -15.2,
+        50.2
+      ],
+      "las_wp_211": [
+        -12.8,
+        49.0
+      ],
+      "las_wp_212": [
+        -3.6,
+        51.8
+      ],
+      "las_wp_213": [
+        10.4,
+        51.8
+      ],
+      "las_wp_214": [
+        15.6,
+        51.8
+      ],
+      "las_wp_215": [
+        26.8,
+        49.0
+      ],
+      "las_wp_216": [
+        27.6,
+        48.6
+      ],
+      "las_wp_217": [
+        -114.0,
+        53.0
+      ],
+      "las_wp_218": [
+        -21.2,
+        52.2
+      ],
+      "las_wp_219": [
+        -14.4,
+        52.2
+      ],
+      "las_wp_220": [
+        -12.8,
+        53.8
+      ],
+      "las_wp_221": [
+        0.0,
+        55.0
+      ],
+      "las_wp_222": [
+        3.6,
+        54.2
+      ],
+      "las_wp_223": [
+        17.6,
+        53.8
+      ],
+      "las_wp_224": [
+        19.2,
+        53.4
+      ],
+      "las_wp_225": [
+        27.2,
+        52.2
+      ]
+    }
+  },
+  "zones": [
+    {
+      "environment": "outdoor",
+      "name": "中心广场区",
+      "polygon": [
+        [
+          -26.0,
+          42.0
+        ],
+        [
+          -6.0,
+          42.0
+        ],
+        [
+          -6.0,
+          60.0
+        ],
+        [
+          -26.0,
+          60.0
+        ]
+      ],
+      "zone_id": "zone.plaza"
+    },
+    {
+      "environment": "outdoor",
+      "name": "林荫主干道区",
+      "polygon": [
+        [
+          -6.0,
+          42.0
+        ],
+        [
+          12.0,
+          42.0
+        ],
+        [
+          12.0,
+          60.0
+        ],
+        [
+          -6.0,
+          60.0
+        ]
+      ],
+      "zone_id": "zone.avenue"
+    },
+    {
+      "environment": "outdoor",
+      "name": "北区枢纽区",
+      "polygon": [
+        [
+          12.0,
+          24.0
+        ],
+        [
+          26.0,
+          24.0
+        ],
+        [
+          26.0,
+          60.0
+        ],
+        [
+          12.0,
+          60.0
+        ]
+      ],
+      "zone_id": "zone.north_hub"
+    },
+    {
+      "environment": "outdoor",
+      "name": "连廊建筑区",
+      "polygon": [
+        [
+          -24.0,
+          6.0
+        ],
+        [
+          -4.0,
+          6.0
+        ],
+        [
+          -4.0,
+          42.0
+        ],
+        [
+          -24.0,
+          42.0
+        ]
+      ],
+      "zone_id": "zone.courtyard"
+    }
+  ]
+}

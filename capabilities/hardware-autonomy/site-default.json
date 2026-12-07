@@ -3,8 +3,8 @@
   "calibration_id": "uncalibrated",
   "radius": 0.28,
   "clearance_margin_m": 0.45,
-  "max_step": 0.65,
-  "execution_mode": "waypoint",
+  "max_step": 0.85,
+  "execution_mode": "continuous_path",
   "observed_prefix": true,
   "locomotion_profile": "lingao_wheeled",
   "allow_live_window": true,
@@ -14,6 +14,7 @@
   "max_refocus": 2,
   "timeout_s": 900,
   "navigation_map_id": "hardware-field-survey",
+  "auto_relocalize_on_boot": true,
   "enu_origin": [31.280000, 121.500000, 5.0],
   "max_gnss_snap_m": 15.0,
   "area": {
@@ -24,7 +25,7 @@
       "园区前场",
       "当前区域"
     ],
-    "bounds": [-12.0, -12.0, 18.0, 12.0]
+    "bounds": [-250.0, -250.0, 250.0, 250.0]
   },
   "annotations": [
     {

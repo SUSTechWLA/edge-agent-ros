@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "source": "simulated stockroom, independent ROS 2 DDS subscriber",
+  "topics": {
+    "front": "/livox/lidar_192_168_123_210",
+    "rear": "/livox/lidar_192_168_123_211",
+    "rgb": "/camera/camera/color/image_raw",
+    "depth": "/camera/camera/aligned_depth_to_color/image_raw",
+    "info": "/camera/camera/color/camera_info",
+    "painted": "/edge/sim/colored_lidar/points"
+  },
+  "sensor_stamp": 1796030558.2149584,
+  "rgb_image_px": [
+    320,
+    240
+  ],
+  "rgb_image_sha256": "96c626f585ad9c4fa1de760e02b3f7c692206565f20e4951b40c748b5943e3e2",
+  "raw_by_source": [
+    13800,
+    14366
+  ],
+  "painted_by_source": [
+    2484,
+    275
+  ],
+  "distinct_rgb_colors": 10,
+  "max_depth_residual_mm": 21.019,
+  "geometry_and_rgb_verified": 2759,
+  "counts": {
+    "raw": 28166,
+    "outside_view": 25308,
+    "depth_mismatch": 99
+  }
+}

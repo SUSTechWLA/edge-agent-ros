@@ -35,6 +35,44 @@ def lidar_xyz(msg, sensor):
     return decode_cloud(msg)[0]
 
 
+def decode_cloud_raw_attributes(msg, sensor):
+    """Read finite raw XYZ plus intensity and Livox tag directly from PointCloud2 or CustomMsg without filtering."""
+    if sensor.get("message_type", POINTCLOUD2) == LIVOX_CUSTOM:
+        count = msg.point_num
+        if not 0 < count <= 2_000_000 or len(msg.points) != count:
+            raise ValueError("invalid Livox CustomMsg point count")
+        xyz = np.asarray([(p.x, p.y, p.z) for p in msg.points], dtype=np.float32)
+        finite = np.isfinite(xyz).all(axis=1)
+        intensity = np.asarray([float(getattr(p, "reflectivity", 0.0)) for p in msg.points], dtype=np.float32)
+        tag = np.asarray([int(getattr(p, "tag", 0)) & 0xFF for p in msg.points], dtype=np.uint8)
+        return xyz[finite], intensity[finite], tag[finite]
+
+    xyz, _ = decode_cloud(msg)
+    xyz = np.asarray(xyz, dtype=np.float32)
+    count = msg.width * msg.height
+    data = memoryview(msg.data)
+    order = ">" if msg.is_bigendian else "<"
+    formats = {1: "i1", 2: "u1", 3: "i2", 4: "u2", 5: "i4", 6: "u4", 7: "f4", 8: "f8"}
+
+    def _read_optional(field_names):
+        for f in msg.fields:
+            if f.name in field_names and f.count == 1 and f.datatype in formats and f.offset >= 0:
+                dtype = np.dtype(order + formats[f.datatype])
+                if f.offset + dtype.itemsize <= msg.point_step:
+                    return np.ndarray(
+                        (msg.height, msg.width), dtype=dtype, buffer=data, offset=f.offset,
+                        strides=(msg.row_step, msg.point_step)
+                    ).reshape(-1)
+        return None
+
+    raw_intensity = _read_optional(("intensity", "reflectivity"))
+    raw_tag = _read_optional(("tag",))
+    finite = np.isfinite(xyz).all(axis=1)
+    intensity = np.zeros(count, dtype=np.float32) if raw_intensity is None else raw_intensity.astype(np.float32, copy=False)
+    tag = np.zeros(count, dtype=np.uint8) if raw_tag is None else (raw_tag.astype(np.int64, copy=False) & 0xFF).astype(np.uint8)
+    return xyz[finite], intensity[finite], tag[finite]
+
+
 def decode_cloud(msg, time_field=None):
     """Read metric XYZ and optional acquisition time without changing input bytes or precision."""
     count = msg.width * msg.height
@@ -83,13 +121,18 @@ class BoardSource:
         if (len(self.lidars) != len(lidar_entries) or
                 set(self.lidars) & {"camera", "info"} or not 0 <= self.skew <= 50_000_000):
             raise ValueError("invalid calibration stream roles or synchronization tolerance")
-        channels = {"camera": (Image, self.camera["topic"], self.camera["frame"]),
-                    "info": (CameraInfo, self.camera["info_topic"], self.camera["frame"])}
-        channels.update({k:(lidar_message_type(src), src["topic"], src["frame"]) for k, src in self.lidars.items()})
-        self.buffers = {key:deque(maxlen=6) for key in channels}
-        self.last = {key:-1 for key in channels}
+        channels = {"camera": (Image, self.camera["topic"], self.camera["frame"], self.camera["frame"]),
+                    "info": (CameraInfo, self.camera["info_topic"], self.camera["frame"], self.camera["frame"])}
+        channels.update({
+            k: (lidar_message_type(src), src["topic"], src["frame"], src.get("wire_frame") or src["frame"])
+            for k, src in self.lidars.items()
+        })
+        self.buffers = {key: deque(maxlen=6) for key in channels}
+        self.last = {key: -1 for key in channels}
         self.receptions = {}
-        self.frames = {k:frame for k, (_, _, frame) in channels.items()}
+        self.logical_frames = {k: frame for k, (_, _, frame, _) in channels.items()}
+        self.wire_frames = {k: wframe for k, (_, _, _, wframe) in channels.items()}
+        self.frames = dict(self.logical_frames)
         self.frame_errors = {}
         self.ctx = Context()
         rclpy.init(args=[], context=self.ctx)
@@ -101,15 +144,18 @@ class BoardSource:
         try:
             qos = (QoSProfile(depth=1, reliability=qos_profile_sensor_data.reliability,
                               durability=qos_profile_sensor_data.durability) if preview_only else qos_profile_sensor_data)
-            for key, (kind, topic, frame) in channels.items():
+            for key, (kind, topic, _, wire_frame) in channels.items():
                 self.node.create_subscription(kind, topic,
-                    lambda msg,k=key,f=frame:self._receive(k,f,msg), qos)
+                    lambda msg, k=key, f=wire_frame: self._receive(k, f, msg), qos)
             if not preview_only and profile.get("capture_navigation"):
                 from sensor_msgs.msg import LaserScan
                 from std_msgs.msg import String
+                cap_nav = profile["capture_navigation"]
+                boot_topic = cap_nav.get("boot_pose_topic", "/fixed/capture/boot_pose")
+                scan_topic = cap_nav.get("perimeter_scan_topic", "/fixed/perimeter_scan")
                 for key, kind, topic, decode in (
-                        ("robot", String, "/fixed/capture/boot_pose", lambda msg:json.loads(msg.data)),
-                        ("scan", LaserScan, "/fixed/perimeter_scan", self._scan)):
+                        ("robot", String, boot_topic, lambda msg:json.loads(msg.data)),
+                        ("scan", LaserScan, scan_topic, self._scan)):
                     self.navigation[key] = deque(maxlen=16)
                     self.node.create_subscription(kind, topic, lambda msg,k=key,d=decode:self._nav(k,d,msg), qos)
         except BaseException:
@@ -118,11 +164,25 @@ class BoardSource:
 
     @staticmethod
     def _scan(msg):
-        ranges = [None if r == math.inf else r for r in msg.ranges]
-        if not all(r is None or math.isfinite(r) and msg.range_min <= r <= msg.range_max for r in ranges):
+        ranges = []
+        unobserved_bins = []
+        for idx, r in enumerate(msg.ranges):
+            if math.isnan(r):
+                ranges.append(None)
+                unobserved_bins.append(idx)
+            elif r == math.inf:
+                ranges.append(None)
+            elif math.isfinite(r) and msg.range_min <= r <= msg.range_max:
+                ranges.append(float(r))
+            else:
+                raise ValueError("invalid_perimeter_beam")
+        if len(unobserved_bins) >= len(ranges):
             raise ValueError("invalid_perimeter_beam")
-        return dict(frame=msg.header.frame_id, stamp_ns=msg.header.stamp.sec*10**9+msg.header.stamp.nanosec,
-                    angle_min=msg.angle_min, angle_step=msg.angle_increment, range_m=msg.range_max, ranges_m=ranges)
+        payload = dict(frame=msg.header.frame_id, stamp_ns=msg.header.stamp.sec*10**9+msg.header.stamp.nanosec,
+                       angle_min=msg.angle_min, angle_step=msg.angle_increment, range_m=msg.range_max, ranges_m=ranges)
+        if unobserved_bins:
+            payload["unobserved_bins"] = unobserved_bins
+        return payload
 
     def _nav(self, key, decode, msg):
         try:
@@ -155,10 +215,12 @@ class BoardSource:
     def stream_status(self):
         now = time.monotonic()
         result = {}
-        for key, expected in self.frames.items():
+        for key, logical in self.logical_frames.items():
+            expected_wire = self.wire_frames[key]
             reception = self.receptions.get(key)
             age = now - reception[0] if reception else None
-            result[key] = dict(received=bool(reception), frame=reception[1] if reception else expected,
+            result[key] = dict(received=bool(reception), frame=logical,
+                               wire_frame=reception[1] if reception else expected_wire,
                                age_s=round(age, 3) if reception else None,
                                fresh=bool(reception and age <= 1. and key not in self.frame_errors),
                                detail=self.frame_errors.get(key))
@@ -229,7 +291,7 @@ class BoardSource:
                 return dict(stamp_ns=ns, stamps_ns=stamps, received_unix_ns=received_ns, rgb=rgb, k=k_matrix,
                             camera_info=published_camera_info(info), clouds=clouds,
                             navigation=nav,
-                            frames={k:v[2].header.frame_id for k,v in group.items() if k!="info"})
+                            frames={k: self.logical_frames[k] for k in group if k != "info"})
         return None
 
     def close(self):

@@ -1,0 +1,19 @@
+{
+  "scope": "Chromium with a synthetic scan provider",
+  "viewport": [
+    1440,
+    900
+  ],
+  "large_map_auto_detail_tiles": 0,
+  "zoomed_tiles": 12,
+  "operator_actions": [
+    "pause",
+    "resume",
+    "end",
+    "start"
+  ],
+  "wrong_pose_hidden": true,
+  "saved_map_robot_hidden": true,
+  "read_only_controls": true,
+  "errors": []
+}

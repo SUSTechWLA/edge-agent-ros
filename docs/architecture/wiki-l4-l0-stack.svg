@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="760" viewBox="0 0 1560 760" font-family='"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif' role="img" aria-label="Edge Agent ROS 五层具身导航与控制栈（L4 → L0）">
+<defs>
+  <marker id="m-cmd" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#0E7165"/></marker>
+  <marker id="m-fact" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#2B53A1"/></marker>
+</defs>
+<rect width="1560" height="760" fill="#F4F7F6"/>
+<rect x="0" y="0" width="1560" height="106" fill="#13313F"/>
+<text x="40" y="44" font-size="26" fill="#F7FBFC" font-weight="700">Edge Agent ROS · 五层具身导航与控制栈（L4 → L0）</text>
+<text x="40" y="76" font-size="13.5" fill="#D2E6EA">左侧主链严格自顶向下逐级委托控制目标（L4 → L3 → L2 → L0）；右侧 L1 感知与双帧融合正交注入有来源空间事实，发布事件绝不越权控车</text>
+<rect x="1210" y="20" width="310" height="62" rx="10" fill="#1B4354" stroke="#33697D" stroke-width="1.2"/>
+<text x="1228" y="45" font-size="13" fill="#EAF5F7" font-weight="700">控制流与事实流正交架构</text>
+<path d="M1228 64 h26" stroke="#0E7165" stroke-width="2.6" marker-end="url(#m-cmd)"/>
+<text x="1262" y="68" font-size="11.5" fill="#C9E3E8">控制委托链</text>
+<path d="M1352 64 h26" stroke="#2B53A1" stroke-width="2.6" stroke-dasharray="7 4" marker-end="url(#m-fact)"/>
+<text x="1386" y="68" font-size="11.5" fill="#C9E3E8">有来源感知事实</text>
+
+<!-- L4 -->
+<rect x="36" y="130" width="854" height="122" rx="14" fill="#EBF4F2" stroke="#9AC6BD" stroke-width="1.6"/>
+<rect x="36" y="130" width="8" height="122" rx="4" fill="#0E7165"/>
+<text x="62" y="164" font-size="16.5" fill="#0E7165" font-weight="700">L4 · 语言意图与拓扑环路层</text>
+<text x="312" y="164" font-size="13" fill="#3B5B63" font-weight="600">(agent/planning.py · navigation/topological_patrol.py)</text>
+<rect x="62" y="180" width="804" height="54" rx="9" fill="#FFFFFF" stroke="#CFE3DF"/>
+<text x="80" y="204" font-size="13" fill="#16323B">• 云端 DeepSeek / 本地 Qwen3 (think=false) 结构化推理 · 具名地点解析 · WGS84 经纬度路网吸附</text>
+<text x="80" y="224" font-size="13" fill="#16323B">• DSH 有向环绕几何硬核验：|ΣΔθ| ≥ 315° 闭合环路校验，断环与生造坐标 0.00 m 零误动作拦截</text>
+
+<!-- Arrow L4 -> L3 -->
+<path d="M463 252 V284" stroke="#0E7165" stroke-width="3" marker-end="url(#m-cmd)"/>
+
+<!-- L3 -->
+<rect x="36" y="290" width="854" height="122" rx="14" fill="#F7F2E7" stroke="#DBC79E" stroke-width="1.6"/>
+<rect x="36" y="290" width="8" height="122" rx="4" fill="#8A621C"/>
+<text x="62" y="324" font-size="16.5" fill="#8A621C" font-weight="700">L3 · 长程接力与探索会话层</text>
+<text x="312" y="324" font-size="13" fill="#5E4D2C" font-weight="600">(exploration/survey_session.py)</text>
+<rect x="62" y="340" width="804" height="54" rx="9" fill="#FFFFFF" stroke="#E4D9C3"/>
+<text x="80" y="364" font-size="13" fill="#16323B">• 零先验空白地图前沿探索 (Frontier) · 跨视点视差基线多视角语义地标确认 (confirmed vs candidate)</text>
+<text x="80" y="384" font-size="13" fill="#16323B">• 400m+ 超长程滚动局部子走廊分段接力 (≤17m/段) · 实车 attended_hardware 现场安全员双重确认门禁</text>
+
+<!-- Arrow L3 -> L2 -->
+<path d="M463 412 V444" stroke="#0E7165" stroke-width="3" marker-end="url(#m-cmd)"/>
+
+<!-- L2 -->
+<rect x="36" y="450" width="854" height="122" rx="14" fill="#EEF2F7" stroke="#B7C6D8" stroke-width="1.6"/>
+<rect x="36" y="450" width="8" height="122" rx="4" fill="#354E6B"/>
+<text x="62" y="484" font-size="16.5" fill="#354E6B" font-weight="700">L2 · ROAM 四通道走廊规划层</text>
+<text x="326" y="484" font-size="13" fill="#465C75" font-weight="600">(navigation/grid_corridor.py · edge_contracts/semantic_costmap.py)</text>
+<rect x="62" y="500" width="804" height="54" rx="9" fill="#FFFFFF" stroke="#CFD9E5"/>
+<text x="80" y="524" font-size="13" fill="#16323B">• 二值占据与车体膨胀几何单调硬否决（任何语义高分绝不覆盖物理障碍）</text>
+<text x="80" y="544" font-size="13" fill="#16323B">• Risk / Traversable / Preferred / Steppable 四通道条件虚拟抬高 A*（轮式台阶硬否决 vs 四足准入解耦）</text>
+
+<!-- Arrow L2 -> L0 -->
+<path d="M463 572 V604" stroke="#0E7165" stroke-width="3" marker-end="url(#m-cmd)"/>
+
+<!-- L0 -->
+<rect x="36" y="610" width="854" height="122" rx="14" fill="#E7EEF2" stroke="#A6BECF" stroke-width="1.6"/>
+<rect x="36" y="610" width="8" height="122" rx="4" fill="#1F4256"/>
+<text x="62" y="644" font-size="16.5" fill="#1F4256" font-weight="700">L0 · C++20 运动权威与异构控制适配层</text>
+<text x="392" y="644" font-size="13" fill="#3E5A6B" font-weight="600">(src/edge_core · src/edge_gateway · ros_adapter/)</text>
+<rect x="62" y="660" width="804" height="54" rx="9" fill="#FFFFFF" stroke="#C5D5E0"/>
+<text x="80" y="684" font-size="13" fill="#16323B">• 实测包络扫掠与激光动态聚类 TTC 制动 · ≤0.12m 到点 + 连续静止样本独立停稳见证 (Post-Execute Witness)</text>
+<text x="80" y="704" font-size="13" fill="#16323B">• SafeHoldStateMachine 毫秒级断联归零锁存 · 标准 /cmd_vel 接入原厂 vehicle_mode_mux 遥控器最高优先仲裁</text>
+
+<!-- Right Spine: L1 -->
+<rect x="1116" y="250" width="408" height="482" rx="15" fill="#EBF0F8" stroke="#A9BEE0" stroke-width="1.8"/>
+<rect x="1116" y="250" width="408" height="8" rx="4" fill="#2B53A1"/>
+<text x="1140" y="288" font-size="16.5" fill="#2B53A1" font-weight="700">L1 · SLAM 无关双帧融合与感知层</text>
+<text x="1140" y="312" font-size="12.5" fill="#3F5880" font-weight="600">ros_adapter/slam_adapter.py</text>
+<text x="1140" y="330" font-size="12.5" fill="#3F5880" font-weight="600">perception/slam_gnss_bridge.py · perception/node.py</text>
+
+<rect x="1140" y="350" width="360" height="108" rx="10" fill="#FFFFFF" stroke="#CBD8EE"/>
+<text x="1156" y="376" font-size="13.8" fill="#16323B" font-weight="700">多后端零侵入切换 (BaseSlamAdapter)</text>
+<text x="1156" y="400" font-size="12.4" fill="#465D66">• FAST-LIVO2 / LIO-SAM / RTAB-Map / slam_toolbox</text>
+<text x="1156" y="421" font-size="12.4" fill="#465D66">• 无全局 SLAM 时自动降级 Wheel-IMU 局部里程计</text>
+<text x="1156" y="442" font-size="12.4" fill="#2B53A1" font-weight="600">统一状态机：INITIALIZING → TRACKING → DEGRADED</text>
+
+<rect x="1140" y="474" width="360" height="112" rx="10" fill="#FFFFFF" stroke="#CBD8EE"/>
+<text x="1156" y="500" font-size="13.8" fill="#16323B" font-weight="700">室内外双帧无缝消漂 (map ↔ odom)</text>
+<text x="1156" y="524" font-size="12.4" fill="#465D66">• 室外单天线 RTK Fixed (≥1.2m 基线) 在线纠偏</text>
+<text x="1156" y="545" font-size="12.4" fill="#465D66">• 室内无 GPS 区零跳变切换 INDOOR_ODOM_HOLD</text>
+<text x="1156" y="566" font-size="12.4" fill="#2B53A1" font-weight="600">保持底层 odom 连续平滑，吸收数米长程漂移</text>
+
+<rect x="1140" y="602" width="360" height="108" rx="10" fill="#FFFFFF" stroke="#CBD8EE"/>
+<text x="1156" y="628" font-size="13.8" fill="#16323B" font-weight="700">双 Livox MID-360 切片与滚动栅格</text>
+<text x="1156" y="652" font-size="12.4" fill="#465D66">• 前/后视点云与 CustomMsg 实时合成为 360 束 /scan</text>
+<text x="1156" y="673" font-size="12.4" fill="#465D66">• 24m × 24m 随车滚动占据栅格与墙钟新鲜度核验</text>
+<text x="1156" y="694" font-size="12.4" fill="#2B53A1" font-weight="600">兼容底盘原生 /obstacle_scan 透传兜底</text>
+
+<!-- Fact Arrows from L1 -> L3, L2, L0 -->
+<path d="M1116 351 H896" stroke="#2B53A1" stroke-width="2.6" stroke-dasharray="8 4" marker-end="url(#m-fact)"/>
+<rect x="914" y="318" width="184" height="26" rx="13" fill="#FFFFFF" stroke="#A9BEE0"/>
+<text x="1006" y="335" font-size="11.8" fill="#2B53A1" font-weight="700" text-anchor="middle">有来源空间事实 + 实时滚动栅格</text>
+
+<path d="M1116 511 H896" stroke="#2B53A1" stroke-width="2.6" stroke-dasharray="8 4" marker-end="url(#m-fact)"/>
+<rect x="928" y="478" width="156" height="26" rx="13" fill="#FFFFFF" stroke="#A9BEE0"/>
+<text x="1006" y="495" font-size="11.8" fill="#2B53A1" font-weight="700" text-anchor="middle">语义代价层 + TF 位姿</text>
+
+<path d="M1116 671 H896" stroke="#2B53A1" stroke-width="2.6" stroke-dasharray="8 4" marker-end="url(#m-fact)"/>
+<rect x="922" y="638" width="168" height="26" rx="13" fill="#FFFFFF" stroke="#A9BEE0"/>
+<text x="1006" y="655" font-size="11.8" fill="#2B53A1" font-weight="700" text-anchor="middle">新鲜里程计 + /scan 净空</text>
+</svg>

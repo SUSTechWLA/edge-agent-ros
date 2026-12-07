@@ -1,0 +1,19 @@
+[
+  {
+    "cursor": 11,
+    "rover_pose_at_clear": [
+      -0.2314096873024671,
+      0.13847359500612186,
+      -9.000596972513969e-08
+    ],
+    "lock_before_clear": true,
+    "lock_after_clear": false,
+    "zone_clear_receipt": {
+      "ok": true,
+      "task_id": "fixed-cal-a790772e27444079",
+      "confirmed_at_ns": "1796030737473744393",
+      "operator_zone_clear_required": false
+    },
+    "retry_state": "PLANNING"
+  }
+]

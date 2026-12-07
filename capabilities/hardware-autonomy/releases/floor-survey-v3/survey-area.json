@@ -1,0 +1,22 @@
+{
+  "id": "survey_area",
+  "version": "3.1",
+  "effect": "idempotent",
+  "accepts_trace": true,
+  "description": "探索本次扫描的可达公共区域，保留房门实测边界和多视角地点。公共前沿穷尽、规定环路及实测起点停稳都获核验后才报告完成。扫描由用户结束并保存。",
+  "parameters": {
+    "area": "string"
+  },
+  "outcomes": {
+    "map": "map_ref"
+  },
+  "utterances": [
+    "探索{area}并建图",
+    "为{area}自主建图",
+    "探索{area}并建立地图",
+    "自主探索{area}并建立语义地图",
+    "自主探索{area}并扫描建图",
+    "扫描{area}并建立地图"
+  ],
+  "endpoint": "http://127.0.0.1:8139/survey"
+}

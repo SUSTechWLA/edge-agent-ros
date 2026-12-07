@@ -1,0 +1,56 @@
+# One owner for both physical Mid-360s on the LingAo host.
+services:
+  livox:
+    image: ${EDGE_LIVOX_IMAGE:?set the locally pinned driver runtime image}
+    pull_policy: never
+    container_name: edge-livox-driver2
+    restart: unless-stopped
+    network_mode: host
+    ipc: host
+    environment:
+      ROS_LOCALHOST_ONLY: "1"
+      ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:?set the site's ROS domain}
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTRTPS_DEFAULT_PROFILES_FILE: /etc/livox/transport.xml
+      LD_LIBRARY_PATH: /opt/livox-sdk2/lib:/opt/livox_ros_driver2/lib:/opt/ros/humble/lib
+      AMENT_PREFIX_PATH: /opt/livox_ros_driver2:/opt/ros/humble
+    labels:
+      org.edge.plugin.release: livox-1.2.6-transport1
+    volumes:
+      - type: bind
+        source: ${EDGE_LIVOX_SDK:?}
+        target: /opt/livox-sdk2
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${EDGE_LIVOX_DRIVER:?}
+        target: /opt/livox_ros_driver2
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${EDGE_LIVOX_CONFIG:?}
+        target: /etc/livox/mid360_dual.json
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${EDGE_LIVOX_TRANSPORT:?}
+        target: /etc/livox/transport.xml
+        read_only: true
+        bind: {create_host_path: false}
+    command:
+      - /opt/livox_ros_driver2/lib/livox_ros_driver2/livox_ros_driver2_node
+      - --ros-args
+      - -p
+      - xfer_format:=0
+      - -p
+      - multi_topic:=1
+      - -p
+      - data_src:=0
+      - -p
+      - publish_freq:=10.0
+      - -p
+      - output_data_type:=0
+      - -p
+      - frame_id:=livox_frame
+      - -p
+      - user_config_path:=/etc/livox/mid360_dual.json

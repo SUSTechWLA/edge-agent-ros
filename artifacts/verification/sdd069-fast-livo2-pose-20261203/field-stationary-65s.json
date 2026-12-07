@@ -1,0 +1,24 @@
+{
+  "scope": "Independent read-only DDS observer on the stationary Orin after the production 1.0.1 adapter had already latched. This is a later observation, not the original fault window.",
+  "source": "Console output from witness_stationary_recovery.py on the running adapter configuration and physical inputs. Selected aggregates are transcribed. No original per-frame sequence was retained by this first probe.",
+  "duration_s": 65,
+  "config_mount": "live pose-adapter config, measured horizontal and pitched IMU mounting transform applied to all LIO poses and twists",
+  "lio": {
+    "first_stamp_ns": "1796284945414883328",
+    "last_stamp_ns": "1796285009415753728",
+    "frames": 554,
+    "linear_mps": {"p50":0.00874673, "p95":0.01943205, "p99":0.02482631, "max":0.04068502},
+    "angular_radps": {"p50":0.00194072, "p95":0.00388335, "p99":0.00498244, "max":0.00632529},
+    "frames_over_0_025_mps": 6,
+    "frames_over_0_035_radps": 0,
+    "max_distance_from_start_m": 0.00854941,
+    "max_angle_from_start_rad": 0.00228567,
+    "gap_windows": [
+      {"gap_s":0.400041984, "after_frames":6, "max_distance_from_before_m":0.00582396, "max_angle_from_before_rad":0.00091179, "max_linear_including_before_mps":0.04068502},
+      {"gap_s":0.413524480, "after_frames":6, "max_distance_from_before_m":0.00318167, "max_angle_from_before_rad":0.00110885, "max_linear_including_before_mps":0.02229030}
+    ]
+  },
+  "wheel": {"frames":1271, "max_linear_mps":0.00035814, "max_angular_radps":0.00137482, "max_gap_s":0.30959130,
+            "frames_over_0_025_mps":0,"frames_over_0_035_radps":0},
+  "original_adapter": {"state":"BLOCKED","reason":"lio_recovery_moved","completed_stationary_recoveries":11}
+}

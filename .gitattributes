@@ -1,7 +1,9 @@
 *.sh text eol=lf
+*.patch text eol=lf -whitespace
 Dockerfile* text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
+capabilities/hardware-autonomy/releases/livox-1.2.6-transport1/transport.xml text eol=lf
 *.png binary
 # Preserve the published SHA-256 of the original Windows capture on every platform.
 artifacts/verification/unified-campus/final.json -text whitespace=trailing-space,space-before-tab,cr-at-eol

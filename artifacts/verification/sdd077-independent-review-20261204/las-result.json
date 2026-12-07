@@ -1,0 +1,117 @@
+{
+  "scope": "Synthetic LAS file, local in-process compiler. No sensor, vehicle or external network.",
+  "source_sha256": {
+    "perception/las_field_importer.py": "5e4d90bcccf464b07f82db9441f7f5aa5f347d5a2a9afa814ebd74b9f2dd611b",
+    "edge_contracts/occupancy.py": "6a6d235dbf50b950894a1533287060b7298fba97435c48739c4904d7e78cca59",
+    "tests/test_orin_nx_consolidation_and_las_field.py": "8b240ff33b3cdef5f797bca5021a4ff541438aadb2e658c76283bc9f93527824"
+  },
+  "input": {
+    "points": 12753,
+    "ground_returns_in_patch": 0,
+    "unobserved_patch_bounds": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "camera_observations": 0,
+    "objects_above_plane": 0
+  },
+  "unobserved_ground": {
+    "probe_xy": [
+      0.375,
+      0.375
+    ],
+    "expected_occupancy": -1,
+    "actual_occupancy": 0,
+    "bug_reproduced": true
+  },
+  "semantic": [
+    {
+      "name": "中心开阔广场",
+      "state": "confirmed",
+      "reason": "multi_view_and_reachable",
+      "source_ids": [
+        "las.mobile_mapper.cam0",
+        "las.mobile_mapper.cam1"
+      ],
+      "confidence": [
+        0.96,
+        0.95
+      ],
+      "timestamps_s": [
+        10.0,
+        10.5
+      ]
+    },
+    {
+      "name": "林荫主干道",
+      "state": "confirmed",
+      "reason": "multi_view_and_reachable",
+      "source_ids": [
+        "las.mobile_mapper.cam0",
+        "las.mobile_mapper.cam1"
+      ],
+      "confidence": [
+        0.96,
+        0.95
+      ],
+      "timestamps_s": [
+        10.0,
+        10.5
+      ]
+    },
+    {
+      "name": "建筑连廊入口",
+      "state": "confirmed",
+      "reason": "multi_view_and_reachable",
+      "source_ids": [
+        "las.mobile_mapper.cam0",
+        "las.mobile_mapper.cam1"
+      ],
+      "confidence": [
+        0.96,
+        0.95
+      ],
+      "timestamps_s": [
+        10.0,
+        10.5
+      ]
+    },
+    {
+      "name": "北区路口枢纽",
+      "state": "confirmed",
+      "reason": "multi_view_and_reachable",
+      "source_ids": [
+        "las.mobile_mapper.cam0",
+        "las.mobile_mapper.cam1"
+      ],
+      "confidence": [
+        0.96,
+        0.95
+      ],
+      "timestamps_s": [
+        10.0,
+        10.5
+      ]
+    },
+    {
+      "name": "南区巡检终点",
+      "state": "confirmed",
+      "reason": "multi_view_and_reachable",
+      "source_ids": [
+        "las.mobile_mapper.cam0",
+        "las.mobile_mapper.cam1"
+      ],
+      "confidence": [
+        0.96,
+        0.95
+      ],
+      "timestamps_s": [
+        10.0,
+        10.5
+      ]
+    }
+  ],
+  "interpretation": "Geometric labels may be hypotheses; fabricated independent camera observations cannot verify them. Missing ground observations do not establish free space."
+}

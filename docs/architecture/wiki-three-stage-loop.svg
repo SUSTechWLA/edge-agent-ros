@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="330" viewBox="0 0 1520 330" font-family='"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif' role="img" aria-label="Edge Agent ROS 三阶段全自然语言自主闭环">
+<defs>
+  <marker id="ts-arrow" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#0E7165"/></marker>
+</defs>
+<rect width="1520" height="330" fill="#F4F7F6"/>
+<rect x="0" y="0" width="1520" height="84" fill="#13313F"/>
+<text x="36" y="38" font-size="23" fill="#F7FBFC" font-weight="700">Edge Agent ROS · 三阶段全自然语言驱动自主闭环（自标定 → 空白探索建图 → 口语长程导航）</text>
+<text x="36" y="65" font-size="13" fill="#D2E6EA">告别手工量尺写外参、推车扫图与手工标坐标：同一套 DSH 双轨宿主与后置独立见证贯穿机器人进场全生命周期</text>
+
+<!-- Stage 1 -->
+<rect x="32" y="112" width="388" height="190" rx="14" fill="#EBF4F2" stroke="#9AC6BD" stroke-width="1.6"/>
+<rect x="32" y="112" width="388" height="6" rx="3" fill="#0E7165"/>
+<text x="54" y="148" font-size="17" fill="#0E7165" font-weight="700">阶段一 · 传感器自动标定</text>
+<rect x="54" y="164" width="344" height="36" rx="8" fill="#FFFFFF" stroke="#CBE0DC"/>
+<text x="226" y="187" font-size="13.5" fill="#13313F" font-weight="700" text-anchor="middle">「请帮我标定当前传感器」</text>
+<text x="54" y="226" font-size="12.8" fill="#324B52">• 本地 Qwen3 + ROAM 走廊规划 8 视点自主换位</text>
+<text x="54" y="250" font-size="12.8" fill="#324B52">• 独立留出集圆心 RMS 5.80 mm（真值误差 5.25 mm）</text>
+<text x="54" y="276" font-size="12.4" fill="#0E7165" font-weight="600">SDD-059 / SDD-061 · 停稳采样与外参溯源固化</text>
+
+<!-- Arrow 1 -> 2 -->
+<path d="M420 207 H562" stroke="#0E7165" stroke-width="3" marker-end="url(#ts-arrow)"/>
+<rect x="430" y="170" width="122" height="26" rx="13" fill="#FFFFFF" stroke="#9AC6BD"/>
+<text x="491" y="187" font-size="11.6" fill="#0E7165" font-weight="700" text-anchor="middle">固化验证通过的外参</text>
+
+<!-- Stage 2 -->
+<rect x="566" y="112" width="388" height="190" rx="14" fill="#F7F2E7" stroke="#DBC79E" stroke-width="1.6"/>
+<rect x="566" y="112" width="388" height="6" rx="3" fill="#8A621C"/>
+<text x="588" y="148" font-size="17" fill="#8A621C" font-weight="700">阶段二 · 空白地图自主探索</text>
+<rect x="588" y="164" width="344" height="36" rx="8" fill="#FFFFFF" stroke="#E4D9C3"/>
+<text x="760" y="187" font-size="13.5" fill="#13313F" font-weight="700" text-anchor="middle">「自主探索当前区域并发布地图」</text>
+<text x="588" y="226" font-size="12.8" fill="#324B52">• 零先验清空旧图 + Frontier 未知前沿簇自主搜索</text>
+<text x="588" y="250" font-size="12.8" fill="#324B52">• 跨视点基线核验多视角地标晋升（剔除单帧幻觉）</text>
+<text x="588" y="276" font-size="12.4" fill="#8A621C" font-weight="600">SDD-058 / SDD-067 · 原子导出标准地图资产</text>
+
+<!-- Arrow 2 -> 3 -->
+<path d="M954 207 H1096" stroke="#0E7165" stroke-width="3" marker-end="url(#ts-arrow)"/>
+<rect x="957" y="162" width="136" height="36" rx="10" fill="#FFFFFF" stroke="#9AC6BD"/>
+<text x="1025" y="178" font-size="11.2" fill="#0E7165" font-weight="700" text-anchor="middle">发布 map.pgm +</text>
+<text x="1025" y="193" font-size="11.2" fill="#0E7165" font-weight="700" text-anchor="middle">语义拓扑图谱</text>
+
+<!-- Stage 3 -->
+<rect x="1100" y="112" width="388" height="190" rx="14" fill="#EBF0F8" stroke="#A9BEE0" stroke-width="1.6"/>
+<rect x="1100" y="112" width="388" height="6" rx="3" fill="#2B53A1"/>
+<text x="1122" y="148" font-size="17" fill="#2B53A1" font-weight="700">阶段三 · 口语长程与拓扑导航</text>
+<rect x="1122" y="164" width="344" height="36" rx="8" fill="#FFFFFF" stroke="#CBD8EE"/>
+<text x="1294" y="187" font-size="13.5" fill="#13313F" font-weight="700" text-anchor="middle">「顺时针绕教学楼一圈回门厅」</text>
+<text x="1122" y="226" font-size="12.8" fill="#324B52">• ROAM 四通道走廊接力（连续 414.61 m 跨地形巡航）</text>
+<text x="1122" y="250" font-size="12.8" fill="#324B52">• RTK + SLAM 在线消漂（97.5% 消漂率 / 0.111 m 归位）</text>
+<text x="1122" y="276" font-size="12.4" fill="#2B53A1" font-weight="600">SDD-064 ~ SDD-068 · 越界请求 0.00 m 安全拦截</text>
+</svg>

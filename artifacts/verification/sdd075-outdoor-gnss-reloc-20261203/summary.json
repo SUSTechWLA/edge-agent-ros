@@ -1,0 +1,175 @@
+{
+  "spec": "SDD-075",
+  "timestamp_utc": "2026-12-03T06:42:08Z",
+  "stage1_calibration": {
+    "calibration_revision": "cal.sdd075.stage1",
+    "verified": true,
+    "gnss_lever_arm_m": [
+      -0.08,
+      0.0,
+      0.32
+    ],
+    "record_sha256": "706ac1802fdaf2e6d7cefca1891e17ad0cd41b591461b6fc0d6693ddc32ce655"
+  },
+  "stage2_manual_hd_map": {
+    "map_ref": {
+      "id": "sdd075-field-hd-map",
+      "revision": "3c1f639de39dc84355b92a81b399cc7f57cee97e12692422f30581a7989ce182",
+      "frame": "map",
+      "digest": "3c1f639de39dc84355b92a81b399cc7f57cee97e12692422f30581a7989ce182"
+    },
+    "rectification_summary": {
+      "total_distance_m": 66.83,
+      "gnss_anchor_count": 38,
+      "post_rectification_rms_m": 0.0423,
+      "global_t_map_odom": [
+        -0.38256,
+        -0.00611,
+        -0.036626
+      ],
+      "tile_count": 9
+    },
+    "walk_graph_nodes": 11,
+    "walk_graph_edges": 10,
+    "hd_tile_count": 9,
+    "indoor_reloc_anchors": [
+      [
+        -6.8,
+        0.0
+      ],
+      [
+        -3.646,
+        0.03
+      ],
+      [
+        -1.217,
+        0.029
+      ]
+    ]
+  },
+  "stage3a_open_field_cold_boot_and_nav": {
+    "task_state": "SUCCEEDED",
+    "planner_provider": "skill/semantic_navigation@1.1.0",
+    "cold_boot_true_pose_map": [
+      18.5,
+      -5.5,
+      2.35
+    ],
+    "cold_boot_odom_pose": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "relocalization_receipt": {
+      "aligned": true,
+      "method": "GNSS_ACTIVE_SHORT_BASELINE",
+      "t_map_odom": [
+        18.52955,
+        -5.51619,
+        2.363735
+      ],
+      "map_pose": {
+        "x": 17.8178,
+        "y": -4.8153,
+        "yaw": 2.3612
+      },
+      "bootstrap_distance_m": 0.999,
+      "reloc_steps": 1,
+      "elapsed_s": 5.66,
+      "pos_std_m": 0.0192,
+      "yaw_std_deg": 1.63
+    },
+    "reloc_bootstrap_distance_m": 0.999,
+    "stop1_outdoor_world_error_m": 0.1226,
+    "stop2_indoor_world_error_m": 0.1216,
+    "final_world_pose": [
+      -6.6998,
+      0.0689,
+      -2.7955
+    ],
+    "final_drifted_odom_pose": [
+      20.8696,
+      15.0843,
+      1.2168
+    ],
+    "multipath_outliers_rejected": 1,
+    "livo_degeneration_events_bridged": 1,
+    "final_localization_mode": "INDOOR_ODOM_HOLD",
+    "elapsed_s": 184.76
+  },
+  "stage3b_indoor_nofix_cold_boot_and_exit_nav": {
+    "reloc_task_state": "SUCCEEDED",
+    "reloc_planner_provider": "skill/outdoor_relocalization@1.0.0",
+    "reloc_method": "INDOOR_LIVO_MAP_LOCK",
+    "reloc_motion_distance_m": 0.0,
+    "reloc_position_error_m": 0.0447,
+    "reloc_yaw_error_deg": 0.28,
+    "reloc_elapsed_s": 1.23,
+    "exit_nav_task_state": "SUCCEEDED",
+    "exit_nav_world_error_m": 0.0647,
+    "post_exit_localization_mode": "RTK_FIXED"
+  },
+  "stage3c_safety_zero_motion_block": {
+    "task_state": "BLOCKED",
+    "chassis_displacement_m": 0.0
+  },
+  "orin_nx_resource_and_framerate_telemetry": {
+    "docker_cpu_limit_cores": 3.5,
+    "docker_mem_limit_mb": 2048.0,
+    "per_service_peak_rss_mb": {
+      "edge_core": 28.12,
+      "edge_gateway": 27.92,
+      "edge_adapter_wheeled": 75.18,
+      "survey_providers": 36.38,
+      "agent": 85.09,
+      "survey_service": 94.95,
+      "slam_gnss_bridge": 74.82
+    },
+    "total_services_peak_rss_mb": 421.93,
+    "cgroup_container_peak_mem_mb": 338.98,
+    "mean_services_cpu_cores": 0.239,
+    "peak_services_cpu_cores": 0.481,
+    "framerates": {
+      "tracking_pose_50hz": {
+        "samples": 13331,
+        "mean_hz": 47.35,
+        "p50_dt_ms": 11.04,
+        "p95_dt_ms": 80.84,
+        "max_dt_ms": 335.15
+      },
+      "scan_10hz": {
+        "samples": 2783,
+        "mean_hz": 9.66,
+        "p50_dt_ms": 100.09,
+        "p95_dt_ms": 172.53,
+        "max_dt_ms": 392.91
+      },
+      "rolling_map_5hz": {
+        "samples": 1436,
+        "mean_hz": 4.98,
+        "p50_dt_ms": 199.97,
+        "p95_dt_ms": 280.03,
+        "max_dt_ms": 482.85
+      },
+      "localization_status_5hz": {
+        "samples": 1410,
+        "mean_hz": 5.0,
+        "p50_dt_ms": 199.84,
+        "p95_dt_ms": 271.55,
+        "max_dt_ms": 498.67
+      },
+      "active_cmd_vel_20hz": {
+        "samples": 5166,
+        "mean_hz": 19.99,
+        "p50_dt_ms": 47.8,
+        "p95_dt_ms": 118.33,
+        "max_dt_ms": 302.89
+      }
+    }
+  },
+  "skills_ready": [
+    "autonomous_exploration",
+    "outdoor_relocalization",
+    "semantic_navigation"
+  ]
+}

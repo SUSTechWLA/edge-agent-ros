@@ -1,0 +1,22 @@
+{
+  "captured_at": "2026-12-03T06:23:05.1450858Z",
+  "source": "GET /api/state",
+  "calibration": {
+    "state": "calibrated",
+    "rgb_lidar_fused": true,
+    "revision": "cal.rev.670b16481eb53c82",
+    "calibrated_at": "2026-12-03T06:18:12.352996Z",
+    "age_days": 0.0,
+    "recalibration_interval_days": 30.0,
+    "recalibration_due": false,
+    "history_count": 1,
+    "previous_revision": null,
+    "intrinsics_source": "camera_info_live",
+    "extrinsics_source": "calibrated:cal.rev.670b16481eb53c82",
+    "holdout_rms_mm": null,
+    "reason_code": "calibrated_rgb_fused",
+    "short_status": "点云与 RGB 已真彩融合 · cal.rev.670b16481eb53c82",
+    "notice": "已热加载第 1 次标定版本 cal.rev.670b16481eb53c82（0.0 天前），最新内外参已生效并驱动前 Mid-360 与 D435 真彩融合（每 30 天建议定期复标定）。"
+  },
+  "cloud_summary": null
+}

@@ -112,3 +112,4 @@ const CalibrationCamera = (() => {
   window.addEventListener('pagehide',stop);
   return {connect,stop};
 })();
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-camera', CalibrationCamera);

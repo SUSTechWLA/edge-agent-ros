@@ -1,0 +1,54 @@
+# A standalone, sensor-only LingAo workbench with a synchronized simulated camera.
+name: edge-desktop-monitor
+x-runtime: &runtime
+  image: ${EDGE_DESKTOP_SIM_IMAGE:-edge-agent-ros/hardware:sim-sdd071}
+  pull_policy: never
+  init: true
+  restart: unless-stopped
+  working_dir: /workspace
+  volumes:
+    - ../:/workspace:ro
+  environment: &shared
+    ROS_DOMAIN_ID: "184"
+    RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+    PYTHONPATH: /workspace:/workspace/console/server
+    PYTHONDONTWRITEBYTECODE: "1"
+    OPENBLAS_NUM_THREADS: "1"
+services:
+  station:
+    <<: *runtime
+    command: ["python3", "-m", "tests.system.lingao_lidar_color_scene"]
+  fusion:
+    <<: *runtime
+    command: ["python3", "-m", "perception.slam_gnss_bridge", "--external-scan-fusion", "--odom-topic", "/lingao/odom",
+              "--scan-frame-id", "base_foot", "--origin-lla", "22.598820", "113.998410", "18.5"]
+  perception:
+    <<: *runtime
+    command: ["ros2", "run", "edge_perception_cpp", "edge_perception_node", "--ros-args",
+              "-p", "odom_topic:=/lingao/odom", "-p", "imu_topic:=/lingao/imu/onboard_imu",
+              "-p", "base_frame:=base_foot", "-p", "imu_frame:=livox_frame",
+              "-p", "laser_frame:=base_foot", "-p", "lidar_x:=0.0", "-p", "lidar_y:=0.0",
+              "-p", "scan_origin_x_m:=0.0", "-p", "rolling_grid:=true", "-p", "grid_cells:=240",
+              "-p", "resolution_m:=0.07", "-p", "map_publish_hz:=10.0",
+              "-p", "map_reset_service:=/edge/survey/reset_mapping",
+              "-p", "enable_mid360_filter:=true", "-p", "enable_scan_fusion:=true"]
+  console:
+    <<: *runtime
+    environment:
+      <<: *shared
+      EDGE_ENVIRONMENT: simulation
+      EDGE_ROBOT_ID: lingao-sim
+      EDGE_CONSOLE_OBSERVE_ONLY: "1"
+      EDGE_WEB_DIR: /workspace/console/web
+      EDGE_BASE_FRAME: base_foot
+      EDGE_SCAN_FRAME: base_foot
+      EDGE_SCAN_MOUNT: '{"x":0.0,"y":0.0,"z":0.0,"yaw":0.0}'
+      EDGE_COLORED_LIDAR_TOPIC: /edge/sim/colored_lidar/points
+      EDGE_LIDAR_COLOR_IMAGE_TOPIC: /camera/camera/color/image_raw
+      EDGE_CONSOLE_DIR: /tmp/desktop-history
+    tmpfs:
+      - /tmp/desktop-history:size=96m
+    ports:
+      - "127.0.0.1:${EDGE_DESKTOP_MONITOR_PORT:-8921}:8080"
+    command: ["python3", "/workspace/console/server/main.py", "--ros-args", "-r", "/odom:=/lingao/odom",
+              "-r", "/imu:=/lingao/imu/onboard_imu"]

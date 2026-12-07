@@ -1,0 +1,48 @@
+[
+  {
+    "operation_id": "fixed-cal-a790772e27444079/step/10",
+    "guidance": "车辆已停稳并锁止。请站在板侧，将板右侧边缘向车头方向偏转约 15°，保持四个角码和四个孔可见；听到或看到采样完成提示后再松手。",
+    "operator_deficit": {
+      "code": "yaw_right_toward_robot",
+      "reference_direction": "板右侧边缘朝车头方向",
+      "hold_condition": "四个角码和四个孔同时可见并保持静止直至采样完成提示",
+      "measurable": true,
+      "accepted_poses": 3,
+      "required_poses": 5,
+      "solver_rejected": false,
+      "instruction": "车辆已停稳并锁止。请站在板侧，将板右侧边缘向车头方向偏转约 15°，保持四个角码和四个孔可见；听到或看到采样完成提示后再松手。",
+      "target_tilt_deg": 15.0,
+      "current_tilt_deg": [
+        0.3,
+        8.0
+      ],
+      "captured_pitch_range_deg": [
+        -0.3,
+        0.7
+      ],
+      "captured_yaw_range_deg": [
+        -0.0,
+        14.3
+      ]
+    },
+    "controller_locked": true,
+    "rover_pose_at_prompt": [
+      -0.2314096873024671,
+      0.13847359500612186,
+      -9.000596972513969e-08
+    ],
+    "applied_board_pose": {
+      "accepted": true,
+      "xyz": [
+        3.1,
+        0.0,
+        0.5
+      ],
+      "rpy_deg": [
+        0.0,
+        -12.0,
+        -16.0
+      ]
+    }
+  }
+]

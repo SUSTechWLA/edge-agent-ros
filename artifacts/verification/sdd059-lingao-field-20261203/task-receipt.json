@@ -1,0 +1,491 @@
+{
+  "captured_at": "2026-12-03T06:19:24.8885606Z",
+  "environment": "hardware",
+  "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+  "request": "自主标定",
+  "task_state": "SUCCEEDED",
+  "station_phase": "VERIFIED",
+  "samples": 9,
+  "calibration_revision": "cal.rev.670b16481eb53c82",
+  "chassis_locked": false,
+  "operator_zone_clear_required": false,
+  "steps": [
+    {
+      "tool": "sensor_calibration_status",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/1",
+      "state": "SUCCEEDED",
+      "outcome": "inventory",
+      "accepted_poses": 0,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "inspect_calibration_view",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/2",
+      "state": "SUCCEEDED",
+      "outcome": "distinct_pose",
+      "accepted_poses": null,
+      "archive_sha256": "1fa0c721254976ac0bec904903e587c483b47cd0d5e1c8dfc78cbbc8fef3b91d",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/3",
+      "state": "SUCCEEDED",
+      "outcome": "board_missing_in_lidar",
+      "accepted_poses": 0,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/4",
+      "state": "SUCCEEDED",
+      "outcome": "operator_angle_needed",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "adjust_calibration_board",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/5",
+      "state": "SUCCEEDED",
+      "outcome": "board_missing_in_lidar",
+      "accepted_poses": 0,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "adjust_calibration_board",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/6",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 1,
+      "archive_sha256": "72ba793a0802d1848e330222f152fabdea32d352d39eff00b2341223121f5c97",
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "adjust_calibration_board",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/7",
+      "state": "SUCCEEDED",
+      "outcome": "repeated_pose",
+      "accepted_poses": 1,
+      "archive_sha256": null,
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "adjust_calibration_board",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/8",
+      "state": "SUCCEEDED",
+      "outcome": "board_missing_in_lidar",
+      "accepted_poses": 1,
+      "archive_sha256": null,
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/9",
+      "state": "SUCCEEDED",
+      "outcome": "operator_zone_clear_required",
+      "accepted_poses": 0,
+      "archive_sha256": null,
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "adjust_calibration_board",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/10",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 1,
+      "archive_sha256": "8d9707b636b048c5e82ad9e294d22deed777b9f935297f354ccc5dec5970883d",
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "adjust_calibration_board",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/11",
+      "state": "SUCCEEDED",
+      "outcome": "user_paused",
+      "accepted_poses": 1,
+      "archive_sha256": null,
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/12",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 1,
+      "archive_sha256": null,
+      "locked_operator_continuation": true
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/13",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/14",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 2,
+      "archive_sha256": "29336b7e9a7073bb4b741d4bf3ebb9eb124fe7d4570ca9d1f2359c151266cf75",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/15",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/16",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/17",
+      "state": "SUCCEEDED",
+      "outcome": "hold_still",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/18",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/19",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/20",
+      "state": "SUCCEEDED",
+      "outcome": "board_missing_in_lidar",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/21",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/22",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/23",
+      "state": "SUCCEEDED",
+      "outcome": "hold_still",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/24",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 0,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/25",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 1,
+      "archive_sha256": "7007359bfcc7855f43a5b3dad18d47a9cf2155b79e2ae9d7cbc240d744539f99",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/26",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/27",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 2,
+      "archive_sha256": "80e86ab16d0c8eda4d3a3f94280dd7e7ab4958f6d2d78f681ad2b0af4541d822",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/28",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 2,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/29",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/30",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 3,
+      "archive_sha256": "2cf0c7504f129750229726598e314022d67363aa8322c40b74e0280f13912260",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/31",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 3,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/32",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/33",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 4,
+      "archive_sha256": "a994abfe362091182019f2fc883e90ef79002197fc3dba7aaae39759e03786c6",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/34",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 4,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/35",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/36",
+      "state": "SUCCEEDED",
+      "outcome": "hold_still",
+      "accepted_poses": 4,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/37",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 4,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/38",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/39",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 5,
+      "archive_sha256": "75f5502f25df2f91ffd290c44184d06f859f738a8ee6e45e44a844ae257796bd",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/40",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 5,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/41",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/42",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 6,
+      "archive_sha256": "040ccdb4bdc3ecf9fb485878a10c6b7f9bad85db94fa4afbeb02ab53827609d5",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/43",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 6,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/44",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/45",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 7,
+      "archive_sha256": "4d02e9124d27b9fa9841c8076ff2f35b58f88953553aca0121671c61402a7631",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/46",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 7,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/47",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/48",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 8,
+      "archive_sha256": "1aab7c8dd7ca9740e8562053bd4d1d2df27845d83ccd198db421a0bb3bfadaf7",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "plan_capture_views",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/49",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_views",
+      "accepted_poses": 8,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "move_to_pose",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/50",
+      "state": "SUCCEEDED",
+      "outcome": "arrived",
+      "accepted_poses": null,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "record_board_sample",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/51",
+      "state": "SUCCEEDED",
+      "outcome": "new_sample_recorded",
+      "accepted_poses": 9,
+      "archive_sha256": "3bfab969d6fd70a59b0d0fefbd5a1245dd1fba5396af2aed1ffb07c9a21afd84",
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "fit_sensor_extrinsics",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/52",
+      "state": "SUCCEEDED",
+      "outcome": "candidate_fitted",
+      "accepted_poses": 9,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    },
+    {
+      "tool": "verify_sensor_extrinsics",
+      "operation_id": "f364369ec4ac4eb0b1770b7bb3776c50/step/53",
+      "state": "SUCCEEDED",
+      "outcome": "validation_passed",
+      "accepted_poses": 9,
+      "archive_sha256": null,
+      "locked_operator_continuation": null
+    }
+  ]
+}

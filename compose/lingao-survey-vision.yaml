@@ -1,0 +1,41 @@
+# Opt-in field layer. The scope service has no command topic or device mounts.
+services:
+  model-provider:
+    environment:
+      EDGE_MODEL_SURVEY_VISION: deepseek-flash
+  public-scope:
+    image: ${EDGE_SURVEY_VISION_IMAGE:?use the reviewed site image with ROS Humble, NumPy and OpenCV}
+    pull_policy: never
+    user: "1000:1000"
+    network_mode: host
+    ipc: host
+    read_only: true
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    pids_limit: 64
+    working_dir: /opt/edge
+    environment:
+      PYTHONPATH: /opt/edge
+      PYTHONDONTWRITEBYTECODE: "1"
+      ROS_DOMAIN_ID: "61"
+      ROS_LOCALHOST_ONLY: "1"
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      ROS_LOG_DIR: /tmp/ros-cas/log
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      - ./exploration:/opt/edge/exploration:ro
+      - ./edge_contracts:/opt/edge/edge_contracts:ro
+      - ./perception/rgbd:/opt/edge/perception/rgbd:ro
+      - ${EDGE_SCOPE_CALIBRATION_RECEIPT:?set verified front-camera receipt}:/site/calibration.json:ro
+      - ${EDGE_SCOPE_NATIVE_URDF:?set installed LingAo xacro}:/site/lingao.xacro:ro
+      - ${EDGE_SCOPE_EVIDENCE_DIR:?set dedicated UID1000-writable private receipts directory}:/var/lib/scope-evidence
+    command: [python3, -B, -m, exploration.public_scope_service, --receipt, /site/calibration.json,
+              --urdf, /site/lingao.xacro, --urdf-sha256, "${EDGE_SCOPE_NATIVE_URDF_SHA:?set installed xacro SHA256}",
+              --perception-owner, "${EDGE_SCOPE_PERCEPTION_OWNER:?set verified map and pose owner}",
+              --camera-owner, "${EDGE_SCOPE_CAMERA_OWNER:?set verified color, aligned depth and camera info owner}",
+              --wheel-owner, "${EDGE_SCOPE_WHEEL_OWNER:?set verified wheel odometry owner}",
+              --model-port, "${EDGE_MODEL_PORT:-8134}", --evidence-dir, /var/lib/scope-evidence]

@@ -1,6 +1,7 @@
 """DSH read-only tool endpoint for a geometric relative rover pose plan."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 
 from navigation.planar_pose import plan_pose
 
@@ -57,5 +58,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with ThreadingHTTPServer(("",8151), Handler) as server:
+    bind_host = os.getenv("EDGE_CALIBRATION_HTTP_BIND", "")
+    with ThreadingHTTPServer((bind_host,8151), Handler) as server:
         server.serve_forever()

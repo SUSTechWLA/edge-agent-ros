@@ -33,6 +33,10 @@ def _positive_obstacle_free(grid, radius_m):
     pad = math.ceil(radius_m / grid.resolution)
     if pad <= 0:
         return bytearray(cell <= 0 for cell in grid.cells)
+    from edge_contracts.fast_grid_native import native_positive_obstacle_free
+    native_clear = native_positive_obstacle_free(grid.cells, w, h, pad)
+    if native_clear is not None:
+        return native_clear
     stride = w + 1
     prefix = [0] * (stride * (h + 1))
     for y in range(h):
@@ -92,4 +96,30 @@ def route_admission(published_grid, live_grid, bounds, radius, deferred, *, sema
         x, y = published.center(i)
         return (x0+radius <= x <= x1-radius and y0+radius <= y <= y1-radius
                 and all(math.dist((x, y), region["center"]) > region["radius"]+radius for region in deferred))
+    if not deferred and (semantic is None or semantic["stale"]) and abs(published.yaw) < 1e-9:
+        n_cells = published.width * published.height
+        # Fast C-speed bitwise AND over bytearrays via arbitrary-precision int (0.02 ms for 57,600 cells)
+        comb = bytearray(
+            (int.from_bytes(clear, "little") & int.from_bytes(live, "little")).to_bytes(n_cells, "little")
+        )
+        w, h, res = published.width, published.height, published.resolution
+        ox, oy = published.ox, published.oy
+        min_ix = max(0, min(w, math.ceil((x0 + radius - ox) / res - 0.5 - 1e-12)))
+        max_ix = max(0, min(w, math.floor((x1 - radius - ox) / res - 0.5 + 1e-12) + 1))
+        min_iy = max(0, min(h, math.ceil((y0 + radius - oy) / res - 0.5 - 1e-12)))
+        max_iy = max(0, min(h, math.floor((y1 - radius - oy) / res - 0.5 + 1e-12) + 1))
+        if min_iy > 0:
+            comb[: min_iy * w] = b"\x00" * (min_iy * w)
+        if max_iy < h:
+            comb[max_iy * w :] = b"\x00" * ((h - max_iy) * w)
+        if min_ix > 0 or max_ix < w:
+            left_z = b"\x00" * min_ix
+            right_z = b"\x00" * (w - max_ix)
+            for ry in range(min_iy, max_iy):
+                row_off = ry * w
+                if min_ix > 0:
+                    comb[row_off : row_off + min_ix] = left_z
+                if max_ix < w:
+                    comb[row_off + max_ix : row_off + w] = right_z
+        safe.fast_mask = comb
     return published, safe

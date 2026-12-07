@@ -22,7 +22,8 @@ def _masks(grid, bounds, radius):
     return inside, unknown, safe, pad
 
 
-def plan_frontier(grid, pose_xy, *, bounds, footprint_radius=0.28, min_step=0, max_step=0.65, visited=()):
+def plan_frontier(grid, pose_xy, *, bounds, footprint_radius=0.28, min_step=0, max_step=0.65, visited=(),
+                  observed_window=False):
     """Return WAYPOINT, COMPLETE, PARTIAL or BLOCKED. Only zero-valued cells can be traversed.
 
     bounds is [xmin,ymin,xmax,ymax] in the grid frame. visited is a sequence of
@@ -45,7 +46,7 @@ def plan_frontier(grid, pose_xy, *, bounds, footprint_radius=0.28, min_step=0, m
             raise ValueError("invalid_visited")
         for point in ((x0,y0),(x1,y0),(x0,y1),(x1,y1)):
             u,v = g.local(point)
-            if not (-1e-7 <= u <= g.width+1e-7 and -1e-7 <= v <= g.height+1e-7):
+            if not observed_window and not (-1e-7 <= u <= g.width+1e-7 and -1e-7 <= v <= g.height+1e-7):
                 raise ValueError("bounds_outside_grid")
     except (KeyError,TypeError,ValueError,OverflowError) as exc:
         return {**result, "reason": str(exc)}

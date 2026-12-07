@@ -44,6 +44,8 @@ class Window:
                 self.clear()
             elif stamp-last["stamps"]["camera"] < 160_000_000:
                 return
+        if self.limits.get("max_frames") and len(self.frames) >= self.limits["max_frames"]:
+            self.frames.pop(0)
         self.frames.append(dict(archive=archive, detection=detection, jpeg=jpeg, size=size,
                                 camera=camera,stamps=stamps))
 
@@ -58,7 +60,7 @@ class Window:
                 self.limits["duration_s"] * 1e9)
 
 
-def cloud_context(frames, max_points=100_000):
+def cloud_context(frames, max_points=300_000):
     """Send only prior XYZ windows to compute, keeping RGB and full raw scans in the archive."""
     clouds = {}
     for row in frames:

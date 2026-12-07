@@ -57,3 +57,29 @@ class FrontPlacementTest(unittest.TestCase):
         with patch.object(self.station,"inspect_view",return_value={"front_placement_confirmed":False}) as read:
             self.assertFalse(self.station.perform("cal",self.task,"inspect","cal/step/2",{})["front_placement_confirmed"])
             read.assert_called_once()
+
+    def test_operator_placement_keeps_lock_until_same_task_confirms_exit(self):
+        self.station.data["tasks"]["cal"] = self.task
+        self.station.data["last_calibration"] = "cal"
+        def observation(task,*,placement_observation):
+            result = copy.deepcopy(self.inspect)
+            if probes.call_count <= 2:
+                result["camera_marker_ids"] = []
+            else:
+                self.assertTrue(task["chassis_locked_for_operator"])
+                placement_observation.update(copy.deepcopy(self.obs))
+                stamp = probes.call_count * 200_000_000
+                result.update(camera_stamp_ns=str(stamp), archive_sha256=str(probes.call_count)*64)
+                result["lidar_measurements"]["front"]["stamp_ns"] = stamp
+            return result
+        with patch.object(self.station,"inspect_view",side_effect=observation) as probes, \
+                patch.object(self.station,"intent"), patch("calibration.board_session.time.sleep"), \
+                patch.object(self.station,"release_operator_lock",wraps=self.station.release_operator_lock) as release:
+            evidence = self.station.perform("cal",self.task,"inspect","cal/step/1",{})
+            self.assertTrue(evidence["front_placement_confirmed"])
+            self.assertTrue(evidence["operator_zone_clear_required"])
+            self.assertTrue(evidence["chassis_locked"])
+            release.assert_not_called()
+            self.station.confirm_zone_clear({"task_id":"cal","confirmed":True})
+            release.assert_called_once()
+            self.assertFalse(self.task["chassis_locked_for_operator"])

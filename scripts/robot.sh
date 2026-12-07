@@ -4,6 +4,14 @@ set -eu
 cd "$(dirname "$0")/.."
 action=${1:-observe}
 if [ "$#" -gt 0 ]; then shift; fi
+if [ "$action" = sensors ]; then
+  launcher=${EDGE_SENSOR_LAUNCHER:-$HOME/.local/bin/edge-sensors}
+  if [ ! -f "$launcher" ] || [ ! -x "$launcher" ]; then
+    echo "Sensor launcher not installed at $launcher. Install the site release with capabilities/hardware-autonomy/releases/lingao-sensor-start-1.0.0/install.sh, or set EDGE_SENSOR_LAUNCHER to the installed executable." >&2
+    exit 2
+  fi
+  exec "$launcher" "$@"
+fi
 if [ -f ROBOT_SOURCE ]; then
   EDGE_REVISION=$(cat ROBOT_SOURCE)
 else
@@ -55,5 +63,5 @@ case "$action" in
       -e ROS_LOG_DIR=/tmp/ros-logs -e PYTHONDONTWRITEBYTECODE=1 \
       --mount "type=bind,src=$station,dst=/station,readonly" --mount "type=volume,src=edge-factory-$EDGE_ROBOT_ID,dst=/factory" \
       "$image" "$@" ;;
-  *) echo 'Usage: sh scripts/robot.sh [build|observe|preflight|plugins|status|logs|fit-targets|factory|calibration-status|start|stop]' >&2; exit 2 ;;
+  *) echo 'Usage: sh scripts/robot.sh [build|observe|sensors|preflight|plugins|status|logs|fit-targets|factory|calibration-status|start|stop]' >&2; exit 2 ;;
 esac

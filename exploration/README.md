@@ -4,6 +4,10 @@
 
 ## 模块组成与职责边界
 
+楼层公共区域插件由 `compose/lingao-survey-vision.yaml` 单独启动，配合硬件 Model Adapter 和本次 Survey 目录的 `indoor.public-scope.json` 工作。启用前从 ROS 图读取彩色、已对齐深度、相机参数、LIO 位姿及地图、原生轮速的唯一发布者；将实际节点全名填入该覆盖层的 owner 参数。挂载已验的前雷达/相机外参收据、原厂描述文件与其 SHA-256、独立的 UID 1000 可写回执目录。图像外发角色仅在该覆盖层启用并要求模型适配器与视觉服务共享本机环回网络。用 `GET http://127.0.0.1:8166/health` 核对源码身份，再以同一 Survey 的最新位姿和地图执行驻车试判。私有回执在 `public-scope-v1/<evidence_ref>.json`，包含原始数据摘要、帧、标定链、门线和模型调用号。退出时先在 Service 目录置 draining，使消费者停车并拒绝在途旧绑定；再停止该服务，撤回清单和模型角色。
+
+隔离图像的回归命令为 `python3 tests/test_public_scope.py -v`，环境需有 NumPy 和 OpenCV。独立 ROS 回归在禁外网、独立 IPC 的容器内运行 `ROS_DOMAIN_ID=156 ROS_LOCALHOST_ONLY=1 python3 tests/system/public_scope_ros.py`。测试以合成 RGB-D、地图、位姿、轮速与激光驱动实际订阅方。真实门槛、标志可读性与推理耗时由现场观测验收。
+
 | 文件 | 角色 | 核心实现职责 |
 |---|---|---|
 | [`survey_session.py`](survey_session.py) | 长程状态机（`survey-session :8139`） | 持久化维护建图与导航任务账本；支持单点、多站点串联（`≤ 24` 站）、WGS84 经纬度路网吸附（`snap_enu_to_walk_graph`）及高层拓扑环绕/区域遍历；结合 `rtk-livo-bridge` 发布的 `T_map_odom` 动态加载并旋转 `0.10–0.15 m` 四通道 ROAM 走廊子图；驱动动态行人驻车复查（`RECHECKING_CLEARANCE`）与 `#boundary-panel` 零误动作边界诊断。 |

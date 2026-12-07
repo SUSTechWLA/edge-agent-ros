@@ -1,0 +1,125 @@
+{
+  "scope": "Local frozen release versus current shared working tree. No remote installation or execution.",
+  "releases": [
+    {
+      "manifest": "sdd065-gnss-upgrade-20261203/release-1.0.1.json",
+      "all_match": true,
+      "sources": [
+        {
+          "path": "ros_adapter/slam_adapter.py",
+          "expected": "718e358ac582656d83764d6c83aa550b5f9da54bfc3908f1b8bd014ebcce39a2",
+          "actual": "718e358ac582656d83764d6c83aa550b5f9da54bfc3908f1b8bd014ebcce39a2",
+          "matches": true
+        },
+        {
+          "path": "edge_contracts/calibration_registry.py",
+          "expected": "12d249366f78d58716365d9d323e7c940f85e0c4831e469ffb53802487c5b71a",
+          "actual": "12d249366f78d58716365d9d323e7c940f85e0c4831e469ffb53802487c5b71a",
+          "matches": true
+        },
+        {
+          "path": "ros_adapter/contract.py",
+          "expected": "8ae903c47586c48d39a494d3a9749fdd30742e528b88866d5531fef49b23b5c5",
+          "actual": "8ae903c47586c48d39a494d3a9749fdd30742e528b88866d5531fef49b23b5c5",
+          "matches": true
+        },
+        {
+          "path": "edge_contracts/gnss_enu.py",
+          "expected": "7121768b9715642d63008010f0e1e417ee18e247a0f988a699c435af6020101a",
+          "actual": "7121768b9715642d63008010f0e1e417ee18e247a0f988a699c435af6020101a",
+          "matches": true
+        },
+        {
+          "path": "capabilities/hardware-autonomy/fast-livo2-vehicle.slam.json",
+          "expected": "869b43343a54e4ffd626594b847a60b63fc3d4ea4329ed0a7f6c76ac588dc588",
+          "actual": "869b43343a54e4ffd626594b847a60b63fc3d4ea4329ed0a7f6c76ac588dc588",
+          "matches": true
+        },
+        {
+          "path": "edge_contracts/semantic_costmap.py",
+          "expected": "eaa3fd46f5c12892823250acd0acd528480e0bab8fc916548816f0891e169556",
+          "actual": "eaa3fd46f5c12892823250acd0acd528480e0bab8fc916548816f0891e169556",
+          "matches": true
+        },
+        {
+          "path": "edge_contracts/gnss_relocalization.py",
+          "expected": "9c1cf9d065be7fd6c3c76b100b8cae47a1df6f9115d422b9ffbd1eb5c81c98a6",
+          "actual": "9c1cf9d065be7fd6c3c76b100b8cae47a1df6f9115d422b9ffbd1eb5c81c98a6",
+          "matches": true
+        },
+        {
+          "path": "perception/slam_gnss_bridge.py",
+          "expected": "dc4eb6fb0cdf09f4be159b50b04b718dd305b068433f8d33d6c7a4ee2080272f",
+          "actual": "dc4eb6fb0cdf09f4be159b50b04b718dd305b068433f8d33d6c7a4ee2080272f",
+          "matches": true
+        },
+        {
+          "path": "perception/tracking_gnss.py",
+          "expected": "02e6e6a3cc3192339932b280a3bc1d4b7b046e2c5c555d61075c8133c1da3b06",
+          "actual": "02e6e6a3cc3192339932b280a3bc1d4b7b046e2c5c555d61075c8133c1da3b06",
+          "matches": true
+        }
+      ]
+    },
+    {
+      "manifest": "sdd069-fast-livo2-pose-20261203/pose-1.0.2-manifest.json",
+      "all_match": true,
+      "sources": [
+        {
+          "path": "ros_adapter/fast_livo2_pose.py",
+          "expected": "12e5b3f6a0a28d08cc4840f04cc8fa791b8fc95fd2f6430f30191ff7690c128b",
+          "actual": "12e5b3f6a0a28d08cc4840f04cc8fa791b8fc95fd2f6430f30191ff7690c128b",
+          "matches": true
+        },
+        {
+          "path": "edge_contracts/spatial_facts.py",
+          "expected": "2315436fa7fbc52bc5786a89378a7ac6b49bc2a1eef66cef7c5c0ff8907bf6aa",
+          "actual": "2315436fa7fbc52bc5786a89378a7ac6b49bc2a1eef66cef7c5c0ff8907bf6aa",
+          "matches": true
+        },
+        {
+          "path": "edge_contracts/descriptor.py",
+          "expected": "3765176fa50ab893308de9bef0333bf17504f50ae02bdb10a6cdd6fb0c0a5de3",
+          "actual": "3765176fa50ab893308de9bef0333bf17504f50ae02bdb10a6cdd6fb0c0a5de3",
+          "matches": true
+        },
+        {
+          "path": "artifacts/verification/sdd069-fast-livo2-pose-20261203/disputed-twist-humble.json",
+          "expected": "bf92cbc2bbfff0b868a20476cf8a11f369060f2d4541a0b805f01556c9752c6d",
+          "actual": "bf92cbc2bbfff0b868a20476cf8a11f369060f2d4541a0b805f01556c9752c6d",
+          "matches": true
+        },
+        {
+          "path": "artifacts/verification/sdd069-fast-livo2-pose-20261203/disputed-twist-jazzy.json",
+          "expected": "b47f9a3f32dad79d5bc415a5864e5ab89d9675c87ef0e0c9f3211c5f5f2290f8",
+          "actual": "b47f9a3f32dad79d5bc415a5864e5ab89d9675c87ef0e0c9f3211c5f5f2290f8",
+          "matches": true
+        },
+        {
+          "path": "artifacts/verification/sdd069-fast-livo2-pose-20261203/field-stationary-65s.json",
+          "expected": "c45a8f7e0db6469a56b034782e49fb2a2a160ed2839c10fbddbc17373934e538",
+          "actual": "c45a8f7e0db6469a56b034782e49fb2a2a160ed2839c10fbddbc17373934e538",
+          "matches": true
+        },
+        {
+          "path": "artifacts/verification/sdd069-fast-livo2-pose-20261203/pose-102-humble.txt",
+          "expected": "f085f8d391f28bd5bd947c5313bfd110bf57e2a595ab507eb47b2aff57c0d5e8",
+          "actual": "f085f8d391f28bd5bd947c5313bfd110bf57e2a595ab507eb47b2aff57c0d5e8",
+          "matches": true
+        },
+        {
+          "path": "artifacts/verification/sdd069-fast-livo2-pose-20261203/pose-102-jazzy.txt",
+          "expected": "68419128eb5c11f3b6db8c3f5c1afbb5cb6e2f350ce70134f1b890bd1f48d123",
+          "actual": "68419128eb5c11f3b6db8c3f5c1afbb5cb6e2f350ce70134f1b890bd1f48d123",
+          "matches": true
+        },
+        {
+          "path": "artifacts/verification/sdd069-fast-livo2-pose-20261203/pose-1.0.2-release.md",
+          "expected": "7cea464e89e9dfa04b1260ce987dbc28cc5b51a8067bde7e45084172bce83812",
+          "actual": "7cea464e89e9dfa04b1260ce987dbc28cc5b51a8067bde7e45084172bce83812",
+          "matches": true
+        }
+      ]
+    }
+  ]
+}

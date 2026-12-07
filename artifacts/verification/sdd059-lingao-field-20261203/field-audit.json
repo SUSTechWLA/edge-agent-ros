@@ -1,0 +1,152 @@
+{
+  "environment": "attended LingAo 4WD / Orin NX / ROS 2 Humble",
+  "date": "2026-12-03",
+  "scope": "Read-only sensor snapshots, offline replay, normal Agent task, control graph inspection",
+  "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+  "installed_sensor_profile_sha256_prefix": "2519eb296c2677a4",
+  "lidar_replay": {
+    "raw_snapshot_sha256_prefix": "8bcd4d7fce0ef683",
+    "synchronized_pairs": 16,
+    "input_points": 319776,
+    "measured_holes": 4,
+    "plane_rms_m": 0.00649,
+    "partial_window_input_points": 79944,
+    "partial_window_measured_holes": 3,
+    "partial_window_admitted_for_fit": false
+  },
+  "independent_stationary_probe": {
+    "receipt_sha256_prefix": "3c3b5246952913d3",
+    "synchronized_pairs": 32,
+    "max_skew_ms": 37.35,
+    "duration_s": 4.3,
+    "camera_stationary": true,
+    "nonoverlapping_window_sizes": [
+      16,
+      16
+    ],
+    "window_quadruplet_detected": [
+      false,
+      true
+    ],
+    "second_window_plane_rms_m": 0.006159,
+    "admitted_as_task_sample": false
+  },
+  "planner_replay": {
+    "navigation_snapshot_sha256_prefix": "a3c780d49d48b477",
+    "scope": "camera snapshot and independently recorded stationary navigation snapshot; offline geometry only",
+    "before": "no_distinct_visible_candidate",
+    "after": "candidate_views",
+    "first_candidate_base_xy_yaw": [
+      -0.65,
+      0.0,
+      0.1254
+    ],
+    "predicted_swept_clearance_margin_m": 0.644,
+    "continuous_full_lidar_envelope_verified": false,
+    "dispatched": false
+  },
+  "observed_hardware_control_path": {
+    "adapter_output": "/cmd_vel_safe",
+    "selected_cmd_vel_subscribers": 0,
+    "native_takeover_status_port_7070": "connection refused",
+    "configured_native_service_program": "absent",
+    "operator_lock_owner": "f364369ec4ac4eb0b1770b7bb3776c50",
+    "unsettled_motion_operations_at_lock_check": 0,
+    "calibration_executor": "stopped",
+    "motion_commands_requested_by_this_run": 0,
+    "stage": "Initial inspection, before the repairs below"
+  },
+  "task_receipt": "task-receipt.json",
+  "detector_repair": {
+    "source_sha256": "2feeecb2f30023f18a23125f05a0d199d97b7424dedb5a5c9a9f0e60c6bfce8a",
+    "method_sha256": "304397c09f5c54168e685a48828ee1a05eecf1a7edc94d8d0a971c22283c8c5a",
+    "cause": "Interior speckle rejection and biased rim center affected the fourth hole",
+    "measurement": "Independent laser board-surface and transmitted-return depth boundaries",
+    "blind_window_holes": [
+      4,
+      4,
+      4,
+      0
+    ],
+    "blind_first_pair_center_drift_mm": 0.952,
+    "blind_first_pair_max_hole_drift_mm": 3.62,
+    "blind_second_pair_accepted": false,
+    "targeted_regressions": 42
+  },
+  "method_upgrade": {
+    "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+    "epoch": "24b4a2033024419857dc025b5bd957f49764761a9355902c808621869caafd93",
+    "archived_original_samples": 1,
+    "new_epoch_samples": 1,
+    "old_samples_reused": false,
+    "live_sample_operation": "f364369ec4ac4eb0b1770b7bb3776c50/step/10",
+    "final_extrinsics_verified": false
+  },
+  "remote_model": {
+    "alias": "deepseek-flash",
+    "provider": "deepseek",
+    "connectivity": "READY",
+    "elapsed_s": 0.84
+  },
+  "control_recovery": {
+    "native_candidate_sha256": "528865522be6bf0770f21d9111d5d2606d1bcdb5b4d15eeb0bc58e51d82e0599",
+    "motion_plugin_version": "1.5.13",
+    "adapter": "passive telemetry",
+    "native_host_zero_route_verified": true,
+    "native_host_zero_route_odom_samples": 108,
+    "native_host_zero_route_max_linear_mps": 0.000268606,
+    "deployment_changed_after_zero_test": true,
+    "final_host_container_path_verification": "passed with final UID1000 deployment; stationary only",
+    "operator_lock": true,
+    "native_estop": true,
+    "nonzero_commands_requested": 0,
+    "physical_estop_and_personnel_clear_confirmation": "pending",
+    "final_zero_route_receipt": "final-zero-route.json",
+    "final_zero_route_odom_samples": 117,
+    "final_zero_route_max_linear_mps": 0.00035814146394841373,
+    "navigation_consumer_receipt": "navigation-observer-uid.json",
+    "navigation_snapshots_received": 4,
+    "navigation_observed_bins": 360,
+    "task_state": "PAUSED",
+    "motion_executed": false,
+    "guard_rearmed": false,
+    "moving_braking_distance_tested": false,
+    "stage": "Historical stationary commissioning before user-confirmed physical e-stop and subsequent autonomous motion; see final_result for completed state"
+  },
+  "final_result": {
+    "task_state": "SUCCEEDED",
+    "steps": 53,
+    "method_version": "1.2.1",
+    "samples": 9,
+    "fit_count": 5,
+    "independent_holdout_count": 4,
+    "revision": "cal.rev.670b16481eb53c82",
+    "validation": {
+      "count": 4,
+      "max_angle_deg": 1.3082262730010765,
+      "max_plane_distance_m": 0.01773005597283772,
+      "rms_plane_distance_m": 0.00971141117646975,
+      "max_hole_error_m": 0.024502645847031646,
+      "rms_hole_error_m": 0.013107950172434145
+    },
+    "left_baseline_m": 0.209,
+    "right_baseline_m": 0.288,
+    "motion_operations": 13,
+    "unsettled_operations": 0,
+    "native_software_estop": true,
+    "scope": "front MID360 -> D435 color spatial extrinsics; supplied CameraInfo retained",
+    "not_verified": [
+      "new camera intrinsics",
+      "rear MID360 extrinsics",
+      "IMU extrinsics",
+      "base_link extrinsics",
+      "time offsets",
+      "FAST-LIVO2 mapping"
+    ],
+    "result_evidence": "verified-front-extrinsics.json",
+    "motion_evidence": "physical-operations-and-terminal-stop.json",
+    "mid360_restore_evidence": "console-lidar-local-map-recovery.json",
+    "consumer_evidence": "console-calibration-consumer.json",
+    "hot_swap_evidence": "field-hot-swap-and-release.json"
+  }
+}

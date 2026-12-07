@@ -1,0 +1,570 @@
+{
+  "task_id": "fixed-cal-8df6afe782144867",
+  "terminal": "SUCCEEDED",
+  "detail": "已取得步骤证据",
+  "model": "ollama/qwen3:4b-instruct",
+  "actual_pose_changed": true,
+  "independent_final_stop": true,
+  "start_pose": {
+    "world": "fixed_calibration",
+    "model": "lingao",
+    "source": "/world/fixed_calibration/dynamic_pose/info",
+    "position_m": [
+      1.9349562365512476e-20,
+      3.797428235475538e-17,
+      -9.049070884281641e-10
+    ],
+    "rotation_xyzw": [
+      3.696132971856072e-11,
+      -7.203308756017837e-20,
+      -5.0890170267856895e-20,
+      1.0
+    ],
+    "stamp_ns": 4385000000,
+    "received_unix_ns": 1796029012924218700
+  },
+  "stop_pose": {
+    "world": "fixed_calibration",
+    "model": "lingao",
+    "source": "/world/fixed_calibration/dynamic_pose/info",
+    "position_m": [
+      -0.25612636008166917,
+      0.22592573744598293,
+      -9.000596972573252e-08
+    ],
+    "rotation_xyzw": [
+      -5.705076344880912e-11,
+      5.152791618805344e-10,
+      0.05836467865520547,
+      0.9982953291914546
+    ],
+    "stamp_ns": 212385000000,
+    "received_unix_ns": 1796029228572808900
+  },
+  "world_epoch_changed": false,
+  "stop_world_window_s": 0.96,
+  "source_model": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "capture": {
+    "captures": [
+      {
+        "manifest": "95a7a374e788a8ee52e79aa2abdd8d60315f1355b179da20cc5bb1636de9aec7",
+        "operation": "fixed-cal-8df6afe782144867/step/2",
+        "observation_id": "71600000000",
+        "frame_count": 4,
+        "video_sha256": "84bbb176a2bf54cad228ffb22545eb4fc640822022e22e2fe3c88dc0bc22f3cf"
+      },
+      {
+        "manifest": "f1c3c0aeef1f4be6a412e32552e6ce99c0fb87a18b7c2aeb59b7ab89c238f613",
+        "operation": "fixed-cal-8df6afe782144867/step/5",
+        "observation_id": "107000000000",
+        "frame_count": 4,
+        "video_sha256": "281351af7aab979ada9adb7c83c47546af8e47f1af2ba64ad3739cc49af6010a"
+      },
+      {
+        "manifest": "39bb925b7c1a42bed443a67dcc304ee110e034965bea12704d8f083929ff2b1d",
+        "operation": "fixed-cal-8df6afe782144867/step/8",
+        "observation_id": "144000000000",
+        "frame_count": 4,
+        "video_sha256": "f18e6ffa87a9f0c32a942109e6b58a0d4b2f7a127442caeb1cd7296afc45575c"
+      },
+      {
+        "manifest": "997a827f7202b5dbfcd9632d9bd747c284044a778ac7c78c7e5b995a94b211f8",
+        "operation": "fixed-cal-8df6afe782144867/step/11",
+        "observation_id": "176200000000",
+        "frame_count": 4,
+        "video_sha256": "5e21b4cf94d3a9722ae4e2019c1955153923f2322222aec911bf483c341dbc26"
+      },
+      {
+        "manifest": "d99bc3b128aab757434839dc2aefa5cc40f540acb0a0cc86506176b733f1cd1a",
+        "operation": "fixed-cal-8df6afe782144867/step/14",
+        "observation_id": "200400000000",
+        "frame_count": 4,
+        "video_sha256": "9ce55a6e01cdf4ba138603f4e5f0d05ef6e388b0c82b82d82af30e793d1f3eb1"
+      }
+    ],
+    "files": {
+      "02476cb595bad58c2b97882623c1f67012914ee1a5884fc47ed29aa166ecebe0.npz": 769824,
+      "067531dbb5f9dd691f0cbde0cb5d8d98e1e53773428e80f13445d8a5bea2119e.npz": 751317,
+      "15f147d4c80877e2e311c772b2a2a1c605b895102f04bbf60064009aa78426c5.npz": 751322,
+      "17eaff4963cbc64ed5bbd78627bfe5d4b33b6cf103c1b55bea23f2edf8cfec47.npz": 765247,
+      "22e76e8d4a6c28637c5a37ac168eb4a2a3bd5064e93f146dcbb6de37e3e9e1e0.npz": 768218,
+      "281351af7aab979ada9adb7c83c47546af8e47f1af2ba64ad3739cc49af6010a.avi": 56480,
+      "32fa05dd8a25bf7127f6deed9d0a95efbde34c73ed6d00dea1aeb4f596f2b2ea.npz": 766603,
+      "39bb925b7c1a42bed443a67dcc304ee110e034965bea12704d8f083929ff2b1d.json": 8746,
+      "3cc6dbc2368f2e9fa84342672ffe577200edfdaf72f4c7f1510c4501bff0ebe4.npz": 768213,
+      "4bc914c643bd4485235221461a84a468ea91c537c84de744c31004cedb48d7ca.npz": 770846,
+      "5678bacded1c594a8b7fa2b75e816a522fb1a59b5a193b89e1fbb35f803bd7a6.npz": 765256,
+      "5e21b4cf94d3a9722ae4e2019c1955153923f2322222aec911bf483c341dbc26.avi": 57752,
+      "8216b509bca25843df303b41690de1b1f79eb1f79881d8394b4b5cea243796c8.npz": 765253,
+      "84bbb176a2bf54cad228ffb22545eb4fc640822022e22e2fe3c88dc0bc22f3cf.avi": 59352,
+      "8f0adf697245f95380d9a107c47cd7cb03a33bc87229ea5ed387f9710e5c8364.npz": 770844,
+      "95a7a374e788a8ee52e79aa2abdd8d60315f1355b179da20cc5bb1636de9aec7.json": 8660,
+      "997a827f7202b5dbfcd9632d9bd747c284044a778ac7c78c7e5b995a94b211f8.json": 8756,
+      "9b8c4305649cfa0926bead07c5c605f4ea1d6f63032e30817dafc78e6a7e8561.npz": 768217,
+      "9ce55a6e01cdf4ba138603f4e5f0d05ef6e388b0c82b82d82af30e793d1f3eb1.avi": 57752,
+      "9f07ce53a980133bf9e717ff0ec1df025743a5f4efd30c5c4a4831688cfb57bb.npz": 765255,
+      "a7f6ce1a861de8206e81e34d15853b915d9a68b37113b48ddc61a050aceaf132.npz": 768212,
+      "b45ed75fc7dde22f4401159c548ff0494522dd208665d9e1631397607b88096b.npz": 751324,
+      "c2386c500f4fa2568656fa317a853e48a54707fd330c0bea7b7fc63e027629c8.npz": 766608,
+      "d6b3f5cf6a65e9b43f7b2b70bdc6f4e399775f928990ac5110405bac09a0d8e4.npz": 766602,
+      "d8cb4c26d7c24cea3f605fc8ffbdacad14f7ad774e5722e2d8988c9c9fe3b028.npz": 751319,
+      "d99bc3b128aab757434839dc2aefa5cc40f540acb0a0cc86506176b733f1cd1a.json": 8770,
+      "e199d5d0964a5f7f5afe0ed56fa21f3b9e775313cee0868bf2ccd965346cb455.npz": 770842,
+      "f18e6ffa87a9f0c32a942109e6b58a0d4b2f7a127442caeb1cd7296afc45575c.avi": 50464,
+      "f1c3c0aeef1f4be6a412e32552e6ce99c0fb87a18b7c2aeb59b7ab89c238f613.json": 8782,
+      "f7e65095802af619bf3774a196fe104b10c9efc743bf4ac4adbd5ad223b5d00c.npz": 766602
+    },
+    "revision": "14a9afa7c8976c90655c6a421961c56ce14407507be70e351201d333f45d74c2",
+    "training_ids": [
+      "107000000000",
+      "144000000000",
+      "71600000000"
+    ],
+    "holdout_ids": [
+      "176200000000",
+      "200400000000"
+    ],
+    "transforms": {
+      "front": {
+        "child_frame": "front_mid360",
+        "fit": {
+          "count": 3,
+          "max_angle_deg": 0.8135707759337973,
+          "max_hole_error_m": 0.007471770235683073,
+          "max_plane_distance_m": 0.004594893678508516,
+          "rms_hole_error_m": 0.004842984674779694,
+          "rms_plane_distance_m": 0.0031847227137727966
+        },
+        "initializer": "plane_anchors",
+        "parent_frame": "camera_color_optical_frame",
+        "rotation_xyzw": [
+          0.29895788767711495,
+          -0.30061352813910514,
+          0.6402465408297369,
+          0.6405779070893349
+        ],
+        "translation_m": [
+          0.003597412648246895,
+          0.20362785998752836,
+          0.045682846977131764
+        ],
+        "validation": {
+          "count": 2,
+          "max_angle_deg": 0.5119759247157408,
+          "max_hole_error_m": 0.0076345439540063,
+          "max_plane_distance_m": 0.005954024201474617,
+          "rms_hole_error_m": 0.006479940066888033,
+          "rms_plane_distance_m": 0.005122009761547648
+        }
+      }
+    }
+  },
+  "mount_errors": {
+    "front": {
+      "translation_m": 0.005154515093105648,
+      "rotation_deg": 0.1994566789583297,
+      "within_limits": true
+    }
+  },
+  "physical_steps": [
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/4",
+      "verified": true,
+      "provider": "navigation.pose_executor",
+      "verifier": "navigation.pose_witness",
+      "proof": {
+        "first_ns": 8888157203001,
+        "last_ns": 8889677182829,
+        "sample_count": 77,
+        "sensor_stamp_ns": 101860000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -0.5162178088849111,
+          -0.15817144260567956,
+          -0.23635881098740047
+        ],
+        "start_pose": [
+          1.9349562365512476e-20,
+          3.797428235475538e-17,
+          -1.0178034054103867e-19
+        ],
+        "goal_ref": "view.c7ca0282370c098d7b50",
+        "operation_id": "fixed-cal-8df6afe782144867/step/4",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -0.543137991819247,
+          -0.13638592978220151,
+          -0.2516658404407839
+        ],
+        "position_error_m": 0.03463098061274095,
+        "heading_error_rad": 0.015307029453383414,
+        "measured_translation_m": 0.5399065025223352,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      }
+    },
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/7",
+      "verified": true,
+      "provider": "navigation.pose_executor",
+      "verifier": "navigation.pose_witness",
+      "proof": {
+        "first_ns": 8926943770944,
+        "last_ns": 8928463299609,
+        "sample_count": 77,
+        "sensor_stamp_ns": 138960000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -1.213831134091971,
+          -0.0021201119606021122,
+          0.157339119254181
+        ],
+        "start_pose": [
+          -0.5162178088849111,
+          -0.15817144260567956,
+          -0.23635881098740047
+        ],
+        "goal_ref": "view.4cf336bd699b7dfa9bde",
+        "operation_id": "fixed-cal-8df6afe782144867/step/7",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -1.2413489301542762,
+          -0.010574501693499966,
+          0.17285266436870322
+        ],
+        "position_error_m": 0.028787250752413788,
+        "heading_error_rad": 0.015513545114522215,
+        "measured_translation_m": 0.714854089519358,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      }
+    },
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/10",
+      "verified": true,
+      "provider": "navigation.pose_executor",
+      "verifier": "navigation.pose_witness",
+      "proof": {
+        "first_ns": 8959933702438,
+        "last_ns": 8961433722348,
+        "sample_count": 76,
+        "sensor_stamp_ns": 170880000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -0.40600173827722197,
+          0.19524966815830005,
+          0.24647960025660923
+        ],
+        "start_pose": [
+          -1.213831134091971,
+          -0.0021201119606021122,
+          0.157339119254181
+        ],
+        "goal_ref": "view.b6ca1e4079a9ca052080",
+        "operation_id": "fixed-cal-8df6afe782144867/step/10",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -0.3797740214389257,
+          0.2075194187411845,
+          0.2314099101958067
+        ],
+        "position_error_m": 0.02895582687329173,
+        "heading_error_rad": 0.015069690060802526,
+        "measured_translation_m": 0.8315907424007354,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      }
+    },
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/13",
+      "verified": true,
+      "provider": "navigation.pose_executor",
+      "verifier": "navigation.pose_witness",
+      "proof": {
+        "first_ns": 8985247030008,
+        "last_ns": 8986747186528,
+        "sample_count": 76,
+        "sensor_stamp_ns": 195865000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -0.25612636008166917,
+          0.22592573744598293,
+          0.11679573094666543
+        ],
+        "start_pose": [
+          -0.40600173827722197,
+          0.19524966815830005,
+          0.24647960025660923
+        ],
+        "goal_ref": "view.6e67b000e1f0e18d0112",
+        "operation_id": "fixed-cal-8df6afe782144867/step/13",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -0.22926883942153853,
+          0.22938883133004118,
+          0.10272152919024907
+        ],
+        "position_error_m": 0.02707987140403635,
+        "heading_error_rad": 0.014074201756416355,
+        "measured_translation_m": 0.1529825160474317,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      }
+    }
+  ],
+  "physical_owner": [
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/4",
+      "pin": {
+        "binding": "sha256:646762c19b6d89c194c9726c893def1674473d7004adbbe027a47fd08115eb03",
+        "class": "physical",
+        "content_digest": "sha256:b7d002aca4dcbf6ba9387723f4f6a2cde1737c25462c7269f5221f005c7ce049",
+        "name": "move_to_pose",
+        "plugin_id": "navigation.pose_motion",
+        "provider_id": "navigation.pose_executor",
+        "reservation_id": "fixed-cal-8df6afe782144867/step/4",
+        "resource_id": "rover.base",
+        "verifier_id": "navigation.pose_witness",
+        "version": "1.5.0"
+      },
+      "args": {
+        "goal_ref": "view.c7ca0282370c098d7b50"
+      },
+      "state": "SUCCEEDED",
+      "reason": null,
+      "proof": {
+        "first_ns": 8888157203001,
+        "last_ns": 8889677182829,
+        "sample_count": 77,
+        "sensor_stamp_ns": 101860000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -0.5162178088849111,
+          -0.15817144260567956,
+          -0.23635881098740047
+        ],
+        "start_pose": [
+          1.9349562365512476e-20,
+          3.797428235475538e-17,
+          -1.0178034054103867e-19
+        ],
+        "goal_ref": "view.c7ca0282370c098d7b50",
+        "operation_id": "fixed-cal-8df6afe782144867/step/4",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -0.543137991819247,
+          -0.13638592978220151,
+          -0.2516658404407839
+        ],
+        "position_error_m": 0.03463098061274095,
+        "heading_error_rad": 0.015307029453383414,
+        "measured_translation_m": 0.5399065025223352,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      },
+      "settled": true
+    },
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/7",
+      "pin": {
+        "binding": "sha256:646762c19b6d89c194c9726c893def1674473d7004adbbe027a47fd08115eb03",
+        "class": "physical",
+        "content_digest": "sha256:b7d002aca4dcbf6ba9387723f4f6a2cde1737c25462c7269f5221f005c7ce049",
+        "name": "move_to_pose",
+        "plugin_id": "navigation.pose_motion",
+        "provider_id": "navigation.pose_executor",
+        "reservation_id": "fixed-cal-8df6afe782144867/step/7",
+        "resource_id": "rover.base",
+        "verifier_id": "navigation.pose_witness",
+        "version": "1.5.0"
+      },
+      "args": {
+        "goal_ref": "view.4cf336bd699b7dfa9bde"
+      },
+      "state": "SUCCEEDED",
+      "reason": null,
+      "proof": {
+        "first_ns": 8926943770944,
+        "last_ns": 8928463299609,
+        "sample_count": 77,
+        "sensor_stamp_ns": 138960000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -1.213831134091971,
+          -0.0021201119606021122,
+          0.157339119254181
+        ],
+        "start_pose": [
+          -0.5162178088849111,
+          -0.15817144260567956,
+          -0.23635881098740047
+        ],
+        "goal_ref": "view.4cf336bd699b7dfa9bde",
+        "operation_id": "fixed-cal-8df6afe782144867/step/7",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -1.2413489301542762,
+          -0.010574501693499966,
+          0.17285266436870322
+        ],
+        "position_error_m": 0.028787250752413788,
+        "heading_error_rad": 0.015513545114522215,
+        "measured_translation_m": 0.714854089519358,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      },
+      "settled": true
+    },
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/10",
+      "pin": {
+        "binding": "sha256:646762c19b6d89c194c9726c893def1674473d7004adbbe027a47fd08115eb03",
+        "class": "physical",
+        "content_digest": "sha256:b7d002aca4dcbf6ba9387723f4f6a2cde1737c25462c7269f5221f005c7ce049",
+        "name": "move_to_pose",
+        "plugin_id": "navigation.pose_motion",
+        "provider_id": "navigation.pose_executor",
+        "reservation_id": "fixed-cal-8df6afe782144867/step/10",
+        "resource_id": "rover.base",
+        "verifier_id": "navigation.pose_witness",
+        "version": "1.5.0"
+      },
+      "args": {
+        "goal_ref": "view.b6ca1e4079a9ca052080"
+      },
+      "state": "SUCCEEDED",
+      "reason": null,
+      "proof": {
+        "first_ns": 8959933702438,
+        "last_ns": 8961433722348,
+        "sample_count": 76,
+        "sensor_stamp_ns": 170880000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -0.40600173827722197,
+          0.19524966815830005,
+          0.24647960025660923
+        ],
+        "start_pose": [
+          -1.213831134091971,
+          -0.0021201119606021122,
+          0.157339119254181
+        ],
+        "goal_ref": "view.b6ca1e4079a9ca052080",
+        "operation_id": "fixed-cal-8df6afe782144867/step/10",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -0.3797740214389257,
+          0.2075194187411845,
+          0.2314099101958067
+        ],
+        "position_error_m": 0.02895582687329173,
+        "heading_error_rad": 0.015069690060802526,
+        "measured_translation_m": 0.8315907424007354,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      },
+      "settled": true
+    },
+    {
+      "operation_id": "fixed-cal-8df6afe782144867/step/13",
+      "pin": {
+        "binding": "sha256:646762c19b6d89c194c9726c893def1674473d7004adbbe027a47fd08115eb03",
+        "class": "physical",
+        "content_digest": "sha256:b7d002aca4dcbf6ba9387723f4f6a2cde1737c25462c7269f5221f005c7ce049",
+        "name": "move_to_pose",
+        "plugin_id": "navigation.pose_motion",
+        "provider_id": "navigation.pose_executor",
+        "reservation_id": "fixed-cal-8df6afe782144867/step/13",
+        "resource_id": "rover.base",
+        "verifier_id": "navigation.pose_witness",
+        "version": "1.5.0"
+      },
+      "args": {
+        "goal_ref": "view.6e67b000e1f0e18d0112"
+      },
+      "state": "SUCCEEDED",
+      "reason": null,
+      "proof": {
+        "first_ns": 8985247030008,
+        "last_ns": 8986747186528,
+        "sample_count": 76,
+        "sensor_stamp_ns": 195865000000,
+        "sensor_clock_id": "gazebo_sim",
+        "max_linear_mps": 0.0,
+        "max_angular_radps": 0.0,
+        "stop_pose": [
+          -0.25612636008166917,
+          0.22592573744598293,
+          0.11679573094666543
+        ],
+        "start_pose": [
+          -0.40600173827722197,
+          0.19524966815830005,
+          0.24647960025660923
+        ],
+        "goal_ref": "view.6e67b000e1f0e18d0112",
+        "operation_id": "fixed-cal-8df6afe782144867/step/13",
+        "boot_id": "fe11523e-e039-4dfa-9805-b46ad30f61b3",
+        "epoch": 1,
+        "frame_id": "world",
+        "axes": "x_forward_y_left_yaw_ccw",
+        "clock_id": "host_monotonic",
+        "evidence_ref": "/world/fixed_calibration/dynamic_pose/info",
+        "target_pose": [
+          -0.22926883942153853,
+          0.22938883133004118,
+          0.10272152919024907
+        ],
+        "position_error_m": 0.02707987140403635,
+        "heading_error_rad": 0.014074201756416355,
+        "measured_translation_m": 0.1529825160474317,
+        "chassis_profile_sha256": "1915dea59fa1866a49a534b8ba7b735e321c4d21fa45649f8455f9c2142725fe"
+      },
+      "settled": true
+    }
+  ],
+  "passed": true
+}

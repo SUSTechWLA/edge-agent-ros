@@ -57,6 +57,9 @@ class History:
         self.db.executescript("""
             PRAGMA journal_mode=WAL;
             PRAGMA synchronous=FULL;
+            PRAGMA cache_size=-4096;
+            PRAGMA mmap_size=0;
+            PRAGMA temp_store=MEMORY;
             CREATE TABLE IF NOT EXISTS archive_identity (
               singleton INTEGER PRIMARY KEY CHECK(singleton=1), id TEXT NOT NULL, pruned_through INTEGER NOT NULL
             );
@@ -97,6 +100,11 @@ class History:
         self.archive_id,self.pruned_through=self.db.execute("SELECT id,pruned_through FROM archive_identity").fetchone()
         with self.db:
             self.prune(time.time())
+        if self.max_mb:
+            try:
+                self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            except sqlite3.Error:
+                pass
         self.earliest, self.cursor = self.db.execute("SELECT coalesce(min(seq),0),coalesce(max(seq),0) FROM events").fetchone()
         # A restart may expire the newest sample, including the last retained row.
         self.cursor = max(self.cursor, self.pruned_through)

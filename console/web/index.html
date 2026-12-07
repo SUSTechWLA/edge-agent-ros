@@ -1,17 +1,22 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>机器人观测台 · Edge Agent ROS</title>
-<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/review.css"><link rel="stylesheet" href="/sessions.css"><link rel="stylesheet" href="/calibration.css"><script src="/view-plugins.js" defer></script><script src="/map.js" defer></script><script src="/review.js" defer></script><script src="/sessions.js" defer></script><script src="/calibration-live.js" defer></script><script src="/calibration-preflight.js" defer></script><script src="/calibration-motion.js" defer></script><script src="/calibration-map.js" defer></script><script src="/calibration.js" defer></script><script src="/app.js" defer></script>
+<title>机器人观测台 · Edge Agent ROS</title><script src="/theme.js?v=1.1.0"></script>
+
+<link rel="stylesheet" href="/app.css?v=1.1.14"><link rel="stylesheet" href="/review.css?v=1.1.5"><link rel="stylesheet" href="/sessions.css?v=1.1.6"><link rel="stylesheet" href="/calibration.css?v=1.1.6"><link rel="stylesheet" href="/cockpit.css?v=1.1.17"><link rel="stylesheet" href="/interaction-center.css?v=1.1.8"><link rel="stylesheet" href="/theme.css?v=1.1.0"><script type="module" src="/plugin-host.js?v=1.1.0"></script><script src="/app.js?v=1.1.16" defer></script>
 </head><body>
 <a href="#main" class="skip">跳至工作区</a>
 <header class="topbar"><div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="12" fill="#d6fb80"/><path d="m10 26 12-17 12 17-12 8z" fill="#19352c"/><path d="m16 25 6-9 6 9-6 4z" fill="#d6fb80"/></svg><span>Edge Agent <b>ROS</b></span></div>
-<nav class="tabs" aria-label="工作区"><a id="nav-sessions" href="#sessions" aria-current="page">任务会话</a><a id="nav-live" href="#monitor">实时监控</a><a id="nav-review" href="#review">运行复盘</a><a id="nav-events" href="#events">事件记录</a><a id="nav-campus" href="./campus-mission.html" hidden>校园任务</a><a href="./field-review.html">现场感知</a><a href="./review-compare.html">感知对照</a></nav>
-<div class="connection"><span class="pip" id="conn-pip"></span><span id="conn">连接中</span></div></header>
+<nav class="tabs" aria-label="工作区"><a id="nav-sessions" href="#sessions" aria-current="page">任务会话</a><a id="nav-live" href="#monitor">实时监控</a><a id="nav-calibration" href="#calibration" hidden>传感器标定<i id="nav-calibration-dot" class="nav-dot" hidden aria-hidden="true"></i></a><a id="nav-review" href="#review">运行复盘</a><a id="nav-events" href="#events">事件记录</a><a id="nav-campus" href="./campus-mission.html" hidden>校园任务</a><a id="nav-compare" href="./review-compare.html">感知对照</a></nav>
+<div class="connection"><button id="hil-topbar-btn" class="hil-topbar-btn" type="button" aria-controls="hil-drawer" aria-expanded="false" hidden></button><button id="module-status-btn" class="module-chip" type="button" aria-controls="module-dialog" aria-haspopup="dialog" hidden>模块 —</button><span class="pip" id="conn-pip"></span><span id="conn">连接中</span></div></header>
+<aside id="hil-attention-bar" class="hil-bar" role="region" aria-label="人机协同提醒" aria-live="polite" hidden></aside>
 <main id="main">
 <div class="heading"><div><p class="context"><span class="env-icon" aria-hidden="true">◈</span><span id="env">ROS 2</span><span class="slash">/</span><span id="robot">Edge</span></p><h1 id="page-title">机器人观测台</h1></div><div class="heading-right"><div class="clock"><span id="clock-label">状态更新时间</span><strong id="clock">—</strong></div><button id="open-task" class="primary">＋ 下发任务</button></div></div>
 <aside id="history-bar" class="history-bar" hidden><span id="history-msg"></span><div><a id="replay-review" class="more" hidden>返回本次复盘</a> <button id="resume">返回实时</button></div></aside>
 <div id="notice" role="status" class="notice" hidden></div>
+<div id="calibration-open-notice" role="status" class="notice" hidden>浏览器未能自动打开标定工位。<a id="calibration-open-link">打开本次标定工位 ↗</a></div>
+<section id="calibration" aria-label="传感器标定" hidden>
+<div id="calibration-empty" class="panel cal-empty" hidden><p id="calibration-empty-msg">当前站点未启用传感器标定工位。</p></div>
 <aside id="calibration-panel" class="cal-panel" aria-label="传感器标定" hidden>
   <header class="cal-head"><div aria-live="polite"><strong id="calibration-title"></strong> <span id="calibration-message"></span></div>
     <button id="calibration-draft" type="button" hidden>填写标定任务</button></header>
@@ -25,7 +30,72 @@
         <p id="cal-guidance" aria-live="polite"></p>
         <dl id="cal-readings"></dl>
         <p id="cal-result" aria-live="polite"></p><a id="cal-download" hidden download="calibration-capture.avi">下载最近录制的片段（AVI）</a>
-        <button id="cal-resume" type="button" hidden>板已就位，续办原步骤</button><span id="cal-resume-note" role="status"></span>
+        <div class="cal-actions-row">
+          <button id="cal-resume" type="button" hidden>板已就位，续办原步骤</button>
+          <button id="cal-zone-clear" type="button" hidden>我已退出车辆运动区域，允许继续换位</button>
+          <button id="cal-user-resume" type="button" class="primary btn-resume" hidden>恢复标定任务</button>
+          <button id="cal-pause" type="button" class="btn-pause" hidden>暂停标定任务</button>
+        </div><span id="cal-resume-note" role="status"></span>
+      </div>
+    </div>
+    <div id="cal-raw-workbench" class="cal-workbench cal-raw-workbench" aria-label="前向雷达与相机原始信号标定视图">
+      <div class="cal-raw-head">
+        <div class="cal-raw-title">
+          <strong>前向 MID-360 × D435 原始信号与外参重投影</strong>
+          <span id="studio-raw-badge" class="badge">检查原始信号流…</span>
+          <span id="studio-align-badge" class="badge">初始化中</span>
+        </div>
+        <p id="studio-align-detail" class="cal-raw-detail">仅消费前向雷达原始驱动点云与前视彩色原始帧，屏蔽滤波以保障四孔圆缘与外参解算精度。</p>
+      </div>
+      <div class="cal-raw-stage">
+        <div class="cal-subcard">
+          <div class="cal-subhead">
+            <div><strong>前视 D435 原始彩色流 + ArUco &amp; 雷达四孔重投影</strong><span id="rgb-meta" class="cal-submeta">等待相机数据…</span></div>
+            <div class="cal-mode-tabs" role="group" aria-label="外参重投影源">
+              <button type="button" data-proj-mode="auto" aria-pressed="true">自动最优外参</button>
+              <button type="button" data-proj-mode="nominal" aria-pressed="false">标称先验对照</button>
+              <button type="button" data-proj-mode="off" aria-pressed="false">仅看 ArUco</button>
+            </div>
+          </div>
+          <div class="cal-raw-canvas-wrap">
+            <canvas id="studio-rgb-canvas" width="640" height="480" aria-label="前视相机原始画面及雷达四孔重投影叠加"></canvas>
+            <span id="rgb-empty" class="cal-canvas-empty">等待 D435 原始彩色帧…</span>
+          </div>
+          <p id="rgb-overlay-summary" class="cal-inspect-bar">绿色：相机角码与 PnP 孔位；橙色：前向原始雷达点云与拟合四孔经外参投影</p>
+        </div>
+        <div class="cal-subcard">
+          <div class="cal-subhead">
+            <div><strong>前向 MID-360 原始未滤波三维点云 &amp; 共视视锥</strong><span id="lidar-meta" class="cal-submeta">等待原生驱动点云…</span></div>
+            <div class="cal-raw-tools">
+              <div class="cal-mode-tabs" role="group" aria-label="点云着色模式">
+                <button type="button" data-cloud-color="board" aria-pressed="true">靶板高亮</button>
+                <button type="button" data-cloud-color="intensity" aria-pressed="false">原始反射率</button>
+                <button type="button" data-cloud-color="tag" aria-pressed="false">原始 Tag</button>
+              </div>
+              <div class="cal-mode-tabs" role="group" aria-label="三维视角预设">
+                <button type="button" id="view-front">车头</button>
+                <button type="button" id="view-target">对准靶板</button>
+                <button type="button" id="view-top">俯视</button>
+                <button type="button" id="view-reset">复位</button>
+              </div>
+            </div>
+          </div>
+          <div class="cal-raw-canvas-wrap">
+            <canvas id="studio-lidar-canvas" width="720" height="540" tabindex="0" aria-label="前向 MID-360 原始未滤波三维点云与四孔检测结果"></canvas>
+            <span id="lidar-empty" class="cal-canvas-empty">等待前向雷达原始点云…</span>
+          </div>
+          <p class="cal-inspect-bar">左键拖转 · 右键平移 · 滚轮缩放 | 青色框：D435 视锥 | 黄色线：前雷达 [-7°, +52°] | 绿环：拟合四孔</p>
+        </div>
+      </div>
+      <div class="cal-raw-cards">
+        <div class="cal-subcard">
+          <div class="cal-subhead"><strong>原始信号链路审计</strong><span id="audit-chip" class="badge">—</span></div>
+          <dl id="audit-dl" class="cal-raw-kv"></dl>
+        </div>
+        <div class="cal-subcard">
+          <div class="cal-subhead"><div><strong>外参解算与独立留出核验</strong><span id="extrinsic-source-label" class="cal-submeta">当前使用：标称安装先验</span></div><button id="btn-copy-extrinsic" type="button" class="cal-mini-btn">复制 JSON</button></div>
+          <dl id="extrinsic-dl" class="cal-raw-kv"></dl>
+        </div>
       </div>
     </div>
     <div id="cal-live-workbench" class="cal-workbench" hidden>
@@ -88,6 +158,7 @@
   </section>
   <footer class="cal-clock"><span id="calibration-clock" aria-live="polite"></span><button id="clock-draft" type="button" hidden>填写时间标定任务</button></footer>
 </aside>
+</section>
 <section id="sessions" aria-label="任务会话" hidden>
   <div class="session-live"><div><span class="session-live-label">实时观测</span><strong id="session-motion">正在连接机器人…</strong><span id="session-live-time"></span></div><a href="#monitor">查看机器人与地图 →</a></div>
   <div class="session-filters" aria-label="任务分类">
@@ -104,7 +175,7 @@
       <div class="pager"><button id="session-prev" disabled>上一页</button><span id="session-page"></span><button id="session-next" disabled>下一页</button></div>
     </aside>
     <article class="panel session-reader" id="session-reader" aria-busy="false">
-      <div class="session-reader-header"><span id="session-state" class="badge">等待选择</span><div class="session-actions"><button id="session-switch-task" aria-controls="session-list">切换任务</button><button id="session-refresh">刷新</button><a id="session-markdown" download="task-session.md" hidden>下载 Markdown ↓</a></div></div>
+      <div class="session-reader-header"><span id="session-state" class="badge">等待选择</span><div class="session-actions"><button id="session-pause" type="button" class="btn-pause" hidden>暂停任务</button><button id="session-resume" type="button" class="primary btn-resume" hidden>恢复任务</button><button id="session-switch-task" aria-controls="session-list">切换任务</button><button id="session-refresh">刷新</button><a id="session-markdown" download="task-session.md" hidden>下载 Markdown ↓</a></div></div>
       <div class="session-intro"><h2 id="session-goal">选择一项任务，阅读执行过程</h2><p id="session-headline"></p><p id="session-dates"></p><p id="session-provider" hidden></p></div>
       <p id="session-notice" class="session-notice" role="status" hidden></p>
       <div id="session-fallback" class="session-fallback" hidden><a id="session-fallback-review">查看任务与执行时间线 →</a><a id="session-fallback-events" href="#events">打开原始事件 →</a></div>
@@ -116,21 +187,83 @@
   </div>
 </section>
 <section id="monitor" aria-label="实时监控">
-<div class="metrics"><div class="metric"><span>融合位置 <small>m</small></span><strong id="metric-pos">—</strong></div><div class="metric"><span>航向角 <small>°</small></span><strong id="metric-yaw">—</strong></div><div class="metric"><span>轮式里程计速度 <small>m/s</small></span><strong id="metric-speed">—</strong></div><div class="metric"><span>当前动作</span><strong class="op" id="metric-action">—</strong></div></div>
+<div class="metrics">
+<div class="metric" data-metric="pos"><span class="metric-label">融合位置<i class="metric-state" id="metric-state-pos" data-state="idle" aria-hidden="true"></i></span><strong class="metric-value"><span class="axis"><i>X</i><b id="metric-pos">—</b></span><span class="axis"><i>Y</i><b id="metric-pos-y">—</b></span><small>m</small></strong><svg class="metric-spark" id="metric-spark-pos" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg><div class="metric-trend-note" id="metric-note-pos" hidden>回放</div></div>
+<div class="metric" data-metric="yaw"><span class="metric-label">航向角<i class="metric-state" id="metric-state-yaw" data-state="idle" aria-hidden="true"></i></span><strong class="metric-value"><b id="metric-yaw">—</b><small>°</small></strong><svg class="metric-spark" id="metric-spark-yaw" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg><div class="metric-trend-note" id="metric-note-yaw" hidden>回放</div></div>
+<div class="metric" data-metric="speed"><span class="metric-label">轮式里程计速度<i class="metric-state" id="metric-state-speed" data-state="idle" aria-hidden="true"></i></span><strong class="metric-value"><b id="metric-speed">—</b><small>m/s</small></strong><svg class="metric-spark" id="metric-spark-speed" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg><div class="metric-trend-note" id="metric-note-speed" hidden>回放</div></div>
+<div class="metric" data-metric="action"><span class="metric-label">当前动作</span><strong class="metric-value op" id="metric-action">—</strong></div>
+</div>
 <div id="source-freshness-strip" class="freshness-strip" aria-label="多传感器实时新鲜度"></div>
 <div class="workspace">
-<section class="panel map-panel"><div class="panel-header"><div class="panel-label"><i class="glyph" data-icon="map"></i><h2>环境地图</h2></div><span id="map-frame" class="tag mono">—</span></div>
-<div class="map-stage" id="map-stage"><canvas id="map" aria-label="机器人位置、轨迹、激光命中点与占据栅格地图"></canvas><div id="map-empty" class="canvas-empty">等待位置或地图数据</div><div class="map-tools"><button id="zoom-in" aria-label="放大地图" title="放大地图">+</button><button id="zoom-out" aria-label="缩小地图" title="缩小地图">−</button><button id="fit" aria-label="适应地图" title="适应地图">⌖</button></div><div class="scale"><i id="scale-line"></i><span id="scale-text">1 m</span></div></div>
-<p id="map-inspect" class="map-inspect">移动光标或点击地图拾取世界坐标、占据值与最近障碍净距</p>
-<div id="scene-info" class="scene-info" hidden><span id="scene-zone"></span><span id="scene-source"></span></div><div class="layer-list" id="layer-list"><label id="semantics-label" hidden><input type="checkbox" data-layer="semantics" checked><i class="sym zone"></i>先验分区与地标</label><label><input type="checkbox" data-layer="grid" checked><i class="sym grid"></i>实测占据栅格</label><label><input type="checkbox" data-layer="clearance"><i class="sym clearance"></i>安全净空热力层</label><label><input type="checkbox" data-layer="scan" checked><i class="sym hit"></i>实测激光点</label><label><input type="checkbox" data-layer="trail" checked><i class="sym path"></i>融合轨迹</label><label id="truth-label"><input type="checkbox" data-layer="truth"><i class="sym truth"></i>仿真真值</label></div><p id="map-notes" class="panel-note"></p></section>
+<section class="panel map-panel">
+<div class="panel-header monitor-map-header" data-slot="map"><div class="panel-label"><i class="glyph" data-icon="map"></i><h2>感知地图</h2><span id="map-frame" class="tag mono">—</span></div><div id="monitor-calibration"></div></div>
+<section id="scan-map-tools" aria-label="扫描会话地图">
+  <div class="scan-map-row"><label>地图 <select id="scan-map-list"><option value="">实时局部感知</option></select></label>
+    <button id="scan-start" type="button">开始扫描</button><button id="scan-pause" type="button" hidden>暂停扫描</button>
+    <button id="scan-resume" type="button" hidden>继续扫描</button><button id="scan-end" type="button" hidden>结束并保存</button>
+    <span id="scan-map-status" role="status">正在查询扫描会话</span></div>
+  <div class="scan-map-row" id="scan-layer-tools" hidden><button id="scan-fit" type="button">全图</button>
+    <button id="scan-follow" type="button" aria-pressed="false">跟随车辆</button>
+    <label><input type="checkbox" data-scan-layer="global" checked>累计图</label>
+    <label><input type="checkbox" data-scan-layer="local" checked>局部图</label>
+    <label><input type="checkbox" data-scan-layer="trail" checked>实测轨迹</label>
+    <label><input type="checkbox" data-scan-layer="markers" checked>语义</label></div>
+</section>
+<div class="monitor-layout"><div class="monitor-plot">
+<div id="monitor-six-map-deck" class="monitor-six-map-deck" role="tablist" aria-label="六层 ROAM 多模态三维地图切换">
+  <button type="button" class="monitor-atlas-card" role="tab" data-monitor-atlas="occupancy" aria-selected="true"><strong>1 占据建图</strong><span>三维栅格与点云</span></button>
+  <button type="button" class="monitor-atlas-card" role="tab" data-monitor-atlas="landmarks" aria-selected="false"><strong>2 语义地标</strong><span>三维立柱与入口</span></button>
+  <button type="button" class="monitor-atlas-card" role="tab" data-monitor-atlas="safety_envelope" aria-selected="false"><strong>3 安全包络</strong><span>净空热力与禁区</span></button>
+  <button type="button" class="monitor-atlas-card" role="tab" data-monitor-atlas="roam" aria-selected="false"><strong>4 ROAM 代价</strong><span>四通道可通行性</span></button>
+  <button type="button" class="monitor-atlas-card" role="tab" data-monitor-atlas="orthophoto" aria-selected="false"><strong>5 实景真彩</strong><span>RGB 融合与叠透</span></button>
+  <button type="button" class="monitor-atlas-card" role="tab" data-monitor-atlas="topology" aria-selected="false"><strong>6 语义拓扑</strong><span>分区·路网·指令</span></button>
+</div>
+<div id="monitor-atlas-bar" class="monitor-atlas-bar" hidden>
+  <div id="monitor-atlas-roam-controls" class="monitor-atlas-group" hidden>
+    <div class="monitor-atlas-seg" role="group" aria-label="ROAM 四通道切换">
+      <button type="button" data-roam-sub="admitted" aria-pressed="true">单调准入</button>
+      <button type="button" data-roam-sub="steppable" aria-pressed="false">Steppable</button>
+      <button type="button" data-roam-sub="risk" aria-pressed="false">Risk 风险</button>
+      <button type="button" data-roam-sub="preferred" aria-pressed="false">Preferred</button>
+    </div>
+    <div class="monitor-atlas-seg" role="group" aria-label="底盘越障构型">
+      <button type="button" data-roam-loco="lingao_wheeled" aria-pressed="true">灵遨轮式 (≥0.70)</button>
+      <button type="button" data-roam-loco="quadruped_legged" aria-pressed="false">四足 Go1 (≥0.35)</button>
+    </div>
+  </div>
+  <div id="monitor-atlas-env-controls" class="monitor-atlas-group" hidden>
+    <label class="monitor-atlas-slider">安全走廊裕度 <input id="monitor-env-range" type="range" min="0.35" max="1.00" step="0.05" value="0.55"><strong id="monitor-env-val">0.55 m</strong></label>
+  </div>
+  <div id="monitor-atlas-ortho-controls" class="monitor-atlas-group" hidden>
+    <label class="monitor-atlas-slider">底格叠透率 <input id="monitor-ortho-range" type="range" min="10" max="100" step="5" value="65"><strong id="monitor-ortho-val">65%</strong></label>
+  </div>
+  <span id="monitor-atlas-summary" class="monitor-atlas-summary"></span>
+  <a href="./exploration-mission.html" class="monitor-atlas-link">完整探索图台 ↗</a>
+</div>
+<div id="monitor-semantic-ribbon" class="monitor-semantic-ribbon" aria-label="融合语义地标与快捷自然语言任务" hidden></div>
+<div class="monitor-toolbar"><div id="monitor-view-tools"></div><label class="envelope-switch" title="显示传感器标称视场的参考轮廓"><input id="monitor-envelope" type="checkbox"><span>标称视场</span></label></div>
+<div class="map-stage" id="map-stage"><canvas id="map" aria-label="机器人位置、轨迹、激光命中点与占据栅格地图"></canvas><div id="map-empty" class="canvas-empty">等待位置或地图数据</div><div class="map-tools"><button id="zoom-in" aria-label="放大地图" title="放大地图">+</button><button id="zoom-out" aria-label="缩小地图" title="缩小地图">−</button><button id="fit" aria-label="适应地图" title="复位三维视角与平移">⌖</button></div><div class="scale"><i id="scale-line"></i><span id="scale-text">1 m</span></div></div>
+<div id="monitor-cloud-tools" class="monitor-cloud-tools">
+<label>点云着色 <select id="monitor-cloud-mode"><option value="rgb">相机真彩优先</option><option value="source">传感器来源</option><option value="height">回波高度</option></select></label>
+<span id="monitor-cloud-summary">等待三维点云</span>
+<label class="monitor-semantic-switch"><input type="checkbox" id="monitor-semantic-markers" checked>空间标签<span id="monitor-semantic-count"></span></label>
+<details id="monitor-semantic-evidence" hidden><summary>查看标签依据</summary><ul></ul></details>
+</div>
+<div id="monitor-cal-banner" class="monitor-cal-banner" role="status" hidden><span id="monitor-cal-banner-text"></span><div class="cal-banner-actions"><a id="monitor-cal-open-tab" class="cal-banner-btn" href="#calibration" hidden>新页打开标定工位 ↗</a><button type="button" id="monitor-cal-banner-action" class="cal-banner-btn">标定与融合详情</button></div></div>
+<p id="map-inspect" class="map-inspect">拖动旋转，点选回波或传感器查看详情</p>
+<p class="map-view-key" id="monitor-envelope-key" hidden><i aria-hidden="true"></i>虚线为标称视场示意，绘制半径仅供辨认方向。</p>
+</div><aside id="monitor-instruments" aria-label="传感器与方向回波">
+<figure id="monitor-color-image" hidden><figcaption>同帧 RGB<span id="monitor-color-image-size"></span></figcaption><img alt="用于本帧激光着色的相机图像"></figure>
+</aside></div>
+<div id="scene-info" class="scene-info" hidden><span id="scene-zone"></span><span id="scene-source"></span></div><div class="layer-list" id="layer-list"><label id="semantics-label" hidden><input type="checkbox" data-layer="semantics" checked><i class="sym zone"></i>先验分区与地标</label><label><input type="checkbox" data-layer="grid" checked><i class="sym grid"></i>实测占据栅格</label><label><input type="checkbox" data-layer="clearance"><i class="sym clearance"></i>安全净空热力层</label><label><input type="checkbox" data-layer="scan" checked><i class="sym hit"></i><span id="monitor-returns-label">原始点云与深度点</span></label><label><input type="checkbox" data-layer="trail" checked><i class="sym path"></i>融合轨迹</label><label><input type="checkbox" data-layer="plan" checked><i class="sym plan"></i>规划路径与走廊</label><label id="truth-label"><input type="checkbox" data-layer="truth"><i class="sym truth"></i>仿真真值</label></div><p id="map-notes" class="panel-note"></p></section>
 <div class="side">
-<section class="panel sensor-panel"><div class="panel-header"><div class="panel-label"><i class="glyph" data-icon="scan"></i><h2>传感器原始输入</h2></div></div>
+<section class="panel sensor-panel"><div class="panel-header" data-slot="sensor"><div class="panel-label"><i class="glyph" data-icon="scan"></i><h2>传感器原始输入</h2></div></div>
 <div class="segments" aria-label="选择原始输入"><button data-sensor="scan" aria-pressed="true">激光雷达</button><button data-sensor="imu" aria-pressed="false">IMU</button><button data-sensor="odom" aria-pressed="false">里程计</button></div>
 <label class="extra-select" id="extra-picker" hidden>扩展传感器<select id="extra-sensor"><option value="">选择传感器</option></select></label>
-<div class="source-meta"><code id="raw-topic">/scan</code><span id="raw-health" class="badge">等待数据</span></div>
-<div id="raw-body"><canvas id="polar" aria-label="雷达原始极坐标扫描，朝向上方"></canvas><div id="raw-values"></div></div>
+<div class="source-meta"><code id="raw-topic">/scan</code><div class="raw-meta-actions"><div id="raw-lidar-tabs" class="mini-segments" role="group" aria-label="激光雷达三维与极坐标切换"><button type="button" data-lidar-view="3d" aria-pressed="true">3D 点云</button><button type="button" data-lidar-view="2d" aria-pressed="false">2D 极坐标</button></div><span id="raw-health" class="badge">等待数据</span></div></div>
+<div id="raw-body"><div id="raw-cloud3d-wrap" class="raw-cloud3d-wrap"><canvas id="raw-cloud3d" tabindex="0" aria-label="Mid-360 三维点云视图，支持左键旋转、平移移动与滚轮缩放"></canvas></div><canvas id="polar" aria-label="雷达原始极坐标扫描，朝向上方" hidden></canvas><div id="raw-values"></div></div>
 <div class="sensor-fields" id="raw-fields"></div><p class="preview-note" id="raw-warning" hidden></p><details class="payload"><summary>查看当前采样</summary><pre id="raw-json"></pre></details></section>
-<section class="panel fusion-panel"><div class="panel-header"><div class="panel-label"><i class="glyph" data-icon="layers"></i><h2>融合感知</h2></div><span id="fusion-health" class="badge">等待数据</span></div><div class="fusion-body"><p id="fusion-desc">融合位姿与局部占据栅格</p><dl id="fusion-fields"></dl></div></section>
+<section class="panel fusion-panel"><div class="panel-header"><div class="panel-label"><i class="glyph" data-icon="layers"></i><h2>融合感知</h2></div><span id="fusion-health" class="badge">等待数据</span></div><div class="fusion-body"><p id="fusion-desc">融合位姿与局部占据栅格</p><dl id="fusion-fields"></dl><div id="fusion-clearance-card" class="fusion-clearance-card" hidden></div></div></section>
 </div></div>
 <section class="panel task-panel" id="task-panel" hidden><div class="panel-header"><div class="panel-label"><i class="glyph" data-icon="task"></i><h2>最近下发的任务</h2></div><div><button id="trace-task">查看事件</button> <button id="refresh-task">刷新结果</button></div></div><div id="task-status" class="task-status"></div></section>
 <section class="panel recent"><div class="panel-header"><div class="panel-label"><i class="glyph" data-icon="activity"></i><h2 id="recent-title">最近状态变化</h2></div><a class="more" href="#review">打开运行复盘 →</a></div><div id="recent-rows"></div></section>
@@ -167,7 +300,7 @@
     </div>
   </div>
   <article id="review-detail" hidden>
-    <div class="review-toolbar"><a href="#review">← 返回任务账本</a><button id="review-detail-refresh">刷新结果</button><a id="review-export" download="task-events.ndjson">导出归档证据 ↓</a></div>
+    <div class="review-toolbar"><a href="#review">← 返回任务账本</a><button id="review-pause" type="button" class="btn-pause" hidden>暂停任务</button><button id="review-resume" type="button" class="primary btn-resume" hidden>恢复任务</button><button id="review-detail-refresh">刷新结果</button><a id="review-export" download="task-events.ndjson">导出归档证据 ↓</a></div>
     <section class="panel" id="review-task-detail">
       <div class="review-task-intro"><span id="review-result" class="badge">读取中</span><h2 id="review-task-goal">读取任务…</h2><p id="review-task-outcome"></p></div>
       <dl id="review-identities" class="review-facts"></dl><div id="review-steps"></div>
@@ -185,4 +318,7 @@
 </main>
 <dialog id="event-modal" aria-labelledby="event-title"><div class="modal-heading"><h2 id="event-title">事件详情</h2><button id="close-modal" aria-label="关闭详情">×</button></div><p id="event-summary"></p><dl id="event-fields"></dl><details open><summary>结构化记录</summary><pre id="event-json"></pre></details><p id="replay-error" role="status"></p><button id="replay" class="primary">回放此时状态</button> <a id="event-task-review" class="download" hidden>打开所属任务 →</a></dialog>
 <dialog id="task-modal" aria-labelledby="task-title"><form id="task-form"><div class="modal-heading"><h2 id="task-title">下发自然语言任务</h2><button type="button" id="close-task" aria-label="关闭任务窗口">×</button></div><label for="task-text" class="task-label">任务说明</label><textarea id="task-text" rows="3" required maxlength="2048" placeholder="依次巡检 (0.8,0) 和 (0.8,0.7)，然后报告状态"></textarea><button id="task-example" type="button">填入巡检示例</button><div class="task-cap" id="cap-list"></div><p role="status" id="task-feedback"></p><button type="submit" class="primary" id="task-submit">下发任务</button></form></dialog>
+<dialog id="module-dialog" aria-labelledby="module-dialog-title"><div class="modal-heading"><h2 id="module-dialog-title">前端模块状态</h2><button id="module-dialog-close" aria-label="关闭模块状态">×</button></div><p id="module-dialog-summary"></p><h3>插件</h3><div id="module-dialog-plugins"></div><h3>服务</h3><div id="module-dialog-services"></div><h3>宿主错误</h3><div id="module-dialog-errors"></div><p class="module-dialog-hint">快捷键：1 任务会话 · 2 实时监控 · 3 运行复盘 · 4 事件记录 · t 主题 · m 模块状态</p></dialog>
+<div id="hil-drawer-backdrop" class="hil-backdrop" hidden></div>
+<aside id="hil-drawer" class="hil-drawer" role="dialog" aria-modal="true" aria-label="人机协同分步指引" hidden></aside>
 </body></html>

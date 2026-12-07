@@ -18,6 +18,8 @@ class WheelGyroOdometry:
         self.wheels = deque()
         self.previous = None
         self.pose = (0.,0.,0.)
+        self.gyro_bias = 0.0
+        self._bias_samples = 0
         self.on_reset()
 
     def push(self, source, stamp_ns, value):
@@ -45,14 +47,23 @@ class WheelGyroOdometry:
                 if start < self.gyro[0][0]:
                     self.reset()
                     return
-                total = 0.
+                dt_s = (end - start) * 1e-9
+                raw_total = 0.
                 for a,b in zip(self.gyro,list(self.gyro)[1:]):
                     lo,hi = max(start,a[0]),min(end,b[0])
                     if hi <= lo:
                         continue
                     slope = (b[1]-a[1])/(b[0]-a[0])
-                    total += (a[1]+slope*((lo-a[0])+(hi-a[0]))*.5)*(hi-lo)*1e-9
-                distance = .5*(v0+v1)*(end-start)*1e-9
+                    raw_total += (a[1]+slope*((lo-a[0])+(hi-a[0]))*.5)*(hi-lo)*1e-9
+                mean_w = raw_total / dt_s if dt_s > 0. else 0.
+                if abs(v0) < 0.005 and abs(v1) < 0.005 and abs(mean_w) < 0.02:
+                    self._bias_samples += 1
+                    alpha = 1.0 / min(self._bias_samples, 40)
+                    self.gyro_bias += alpha * (mean_w - self.gyro_bias)
+                    total = 0.0 if abs(mean_w - self.gyro_bias) < 0.006 else (raw_total - self.gyro_bias * dt_s)
+                else:
+                    total = raw_total - self.gyro_bias * dt_s
+                distance = .5*(v0+v1)*dt_s
                 x,y,yaw=self.pose
                 self.pose = (x+distance*math.cos(yaw+total*.5),y+distance*math.sin(yaw+total*.5),wrap_yaw(yaw+total))
             self.previous=wheel

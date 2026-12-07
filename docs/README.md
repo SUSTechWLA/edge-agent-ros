@@ -4,7 +4,7 @@
 
 | 我想做什么 | 从这里读 |
 |---|---|
-| 浏览项目全景介绍、ROAM 对比设计、六层交互地图与实测宣传片 | **[ROAM 风格项目展示主页](project-page/index.html)** · **[GitHub Wiki 全景百科](wiki/Home.md)** · [版本变更记录 (`v1.0.0`)](../CHANGELOG.md) |
+| 浏览项目全景介绍、3D 驾驶舱 UI 升级、ROAM 对比设计、六层交互地图与实测宣传片 | **[ROAM 风格项目展示主页](project-page/index.html)** · **[全景架构技术分享 Deck](architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](wiki/Home.md)** · [版本变更记录 (`v1.1.1`)](../CHANGELOG.md) |
 | 了解团队与多 AI Agent 的代码分层规范、分支治理、语义化大版本 Tag（`v1.0.0`）与发版门禁 | **[代码仓工程规范：代码、分支、版本 Tag 与多 AI 协作准则](engineering-governance.md)** · [参与贡献与发版](../CONTRIBUTING.md) |
 | 从头精读全系统每个模块、进程端口、ROS 2 话题、关键算法阈值与故障定位速查表 | **[全系统细节精读与故障定位手册](architecture/system-study-and-troubleshooting.md)** · [具身智能导航核心架构（L4 → L0）](architecture/navigation-core.md) |
 | 接入异构机器人底层 ROS 控制适配层（轮式/四足/无人机/机械臂/人形），复现三阶段闭环，或将整套自主建图与语言导航部署到实车（LingAo + Orin NX） | [异构 ROS 控制适配指南](../ros_adapter/README.md) · [三阶段全自然语言闭环验收报告](testing/end-to-end-autocal-explore-nav.md) · [SDD-067 规格](specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) · [SDD-069 实车自主就绪与 SLAM 解耦规格](specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md) |
@@ -21,7 +21,7 @@
 | 启动校园，查看四种机体、具名任务、关节测量和连通步道 | [校园部署](../scene/campus_large/README.md) · [机器人近景与验收](testing/campus-robot-view.md) · [插件边界](testing/campus-plugin.md) |
 | 给工作台加 3D 地图、相机、MID-360 或 RealSense 输入，切换本地 Qwen3 或云端 Claude / GPT-Astra / Gemini / DeepSeek 自修复与直接控车 | [云端智脑自修复与直接控车 (`SDD-070`)](specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [Wiki 专题](wiki/Cloud-Frontier-Brain-and-Direct-Control.md) · [全栈快速上手与逐项撤下](perception-model-quickstart.md) · [真实模型选工具记录](evidence/workbench-model-routing.json) |
 | 部署仿真、模型或板端，知道哪些平台已有实测 | [部署](deployment.md) · [模型配置](model.md) · [板卡验收](architecture/board-validation.md) |
-| 在观测台下发任务，交互切换全部六种多模态地图（占据/多视角语义/安全包络/ROAM 轮足越障/真彩正射/拓扑环绕），追查失败步骤 | [观测台](console.md) · [六层交互地图图谱规格](specs/SDD-068-six-layer-interactive-map-workbench.md) · [语义地图](semantic-scene.md) · [会话与按需取证](sessions.md) |
+| 在观测台使用 3D URDF 数字孪生驾驶舱（`#monitor`）、人机协同中心、一键暂停锁车、独立标定页签（`#calibration`）与六层多模态地图，追查失败步骤 | [观测台与 3D 驾驶舱手册](console.md) · [3D 驾驶舱规格 (`SDD-071`)](specs/SDD-071-interactive-digital-twin-cockpit-and-uncalibrated-local-fusion.md) · [人机协同 (`SDD-072`)](specs/SDD-072-universal-human-in-the-loop-interaction.md) · [任务暂停恢复 (`SDD-073`)](specs/SDD-073-task-pause-and-resume.md) · [六层地图 (`SDD-068`)](specs/SDD-068-six-layer-interactive-map-workbench.md) · [会话与取证](sessions.md) |
 | 看懂任务执行、资源占用、停车与重启 | [ROS 接口](v1/interfaces.md) · [任务内核](v1/core.md) · [执行网关](v1/gateway.md) |
 | 给已有系统增加 Tool、Service 或事件消费者 | [插件开发指南](plugin-development.md) · [术语和已实现的扩展点](harness-extensions.md) |
 | 让 Agent 提出工具，检查谁能发布、如何续办原任务 | [插件作者](plugin-authoring.md) · [插件管理](plugin-manager.md) |

@@ -1,0 +1,102 @@
+{
+  "scope": "isolated DDS with synthetic stationary wheel and LIO odometry",
+  "ros_distro": "jazzy",
+  "source_sha256": "12e5b3f6a0a28d08cc4840f04cc8fa791b8fc95fd2f6430f30191ff7690c128b",
+  "anchor_stamp_ns": 1796285968163317805,
+  "recovered": [
+    {
+      "injected_s": 0.45,
+      "last_stamp_ns": 1796285968211931752,
+      "first_input_ns": 1796285968685024734,
+      "first_output_ns": 1796285969207066378,
+      "receipt": {
+        "before_stamp_ns": 1796285968211931752,
+        "return_stamp_ns": 1796285968685024734,
+        "resume_stamp_ns": 1796285969207066378,
+        "witness_frames": 12,
+        "stationary_window_s": 0.522041644,
+        "stationary_frames": 12,
+        "last_twist_dispute": null,
+        "last_measurement": {
+          "role": "lio",
+          "stamp_ns": 1796285969207066378,
+          "reference_stamp_ns": 1796285968211931752,
+          "distance_m": 0.0,
+          "angle_rad": 0.0,
+          "linear_mps": 0.0,
+          "angular_radps": 0.0,
+          "reference_linear_mps": 0.0,
+          "reference_angular_radps": 0.0
+        }
+      }
+    },
+    {
+      "injected_s": 0.8,
+      "last_stamp_ns": 1796285969401405704,
+      "first_input_ns": 1796285970206644161,
+      "first_output_ns": 1796285970728248350,
+      "receipt": {
+        "before_stamp_ns": 1796285969401405704,
+        "return_stamp_ns": 1796285970206644161,
+        "resume_stamp_ns": 1796285970728248350,
+        "witness_frames": 12,
+        "stationary_window_s": 0.521604189,
+        "stationary_frames": 12,
+        "last_twist_dispute": null,
+        "last_measurement": {
+          "role": "lio",
+          "stamp_ns": 1796285970728248350,
+          "reference_stamp_ns": 1796285969401405704,
+          "distance_m": 0.0,
+          "angle_rad": 0.0,
+          "linear_mps": 0.0,
+          "angular_radps": 0.0,
+          "reference_linear_mps": 0.0,
+          "reference_angular_radps": 0.0
+        }
+      }
+    },
+    {
+      "injected_s": 0.65,
+      "last_stamp_ns": 1796285970822163794,
+      "first_input_ns": 1796285971484895112,
+      "first_output_ns": 1796285973570429294,
+      "receipt": {
+        "before_stamp_ns": 1796285970822163794,
+        "return_stamp_ns": 1796285971484895112,
+        "resume_stamp_ns": 1796285973570429294,
+        "witness_frames": 45,
+        "stationary_window_s": 2.038116562,
+        "stationary_frames": 44,
+        "last_twist_dispute": {
+          "role": "lio",
+          "stamp_ns": 1796285971484895112,
+          "reference_stamp_ns": 1796285970822163794,
+          "distance_m": 0.0,
+          "angle_rad": 0.0,
+          "linear_mps": 0.04100000000000001,
+          "angular_radps": 0.0,
+          "reference_linear_mps": 0.0,
+          "reference_angular_radps": 0.0
+        },
+        "last_measurement": {
+          "role": "lio",
+          "stamp_ns": 1796285973570429294,
+          "reference_stamp_ns": 1796285970822163794,
+          "distance_m": 0.0,
+          "angle_rad": 0.0,
+          "linear_mps": 0.0,
+          "angular_radps": 0.0,
+          "reference_linear_mps": 0.0,
+          "reference_angular_radps": 0.0
+        }
+      }
+    }
+  ],
+  "long_gap": {
+    "injected_s": 1.12,
+    "additional_outputs": 0,
+    "state": "BLOCKED",
+    "reason": "lio_stream_gap"
+  }
+}

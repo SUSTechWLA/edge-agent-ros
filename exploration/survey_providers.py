@@ -1,29 +1,35 @@
 """DSH providers for measured exploration, semantics, routes, and map publication."""
 
 import argparse
+from collections import OrderedDict
 from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler
 import json
 import logging
+import os
 from pathlib import Path
 import re
 import sqlite3
+import time
 
-from edge_contracts.occupancy import Grid, _json, finite, save_map
+from edge_contracts.hd_map_tiles import extract_corridor_subgrid
+from edge_contracts.occupancy import Grid, _json, finite, grid_cells_bytes, pack_grid_wire, save_map
 from edge_contracts.preview_http import PreviewHTTP, json_reply
+from edge_contracts.scene_graph import MAX_SCENE_ENTITIES, is_dynamic_transient
+from edge_contracts.semantic_costmap import LOCOMOTION_PROFILES
 from edge_contracts.semantic_scene import compact_scene
 from exploration.corridor_review import review_corridor
 from exploration.survey_route import route
-from exploration.survey_semantic import assess_semantics, identity, is_evidenced_marker, resolve_place
+from exploration.survey_semantic import assess_semantics, identity, is_evidenced_marker, resolve_place, resolve_place_scene
 from exploration.survey_strategy import frontier, validate_avoid_regions, xy
 from navigation.topological_patrol import plan_topological_patrol
 
 
 MAP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,119}")
 REVISION = re.compile(r"[0-9a-f]{64}")
-REQUEST_LIMIT = 2_000_000
-ROLES = {"frontier": ("/frontier",), "semantic": ("/semantic","/resolve"),
+REQUEST_LIMIT = 8_000_000
+ROLES = {"frontier": ("/frontier",), "semantic": ("/semantic", "/resolve", "/scene-query"),
          "maps": ("/publish", "/load", "/scene"), "route": ("/route",), "corridor": ("/corridor-review",),
          "topology": ("/topological-patrol",)}
 ROLES["readonly"] = tuple(path for role in ("frontier", "semantic", "route", "corridor", "topology") for path in ROLES[role])
@@ -54,6 +60,8 @@ class MapStore:
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.database = self.directory / "map-catalog.sqlite"
+        self._tiles_cache = OrderedDict()
+        self._corridor_cache = OrderedDict()
         with self.open() as db:
             db.execute("CREATE TABLE IF NOT EXISTS maps (operation TEXT PRIMARY KEY, "
                        "map_id TEXT NOT NULL, revision TEXT NOT NULL, frame TEXT NOT NULL, "
@@ -72,9 +80,11 @@ class MapStore:
         map_id, operation = body["map_id"], body["operation_id"]
         raw_grid, semantic = body["grid"], body["semantic"]
         if (not match(MAP_ID, map_id) or not identity(operation, 240) or not isinstance(semantic, list)
-                or len(semantic) > 128 or not all(candidate_valid(row) for row in semantic)
+                or len(semantic) > MAX_SCENE_ENTITIES or not all(candidate_valid(row) for row in semantic)
                 or len({row["entity_id"] for row in semantic}) != len(semantic)):
             raise ValueError("invalid_map_publication")
+        if any(is_dynamic_transient(row.get("category")) or is_dynamic_transient(row.get("name")) for row in semantic):
+            raise ValueError("dynamic_transient_forbidden_in_global_map")
         grid = Grid(raw_grid)
         if any(item["state"] == "confirmed" and not is_evidenced_marker(item, grid) for item in semantic):
             raise ValueError("confirmed_marker_evidence_invalid")
@@ -85,16 +95,72 @@ class MapStore:
         if any(not identity(metadata[key], 240) for key in ("robot_id", "calibration_id", "state", "reason")):
             raise ValueError("invalid_map_provenance")
         metadata.update(map_id=map_id, semantic=semantic)
+        if "source_scan_ref" in body:
+            ref = body["source_scan_ref"]
+            if (not isinstance(ref,dict) or set(ref) != {"id","revision","frame"} or
+                    not match(MAP_ID,ref["id"]) or not match(REVISION,ref["revision"]) or ref["frame"] != grid.frame):
+                raise ValueError("invalid_map_scan_source")
+            metadata["source_scan_ref"] = ref
+        if "survey_provenance" in body:
+            source = body["survey_provenance"]
+            if (not isinstance(source, dict) or set(source) != {"frame", "epoch_ns", "source_node", "map_source",
+                    "pose_source", "start", "farthest", "end", "track_sha256"} or source["frame"] != grid.frame or
+                    type(source["epoch_ns"]) is not int or source["epoch_ns"] <= 0 or
+                    not all(identity(source[k], 200) for k in ("source_node", "map_source", "pose_source")) or
+                    not match(REVISION, source["track_sha256"]) or
+                    not all(isinstance(source[k], list) and len(source[k]) == 3 and type(source[k][0]) is int
+                            and source[k][0] >= source["epoch_ns"] and all(finite(v) for v in source[k][1:])
+                            for k in ("start", "farthest", "end")) or
+                    not source["start"][0] <= source["farthest"][0] <= source["end"][0]):
+                raise ValueError("invalid_floor_survey_provenance")
+            metadata["survey_provenance"] = source
         if "avoid" in body:
             metadata["avoid"] = validate_avoid_regions(body["avoid"])
+
+        # Optional geo-anchored FAST-LIVO2 + GNSS HD map extensions (backward-compatible)
+        companion_blobs = {}
+        if "enu_origin" in body:
+            eo = body["enu_origin"]
+            if not (isinstance(eo, list) and len(eo) == 3 and all(finite(v) for v in eo)):
+                raise ValueError("invalid_enu_origin")
+            metadata["enu_origin"] = [float(v) for v in eo]
+        if "bounds" in body:
+            b = body["bounds"]
+            if not (isinstance(b, list) and len(b) == 4 and all(finite(v) for v in b) and b[0] < b[2] and b[1] < b[3]):
+                raise ValueError("invalid_map_bounds")
+            metadata["bounds"] = [float(v) for v in b]
+        if body.get("corridor_graph") is True:
+            metadata["corridor_graph"] = True
+        if isinstance(body.get("walk_graph"), dict):
+            metadata["walk_graph"] = body["walk_graph"]
+        if isinstance(body.get("structures"), list):
+            metadata["structures"] = body["structures"]
+        if isinstance(body.get("indoor_reloc_anchors"), list):
+            metadata["indoor_reloc_anchors"] = body["indoor_reloc_anchors"]
+        if isinstance(body.get("rectification_summary"), dict):
+            metadata["rectification_summary"] = body["rectification_summary"]
+        for comp_key, fname in (
+            ("hd_tiles", "hd_tiles.json"),
+            ("semantic_layers", "semantic_layers.json"),
+            ("indoor_reloc_grid", "indoor_reloc_grid.json"),
+            ("scene_graph", "scene_graph.json"),
+        ):
+            if isinstance(body.get(comp_key), dict):
+                raw_bytes = _json(body[comp_key])
+                companion_blobs[fname] = raw_bytes
+                metadata.setdefault("companion_sha256", {})[fname] = hashlib.sha256(raw_bytes).hexdigest()
+
         revision = indexed_signature([data, metadata])
         ref = {"id": map_id, "revision": revision, "frame": grid.frame, "digest": revision}
+        target_dir = self.directory / map_id / revision
         with self.open() as db:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT map_id, revision FROM maps WHERE operation=?", (operation,)).fetchone()
             if existing is not None and existing != (map_id, revision):
                 raise ValueError("map_operation_conflict")
-            manifest = save_map(self.directory / map_id / revision, data, metadata=metadata)
+            manifest = save_map(target_dir, data, metadata=metadata)
+            for fname, raw_bytes in companion_blobs.items():
+                (target_dir / fname).write_bytes(raw_bytes)
             if existing is None:
                 db.execute("INSERT INTO maps VALUES (?, ?, ?, ?)", (operation, map_id, revision, grid.frame))
         return {"status": "ok", "map_ref": ref, "manifest": manifest}
@@ -106,7 +172,7 @@ class MapStore:
         limit, query = body.get("limit", 4), body.get("query", "")
         if type(limit) != int or not 1 <= limit <= 6 or not isinstance(query, str) or len(query) > 96:
             raise ValueError("invalid_scene_query")
-        loaded = self.load(body)
+        loaded = self.load({"map_id": body["map_id"], "revision": body["revision"]})
         ref = loaded["map_ref"]
         query = query.strip().casefold()
         rows = []
@@ -154,15 +220,116 @@ class MapStore:
             grid = json.loads(data)
             actual = {key: hashlib.sha256((directory / key).read_bytes()).hexdigest()
                       for key in ("occupancy.json", "map.yaml", "map.pgm")}
-            valid = (actual == manifest["sha256"] and metadata["map_id"] == map_id
+            comp_expected = metadata.get("companion_sha256") or {}
+            comp_actual = {
+                fname: hashlib.sha256((directory / fname).read_bytes()).hexdigest()
+                for fname in comp_expected
+            }
+            valid = (actual == manifest["sha256"] and comp_actual == comp_expected
+                     and metadata["map_id"] == map_id
                      and metadata["operation_id"] == operation and grid["frame"] == frame
                      and indexed_signature([grid, metadata]) == revision)
             if not valid:
                 raise ValueError("map_artifact_invalid")
         except (ValueError, TypeError, OSError, KeyError) as error:
             raise ValueError("map_artifact_invalid") from error
-        return {"status": "ok", "map_ref": {"id": map_id, "revision": revision, "frame": frame, "digest": revision},
-                "manifest": manifest, "grid": grid, "semantic": metadata["semantic"], "avoid": metadata.get("avoid", [])}
+
+        ref = {"id": map_id, "revision": revision, "frame": frame, "digest": revision}
+        # Surface corridor/GNSS keys on manifest top-level for consumer compatibility while preserving manifest["metadata"]
+        enriched_manifest = dict(manifest)
+        for k in ("corridor_graph", "walk_graph", "structures", "enu_origin", "bounds", "indoor_reloc_anchors"):
+            if k in metadata and k not in enriched_manifest:
+                enriched_manifest[k] = metadata[k]
+
+        cbounds = body.get("corridor_bounds")
+        if cbounds is not None:
+            if not isinstance(cbounds, list) or len(cbounds) != 4 or not all(finite(v) for v in cbounds):
+                raise ValueError("invalid_corridor_bounds")
+            loc_prof = body.get("locomotion_profile") or "lingao_wheeled"
+            if loc_prof not in LOCOMOTION_PROFILES:
+                raise ValueError("invalid_locomotion_profile")
+            rounded = tuple(round(float(v), 2) for v in cbounds)
+            cache_key = (map_id, revision, rounded, loc_prof)
+            now_ns = max(1, int(time.time() * 1_000_000_000))
+            if cache_key in self._corridor_cache:
+                self._corridor_cache.move_to_end(cache_key)
+                sub_grid, sub_layers = self._corridor_cache[cache_key]
+            elif "hd_tiles.json" in comp_expected:
+                t_key = (map_id, revision)
+                if t_key in self._tiles_cache:
+                    self._tiles_cache.move_to_end(t_key)
+                    tiles_doc = self._tiles_cache[t_key]
+                else:
+                    tiles_doc = json.loads((directory / "hd_tiles.json").read_bytes())
+                    self._tiles_cache[t_key] = tiles_doc
+                    while len(self._tiles_cache) > 3:
+                        self._tiles_cache.popitem(last=False)
+                map_bounds = metadata.get("bounds") or tiles_doc.get("bounds")
+                built = extract_corridor_subgrid(
+                    tiles_doc,
+                    bounds=map_bounds,
+                    corridor_bounds=list(rounded),
+                    locomotion_profile=loc_prof,
+                    frame=frame,
+                )
+                sub_grid, sub_layers = built["grid"], built["semantic_layers"]
+                self._corridor_cache[cache_key] = (sub_grid, sub_layers)
+                while len(self._corridor_cache) > 16:
+                    self._corridor_cache.popitem(last=False)
+            else:
+                sub_grid, sub_layers = grid, None
+            want_bin = bool(body.get("binary_grid")) and os.environ.get("EDGE_DISABLE_BINARY_GRID") != "1"
+            inproc = bool(body.get("_inprocess"))
+            def _fmt_grid(g):
+                if not want_bin or not isinstance(g, dict):
+                    return g
+                if inproc:
+                    out_g = {k: v for k, v in g.items() if k not in ("cells", "cells_b64", "shm_grid")}
+                    out_g["cells_bin"] = grid_cells_bytes(g)
+                    return out_g
+                return pack_grid_wire(g, use_shm=True)
+
+            out_corridor = {"status": "ok", "map_ref": ref, "corridor_grid": _fmt_grid(sub_grid)}
+            if sub_layers is not None:
+                out_corridor["corridor_semantic_layers"] = {
+                    **sub_layers,
+                    "stamp_ns": now_ns,
+                    "valid_until_ns": now_ns + 7_200_000_000_000,
+                }
+            if body.get("include_reloc_anchors") and "indoor_reloc_grid.json" in comp_expected:
+                out_corridor["indoor_reloc_grid"] = _fmt_grid(json.loads((directory / "indoor_reloc_grid.json").read_bytes()))
+                out_corridor["indoor_reloc_anchors"] = metadata.get("indoor_reloc_anchors") or []
+            return out_corridor
+
+        want_bin = bool(body.get("binary_grid")) and os.environ.get("EDGE_DISABLE_BINARY_GRID") != "1"
+        inproc = bool(body.get("_inprocess"))
+        def _fmt_full_grid(g):
+            if not want_bin or not isinstance(g, dict):
+                return g
+            if inproc:
+                out_g = {k: v for k, v in g.items() if k not in ("cells", "cells_b64", "shm_grid")}
+                out_g["cells_bin"] = grid_cells_bytes(g)
+                return out_g
+            return pack_grid_wire(g, use_shm=True)
+
+        out = {
+            "status": "ok",
+            "map_ref": ref,
+            "manifest": enriched_manifest,
+            "grid": _fmt_full_grid(grid),
+            "semantic": metadata["semantic"],
+            "avoid": metadata.get("avoid", []),
+        }
+        if "semantic_layers.json" in comp_expected:
+            now_ns = max(1, int(time.time() * 1_000_000_000))
+            layers = json.loads((directory / "semantic_layers.json").read_bytes())
+            out["semantic_layers"] = {**layers, "stamp_ns": now_ns, "valid_until_ns": now_ns + 7_200_000_000_000}
+        if "scene_graph.json" in comp_expected:
+            out["scene_graph"] = json.loads((directory / "scene_graph.json").read_bytes())
+        if body.get("include_reloc_anchors") and "indoor_reloc_grid.json" in comp_expected:
+            out["indoor_reloc_grid"] = _fmt_full_grid(json.loads((directory / "indoor_reloc_grid.json").read_bytes()))
+            out["indoor_reloc_anchors"] = metadata.get("indoor_reloc_anchors") or []
+        return out
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -211,14 +378,20 @@ class Handler(BaseHTTPRequestHandler):
             super().log_message(format, *args)
 
 
-def serve(bind, port, state, role):
-    endpoints = {"/frontier": frontier, "/semantic": assess_semantics, "/resolve": resolve_place, "/route": route,
+def build_provider_endpoints(state, role="all"):
+    endpoints = {"/frontier": frontier, "/semantic": assess_semantics, "/resolve": resolve_place,
+                 "/scene-query": resolve_place_scene, "/route": route,
                  "/corridor-review": review_corridor, "/topological-patrol": plan_topological_patrol}
     if role in ("all", "maps"):
         maps = MapStore(state)
         endpoints.update({"/publish": maps.publish, "/load": maps.load, "/scene": maps.scene})
     if role != "all":
         endpoints = {path: endpoints[path] for path in ROLES[role]}
+    return endpoints
+
+
+def serve(bind, port, state, role):
+    endpoints = build_provider_endpoints(state, role)
     with PreviewHTTP((bind, port), endpoints, Handler) as server:
         server.serve_forever()
 

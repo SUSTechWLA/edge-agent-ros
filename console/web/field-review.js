@@ -278,11 +278,16 @@
   }
   function setView(view) {
     state.view = view;
+    $("workspace").hidden = !state.pages.length;
+    $("empty-state").hidden = !!state.pages.length;
     $("agent-screen").hidden = view !== "agent";
     $("sensor-screen").hidden = view !== "sensor";
     $("tab-agent").setAttribute("aria-pressed", String(view === "agent"));
     $("tab-sensor").setAttribute("aria-pressed", String(view === "sensor"));
-    put("page-title", view === "agent" ? "Agent 决策" : "感知与规划");
+    put(
+      "page-title",
+      view === "agent" ? "Agent 决策" : "感知与规划",
+    );
     if (view === "sensor") showSensor();
   }
   function drawJournal() {
@@ -859,13 +864,23 @@
       prior = state.view;
     state.doc = doc;
     state.pages = pages;
-    $("workspace").hidden = !pages.length;
-    $("empty-state").hidden = !!pages.length;
     note("");
     connection(
-      archived ? "已封存回放" : state.follow ? "跟随更新" : "任务回放",
+      archived ? "已封存回放" : doc.live_fallback ? "无归档包 · 实时服务在线" : state.follow ? "跟随更新" : "任务回放",
       "good",
     );
+    if (doc.live_fallback && !archived && !doc.runs.length) {
+      $("workspace").hidden = true;
+      $("empty-state").hidden = false;
+      if ($("empty-heading")) put("empty-heading", "当前暂无已归档的现场复核包");
+      put(
+        "empty-message",
+        "实时多传感器画面、三维局部融合地图与 Mid-360 三维点云已统一收拢至主页「实时监控」，不再在此重复展示；本页仅用于回放已封存任务的签名观测回执与分区复核。",
+      );
+      return;
+    }
+    $("workspace").hidden = !pages.length;
+    $("empty-state").hidden = !!pages.length;
     if (pages.length) {
       let i = state.follow
         ? pages.length - 1
@@ -952,5 +967,5 @@
   if (!archived)
     setInterval(() => {
       if (state.follow) refresh();
-    }, 2000);
+    }, 1500);
 })();

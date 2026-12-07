@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-03",
+  "scope": "Stationary signed-zero route commissioning from the native driver user's ROS environment after UID alignment. No nonzero command was published.",
+  "sender_uid": 1000,
+  "domain": 61,
+  "publish_hz_limit": 20,
+  "initial_observation": {
+    "seconds": 4,
+    "odom_samples": 67,
+    "last_header_age_ms": 23.642578,
+    "max_linear_mps": 0.00026860611978918314,
+    "max_angular_rps": 0.0010311176301911473
+  },
+  "route": {
+    "ordinary_input": "/cmd_vel",
+    "mux": "vehicle_mode_mux",
+    "selected_output": "/mode_mux/selected_cmd_vel",
+    "takeover": "vehicle_web_remote",
+    "safe_output": "/cmd_vel_safe",
+    "driver_subscriber": "lingao_base_driver",
+    "safe_output_publishers": ["vehicle_web_remote"]
+  },
+  "signed_zero_observed": {
+    "/cmd_vel": true,
+    "/mode_mux/selected_cmd_vel": true,
+    "/cmd_vel_safe": true
+  },
+  "native_release_observed_with_zero_inputs": true,
+  "native_stop_relatched": true,
+  "total_odom_samples": 117,
+  "max_linear_mps": 0.00035814146394841373,
+  "max_angular_rps": 0.0013748233905062008,
+  "nonzero_writes": 0,
+  "guard_and_executor_restarted": true,
+  "personnel_lock_retained": true,
+  "physical_emergency_stop_confirmed": false,
+  "moving_braking_distance_tested": false,
+  "earlier_probe": "An unbounded publish-before-spin probe failed an undivided odometry assertion before release. Independent fresh stationary observations and this bounded-rate rerun passed without relaxing thresholds; the failed subcondition was not recorded."
+}

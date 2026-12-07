@@ -1,0 +1,504 @@
+{
+  "scope": "Read-only measurements from the native driver environment, the Console before and after UID alignment, and the live Console HTTP consumer. No ROS control published or raw images/point clouds retained.",
+  "topics": {
+    "fr": "/livox/lidar_192_168_123_210",
+    "rr": "/livox/lidar_192_168_123_211",
+    "ff": "/livox/lidar_front/filtered",
+    "rf": "/livox/lidar_rear/filtered",
+    "map": "/edge/perception/map",
+    "rgb": "/camera/camera/color/image_raw",
+    "depth": "/camera/camera/aligned_depth_to_color/image_raw",
+    "scan": "/scan",
+    "odom": "/lingao/odom",
+    "quality": "/edge/perception/lidar_quality"
+  },
+  "probe": {
+    "duration_s": 12,
+    "qos": "BEST_EFFORT, VOLATILE, KEEP_LAST depth 1",
+    "writer_qos_numbers": "Each writer contains node, reliability (1=RELIABLE), durability (1=TRANSIENT_LOCAL, 2=VOLATILE). Edge console subscriptions were observed as BEST_EFFORT and VOLATILE on both filtered topics, grid map, scan, pose, RGB and depth. No edge_console node subscribed to the native raw LiDAR topics.",
+    "layout": "ROS_DOMAIN_ID=61, ROS_LOCALHOST_ONLY=1, rmw_fastrtps_cpp, host network/IPC, field perception UID 1000.",
+    "times": "Native and old Console root collected concurrently before restart. Restored Console was sampled separately after restart. Counts describe these windows, not benchmark rates. last_ms reports header age at last callback. n counts actual receipts, bytes is the last serialized ROS packet size."
+  },
+  "ros_samples": {
+    "native": {
+      "uid": 1000,
+      "result": {
+        "fr": {
+          "n": 114,
+          "bytes": 519385,
+          "last_ms": 102.9,
+          "writers": [
+            [
+              "livox_driver_node",
+              1,
+              2
+            ]
+          ]
+        },
+        "rr": {
+          "n": 105,
+          "bytes": 519385,
+          "last_ms": 104.2,
+          "writers": [
+            [
+              "livox_driver_node",
+              1,
+              2
+            ]
+          ]
+        },
+        "ff": {
+          "n": 105,
+          "bytes": 294385,
+          "last_ms": 105.8,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        },
+        "rf": {
+          "n": 78,
+          "bytes": 348487,
+          "last_ms": 111.2,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        },
+        "map": {
+          "n": 105,
+          "bytes": 57704,
+          "last_ms": 114.5,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              1
+            ]
+          ]
+        },
+        "rgb": {
+          "n": 336,
+          "bytes": 921672,
+          "last_ms": 44.6,
+          "writers": [
+            [
+              "camera",
+              1,
+              1
+            ]
+          ]
+        },
+        "depth": {
+          "n": 339,
+          "bytes": 614472,
+          "last_ms": 42.6,
+          "writers": [
+            [
+              "camera",
+              1,
+              1
+            ]
+          ]
+        },
+        "scan": {
+          "n": 106,
+          "bytes": 1504,
+          "last_ms": 107.1,
+          "writers": [
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              2
+            ],
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        },
+        "odom": {
+          "n": 229,
+          "bytes": 724,
+          "last_ms": 1.4,
+          "writers": [
+            [
+              "lingao_base_driver",
+              1,
+              2
+            ]
+          ]
+        },
+        "quality": {
+          "n": 12,
+          "bytes": 588,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    "console_root": {
+      "uid": 0,
+      "result": {
+        "fr": {
+          "n": 80,
+          "bytes": 516889,
+          "last_ms": 103.8,
+          "writers": [
+            [
+              "livox_driver_node",
+              1,
+              2
+            ]
+          ]
+        },
+        "rr": {
+          "n": 53,
+          "bytes": 519385,
+          "last_ms": 105.6,
+          "writers": [
+            [
+              "livox_driver_node",
+              1,
+              2
+            ]
+          ]
+        },
+        "ff": {
+          "n": 0,
+          "bytes": 0,
+          "writers": [
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              2
+            ]
+          ]
+        },
+        "rf": {
+          "n": 0,
+          "bytes": 0,
+          "writers": [
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              2
+            ]
+          ]
+        },
+        "map": {
+          "n": 0,
+          "bytes": 0,
+          "writers": [
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              1
+            ]
+          ]
+        },
+        "rgb": {
+          "n": 161,
+          "bytes": 921672,
+          "last_ms": 50,
+          "writers": [
+            [
+              "camera",
+              1,
+              1
+            ]
+          ]
+        },
+        "depth": {
+          "n": 251,
+          "bytes": 614472,
+          "last_ms": 47.5,
+          "writers": [
+            [
+              "camera",
+              1,
+              1
+            ]
+          ]
+        },
+        "scan": {
+          "n": 0,
+          "bytes": 0,
+          "writers": [
+            [
+              "edge_slam_gnss_bridge",
+              1,
+              2
+            ],
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              2
+            ]
+          ]
+        },
+        "odom": {
+          "n": 184,
+          "bytes": 724,
+          "last_ms": 4.3,
+          "writers": [
+            [
+              "lingao_base_driver",
+              1,
+              2
+            ]
+          ]
+        },
+        "quality": {
+          "n": 0,
+          "bytes": 0,
+          "writers": [
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    "console_restored": {
+      "uid": 1000,
+      "result": {
+        "fr": {
+          "n": 75,
+          "bytes": 519385,
+          "last_ms": 104.9,
+          "writers": [
+            [
+              "livox_driver_node",
+              1,
+              2
+            ]
+          ]
+        },
+        "rr": {
+          "n": 48,
+          "bytes": 519385,
+          "last_ms": 105.8,
+          "writers": [
+            [
+              "livox_driver_node",
+              1,
+              2
+            ]
+          ]
+        },
+        "ff": {
+          "n": 71,
+          "bytes": 294801,
+          "last_ms": 104.6,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        },
+        "rf": {
+          "n": 50,
+          "bytes": 342273,
+          "last_ms": 109.6,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        },
+        "map": {
+          "n": 78,
+          "bytes": 57704,
+          "last_ms": 117.9,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              1
+            ]
+          ]
+        },
+        "rgb": {
+          "n": 179,
+          "bytes": 921672,
+          "last_ms": 45,
+          "writers": [
+            [
+              "camera",
+              1,
+              1
+            ]
+          ]
+        },
+        "depth": {
+          "n": 232,
+          "bytes": 614472,
+          "last_ms": 42.3,
+          "writers": [
+            [
+              "camera",
+              1,
+              1
+            ]
+          ]
+        },
+        "scan": {
+          "n": 78,
+          "bytes": 1504,
+          "last_ms": 105.3,
+          "writers": [
+            [
+              "_NODE_NAME_UNKNOWN_",
+              1,
+              2
+            ],
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        },
+        "odom": {
+          "n": 200,
+          "bytes": 724,
+          "last_ms": 1.8,
+          "writers": [
+            [
+              "lingao_base_driver",
+              1,
+              2
+            ]
+          ]
+        },
+        "quality": {
+          "n": 10,
+          "bytes": 588,
+          "writers": [
+            [
+              "edge_perception",
+              1,
+              2
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "http_after": {
+    "sample_utc": "2026-12-03T05:54:59.587+00:00",
+    "grid": {
+      "topic": "/edge/perception/map",
+      "type": "nav_msgs/OccupancyGrid",
+      "available": true,
+      "age_s": 0.5344,
+      "receive_age_s": 0.5344,
+      "source_age_s": null,
+      "fresh": true,
+      "ttl_s": 5,
+      "received_at": 1796277298.7278886,
+      "stamp_s": 1796277298.1166155,
+      "rate_hz": 2.84,
+      "data": [
+        "frame",
+        "width",
+        "height",
+        "resolution",
+        "origin_x",
+        "origin_y",
+        "origin_yaw",
+        "cells"
+      ]
+    },
+    "grid_payload": {
+      "frame": "odom",
+      "width": 240,
+      "height": 240,
+      "resolution": 0.10000000149011612,
+      "origin_x": -12,
+      "origin_y": -12,
+      "origin_yaw": 0,
+      "cells": 57600
+    },
+    "local_map": {
+      "backend": "wheel_imu_local",
+      "engine": "cpp_O3",
+      "mode": "UNALIGNED",
+      "aligned": false,
+      "fast_livo2_active": false,
+      "fast_livo2_cloud_fresh": false,
+      "fast_livo2_ready": true,
+      "lidar_proc_ms": 1.111,
+      "map_proc_us": 165.3,
+      "scan_proc_us": 521,
+      "map_hz": 2.84,
+      "scan_hz": 2.89
+    },
+    "body_frame": "base_foot",
+    "local_points_packed_bytes": 51200,
+    "local_points_by_source": {
+      "0": 220,
+      "1": 140
+    },
+    "active_scan_sources": [
+      "front_mid360",
+      "rear_mid360",
+      "d435_depth"
+    ],
+    "sensor_hotspots": {
+      "d435": {
+        "fresh": true,
+        "rgb_fresh": true,
+        "depth_fresh": true,
+        "cloud_fresh": false,
+        "rgb_topic": "/camera/camera/color/image_raw",
+        "depth_topic": "/camera/camera/aligned_depth_to_color/image_raw",
+        "cloud_topic": ""
+      },
+      "front_mid360": {
+        "fresh": true,
+        "topic": "/livox/lidar_front/filtered"
+      },
+      "rear_mid360": {
+        "fresh": true,
+        "topic": "/livox/lidar_rear/filtered"
+      }
+    },
+    "front_mid360": {
+      "fresh": true,
+      "age_s": 0.84,
+      "topic": "/livox/lidar_front/filtered",
+      "display_points": 360,
+      "packed_bytes": 51200,
+      "polar_valid": 3909
+    },
+    "rear_mid360": {
+      "fresh": true,
+      "age_s": 1.22,
+      "topic": "/livox/lidar_rear/filtered",
+      "display_points": 360,
+      "packed_bytes": 51200,
+      "polar_valid": 6384
+    }
+  },
+  "limits": "The 360 low-resolution local 3D points contain 220 from front and 140 from rear. The wheel-IMU occupancy grid is a local map. FAST-LIVO2 reports inactive and unaligned. Live RGB and aligned depth are fresh while no registered RGB-D point cloud topic was reported."
+}

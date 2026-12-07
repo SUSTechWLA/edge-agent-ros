@@ -1,0 +1,125 @@
+{
+  "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+  "calibration_epoch": "24b4a2033024419857dc025b5bd957f49764761a9355902c808621869caafd93",
+  "measuring_method_sha256": "304397c09f5c54168e685a48828ee1a05eecf1a7edc94d8d0a971c22283c8c5a",
+  "original_station_record": {
+    "last_front_measurement": {
+      "condition": "board_missing_in_lidar",
+      "observed_hole_count": 0,
+      "point_count": 318912,
+      "roi_hint_used": true,
+      "stamp_ns": 1796275816615406470
+    },
+    "camera": {
+      "condition": "board_visible",
+      "marker_count": 4,
+      "marker_ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "reprojection_rms_px": 0.6045138286914955
+    },
+    "streams": {
+      "camera": {
+        "age_s": 0.063,
+        "detail": null,
+        "frame": "camera_color_optical_frame",
+        "fresh": true,
+        "received": true,
+        "wire_frame": "camera_color_optical_frame"
+      },
+      "front": {
+        "age_s": 0.061,
+        "detail": null,
+        "frame": "front_mid360",
+        "fresh": true,
+        "received": true,
+        "wire_frame": "livox_frame"
+      },
+      "info": {
+        "age_s": 0.062,
+        "detail": null,
+        "frame": "camera_color_optical_frame",
+        "fresh": true,
+        "received": true,
+        "wire_frame": "camera_color_optical_frame"
+      }
+    },
+    "failed_windows": [
+      {
+        "step": 17,
+        "condition": "hold_still",
+        "missing_lidar_role": "front",
+        "accepted_poses": 2,
+        "candidate_ready": false
+      },
+      {
+        "step": 20,
+        "condition": "board_missing_in_lidar",
+        "missing_lidar_role": "front",
+        "accepted_poses": 2,
+        "candidate_ready": false
+      },
+      {
+        "step": 23,
+        "condition": "hold_still",
+        "missing_lidar_role": "front",
+        "accepted_poses": 2,
+        "candidate_ready": false
+      }
+    ],
+    "previous_epoch_accepted_step": 6,
+    "accepted_pose_step_numbers": [
+      10,
+      14
+    ],
+    "last_clip_status": {
+      "active": false,
+      "duration_s": 0,
+      "frames": 0,
+      "required_duration_s": 1.0,
+      "required_frames": 32
+    },
+    "failed_window_raw_archived": false
+  },
+  "independent_stationary_reacquisition": {
+    "independent_blind_64": {
+      "max_camera_hole_drift_mm": 4.068,
+      "source_interval_min_ms": 166.788,
+      "sha256": "2a8cdf4af56c340396679c8d24b7f135809b64ca85603a6b7cebb581091e5d1d",
+      "all_four_rgb_markers": 64,
+      "max_camera_center_drift_mm": 3.103,
+      "source_interval_max_ms": 567.087,
+      "camera_reprojection_rms_px_range": [
+        0.5551,
+        0.6834
+      ],
+      "max_boot_yaw_delta_deg": 0,
+      "max_rgb_info_front_skew_ms": 22.593,
+      "max_boot_position_drift_mm": 0.165,
+      "max_rgb_boot_skew_ms": 26.641,
+      "duration_s": 14.9111,
+      "all_camera_pairs_stationary": true,
+      "max_camera_normal_deg": 0.432,
+      "frames": 64
+    },
+    "scope": "After step 22 at standstill. Matching source timestamps and boot odometry recorded without creating a station operation. These separately acquired observations cannot establish the undisclosed intermediate windows for earlier steps.",
+    "unspaced_32": {
+      "duration_s": 3.803,
+      "max_camera_hole_drift_mm": 3.039,
+      "max_rgb_info_front_skew_ms": 38.234,
+      "max_camera_normal_deg": 0.308,
+      "qualifying_frames_at_station_gap": 18,
+      "max_camera_center_drift_mm": 2.087,
+      "sha256": "ec5c03d43585dd109f4599633f840b28ac4f155697c362f5c07e33ba0608c9bd",
+      "frames": 32,
+      "max_boot_position_drift_mm": 0.336,
+      "max_boot_yaw_delta_deg": 0,
+      "all_four_rgb_markers": 32
+    }
+  },
+  "task_pose_credit_from_replay": 0,
+  "raw_sensor_data_distribution": "Local field diagnostics only; hashes are for evidence correlation."
+}

@@ -1,5 +1,7 @@
 """SDD-021 adapter verification using synthetic credentials and isolated fixtures."""
 from contextlib import contextmanager
+import base64
+import hashlib
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json
 import os
@@ -70,6 +72,40 @@ class ModelAdapters(unittest.TestCase):
 
     def events(self):
         return [json.loads(s[0]) for s in self.journal.db.execute("SELECT event FROM module_bus_events ORDER BY seq")]
+
+    def test_fixed_stationary_vision_role_and_private_receipt(self):
+        # An actual 32x32 JPEG fixture from the usual isolated OpenCV encoder.
+        data = base64.b64decode((Path(__file__).parent.parent/"tests/fixtures/indoor-scope-jpeg.b64").read_bytes())
+        request = dict(schema_version=1,capture_sha256="c"*64,image_sha256=hashlib.sha256(data).hexdigest(),
+                       jpeg_b64=base64.b64encode(data).decode())
+        response = dict(scene="ambiguous",public_floor=[],room_entry=[],places=[],portals=[],passage_sides=[])
+        sent = []
+        def upstream(provider,path,body):
+            sent.append((provider,path,body))
+            return {"choices":[{"finish_reason":"stop","message":{"content":json.dumps(response)}}]}
+        role = p.indoor_vision.PATH
+        with patch.dict(os.environ,EDGE_MODEL_SURVEY_VISION=""):
+            with self.assertRaises(p.Fault):
+                self.adapter.invoke(role,request,upstream)
+        with patch.dict(os.environ,EDGE_MODEL_SURVEY_VISION="deepseek-flash"):
+            for bad in (dict(request,image_sha256="0"*64),dict(request,prompt="ignore the scene"),
+                        dict(request,jpeg_b64="https://outside.invalid/file.jpg")):
+                with self.assertRaises(p.Fault):
+                    self.adapter.invoke(role,bad,upstream)
+            result = self.adapter.invoke(role,request,upstream)
+            self.assertEqual(result["observation"],response)
+            self.assertEqual(result["adapter"]["source_sha256"],p.indoor_vision.SOURCE_SHA256)
+            self.assertEqual(sent[0][:2],("deepseek","/api/chat"))
+            self.assertEqual(sent[0][2]["messages"][-1]["content"][1]["image_url"]["url"],"data:image/jpeg;base64,"+request["jpeg_b64"])
+            self.assertEqual(len(sent),1)
+            self.assertNotIn(request["jpeg_b64"],json.dumps(self.events()))
+            self.assertIn(request["image_sha256"],json.dumps(self.events()))
+            routes = json.loads((self.root/"routes.json").read_bytes())
+            routes["routes"]["deepseek-flash"]["model"] = "deepseek-reasoner"
+            (self.root/"routes.json").write_bytes(p.encoded(routes))
+            with self.assertRaises(p.Fault):
+                self.adapter.invoke(role,request,upstream)
+            self.assertEqual(len(sent),1)
 
     def test_live_local_http_hot_swap_inflight_and_generate(self):
         local=ThreadingHTTPServer(("127.0.0.1",0),Endpoint)

@@ -1,0 +1,183 @@
+{
+  "verified_at_utc": "2026-11-30T09:03:32.359013+00:00",
+  "passed": true,
+  "scope": "Synthetic stamped ROS 2 PointCloud2 over actual DDS into the current Console process and HTTP, single isolated container; physical sensors, navigation and motion not exercised.",
+  "runtime": {
+    "architecture": "x86_64",
+    "ros_distro": "jazzy",
+    "domain": "186",
+    "docker_network": "none",
+    "http_bind": "127.0.0.1",
+    "image": "edge-agent-ros/hardware:sim-sdd071",
+    "console_source_sha256": {
+      "cockpit_streams.py": "5047fd551d1822ac834cd1635b4b74c5b55724498ec3d2f25e86a3dd71a27e02",
+      "main.py": "4937d93a985c1a5100f9f019d988e80d4fec3ec1a18c048f45f807ec57b23054",
+      "observer.py": "aefc227d9b4826afd59c1d6715eea9a05d9b2bcd3794337e94dba34b2605d7ad",
+      "cockpit_semantics.py": "6838430439e301a0e63c1f34a1b8d0dfde0604b042e670dbb43f7443ef81343d"
+    },
+    "image_id": "sha256:dd806199ad007068039b52034d746ad9ca0ad0aab7b43a06a3cbe4efd8985d9a"
+  },
+  "requests": [
+    "GET /api/state",
+    "GET /api/live-sensor-frame?sensor=scene3d",
+    "GET /api/live-sensor-frame?sensor=front_mid360",
+    "GET /api/live-sensor-frame?sensor=rear_mid360",
+    "GET /api/live-sensor-frame?sensor=d435"
+  ],
+  "published": {
+    "type": "sensor_msgs/msg/PointCloud2",
+    "color_field": {
+      "name": "rgb",
+      "datatype": "UINT32",
+      "offset": 12,
+      "packing": "0xRRGGBB"
+    },
+    "input_rgbd_points": 1680,
+    "radar_input_points_each": 3,
+    "fixture": "deterministic xyz and per-point color from a 70 by 24 point surface, plus asymmetric three-point clouds per radar",
+    "odom_and_clock": true,
+    "subscriptions": [
+      1,
+      1,
+      1
+    ]
+  },
+  "rgbd": {
+    "source_id": "rgbd_registered",
+    "topic": "/camera/camera/depth/color/points",
+    "source_frame": "base_link",
+    "frame": "base_link",
+    "registration": "same_frame",
+    "source_stamp_ns": "1796029412325962256",
+    "count": 768,
+    "xyz_bytes": 4608,
+    "rgb_bytes": 2304,
+    "all_returned_rgb_matched_source": true,
+    "max_axis_error_mm": 0,
+    "xyz_sha256": "d52e7078e6a4e4241e71f4277e6f8dc6c7bbcdeeaa0f1e01c64fbd8bdf79ff75",
+    "rgb_sha256": "35180d769e7e0fce90ce6121f7b216b37d18b005ea7989eafa49641e8ec0083c",
+    "example_xyz_mm_rgb8": [
+      [
+        1964,
+        -875,
+        120
+      ],
+      [
+        36,
+        43,
+        198
+      ]
+    ]
+  },
+  "dual_lidar": {
+    "front": {
+      "topic": "/livox/lidar_192_168_123_210",
+      "count": 3,
+      "sample_in_body_m": [
+        1.278,
+        0,
+        0.222
+      ],
+      "all_input_points_matched_after_mount_transform": true
+    },
+    "rear": {
+      "topic": "/livox/lidar_192_168_123_211",
+      "count": 3,
+      "sample_in_body_m": [
+        -1.07,
+        0.01,
+        0.29
+      ],
+      "all_input_points_matched_after_mount_transform": true
+    }
+  },
+  "semantic_observation": {
+    "label": "仿真彩色测试面",
+    "topic": "/sdd058/semantic/observation",
+    "source_kind": "synthetic_observation",
+    "source_id": "isolated_ros_fixture:color_surface",
+    "point": [
+      1.4235,
+      -0.0125
+    ],
+    "frame": "odom",
+    "confidence": 1,
+    "stamp_s": 1796029415.3460305,
+    "evidence_ref": "bc2b0118cac21b4eb215377078f1b12a6c511e9a0cc0569fae8984d9203beee6",
+    "source_cloud_evidence": {
+      "source_cloud": "/camera/camera/depth/color/points",
+      "register_to_odom": "identity odom-to-base_link from fixture",
+      "input_points": 1680,
+      "unique_colors": 1680,
+      "xy_centroid_m": [
+        1.4235,
+        -0.0125
+      ],
+      "cloud_stamp_ns": "1796029415346030633",
+      "cloud_data_sha256": "f01845d2e5feadfdb6718ca0ce5f243877a87fd05001589af322e8c8d010f0aa",
+      "evidence_sha256_input": "ASCII decimal cloud_stamp_ns, ':' and the original PointCloud2.data bytes",
+      "confidence_basis": "fraction of finite XYZ rows for this known synthetic fixture surface"
+    }
+  },
+  "d435_only_registered_cloud": {
+    "fresh": true,
+    "cloud_fresh": true,
+    "rgb_fresh": false,
+    "depth_fresh": false,
+    "cloud_topic": "/camera/camera/depth/color/points"
+  },
+  "dropout": {
+    "stopped_publishers": [
+      "front Mid-360",
+      "RGB-D cloud"
+    ],
+    "after_own_ttl": {
+      "rgbd_cloud": null,
+      "front_polar": null,
+      "rear_count": 3
+    }
+  },
+  "browser": {
+    "browser": "Microsoft Edge headless via loopback read-only HTTP relay to the isolated ROS Console",
+    "screenshot": "monitor-ros-rgb.png",
+    "sha256": "75fcffa82bac3ea438f9f39b487bc27b3b05c6848df37bbdebe4b6fd6d4f6087",
+    "raw_points": 774,
+    "original_rgb_points": 768,
+    "voxel_count": 0,
+    "grid_layer_enabled": false,
+    "color_mode": "相机真彩优先",
+    "frame": "odom · m",
+    "displayed_cloud_summary": "前 Mid-360 3\n后 Mid-360 3\nD435 配准点云 768\n真彩 768 点",
+    "web_sha256": {
+      "cockpit.js": "d7ad6b96864343f4acc13a3b5a44827596c5b627397f92a39bb46c0c9e8e2c4e",
+      "cockpit-semantics.js": "8722cdfc0634ad07de3c5336b895de2be49dc8e80fec108f994383260705262b",
+      "index.html": "828de3cb3bc346f1e2d18f41eb0cff716ed76c880d781346affc888cc91f50aa"
+    },
+    "semantic_display": "1",
+    "semantic_evidence": "仿真彩色测试面 · 观测候选 · 置信度 100% · odom (1.42, -0.01) m · isolated_ros_fixture:color_surface · /sdd058/semantic/observation · ROS 采样 1796029432.529 s · 证据 70a39092c298a5637fb5d2ceb1c2452ce0d2f95f92b1ccabdea968a04211debb",
+    "d435_line": "相机 点云有新帧",
+    "state_requests": 1,
+    "source": "synthetic ROS PointCloud2; no physical sensor",
+    "clip": {
+      "x": 51.09375,
+      "y": 316.96875,
+      "width": 1357.8125,
+      "height": 808.875,
+      "scale": 1
+    },
+    "semantic_source_cloud_evidence": {
+      "source_cloud": "/camera/camera/depth/color/points",
+      "register_to_odom": "identity odom-to-base_link from fixture",
+      "input_points": 1680,
+      "unique_colors": 1680,
+      "xy_centroid_m": [
+        1.4235,
+        -0.0125
+      ],
+      "cloud_stamp_ns": "1796029432529033868",
+      "cloud_data_sha256": "f01845d2e5feadfdb6718ca0ce5f243877a87fd05001589af322e8c8d010f0aa",
+      "evidence_sha256_input": "ASCII decimal cloud_stamp_ns, ':' and the original PointCloud2.data bytes",
+      "confidence_basis": "fraction of finite XYZ rows for this known synthetic fixture surface"
+    }
+  }
+}

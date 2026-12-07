@@ -1,0 +1,293 @@
+{
+  "scope": "Physical Orin NX, stopped. Installation and read-only checks before LAN interruption on 2026-12-03 at 16:17 +08:00.",
+  "observation_basis": "Recorded from field docker compose/inspect, service GET, read-only task counts, and ROS subscriptions before disconnect. Raw field records remain on board; values labeled build or local are separate.",
+  "services": {
+    "survey-session": {
+      "image": "edge-agent-ros/hardware:field-survey-hd2-20261203",
+      "user": "1000:1000",
+      "site": "/run/edge-survey-site/site.json",
+      "site_geometry": "template bounds empty, waiting for new fresh registered stationary pose/grid",
+      "registry": "/etc/edge/hardware-autonomy/runtime",
+      "automatic_gnss_relocalization": false,
+      "state_volume": "edge-agent-hardware_survey-state",
+      "mount": "/var/lib/survey"
+    },
+    "survey-providers": {
+      "image": "edge-agent-ros/hardware:field-survey-hd2-20261203",
+      "user": "1000:1000",
+      "health": "ok",
+      "state_volume": "edge-agent-hardware_survey-maps",
+      "mount": "/var/lib/edge-survey-maps"
+    },
+    "console": {
+      "image": "edge-agent-ros/hardware:field-console-before-survey-20261203",
+      "image_sha256": "37fe828eca0a73f39da3f5888b95067b961297bb561fdb0e7c1cef9cad30ea0b",
+      "user": "1000:1000",
+      "served_scan_endpoint": "/api/scan-session",
+      "active_scan_id": null,
+      "scan_count": 0,
+      "preserved_previous_calibration_studio_mount": true,
+      "bound_files": [
+        "server/main.py",
+        "server/exploration_mission.py",
+        "web/index.html",
+        "web/app.js",
+        "web/map.js",
+        "web/cockpit.js",
+        "web/cockpit.css",
+        "web/scan-map.js"
+      ],
+      "field_verified_digest_prefixes": {
+        "server/main.py": "9b2413",
+        "server/exploration_mission.py": "b07197",
+        "web/scan-map.js": "331b"
+      }
+    },
+    "agent": {
+      "image": "edge-agent-ros/hardware:field-agent-before-survey-20261203",
+      "skill_dir": "/etc/edge/plugins/skills",
+      "legacy_tools_dir": "/etc/edge/plugins",
+      "other_mounted_bindings_preserved": true,
+      "before_and_after_state_counts": {
+        "BLOCKED": 21,
+        "PAUSED": 8,
+        "RECOVERY_REQUIRED": 3,
+        "SUCCEEDED": 6
+      },
+      "commissioned_direct_tools": {},
+      "explicit_gnss_relocalization_tool_installed_by_release": false
+    },
+    "slam-gnss-bridge": {
+      "version": "1.0.0",
+      "image": "edge-agent-ros/hardware:field-survey-hd2-20261203",
+      "user": "1000:1000",
+      "release_sha256": "787deec8ac8f58ed1728c89b89ebace6aed4569d3e84bc993cf0423a5fcdf325",
+      "aligned": false,
+      "alignment_map_ref": null,
+      "gnss_fix_fresh": false,
+      "mode": "TRACKING_UNAVAILABLE",
+      "gnss_fix_publishers": 0,
+      "raw_gga_publishers": 0,
+      "published_scan_or_cmd_vel": false,
+      "newer_1_0_1_installed": false
+    }
+  },
+  "unchanged_container_ids_verified_for": [
+    "core",
+    "gateway",
+    "perception",
+    "model-provider",
+    "edge-adapter-wheeled",
+    "view-controller",
+    "view-guard"
+  ],
+  "confirmed_service_versions": {
+    "navigation.public_scope": "1.0.2",
+    "map.load": "1.1.0",
+    "map.publish": "1.1.0",
+    "exploration.frontier": "1.1.0",
+    "map.semantic_observe": "1.0.0",
+    "map.semantic_resolve": "1.0.0",
+    "planning.survey_route": "1.7.0",
+    "planning.corridor_review": "1.6.0"
+  },
+  "dds_observed": {
+    "base_adapter_state": "BLOCKED",
+    "base_adapter_reason": "lio_recovery_moved",
+    "publishers": {
+      "/edge/localization/status": [
+        "/edge_slam_gnss_bridge"
+      ],
+      "/edge/slam/base_pose": [
+        "/fast_livo2_vehicle_pose"
+      ],
+      "/edge/perception/pose": [
+        "/edge_perception"
+      ],
+      "/scan": [
+        "/edge_perception"
+      ],
+      "/cmd_vel": [
+        "/lingao_cal_body_arbiter"
+      ],
+      "/gps/fix": [],
+      "/rtk/gngga": []
+    }
+  },
+  "scan_session": {
+    "status_endpoint": "/status",
+    "survey_tasks": [],
+    "endpoint": "/scan-session",
+    "active_scan_id": null,
+    "sessions": [],
+    "console_proxy_matched": true,
+    "new_task": false,
+    "scan_opened": false,
+    "map_reset": false,
+    "motion_requested": false,
+    "lock_changed": false
+  },
+  "calibration": {
+    "task_id": "f364369ec4ac4eb0b1770b7bb3776c50",
+    "agent_step": "verify_sensor_extrinsics",
+    "task_and_step": "SUCCEEDED",
+    "verified": true,
+    "calibration_revision": "cal.rev.670b16481eb53c82",
+    "revision": "670b16481eb53c8277d830e731d0e6fe2b38a4cd4555b6c118ba04424093c2e7",
+    "active_receipt": "/run/edge-survey-site/verified-calibration.json"
+  },
+  "build": {
+    "initial_survey_image": "sha256:d52ef1cc8835b4f7dc37cd2cfcaef9937fecea2f5240fea5735c1c3fdf4a17c6",
+    "source_overlay_tar_sha256": "9e945261005d77eea071dbe839c6880dc71a2969ee0fdd05b0f72cc09144705a",
+    "source_override_note": "The GNSS 1.0.0 release was unpacked last and verified against all nine pinned files. The staged working-tree GNSS 1.0.1 candidate is excluded from this deployment.",
+    "source_sha256": {
+      "capabilities/hardware-autonomy/fast-livo2-vehicle.slam.json": "869b43343a54e4ffd626594b847a60b63fc3d4ea4329ed0a7f6c76ac588dc588",
+      "edge_contracts/__init__.py": "dbf7df6bbee2853b9e30bc66a714651a2f6e9b1f49aaa661dc7119b1404cc4fd",
+      "edge_contracts/calibration_registry.py": "12d249366f78d58716365d9d323e7c940f85e0c4831e469ffb53802487c5b71a",
+      "edge_contracts/descriptor.py": "3765176fa50ab893308de9bef0333bf17504f50ae02bdb10a6cdd6fb0c0a5de3",
+      "edge_contracts/frontier_brain.py": "ed131a2b7d120fd97231a5bd6d0b894c53fc5511ab6b0b765fc62ec7fc4e5340",
+      "edge_contracts/gnss_enu.py": "7121768b9715642d63008010f0e1e417ee18e247a0f988a699c435af6020101a",
+      "edge_contracts/gnss_relocalization.py": "05d8f641d2e59606d0a3ea84aa2fd0b955b02b606521801088e3974530be3d4f",
+      "edge_contracts/hd_map_tiles.py": "ffcd17601c2de4286ebbc559e55f38eff4e0e02923249e73c8b73bf136efd9a7",
+      "edge_contracts/image_frames.py": "eb1606294f18aadcba49e995acbb400fd47c37759fa782edef40d49b979d0e69",
+      "edge_contracts/navigation.py": "b7fa75a47d7270003ea53d87e8603ca02cdd5fe95b3c3c319a8b9db296eb7948",
+      "edge_contracts/occupancy.py": "a2618b722d27f7a096e3bbecdf3a9e19cdf9ebaf863027c079a39c6ae491375f",
+      "edge_contracts/occupancy_windows.py": "7f10a64480f6b99fe60dbab92ada86ad93ab91febadf8f07b75c2c4675e7993f",
+      "edge_contracts/preview_http.py": "d2ba7554f513f52f64daa45a0f6fda558230587d6450153f489aa34958c8e6c4",
+      "edge_contracts/semantic_costmap.py": "eaa3fd46f5c12892823250acd0acd528480e0bab8fc916548816f0891e169556",
+      "edge_contracts/semantic_scene.py": "c11899d555a9d16c7f2747553481a6bbd7e773a0b43c25d1c65553c9b5c0b3d7",
+      "edge_contracts/service_directory.py": "ba87020d70e9b3e85c5559bae69b14944d3bacbef3e60abca43eb473f77f97a6",
+      "edge_contracts/spatial_facts.py": "2315436fa7fbc52bc5786a89378a7ac6b49bc2a1eef66cef7c5c0ff8907bf6aa",
+      "edge_contracts/trace_content.py": "cff57db3952992052cf838892fb317a913ef6c715d1c72042c2ae9af428ec824",
+      "exploration/checkpoint.py": "c3ff3ddfd9434f01ff3c1746cf724331d9793e2d227793ad54ca43b604a0e123",
+      "exploration/corridor_review.py": "e7275e4d4fc51b8ada3e4028b8fa72cc541e40adecb779399776e7b7ae541102",
+      "exploration/frontier.py": "92639a43faadfb83116122e04249dc7b8394285137b064a34b9c796bcfdd5226",
+      "exploration/local_observations.py": "772612f6e0624f2960baf851786bd2580adab7df313c4070dd046d86d2dfc0d8",
+      "exploration/scan_store.py": "06bf9080c877785bcbbbf5b3b7233c8232c250669f29a7a073aa74b130814ea3",
+      "exploration/site_config.py": "c8f5ec9a4f05a1d9298793f226fa5c3c85ef8c7fc660408bf77ea9f795da0ea3",
+      "exploration/survey_floor.py": "3b6c7bf2d941cbe4155c2da169fcea1dcc17cc3a23b515d053bc3da54a41be86",
+      "exploration/survey_freshness.py": "988e933dd01752d96866788ccf7ef3d2164a3b3d9f7e0ea7b278364fb4b336e0",
+      "exploration/survey_providers.py": "ea3c75bde3d22476c389b49e33deba79c89ea0ef5c1d2eb565d89c76ea0a11fa",
+      "exploration/survey_ros.py": "1cb7dade990e98b3cb90ab837840c33dfe9d5483564d9f66d5a5f4d3e6695c9d",
+      "exploration/survey_route.py": "4453b65874de6418d6d4895337f5853828c2cba7dea48af97f71fb42803c6112",
+      "exploration/survey_semantic.py": "c78c61b12f5e4e9a57e68b60fcdce2916034c1a20267c0a8e7edc58ddb1b02aa",
+      "exploration/survey_service.py": "a346eee05b73fb7de6965db6ec0ed5a1f52a581e93f0801035714aba382237ad",
+      "exploration/survey_session.py": "dbe91309cadcd9dde398aa84e657bc4abf6aeea351551e60fe8c1d0a9b855d2b",
+      "exploration/survey_strategy.py": "9f0edbd951c2809b76276ba048f3ea0fa2e26b6a1955675e1e77dd8d3057a79a",
+      "navigation/__init__.py": "50d4b255bf3901fb56db81af87e9a23b652ef3e31cd68d6a56c9a013177d93c3",
+      "navigation/grid_corridor.py": "c4be8f6e20d5eafa6a64070c49719012346e879360cf9dc73ff7e602f0985be3",
+      "navigation/planner.py": "1fa1338be2a85c4dcf8887cd4cfbb92882d222879ef2939144c07a451f0803ff",
+      "navigation/route_display.py": "68e27cc549023cae3ba6272207d98217c111d22fcd21859a05be3cec9bd3fef5",
+      "navigation/topological_patrol.py": "9189a57142244c59b89381568ac5fc377ea94a93bef2aca54cef76471419b59f",
+      "perception/manual_hd_map.py": "82f1960d0033f1c20eb798e9715dedffdc14cd06b27ae6ddc9f9f25db7c50cc3",
+      "perception/rgbd/pairs.py": "986fb8ae11eb378075f916c63721728247576cdeec52b860d251d8eb63246500",
+      "perception/slam_gnss_bridge.py": "dc4eb6fb0cdf09f4be159b50b04b718dd305b068433f8d33d6c7a4ee2080272f",
+      "perception/slam_map_builder.py": "ca14dbb66c7596cd7a929a93fb2941b74f750dca486bece109fc9da5f5948036",
+      "perception/tracking_gnss.py": "6817e6661dfd01b3a149fa26c0f3745f38fa57aa619b54da6c1e8469cfad9fc5",
+      "ros_adapter/__init__.py": "6f58b982671fc8a09c607f40a7c451ea702b419421ab7ff1e974ae7fb8b2822e",
+      "ros_adapter/contract.py": "8ae903c47586c48d39a494d3a9749fdd30742e528b88866d5531fef49b23b5c5",
+      "ros_adapter/slam_adapter.py": "718e358ac582656d83764d6c83aa550b5f9da54bfc3908f1b8bd014ebcce39a2"
+    },
+    "catalog_file_sha256": {
+      "catalog/runtime/indoor.public-scope.json": "ca8ec85e3556b2982f79591eae833e743eb1818ff0e9f0f33b4233269590dd91",
+      "catalog/runtime/sdd058.corridor.json": "aa7c9808c09428a876afaa4f457bf275cdc6a157b3adf759f18b83db3efb76b7",
+      "catalog/runtime/sdd058.frontier.json": "f198a36022fe5d52b27ba283c6cc934328e74927a67b18c35771d0bcfe57d83b",
+      "catalog/runtime/sdd058.map-load.json": "5e0ea30ace8445779c38d7b9fcf35720ca276492847d78d816029d88cb6ca4a3",
+      "catalog/runtime/sdd058.maps.json": "4391881a83d862a45b12d64ca412f5ea2450a056c3bcf078b5100f60ee2c72ec",
+      "catalog/runtime/sdd058.place-resolve.json": "a81fbb5d277de1d421eb8c8992e8da145b2ef38ba7e823557524d605b9444f05",
+      "catalog/runtime/sdd058.route.json": "2f20d94218ac1a66b5612837907d1340f3d35dcb2ca8cbb9cbf0aa386341bceb",
+      "catalog/runtime/sdd058.semantic.json": "a35665df96d36687114a6669f3fac84f69a39d412c70712d95ac9d6c54863dee",
+      "catalog/runtime/sdd058.topology.json": "9765a1ece1a4757e2472838929db98a4dd2ea96d33f08d8692481b14134ed258",
+      "catalog/skills/autonomous-exploration.skill.json": "42c3e81c87dd4401cfd0dfca1379ed460fa7035190ceab5a43833660204c5672",
+      "catalog/skills/scan-session.skill.json": "40e7de0c8eda9c4fcafde5acc7be24cb651481e7cc83c4d952b352af36feb46e",
+      "catalog/skills/semantic-navigation.skill.json": "7d365bb0f60600ca0257313ab1ef08345a5323e3673ce0947e1d0744bdffa4d2",
+      "catalog/tools/manage-scan-session.json": "bda1babc617e25c82e23ebd67fd2f5306c54a465ace3c4e64bc9efa1978a466a",
+      "catalog/tools/navigate-survey-place.json": "3b86d76d93f22160e0487b1e37e3bf33fcf43fab0d499a3728da48c357e69112",
+      "catalog/tools/survey-area.json": "7aed5581c2ed379aca5ad21a79c9ea462cca5c24995d55146df0b337509fe6bb"
+    },
+    "survey31_tar_sha256": "36f4c3df92422c66b713c558711f79681abe7d775786cfd2362a5e7b790ca8c3",
+    "hd_safety_tar_sha256": "7df613704ac23f5d2860d6446bf1154e76b6ed18283f363198dc435d4634156d",
+    "arm64_network_disabled_import_smoke": true
+  },
+  "recovery": {
+    "local_rollback_script": "rollback-backend.py",
+    "local_rollback_script_sha256": "912f6a25835d60ec43c9c85099be196d3d1dc1284065e7c2288745a5828800a6",
+    "subsequent_local_verification": {
+      "evidence": "rollback-local-verification.json",
+      "reproduce": "verify-rollback.py",
+      "scope": "Seven synthetic rollback transactions, seven malformed or unreachable control-owner cases, and isolated local Docker Compose configuration hash and retired-profile checks passed. The robot was not contacted and no field rollback was executed.",
+      "required_controls": "The software owner must report locked true, integer zero unsettled operations and exact task/operation public-scan-20261203-01 / public-scan-20261203-01/upgrade. The native owner must report takeover.estop true. Reconfirm the original field receipt after reconnection and have an on-site observer verify physical standstill."
+    },
+    "operator_commands_from_repository_for_a_later_stopped_maintenance_window": [
+      "scp artifacts/verification/sdd058-lingao-survey-20261203/rollback-backend.py cas@192.168.0.144:/home/cas/edge-site/releases/cal-20261203-028ZLR/survey-hd-v2/rollback/",
+      "ssh cas@192.168.0.144 python3 /home/cas/edge-site/releases/cal-20261203-028ZLR/survey-hd-v2/rollback/rollback-backend.py",
+      "ssh cas@192.168.0.144 python3 /home/cas/edge-site/releases/cal-20261203-028ZLR/survey-hd-v2/rollback/rollback-backend.py --apply"
+    ],
+    "rollback_status": "Prepared locally after disconnection; syntax checked, not transferred or executed. Reuses prior source/image snapshots, leaves all data and post-upgrade volume ownership in place, and stops the new GNSS bridge because the preceding bridge had been stopped.",
+    "compose_layer": "/home/cas/edge-site/compose.exploration-survey.yaml",
+    "release": "/home/cas/edge-site/releases/cal-20261203-028ZLR/survey-hd-v2",
+    "receipt_files": [
+      "rollback/before.json",
+      "rollback/catalog-before.json",
+      "rollback/catalog/",
+      "rollback/prior-commissioned.json",
+      "rollback/handoff.json",
+      "rollback/survey-state-owners.json",
+      "rollback/survey-maps-owners.json",
+      "console-sha.json",
+      "stage.log",
+      "install.log",
+      "install-resume.log",
+      "readonly-localization.json"
+    ],
+    "survey_state_backup": {
+      "file": "rollback/survey-state.tar",
+      "bytes": 10240,
+      "sha256_prefix": "31b9cd9b981e0cffe8cd88826652646f",
+      "complete_digest_record": "rollback/handoff.json"
+    },
+    "survey_maps_backup": {
+      "file": "rollback/survey-maps.tar",
+      "bytes": 20480,
+      "sha256": "54885390e310ecf6beca0f5099fbecca604c9bb43bfe737813e243690e15fc20"
+    },
+    "prior_survey_image_committed_from_running_container": "edge-agent-ros/hardware:field-survey-before-hd-20261203",
+    "prior_agent_image": "edge-agent-ros/hardware:field-agent-before-survey-20261203",
+    "prior_console_backup": "edge-agent-ros/hardware:field-console-before-survey-20261203",
+    "uid_handoff_detail": "Empty survey-state root reverted to UID0 on Docker empty-volume copy-up. Stopped Survey, opened with volume-nocopy, chowned its root, initialized the same ScanStore under UID1000, and verified directory and database owner UID1000. The new DB had no sessions. Both service and Console GET then returned 200 with the same empty list."
+  },
+  "pending": [
+    "Robot SSH and monitor connections disrupted. No SSH/probes after parent requested exclusive diagnosis.",
+    "Survey site bounds await confirmed new epoch and measured stationary geometry. Hardware work starts only through separately authorized normal Agent workflow.",
+    "All three commissioned bindings still disabled pending site activation. GNSS bridge 1.0.1 only prepared locally.",
+    "No autonomous exploration, navigation, scan persistence across motion, or dynamic route acceptance claimed by this field record."
+  ],
+  "reconstructed_service_bindings": {
+    "navigation.public_scope": "8c3d1e06d0b833da8bf4dc3fa05c9e8813308295adcbcb9dbd2386810b022504",
+    "map.load": "05e9bbc0713f6392b015f741bd7ad2f757e1baf33ab67bd5f2e076752ab685ca",
+    "map.publish": "9f80a377eb3659c0b186addbdb9d414b95c8a955147c0d1cc6b24ff0003c81a2",
+    "exploration.frontier": "8064736517b6527db7cd2068e384c3dca16117a509a846125697c2f49f05a14d",
+    "map.semantic_observe": "de2280de0d00130fed93eae91d21409eb916ac5d2beafad196dcf8b277e24d50",
+    "map.semantic_resolve": "634bb12e68a4ce6cc2d8a63b8f4ac0ed77fd3bddcb17a730ff07fd4a0d13f93f",
+    "planning.survey_route": "a838ccc157587b2dcedaf1355661962125752a3fed8ba657df9711846f6a94a4",
+    "planning.corridor_review": "0bc6d08ca44aea553a6ed5cbf9d76e770b85e4b53bb175ff609254f475b5425c"
+  },
+  "staged_tool_bindings": {
+    "manage_scan_session": {
+      "version": "1",
+      "binding": "6fe72fa76d7e2c33038552d692e8827824db364fa722331d640c05d80dbac402",
+      "commissioned": false
+    },
+    "navigate_survey_place": {
+      "version": "6.1",
+      "binding": "07b5eb1e2947c24c81cf3fa726c348b728e48ace58ee2648ae674ce88e5abcfd",
+      "commissioned": false
+    },
+    "survey_area": {
+      "version": "3.1",
+      "binding": "c3cbd24c29eed53b21fa636db944ea9c1bd010d395707dc3ad60b30a8911cf97",
+      "commissioned": false
+    }
+  },
+  "binding_evidence": "Calculated offline from the exact installed manifests and the pinned descriptor functions. Service versions were additionally read from the live Agent. No grant for any of the three tools was written."
+}

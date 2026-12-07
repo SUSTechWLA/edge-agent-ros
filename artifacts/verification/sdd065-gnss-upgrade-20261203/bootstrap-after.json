@@ -1,0 +1,14 @@
+{
+  "all_unknown_one_front_ray": null,
+  "all_unknown_no_scan": null,
+  "known_free_long_returns": {
+    "goal_odom_xy": [
+      1.05,
+      0.0
+    ],
+    "relative_heading_deg": 0.0,
+    "sector_clearance_m": 10.0,
+    "bootstrap_distance_m": 1.05
+  },
+  "short_returns_obstructed": null
+}

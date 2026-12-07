@@ -15,11 +15,21 @@ OBS = ("observations", "console-missions", "places", "scene-binding", "scene-out
 MOTION = ("core", "motion-sensors", "motion-world", "resilience", "agent-faults", "console-missions",
           "places", "scene-binding", "scene-outage")
 RULES = [
+    (("console/web/scan-map.js", "console/server/test_scan_session.py", "tests/scan_map.test.mjs",
+      "tests/system/scan_monitor_browser.cjs"), ("ui", "observations", "console-missions", "rover-commissioning", "plugin-isolation")),
+    (("edge_contracts/occupancy_windows.py", "exploration/checkpoint.py",
+      "exploration/survey_floor.py", "exploration/scan_store.py", "tests/test_scan_store.py",
+      "capabilities/hardware-autonomy/releases/floor-survey-v3/*",
+      "tests/test_survey_floor.py", "tests/system/floor_pose_epoch.py"),
+     ("board", "observations", "planner", "ui", "campus-world", "rover-commissioning")),
     (("client/field_plugin_*.py","perception/spatial_facts/authored_screen.py",
       "tests/test_field_plugin_*.py","tests/test_authored_screen.py","tests/system/field_author_*.py"),
      ("planner","plugin-isolation")),
     (("analysis/*","tests/test_offline_analysis.py","tests/test_conformance.py"), (R,)),
     (("tests/test_plugin_conformance.py","tests/fixtures/plugin-conformance/*"), ("board",)),
+    (("agent/skill_workflows.py", "plugins/skills/*", "tests/test_skill_workflows.py",
+      "tests/test_autonomous_sim_fault_suite.py"),
+     ("planner", "agent-contracts", "rover-commissioning", "campus-world")),
     (("agent/facts_server.py",), ("observations","board","ui")),
     (("tests/test_console_facts.py",), ("observations",)),
     (("tests/test_capability_catalog.py", "tests/test_status_plugin.py"), ("agent-contracts",)),
@@ -27,11 +37,13 @@ RULES = [
     (("edge_contracts/*",), STAGES),
     (("navigation/grid_corridor.py", "tests/test_semantic_costmap.py"), ("planner","motion-world","ui","campus-world","rover-commissioning")),
     (("calibration/intrinsic_*.py", "tests/system/gazebo_joint_calibration.py", "tests/system/intrinsic_board_operator.py",
-      "tests/system/fixed_rover_browser.cjs", "tests/system/fixed_rover_timelapse.cjs"),
+      "tests/system/fixed_rover_*.py", "tests/system/fixed_rover_browser.cjs", "tests/system/fixed_rover_timelapse.cjs"),
      ("planner","board","observations","ui","motion-world")),
-    (("navigation/target_tracking.py", "navigation/view_motion_*.py", "calibration/tracking_source.py", "calibration/view_coverage.py",
-      "tests/test_view_motion_site.py", "tests/system/fixed_motion_witness.py", "tests/system/fixed_view_coverage.py"),
-     ("planner","motion-world","rover-commissioning")),
+    (("navigation/target_tracking.py", "navigation/view_motion_*.py", "navigation/lingao_perimeter_bridge.py",
+      "calibration/tracking_source.py", "calibration/view_coverage.py", "calibration/board_deficit.py",
+      "tests/test_view_motion_site.py", "tests/test_lingao_autonomous_calibration.py",
+      "tests/system/fixed_motion_witness.py", "tests/system/fixed_view_coverage.py"),
+     ("planner","board","observations","ui","motion-world","rover-commissioning")),
     (("navigation/*.py", "perception/spatial_facts/*.py", "scripts/prepare_navigation.py",
       "scripts/prepare_perception_site.py", "examples/stationary-perception/*", "compose/stationary-perception.yaml",
       "examples/object-perception/*", "compose/object-perception.yaml", "scripts/run_object_model_isolated.sh",
@@ -53,7 +65,7 @@ RULES = [
     (("client/soft_projection_evolution.py",), ("planner", "observations", "agent-faults", "board")),
     (("tests/test_reference_utterances.py",), ("planner",)),
     (("tests/system/navigation_recording_check.py",), ("board",)),
-    (("tests/test_package_boundaries.py","tests/test_kernel.py"), (R,)),
+    (("tests/test_package_boundaries.py","tests/test_kernel.py","tests/test_task_pause_resume.py"), (R,)),
     (("agent/kernel/feedback_admission.py",), (*AGENT,"observations","board","plugin-isolation","rover-commissioning")),
     (("agent/kernel/*",), (*AGENT,"observations","board","plugin-isolation")),
     (("agent/site_pack.py","profiles/*.json","capabilities/*/pack.json","scripts/robot-plugins.sh",
@@ -75,7 +87,8 @@ RULES = [
     (("tests/system/recording_board_smoke.py","scripts/package_robot.py"), ("board",)),
     (("task_recorder/global_map.py","task_recorder/live_map.*","task_recorder/service.py",
       "tests/test_live_exploration_map.py","tests/test_recording_global_map.py"), ("board","campus-world")),
-    (("exploration/frontier.py","exploration/map_artifact.py"), ("board","campus-world","rover-commissioning")),
+    (("exploration/map_artifact.py",), ("board","campus-world","rover-commissioning")),
+    (("exploration/frontier.py","exploration/survey_strategy.py"), ("planner","board","campus-world","rover-commissioning")),
     (("task_recorder/map_view.py","task_recorder/map-view.html","tests/test_recording_map_view.py",
       "tests/system/recording_map_acceptance.py","tests/system/recording_map_browser.py",
       "tests/system/recorder_campus_binding.py","tests/system/recording_camera_fixture.py"), ("campus-world",)),
@@ -96,10 +109,12 @@ RULES = [
       "tests/system/record_long_mission.py", "tests/system/render_rover_video.py", "tests/system/mission_watch_page.py"),
      (R,)),
     (("scripts/release_robot.py", "tests/test_robot_release.py"), (R,"board")),
+    (("compose/livox-driver.yaml", "tests/test_livox_startup_quality.py"), ("board","observations","ui")),
     (("compose/calibration-*.yaml", "calibration/board_*.py", "calibration/station/recognizers/*",
       "calibration/station/tools/*", "calibration/station/plugins/*", "calibration/station/feedback.json",
       "perception/target_detection.py", "perception/target_providers.py", "tests/system/calibration_*.py", "tests/system/calibration_board_browser.cjs",
       "calibration/clock_*.py", "calibration/time_*.py", "calibration/hardware_profile.py",
+      "calibration/method_provider.py", "calibration/method_release.py", "tests/test_calibration_method_*.py",
       "scripts/calibration_station.py", "tests/test_calibration_station_cli.py",
       "calibration/camera_geometry.py", "calibration/station/hardware-clock.example.json",
       "perception/color_marker.py", "tests/test_time_*.py", "tests/test_calibration_ingress.py",
@@ -112,6 +127,10 @@ RULES = [
       "tests/test_factory_targets.py", "tests/system/factory_ros_capture.py"), ("board",)),
     (("calibration/*", "tests/test_factory_calibration.py"), ("board","rover-commissioning")),
     (("scene/campus_large/navigation/observations.launch.py",), ("observations","motion-world","ui","campus-world","rover-commissioning")),
+    (("exploration/public_scope*.py", "compose/lingao-survey-vision.yaml","tests/test_public_scope.py",
+      "tests/system/public_scope_ros.py","tests/fixtures/indoor-scope-jpeg.b64","model_provider/indoor_vision.py",
+      "capabilities/hardware-autonomy/releases/floor-survey-v3/runtime/indoor.public-scope.json"),
+     ("planner","model","observations","plugin-isolation","rover-commissioning")),
     (("exploration/survey_*.py", "exploration/corridor_review.py", "scene/campus_large/navigation/*",
       "tests/test_survey_*.py", "console/server/exploration_mission.py", "console/web/exploration-mission.*",
       "console/web/exploration-local.js", "console/web/exploration-campus.js", "console/server/campus_atlas.py",
@@ -119,6 +138,9 @@ RULES = [
       "tests/system/campus_map_camera.cjs"), ("planner", "ui", "campus-world", "rover-commissioning")),
     (("exploration/*", "tests/test_exploration_frontier.py", "tests/system/commission_exploration.py"),
      ("rover-commissioning",)),
+    (("scripts/lingao_control/vehicle-web-remote-20261031.patch", "tests/system/lingao_remote_recovery.py",
+      "tests/system/lingao_guard_rearm.py"),
+     ("board", "rover-commissioning")),
     (("perception/sensor_health/*","compose/sensor-health.yaml","tests/system/sensor_health_acceptance.py",
       "tests/system/sensor_health_restart.py","tests/test_sensor_incidents.py"),
      ("plugin-isolation",)),
@@ -138,7 +160,16 @@ RULES = [
      ("planner","observations","board","plugin-isolation","campus-world")),
     (("perception/livo_map_builder.py", "perception/slam_map_builder.py",
       "perception/rtk_livo_bridge.py", "perception/slam_gnss_bridge.py",
+      "perception/tracking_gnss.py", "tests/test_vehicle_tracking_gnss.py",
+      "edge_contracts/gnss_relocalization.py", "edge_contracts/gnss_enu.py",
+      "perception/manual_hd_map.py", "perception/las_field_importer.py",
+      "scripts/embedded_control_plane.py", "compose/orin-nx-embedded.yaml",
+      "compose/emulate-orin-nx.yaml", "compose/emulate-rk3588.yaml",
       "compose/campus-fastlivo2-rtk.yaml", "tests/test_fastlivo2_rtk_fusion.py",
+      "tests/test_outdoor_gnss_relocalization.py", "tests/system/outdoor_reloc_end_to_end_sim.py",
+      "tests/test_orin_nx_consolidation_and_las_field.py", "tests/test_sdd085_edge_consolidation.py",
+      "tests/system/real_field_las_orin_nx_sim.py",
+      "tests/test_outdoor_resource_accounting.py",
       "navigation/topological_patrol.py", "compose/campus-llm-patrol.yaml",
       "tests/test_topological_patrol.py",
       "ros_adapter/*", "ros_adapter/**/*",
@@ -147,8 +178,10 @@ RULES = [
       "compose/ros-adapter-wheeled.yaml", "compose/calibration-ros-adapter.yaml",
       "compose/hardware-autonomy.yaml", "capabilities/hardware-autonomy/*", "capabilities/hardware-autonomy/**/*",
       "compose/frontier-brain.yaml", "capabilities/frontier-brain/*", "capabilities/frontier-brain/**/*",
-      "tests/test_ros_control_adapter.py", "tests/test_end_to_end_autonomy_loop.py",
-      "tests/test_hardware_autonomy_readiness.py", "tests/test_frontier_brain_and_direct_control.py"),
+      "tests/test_ros_control_adapter.py", "tests/test_fast_livo2_pose.py", "tests/test_end_to_end_autonomy_loop.py",
+      "perception/sim_lingao_twin.py", "tests/test_bringup_selftest.py", "tests/test_cockpit_and_local_fusion.py",
+      "tests/test_hardware_autonomy_readiness.py", "tests/test_frontier_brain_and_direct_control.py",
+      "compose/lingao-survey-body.yaml", "tests/test_survey_native_guard.py", "tests/system/survey_native_guard.py"),
      ("planner", "observations", "board", "ui", "campus-world", "rover-commissioning")),
     (("perception/map3d/*", "perception/sim_station.py", "map-inputs/*", "tests/test_map3d_ros.py", "tests/test_map3d.py", "tests/test_lidar_inputs_ros.py",
       "perception/camera/*", "compose/camera*.yaml", "perception/rgbd/*", "compose/rgbd*.yaml", "tests/test_rgbd.py"),
@@ -160,7 +193,15 @@ RULES = [
      ("plugin-isolation",)),
     (("console/web/calibration-map.js", "tests/test_semantic_map_workbench.py", "tests/map_semantic_workbench.test.mjs"),
      ("planner", "ui", "campus-world", "rover-commissioning", "plugin-isolation")),
-    (("console/web/view-plugins.js","console/web/view-plugins/*"), ("ui","plugin-isolation")),
+    (("console/web/plugin-host.js", "console/web/plugins/*", "console/web/view-plugins.js",
+      "console/web/view-plugins/*", "tests/console_plugin_host.test.mjs"), ("ui", "plugin-isolation")),
+    (("console/web/app.js", "console/web/index.html", "console/web/cockpit.js", "console/web/map.js",
+      "console/web/cockpit-semantics.js", "console/web/monitor-roam-atlas.js", "console/web/lingao-urdf-model.js",
+      "console/web/review.js", "console/web/sessions.js", "console/web/interaction-center.js",
+      "console/web/calibration.js", "console/web/calibration-live.js", "console/web/calibration-preflight.js",
+      "console/web/calibration-motion.js", "console/web/calibration-studio.js",
+      "tests/system/review_browser.mjs", "tests/system/session_browser.mjs"),
+     ("ui", "plugin-isolation", "console-missions", "places")),
     (("agent/series_tools.py",), (*AGENT,"observations","board")),
     (("agent/numeric_*", "agent/read_operators.py", "profiles/region-operator-contracts.json",
       "compose/perception-operators.yaml", "compose/autonomous-read.yaml", "capabilities/perception-operators/*",
@@ -215,11 +256,22 @@ RULES = [
     (("perception/node.py",), (*OBS,"board","rover-commissioning")),
     (("console/server/*", "perception/*", "observations/*.json"), (*OBS,"board")),
     (("console/web/review.*","tests/system/review_browser.mjs"), ("ui","console-missions","places")),
-    (("console/web/*", "tests/system/console_browser.mjs"), ("ui","console-missions")),
+    (("console/web/*", "tests/system/console_browser.mjs", "tests/map_console_scan.test.mjs",
+      "tests/cockpit_semantics.test.mjs", "tests/human_interaction.test.mjs", "tests/calibration_studio.test.mjs"), ("ui","console-missions")),
+    (("console/web/theme.css", "console/web/theme.js", "scripts/console_theme_tokens.py",
+      "scripts/console_theme_screenshots.mjs", "scripts/console_theme_probe.js",
+      "tests/test_console_theme.py"), ("ui",)),
+    (("tests/test_cockpit_colored_cloud.py", "tests/test_cockpit_semantics.py",
+      "tests/test_human_interaction.py"), (*OBS, "board")),
+    (("compose/desktop-monitor.yaml", "tests/system/lingao_lidar_color_scene.py",
+      "tests/system/lingao_lidar_color_acceptance.py"), OBS),
     (("client/event_sink.py",), ("planner","observations","agent-faults","board")),
     (("sim/bridge.yaml","sim/witness.yaml","sim/world.sdf"), (*MOTION,*OBS,"rover-commissioning")),
     (("src/edge_core/*",), (*MOTION,"board","rover-commissioning")),
     (("src/edge_gateway/*",), (*MOTION,"rover-commissioning")),
+    (("src/edge_perception_cpp/*", "src/edge_perception_cpp/**/*"), (*OBS,"board","rover-commissioning")),
+    (("perception/mid360_cloud_processor.py",), (*OBS,"board")),
+    (("compose/ollama-hardware.yaml",), ("model","board")),
     (("sim/*",), MOTION),
     (("compose.hardware.yaml",".dockerignore","compose/hardware-observe.yaml","client/hardware_preflight.py","tests/test_board_preflight.py",
       "tests/system/board_smoke.py","tests/system/realsense_board.py","tests/system/navigation_contract.py"), ("board",)),
@@ -268,17 +320,54 @@ def selection(files=None):
 
 
 class TestSelection(unittest.TestCase):
+    def test_site_sensor_start_selects_board_and_monitor_consumers(self):
+        self.assertIn("board", selection(["scripts/robot.sh"])[0])
+        for path in ("compose/livox-driver.yaml", "tests/test_livox_startup_quality.py",
+                     "capabilities/hardware-autonomy/releases/livox-1.2.6-transport1/quality.py",
+                     "capabilities/hardware-autonomy/releases/lingao-sensor-start-1.0.0/start.sh",
+                     "capabilities/hardware-autonomy/releases/lingao-sensor-start-1.0.0/install.sh"):
+            selected, reason = selection([path])
+            self.assertTrue({R, "board", "observations", "ui"} <= set(selected), path)
+            self.assertNotEqual(reason[path], list(STAGES), path)
+
+    def test_scan_session_monitor_selects_spatial_and_console_consumers(self):
+        for path in ("console/web/scan-map.js", "console/server/test_scan_session.py", "tests/scan_map.test.mjs",
+                     "tests/system/scan_monitor_browser.cjs"):
+            self.assertTrue({"ui","observations","console-missions","rover-commissioning"} <= set(selection([path])[0]), path)
+
+    def test_station_direct_workflow_reaches_journal_and_dispatch_contracts(self):
+        for path in ("agent/skill_workflows.py", "plugins/skills/autonomous-exploration.skill.json"):
+            self.assertIn("agent-contracts", selection([path])[0], path)
+
+    def test_lio_pose_selects_isolated_ros_board_contract(self):
+        for path in ("ros_adapter/fast_livo2_pose.py", "tests/test_fast_livo2_pose.py"):
+            self.assertIn("board", selection([path])[0], path)
+
+    def test_site_remote_recovery_consumers(self):
+        for path in ("scripts/lingao_control/vehicle-web-remote-20261031.patch", "tests/system/lingao_remote_recovery.py",
+                     "tests/system/lingao_guard_rearm.py"):
+            self.assertEqual(set(selection([path])[0]), {"repository", "board", "rover-commissioning"})
+
     def test_guided_calibration_shared_detection(self):
         for path in ("perception/target_detection.py","compose/calibration-board.yaml",
                      "calibration/station/recognizers/checkerboard.json","tests/test_feedback_planner.py",
                      "scripts/calibration_station.py","tests/test_calibration_station_cli.py",
                      "tests/test_semantic_scene.py","agent/kernel/feedback_admission.py","calibration/view_planner.py",
                      "calibration/time_offset.py","calibration/time_pairing.py","calibration/clock_observer.py",
-                     "docker/Dockerfile.calibration-observer","calibration/hardware_profile.py"):
+                     "docker/Dockerfile.calibration-observer","calibration/hardware_profile.py",
+                     "edge_contracts/calibration_method.py","calibration/method_provider.py","calibration/method_release.py",
+                     "tests/test_calibration_method_provider.py","tests/test_calibration_method_release.py",
+                     "tests/system/calibration_hot_swap.py"):
             self.assertTrue({"planner","board","observations","plugin-isolation","ui","rover-commissioning"}
                             <= set(selection([path])[0]), path)
 
     def test_indoor_survey_runs_planner_frontend_and_commissioning(self):
+        for path in ("edge_contracts/occupancy_windows.py", "exploration/scan_store.py", "tests/test_scan_store.py",
+                     "exploration/checkpoint.py", "exploration/survey_floor.py", "tests/test_survey_floor.py",
+                     "capabilities/hardware-autonomy/releases/floor-survey-v3/survey-area.json",
+                     "tests/system/floor_pose_epoch.py"):
+            self.assertTrue({"board", "observations", "planner", "ui", "campus-world", "rover-commissioning"}
+                            <= set(selection([path])[0]), path)
         for path in ("exploration/survey_session.py", "scene/campus_large/navigation/runtime/sdd058.route.json",
                      "console/server/exploration_mission.py", "tests/system/campus_navigation_recording.cjs",
                      "tests/system/campus_map_camera.cjs", "console/web/exploration-local.js",
@@ -288,6 +377,8 @@ class TestSelection(unittest.TestCase):
                      "compose/campus-long-horizon.yaml", "tests/test_campus_long_horizon.py",
                      "perception/livo_map_builder.py", "perception/slam_map_builder.py",
                      "perception/rtk_livo_bridge.py", "perception/slam_gnss_bridge.py",
+                     "perception/tracking_gnss.py","tests/test_vehicle_tracking_gnss.py",
+                     "edge_contracts/gnss_relocalization.py","edge_contracts/gnss_enu.py",
                      "compose/campus-fastlivo2-rtk.yaml", "tests/test_fastlivo2_rtk_fusion.py",
                      "scene/campus_large/navigation/observations.launch.py", "tests/system/campus_truth_geometry.py",
                      "docker/Dockerfile.campus-lidar", "tests/system/campus_lidar_calibration.py",
@@ -327,6 +418,24 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(selection(["client/soft_projection_evolution.py"])[0],
                          [R, "planner", "observations", "agent-faults", "board"])
         self.assertEqual(selection(["tests/system/navigation_recording_check.py"])[0], [R, "board"])
+
+    def test_console_plugin_host_selects_the_ui_consumers(self):
+        for path in ("console/web/plugin-host.js", "console/web/plugins/manifest.json",
+                     "console/web/view-plugins.js", "tests/console_plugin_host.test.mjs"):
+            self.assertIn("ui", selection([path])[0], path)
+            self.assertIn("plugin-isolation", selection([path])[0], path)
+        for path in ("console/web/app.js", "console/web/index.html", "console/web/cockpit.js",
+                     "console/web/map.js", "console/web/calibration.js", "console/web/interaction-center.js",
+                     "console/web/monitor-roam-atlas.js", "console/web/scan-map.js",
+                     "console/web/calibration-map.js"):
+            self.assertIn("ui", selection([path])[0], path)
+            self.assertIn("plugin-isolation", selection([path])[0], path)
+
+    def test_console_theme_selects_the_ui_consumers(self):
+        for path in ("console/web/theme.css", "console/web/theme.js", "scripts/console_theme_tokens.py",
+                     "scripts/console_theme_screenshots.mjs", "scripts/console_theme_probe.js",
+                     "tests/test_console_theme.py"):
+            self.assertIn("ui", selection([path])[0], path)
 
     def test_console_facts_run_observations(self):
         self.assertEqual(selection(["tests/test_console_facts.py"])[0], [R, "observations"])
@@ -419,7 +528,7 @@ class TestSelection(unittest.TestCase):
             self.assertEqual(selection([f"tests/system/{name}.py"])[0], [R], name)
         self.assertEqual(selection(["tests/test_mission_recording.py"])[0], [R,"rover-commissioning"])
         self.assertEqual(selection(["tests/system/record_long_mission.py","exploration/frontier.py"])[0],
-                         [R,"board","campus-world","rover-commissioning"])
+                         [R,"planner","board","campus-world","rover-commissioning"])
 
     def test_rover_commissioning_consumers(self):
         self.assertEqual(selection(["deploy/robot/README.md"])[0], [R])
@@ -431,8 +540,9 @@ class TestSelection(unittest.TestCase):
             self.assertEqual(selection([name])[0], [R,"board"], name)
         for name in ("calibration/checks.py", "calibration/factory.py", "tests/test_factory_calibration.py"):
             self.assertEqual(selection([name])[0], [R,"board","rover-commissioning"], name)
-        for name in ("exploration/frontier.py","exploration/map_artifact.py"):
-            self.assertEqual(selection([name])[0], [R,"board","campus-world","rover-commissioning"], name)
+        self.assertEqual(selection(["exploration/map_artifact.py"])[0],[R,"board","campus-world","rover-commissioning"])
+        self.assertEqual(selection(["exploration/frontier.py"])[0],[R,"planner","board","campus-world","rover-commissioning"])
+        self.assertIn("planner",selection(["exploration/survey_strategy.py"])[0])
         for name in ("exploration/ros_sim.py",
                      "tests/test_exploration_frontier.py", "tests/system/commission_exploration.py"):
             self.assertEqual(selection([name])[0], [R,"rover-commissioning"], name)
@@ -441,12 +551,24 @@ class TestSelection(unittest.TestCase):
             self.assertIn("rover-commissioning", selection([name])[0], name)
 
     def test_map_and_model_plugin_consumers(self):
+        for path in ("exploration/public_scope_ros.py","model_provider/indoor_vision.py","compose/lingao-survey-vision.yaml"):
+            self.assertTrue({"planner","model","observations","plugin-isolation","rover-commissioning"} <= set(selection([path])[0]))
         self.assertEqual(selection(["perception/map3d/provider.py"])[0],
                          [R,"planner","observations","board","plugin-isolation","campus-world"])
         self.assertIn("campus-world", selection(["perception/map3d/web/mesh.js"])[0])
         self.assertEqual(selection(["model_provider/provider.py"])[0],[R,"planner","model","plugin-isolation"])
         self.assertEqual(selection(["tests/system/map_model_isolation.py"])[0],[R,"plugin-isolation"])
         self.assertEqual(selection(["tests/map_planar.test.mjs","tests/map_spatial.test.mjs"])[0],[R,"plugin-isolation"])
+        for path in ("console/server/cockpit_streams.py", "console/server/cockpit_semantics.py",
+                     "console/server/interaction_hub.py", "tests/test_cockpit_colored_cloud.py",
+                     "tests/test_cockpit_semantics.py", "tests/test_human_interaction.py"):
+            self.assertTrue({"observations", "board", "ui"} <= set(selection([path])[0]), path)
+        for path in ("tests/cockpit_semantics.test.mjs", "tests/map_console_scan.test.mjs",
+                     "tests/human_interaction.test.mjs"):
+            self.assertTrue({"ui", "console-missions"} <= set(selection([path])[0]), path)
+        for path in ("compose/desktop-monitor.yaml", "tests/system/lingao_lidar_color_scene.py",
+                     "tests/system/lingao_lidar_color_acceptance.py"):
+            self.assertTrue({"ui", "observations", "console-missions"} <= set(selection([path])[0]), path)
         for path in ("console/web/calibration-map.js", "tests/test_semantic_map_workbench.py",
                      "tests/map_semantic_workbench.test.mjs"):
             self.assertTrue({R, "planner", "ui", "campus-world", "rover-commissioning", "plugin-isolation"}
@@ -479,11 +601,12 @@ class TestSelection(unittest.TestCase):
         self.assertTrue({"planner","motion-world","ui","campus-world"}.issubset(
             selection(["navigation/grid_corridor.py"])[0]))
         for adapter_path in ("ros_adapter/contract.py", "ros_adapter/edge_adapter_wheeled/adapter.py",
+                             "compose/lingao-survey-body.yaml", "tests/test_survey_native_guard.py", "tests/system/survey_native_guard.py",
                              "ros_adapter/slam_adapter.py", "ros_adapter/slam_manifests/fast_livo2.json",
                              "ros_adapter/graph_inspector.py", "compose/hardware-autonomy.yaml",
                              "capabilities/hardware-autonomy/site-default.json",
                              "compose/ros-adapter-wheeled.yaml", "tests/test_ros_control_adapter.py",
-                             "tests/test_end_to_end_autonomy_loop.py", "tests/test_hardware_autonomy_readiness.py", "agent/cloud_escalation.py", "ros_adapter/frontier_direct_control.py", "frontier_harness/agent_loop.py", "frontier_harness/sandbox.py", "frontier_harness/mcp_server.py", "compose/frontier-brain.yaml", "capabilities/frontier-brain/frontier-policy.json", "tests/test_frontier_brain_and_direct_control.py"):
+                             "tests/test_end_to_end_autonomy_loop.py", "tests/test_hardware_autonomy_readiness.py", "perception/manual_hd_map.py", "perception/las_field_importer.py", "scripts/embedded_control_plane.py", "compose/orin-nx-embedded.yaml", "tests/test_orin_nx_consolidation_and_las_field.py", "tests/system/real_field_las_orin_nx_sim.py", "tests/test_outdoor_gnss_relocalization.py", "tests/system/outdoor_reloc_end_to_end_sim.py", "agent/cloud_escalation.py", "ros_adapter/frontier_direct_control.py", "ros_adapter/bringup_selftest.py", "perception/sim_lingao_twin.py", "tests/test_bringup_selftest.py", "tests/test_cockpit_and_local_fusion.py", "frontier_harness/agent_loop.py", "frontier_harness/sandbox.py", "frontier_harness/mcp_server.py", "compose/frontier-brain.yaml", "capabilities/frontier-brain/frontier-policy.json", "tests/test_frontier_brain_and_direct_control.py"):
             self.assertIn("planner", selection([adapter_path])[0], adapter_path)
         self.assertEqual(selection(["docs/specs/example.md"])[0], [R])
         self.assertEqual(selection(["CHANGELOG.md", "compose/README.md", "scripts/publish_wiki.py",
@@ -492,6 +615,8 @@ class TestSelection(unittest.TestCase):
         for path in ("src/edge_interfaces/srv/GetMission.srv","unclassified/kernel.rs",
                      ".github/workflows/ci.yml","tests/system_suite.py","compose.yaml"):
             self.assertEqual(selection([path])[0],list(STAGES))
+        self.assertEqual(selection(["tests/test_outdoor_resource_accounting.py"])[0],
+                         selection(["tests/system/outdoor_reloc_end_to_end_sim.py"])[0])
         self.assertIn("motion-world", selection(["src/edge_gateway/src/node.cpp"])[0])
         self.assertIn("places", selection(["perception/node.py"])[0])
         self.assertIn("motion-world", selection(["scene/campus.json"])[0])
@@ -515,10 +640,11 @@ class TestSelection(unittest.TestCase):
             self.assertEqual(selection([path])[0], [R,"planner","observations","agent-faults","board"])
         self.assertIn("board",selection(["plugins/derived/derived.speed_kmh.json"])[0])
         for path in ("console/web/review.js","tests/system/review_browser.mjs"):
-            self.assertEqual(selection([path])[0], [R,"console-missions","places","ui"])
-        for path in ("console/web/sessions.js", "tests/system/session_browser.mjs",
-                     "tests/system/session_evidence_acceptance.py"):
-            self.assertEqual(selection([path])[0], [R,"console-missions","places","ui"])
+            self.assertEqual(selection([path])[0], [R,"console-missions","places","ui","plugin-isolation"])
+        for path in ("console/web/sessions.js", "tests/system/session_browser.mjs"):
+            self.assertEqual(selection([path])[0], [R,"console-missions","places","ui","plugin-isolation"])
+        self.assertEqual(selection(["tests/system/session_evidence_acceptance.py"])[0],
+                         [R,"console-missions","places","ui"])
         for path in ("evidence/provider.py", "evidence/public_source.py", "client/register_evidence.py"):
             selected = selection([path])[0]
             for consumer in ("planner", "observations", "console-missions", "places", "ui", "board"):

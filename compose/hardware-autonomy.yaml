@@ -8,9 +8,20 @@ x-hw-dds: &hw-dds
   ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:-61}
   ROS_LOCALHOST_ONLY: ${EDGE_ROS_LOCALHOST_ONLY:-1}
   RMW_IMPLEMENTATION: ${EDGE_RMW:-rmw_cyclonedds_cpp}
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MALLOC_ARENA_MAX: "2"
 
+# NVIDIA Jetson Orin NX Super 16GB (8x Arm Cortex-A78AE, shared LPDDR5) resource budget:
+# Total Docker autonomy ceiling <= 3.60 CPUs & 2,336 MB RAM (memswap == mem_limit, zero NVMe swap thrash),
+# preserving >= 4.40 CPUs, ~14 GB unified RAM & 100% GPU/CUDA headroom for native FAST-LIVO2 + sensor drivers.
 services:
   core:
+    ipc: host
+    cpus: "0.35"
+    mem_limit: 192m
+    memswap_limit: 192m
+    pids_limit: 64
     environment:
       <<: *hw-dds
     volumes:
@@ -25,7 +36,7 @@ services:
       - --params-file
       - /etc/edge/hardware-site.yaml
       - -r
-      - /odom:=${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - /odom:=${EDGE_TRACKING_ODOM_TOPIC:-/edge/perception/pose}
       - -r
       - /edge/navigate_to:=${EDGE_NAV_ACTION:-/edge/navigate_to}
 
@@ -33,8 +44,13 @@ services:
     image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
     pull_policy: never
     network_mode: host
+    ipc: host
     init: true
     restart: unless-stopped
+    cpus: "0.50"
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
     environment:
       <<: *hw-dds
     volumes:
@@ -48,7 +64,7 @@ services:
       - --params-file
       - /etc/edge/hardware-site.yaml
       - -r
-      - /odom:=${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - /odom:=${EDGE_TRACKING_ODOM_TOPIC:-/edge/perception/pose}
       - -r
       - /scan:=${EDGE_SCAN_TOPIC:-/scan}
       - -r
@@ -62,19 +78,50 @@ services:
       - -p
       - scan_frame_id:=${EDGE_LASER_FRAME:-laser_link}
       - -p
-      - max_linear_mps:=${EDGE_GATEWAY_MAX_LINEAR_MPS:-0.20}
+      - max_linear_mps:=${EDGE_GATEWAY_MAX_LINEAR_MPS:-0.22}
       - -p
       - max_angular_radps:=${EDGE_GATEWAY_MAX_ANGULAR_RADPS:-0.80}
+      - -p
+      - max_linear_accel_mps2:=${EDGE_GATEWAY_MAX_LINEAR_ACCEL_MPS2:-0.45}
+      - -p
+      - max_angular_accel_radps2:=${EDGE_GATEWAY_MAX_ANGULAR_ACCEL_RADPS2:-1.60}
+      - -p
+      - enable_path_action:=true
+      - -p
+      - local_planner:=${EDGE_GATEWAY_LOCAL_PLANNER:-footprint_follow}
+      - -p
+      - trajectory_tracker:=${EDGE_GATEWAY_TRAJECTORY_TRACKER:-regulated_pursuit}
+      - -p
+      - dynamic_observer:=${EDGE_GATEWAY_DYNAMIC_OBSERVER:-none}
+      - -p
+      - dynamic_policy:=${EDGE_GATEWAY_DYNAMIC_POLICY:-none}
+      - -p
+      - vehicle_profile:=/opt/edge/src/edge_gateway/config/footprints/lingao-archive-v1.json
+      - -p
+      - footprint_margin_m:=${EDGE_GATEWAY_FOOTPRINT_MARGIN_M:-0.22}
+      - -p
+      - scan_source_id:=lingao.fused.scan
+      - -p
+      - scan_calibration:=lingao.nominal.scan.v1
+      - -p
+      - scan_origin_x_m:=${EDGE_LIDAR_X:-0.08}
+      - -p
+      - scan_range_resolution_m:=0.02
 
   edge-adapter-wheeled:
     image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
     pull_policy: never
     network_mode: host
+    ipc: host
     init: true
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    cpus: "0.25"
+    mem_limit: 160m
+    memswap_limit: 160m
+    pids_limit: 64
     tmpfs: [/tmp]
     working_dir: /opt/edge
     environment:
@@ -106,11 +153,20 @@ services:
       - ${EDGE_SCAN_TOPIC:-/scan}
 
   perception:
+    ipc: host
+    cpus: "0.75"
+    mem_limit: 384m
+    memswap_limit: 384m
+    pids_limit: 96
     environment:
       <<: *hw-dds
+    volumes:
+      - calibration-state:/var/lib/edge-calibration:ro
     command:
-      - python3
-      - /opt/edge/perception/node.py
+      - ros2
+      - run
+      - edge_perception_cpp
+      - edge_perception_node
       - --ros-args
       - -p
       - odom_topic:=${EDGE_ODOM_TOPIC:-/lingao/odom}
@@ -133,11 +189,47 @@ services:
       - -p
       - lidar_yaw:=${EDGE_LIDAR_YAW:-0.0}
       - -p
+      - scan_origin_x_m:=${EDGE_LIDAR_X:-0.08}
+      - -p
       - rolling_grid:=true
       - -p
       - grid_cells:=240
       - -p
       - resolution_m:=0.10
+      - -p
+      - map_publish_hz:=${EDGE_MAP_PUBLISH_HZ:-5.0}
+      - -p
+      - enable_mid360_filter:=true
+      - -p
+      - enable_scan_fusion:=true
+      - -p
+      - cloud_reliable_qos:=true
+      - -p
+      - enable_viz_fusion:=true
+      - -p
+      - viz_publish_hz:=${EDGE_VIZ_PUBLISH_HZ:-5.0}
+      - -p
+      - viz_preview_topic:=${EDGE_CPP_VIZ_TOPIC:-/edge/perception/viz_preview}
+      - -p
+      - viz_shm_path:=${EDGE_CPP_VIZ_SHM_PATH:-/dev/shm/edge_perception_viz.json}
+      - -p
+      - imu_summary_topic:=${EDGE_IMU_SUMMARY_TOPIC:-/edge/perception/imu_summary}
+      - -p
+      - rgb_topic:=${EDGE_RGB_TOPIC:-/camera/camera/color/image_raw}
+      - -p
+      - camera_info_topic:=${EDGE_CAMERA_INFO_TOPIC:-/camera/camera/color/camera_info}
+      - -p
+      - active_calibration_path:=${EDGE_ACTIVE_CALIBRATION_PATH:-/var/lib/edge-calibration/active_calibration.json}
+      - -p
+      - front_cloud_topic:=${EDGE_FRONT_CLOUD_TOPIC:-/livox/lidar_192_168_123_210}
+      - -p
+      - rear_cloud_topic:=${EDGE_REAR_CLOUD_TOPIC:-/livox/lidar_192_168_123_211}
+      - -p
+      - front_filtered_topic:=${EDGE_FRONT_FILTERED_TOPIC:-/livox/lidar_front/filtered}
+      - -p
+      - rear_filtered_topic:=${EDGE_REAR_FILTERED_TOPIC:-/livox/lidar_rear/filtered}
+      - -p
+      - depth_topic:=${EDGE_DEPTH_TOPIC:-/camera/camera/aligned_depth_to_color/image_raw}
       - -p
       - map_reset_service:=/edge/survey/reset_mapping
 
@@ -145,11 +237,16 @@ services:
     image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
     pull_policy: never
     network_mode: host
+    ipc: host
     init: true
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    cpus: "0.35"
+    mem_limit: 192m
+    memswap_limit: 192m
+    pids_limit: 64
     tmpfs: [/tmp]
     working_dir: /opt/edge
     environment:
@@ -157,6 +254,11 @@ services:
       ROS_LOG_DIR: /tmp/ros-logs
       PYTHONPATH: /opt/edge
       PYTHONDONTWRITEBYTECODE: "1"
+      EDGE_ACTIVE_CALIBRATION_PATH: ${EDGE_ACTIVE_CALIBRATION_PATH:-/var/lib/edge-calibration/active_calibration.json}
+    volumes:
+      - calibration-state:/var/lib/edge-calibration:ro
+      - survey-maps:/var/lib/edge-survey-maps:ro
+      - survey-state:/var/lib/survey
     command:
       - python3
       - -B
@@ -164,15 +266,19 @@ services:
       - perception.slam_gnss_bridge
       - --odom-topic
       - ${EDGE_SLAM_ODOM_TOPIC:-/edge/perception/pose}
+      - --fallback-odom-topic
+      - ${EDGE_ODOM_TOPIC:-/lingao/odom}
       - --rtk-topic
       - ${EDGE_RTK_TOPIC:-/rtk/gngga}
+      - --navsatfix-topic
+      - "${EDGE_NAVSATFIX_TOPIC:-}"
+      - --prior-map-path
+      - ${EDGE_PRIOR_HD_MAP_PATH:-/var/lib/edge-survey-maps/hardware-field-survey}
+      - --warm-pose-cache
+      - ${EDGE_WARM_POSE_CACHE:-/var/lib/survey/warm_pose_cache.json}
       - --slam-backend
       - ${EDGE_SLAM_BACKEND:-auto}
-      - --fuse-mid360-scan
-      - --front-cloud-topic
-      - ${EDGE_FRONT_CLOUD_TOPIC:-/livox/lidar_192_168_123_210}
-      - --rear-cloud-topic
-      - ${EDGE_REAR_CLOUD_TOPIC:-/livox/lidar_192_168_123_211}
+      - --external-scan-fusion
       - --passthrough-scan-topic
       - ${EDGE_NATIVE_SCAN_TOPIC:-/obstacle_scan}
       - --scan-out-topic
@@ -184,11 +290,16 @@ services:
     image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
     pull_policy: never
     network_mode: host
+    ipc: host
     init: true
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    cpus: "0.15"
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 48
     tmpfs: [/tmp]
     working_dir: /opt/edge
     environment:
@@ -216,11 +327,18 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    cpus: "0.35"
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
     tmpfs: [/tmp]
     working_dir: /opt/edge
     environment:
       PYTHONPATH: /opt/edge
       PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
+      EDGE_FAST_GRID_LIB: /opt/edge/install/lib/libedge_fast_grid.so
     volumes:
       - survey-maps:/var/lib/edge-survey-maps
     command:
@@ -241,11 +359,16 @@ services:
     image: ${EDGE_HARDWARE_IMAGE:-edge-agent-ros/hardware:v0.1}
     pull_policy: never
     network_mode: host
+    ipc: host
     init: true
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    cpus: "0.35"
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
     tmpfs: [/tmp]
     working_dir: /opt/edge
     environment:
@@ -266,6 +389,7 @@ services:
       EDGE_SURVEY_CALIBRATION_ID: ${EDGE_SURVEY_CALIBRATION_ID:-}
       EDGE_SURVEY_CALIBRATION_RECEIPT: ${EDGE_SURVEY_CALIBRATION_RECEIPT:-}
       EDGE_SURVEY_AUTONOMOUS_SKIP: ${EDGE_SURVEY_AUTONOMOUS_SKIP:-1}
+      EDGE_AUTO_RELOCALIZE: ${EDGE_AUTO_RELOCALIZE:-1}
       EDGE_ODOM_FRAME: ${EDGE_ODOM_FRAME:-odom}
     volumes:
       - ${EDGE_HARDWARE_AUTONOMY_DIR:-./capabilities/hardware-autonomy}:/etc/edge/hardware-autonomy:ro
@@ -277,6 +401,11 @@ services:
       - exploration.survey_service
 
   agent:
+    ipc: host
+    cpus: "0.25"
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 96
     environment:
       <<: *hw-dds
       EDGE_EXTRA_PLUGIN_DIR: /etc/edge/hardware-autonomy/tools
@@ -288,11 +417,42 @@ services:
       - ${EDGE_HARDWARE_AUTONOMY_DIR:-./capabilities/hardware-autonomy}/runtime:/etc/edge/plugins/runtime:ro
 
   console:
+    ipc: host
+    cpus: "0.30"
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 96
     environment:
       <<: *hw-dds
       EDGE_ALLOW_HARDWARE_SURVEY: "1"
       EDGE_SURVEY_URL: http://127.0.0.1:8139
+      EDGE_BASE_FRAME: ${EDGE_BASE_FRAME:-base_foot}
+      EDGE_IMU_FRAME: ${EDGE_IMU_FRAME:-livox_frame}
+      EDGE_USE_CPP_VIZ: ${EDGE_USE_CPP_VIZ:-1}
+      EDGE_USE_CPP_MAP_SHM: ${EDGE_USE_CPP_MAP_SHM:-1}
+      EDGE_CPP_VIZ_TOPIC: ${EDGE_CPP_VIZ_TOPIC:-/edge/perception/viz_preview}
+      EDGE_FRONT_CLOUD_TOPIC: ${EDGE_FRONT_CLOUD_TOPIC:-/livox/lidar_192_168_123_210}
+      EDGE_REAR_CLOUD_TOPIC: ${EDGE_REAR_CLOUD_TOPIC:-/livox/lidar_192_168_123_211}
+      EDGE_RTK_TOPIC: ${EDGE_RTK_TOPIC:-/rtk/gngga}
+      EDGE_ACTIVE_CALIBRATION_PATH: ${EDGE_ACTIVE_CALIBRATION_PATH:-/var/lib/edge-calibration/active_calibration.json}
+      EDGE_RECALIBRATION_INTERVAL_DAYS: ${EDGE_RECALIBRATION_INTERVAL_DAYS:-30}
+    command:
+      - python3
+      - /opt/edge/console/server/main.py
+      - --ros-args
+      - -r
+      - /scan:=${EDGE_SCAN_TOPIC:-/scan}
+      - -r
+      - /imu:=${EDGE_IMU_SUMMARY_TOPIC:-/edge/perception/imu_summary}
+      - -r
+      - /odom:=${EDGE_ODOM_TOPIC:-/lingao/odom}
+      - -r
+      - /cmd_vel:=${EDGE_CMD_TOPIC:-/cmd_vel}
+    volumes:
+      - calibration-state:/var/lib/edge-calibration:ro
 
 volumes:
   survey-maps:
   survey-state:
+  calibration-state:
+    name: ${EDGE_CALIBRATION_STATE_VOLUME:-edge-calibration-state}

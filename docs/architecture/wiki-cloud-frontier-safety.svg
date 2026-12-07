@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="690" viewBox="0 0 1560 690" font-family='"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif' role="img" aria-label="云端前沿大模型协同与三道不可旁路具身安全边界">
+<defs>
+  <marker id="cf-heal" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#8A621C"/></marker>
+  <marker id="cf-dir" viewBox="0 0 10 8" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 4 0 8Z" fill="#0E7165"/></marker>
+</defs>
+<rect width="1560" height="690" fill="#F4F7F6"/>
+<rect x="0" y="0" width="1560" height="86" fill="#13313F"/>
+<text x="36" y="38" font-size="24" fill="#F7FBFC" font-weight="700">云端前沿大模型协同 · 受阻自修复（轨道 A）与有界直接控制护盾（轨道 B）</text>
+<text x="36" y="66" font-size="13.2" fill="#D2E6EA">统一通过 model_provider 严格 JSON Schema 路由，经非旁路硬安全门禁与 20 Hz SafetyShield 后方可作用于异构机器人底盘</text>
+
+<!-- CLOUD Group -->
+<rect x="36" y="106" width="1488" height="126" rx="14" fill="#EBF0F8" stroke="#A9BEE0" stroke-width="1.6"/>
+<text x="58" y="135" font-size="15.2" fill="#2B53A1" font-weight="700">云端高智商慢脑 (model_provider · 0.2–1 Hz · 严格 JSON Schema 二次强校验 · 零密钥外泄)</text>
+
+<rect x="58" y="150" width="348" height="64" rx="10" fill="#FFFFFF" stroke="#C8D6EE"/>
+<text x="232" y="177" font-size="13.8" fill="#16323B" font-weight="700" text-anchor="middle">Anthropic Claude</text>
+<text x="232" y="198" font-size="12" fill="#4A607A" text-anchor="middle">claude-sonnet-4-5 / claude-opus-4-6</text>
+
+<rect x="424" y="150" width="348" height="64" rx="10" fill="#FFFFFF" stroke="#C8D6EE"/>
+<text x="598" y="177" font-size="13.8" fill="#16323B" font-weight="700" text-anchor="middle">OpenAI GPT-Astra / GPT-4o</text>
+<text x="598" y="198" font-size="12" fill="#4A607A" text-anchor="middle">gpt-astra / gpt-*</text>
+
+<rect x="790" y="150" width="348" height="64" rx="10" fill="#FFFFFF" stroke="#C8D6EE"/>
+<text x="964" y="177" font-size="13.8" fill="#16323B" font-weight="700" text-anchor="middle">Google Gemini Robotics</text>
+<text x="964" y="198" font-size="12" fill="#4A607A" text-anchor="middle">gemini-2.5-pro</text>
+
+<rect x="1156" y="150" width="346" height="64" rx="10" fill="#FFFFFF" stroke="#C8D6EE"/>
+<text x="1329" y="177" font-size="13.8" fill="#16323B" font-weight="700" text-anchor="middle">DeepSeek</text>
+<text x="1329" y="198" font-size="12" fill="#4A607A" text-anchor="middle">deepseek-reasoner / deepseek-flash</text>
+
+<!-- Arrows from CLOUD to Track A & Track B -->
+<path d="M412 232 V264" stroke="#8A621C" stroke-width="2.8" marker-end="url(#cf-heal)"/>
+<path d="M1148 232 V264" stroke="#0E7165" stroke-width="2.8" marker-end="url(#cf-dir)"/>
+
+<!-- Track A: HEAL -->
+<rect x="36" y="268" width="726" height="270" rx="14" fill="#F7F2E7" stroke="#DBC79E" stroke-width="1.6"/>
+<rect x="36" y="268" width="726" height="6" rx="3" fill="#8A621C"/>
+<text x="58" y="300" font-size="15.5" fill="#8A621C" font-weight="700">轨道 A · 边缘受阻升级与自主修复 (agent/cloud_escalation.py)</text>
+
+<rect x="58" y="316" width="682" height="82" rx="10" fill="#FFFFFF" stroke="#E4D9C3"/>
+<text x="78" y="344" font-size="14.2" fill="#A63A4B" font-weight="700">硬安全门禁 (NON_BYPASSABLE_FAULTS)</text>
+<text x="78" y="370" font-size="12.8" fill="#324B52">• E-Stop 急停锁死 / 跨传感器时钟失步 / 未停稳对账未知状态 —— 严禁云端覆盖或绕过</text>
+
+<path d="M399 398 V424" stroke="#8A621C" stroke-width="2.6" marker-end="url(#cf-heal)"/>
+
+<rect x="58" y="428" width="682" height="92" rx="10" fill="#FFFFFF" stroke="#E4D9C3"/>
+<text x="78" y="456" font-size="14.2" fill="#16323B" font-weight="700">5 类受控修复原语 (RepairProposal)</text>
+<text x="78" y="480" font-size="12.4" fill="#324B52">• REPLAN_SUBGOALS · ACTIVE_PERCEPTION_SCAN · ADAPT_TRAVERSABILITY</text>
+<text x="78" y="502" font-size="12.4" fill="#324B52">• DELEGATE_CAPABILITY_AUTHOR (0-Tool 受管软件演进) · SAFE_ABORT</text>
+
+<!-- Track B: DIRECT -->
+<rect x="798" y="268" width="726" height="270" rx="14" fill="#EBF4F2" stroke="#9AC6BD" stroke-width="1.6"/>
+<rect x="798" y="268" width="726" height="6" rx="3" fill="#0E7165"/>
+<text x="820" y="300" font-size="15.5" fill="#0E7165" font-weight="700">轨道 B · 前沿模型直接控制微步执行器 (ros_adapter/frontier_direct_control.py)</text>
+
+<rect x="820" y="316" width="682" height="82" rx="10" fill="#FFFFFF" stroke="#CBE0DC"/>
+<text x="840" y="344" font-size="14.2" fill="#16323B" font-weight="700">3 类有界控制原语 (DirectControlCommand · Move-Settle-Think)</text>
+<text x="840" y="370" font-size="12.5" fill="#324B52">• BOUNDED_TWIST_PULSE (100–1500ms, ≤0.5m) · BODY_DELTA_POSE (≤0.6m) · MORPHOLOGY_ACTION</text>
+
+<path d="M1161 398 V424" stroke="#0E7165" stroke-width="2.6" marker-end="url(#cf-dir)"/>
+
+<rect x="820" y="428" width="682" height="92" rx="10" fill="#FFFFFF" stroke="#CBE0DC"/>
+<text x="840" y="456" font-size="14.2" fill="#0E7165" font-weight="700">20 Hz 本地硬件安全护盾 (SafetyShield)</text>
+<text x="840" y="480" font-size="12.5" fill="#324B52">• 里程计与激光新鲜度核验 + 按运动方向扇区动态制动净空硬否决 (SHIELD_VETO_OBSTACLE)</text>
+<text x="840" y="502" font-size="12.5" fill="#324B52">• 拦截 NaN/超界速度 + 脉冲结束毫秒级自动归零驻留 (SafeHold)，杜绝慢模型盲开滑行</text>
+
+<!-- Arrows to CHASSIS -->
+<path d="M412 538 V570" stroke="#8A621C" stroke-width="2.8" marker-end="url(#cf-heal)"/>
+<path d="M1148 538 V570" stroke="#0E7165" stroke-width="2.8" marker-end="url(#cf-dir)"/>
+
+<!-- CHASSIS -->
+<rect x="36" y="574" width="1488" height="90" rx="14" fill="#E7EEF2" stroke="#A6BECF" stroke-width="1.6"/>
+<text x="780" y="608" font-size="16" fill="#1F4256" font-weight="700" text-anchor="middle">5 类异构机器人本体 + 原厂 :7070 物理遥控器最高优先级无条件抢占</text>
+<text x="780" y="636" font-size="13.2" fill="#2A4657" text-anchor="middle">LingAo 四驱轮式 · Unitree Go1 四足 · G1 双足人形 · Crazyflie 旋翼无人机 · 轮式移动机械臂</text>
+</svg>

@@ -490,6 +490,11 @@ class BaseRosControlAdapter(ABC):
             self.rejected_commands += 1
             return SafeActuation(False, False, 0.0, 0.0, 0.0, 0.0, reason="non_monotonic_sequence")
         self.fsm.last_seq = parsed["seq"]
+        if parsed["linear_x_mps"] == 0. and parsed["angular_z_radps"] == 0.:
+            # A zero drive is still a leased command: only the explicit stop revokes the grant.
+            self.fsm.acquire_or_refresh_lease(parsed["owner"], now)
+            self.forwarded_commands += 1
+            return SafeActuation(True, False, 0., 0., 0., 0., reason="leased_zero")
         return self.step_command(
             ActuationCommand(
                 linear_x_mps=parsed["linear_x_mps"],

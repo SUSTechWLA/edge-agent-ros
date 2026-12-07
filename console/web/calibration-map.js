@@ -527,21 +527,23 @@
       const meterEl = byId('cal-baseline-meter');
       const captionEl = byId('cal-baseline-caption');
       if (meterEl && captionEl) {
-        const minEach = Math.max(0.15, Number(state.minimumLateralEachM) || 0.28);
-        const maxSpan = Math.max(minEach * 1.4, 0.5);
+        const minEach = state.minimumLateralEachM;
+        const hasThreshold = finite(minEach) && minEach >= 0;
+        const maxSpan = hasThreshold ? Math.max(minEach * 1.4, 0.5) : 0.5;
         const leftM = Math.max(0, Number(state.lateralLeftM) || 0);
         const rightM = Math.max(0, Number(state.lateralRightM) || 0);
         const leftPct = Math.min(50, (leftM / maxSpan) * 50);
         const rightPct = Math.min(50, (rightM / maxSpan) * 50);
-        const targetPct = Math.min(48, (minEach / maxSpan) * 50);
-        meterEl.innerHTML =
+        const targetPct = (minEach / maxSpan) * 50;
+        const targets = hasThreshold ?
           `<span class="cal-base-target" style="left:${(50 - targetPct).toFixed(1)}%"></span>` +
-          `<span class="cal-base-target" style="left:${(50 + targetPct).toFixed(1)}%"></span>` +
+          `<span class="cal-base-target" style="left:${(50 + targetPct).toFixed(1)}%"></span>` : '';
+        meterEl.innerHTML = targets +
           `<span class="cal-base-fill left" style="width:${leftPct.toFixed(1)}%;right:50%"></span>` +
           `<span class="cal-base-fill right" style="width:${rightPct.toFixed(1)}%;left:50%"></span>` +
           `<span class="cal-base-zero"></span>`;
         captionEl.textContent = finite(state.lateralLeftM) || finite(state.lateralRightM)
-          ? `左偏 ${leftM.toFixed(2)} m · 右偏 ${rightM.toFixed(2)} m（门槛各 ≥ ${minEach.toFixed(2)} m）`
+          ? `左偏 ${leftM.toFixed(2)} m · 右偏 ${rightM.toFixed(2)} m（${hasThreshold ? `门槛各 ≥ ${minEach.toFixed(2)} m` : '等待工位门槛'}）`
           : '等待多视角横向基线采样';
       }
 
@@ -593,3 +595,4 @@
     parseCellSet,
   };
 });
+if (typeof window !== 'undefined') window.edgeModules?.register('ui.calibration-corridor-map', window.CalibrationCorridorMap);

@@ -1,0 +1,163 @@
+{
+  "scope": "Isolated single SDD077 component, real DDS and built candidate binary, synthetic sensors, no motion.",
+  "distro": "jazzy",
+  "sha256": {
+    "/opt/edge/install/lib/edge_perception_cpp/slam_gnss_bridge_node": "a227d05f59e788f3f154cdf62051e235a416ba4c21f0327e9e5f5dfbb3c679f6",
+    "/opt/edge/src/edge_perception_cpp/src/slam_gnss_bridge_node.cpp": "2d9e22ebacd5743e0c8a2e439cf6b3083dcba5b2ad442acfff22ad729d73af8f",
+    "/opt/edge/src/edge_perception_cpp/include/edge_perception_cpp/slam_gnss_bridge_core.hpp": "e1fc36f3fb35e9a9036a2320cdfe69118bffd84ba2f08aa9897543082ba936f0"
+  },
+  "actual_dds": {
+    "wheel_only": {
+      "input_stamp_ns": 0,
+      "input_frames": [
+        "unexpected_world",
+        "unexpected_child"
+      ],
+      "output_stamp_ns": 1796351632881387936,
+      "output_frames": [
+        "odom",
+        "base_foot"
+      ],
+      "output_x": 2.5,
+      "health": {
+        "state": "READY",
+        "output_topic": "/edge/slam/base_pose",
+        "epoch": "epoch-1796351632670907259",
+        "boot_id": "cpp-bridge-1796351632670907259",
+        "last_stamp_ns": {
+          "lio": 1796351632881387936
+        }
+      },
+      "mode": "UNALIGNED",
+      "enu": [
+        31.28,
+        121.5,
+        5.0
+      ],
+      "lever": [
+        -0.08,
+        0.0
+      ],
+      "aligned": false,
+      "map_pose": {
+        "x": 2.5,
+        "y": 0.0,
+        "yaw": 0.0
+      },
+      "d435_fresh_without_camera": true
+    },
+    "after_odom_lost": {
+      "since_single_pose_s": 3.200148646,
+      "localization": {
+        "aligned": true,
+        "map_pose": {
+          "x": 0.08,
+          "y": 0.0,
+          "yaw": 0.0
+        },
+        "reloc_method": "GNSS_DUAL_HEADING_INSTANT",
+        "mode": "RTK_FIXED",
+        "fast_livo2_active": false,
+        "updates_applied": 1
+      },
+      "pose_status": {
+        "state": "READY",
+        "output_topic": "/edge/slam/base_pose",
+        "epoch": "epoch-1796351632670907259",
+        "boot_id": "cpp-bridge-1796351632670907259",
+        "last_stamp_ns": {
+          "lio": 1796351632881387936
+        }
+      },
+      "new_source_odom_messages": 0,
+      "gnss_messages": 1
+    },
+    "navsat_unknown": {
+      "input_status": 2,
+      "input_covariance_type": 0,
+      "input_stamp_ns": 0,
+      "normalized": {
+        "fix_quality": 4,
+        "quality_label": "RTK_FIXED",
+        "admitted_tight": true,
+        "admitted_coarse": true,
+        "pos_std_m": 0.04,
+        "satellites": 14,
+        "hdop": 0.7,
+        "lla": [
+          31.28,
+          121.5,
+          5.0
+        ],
+        "enu_xy": [
+          -0.0,
+          0.0
+        ]
+      },
+      "updates": 2
+    }
+  },
+  "rotation": {
+    "corrected_imu_mount_translation_m": [
+      0.195084344375,
+      0.02329,
+      0.15912285405
+    ],
+    "yaw_change_deg": 90,
+    "true_base_center_displacement_m": 0,
+    "published_base_xy_m": [
+      [
+        0.195084344375,
+        0.02329
+      ],
+      [
+        -0.08080658124678841,
+        -0.009647033867669342
+      ]
+    ],
+    "spurious_translation_m": 0.27785005135944674
+  },
+  "switch_revision": {
+    "old": {
+      "aligned": true,
+      "updates_applied": 1,
+      "enu_origin": [
+        31.28,
+        121.5,
+        5.0
+      ],
+      "t_map_odom": [
+        0.08,
+        0.0,
+        0.0
+      ],
+      "alignment_map_ref": {
+        "id": "review-map",
+        "revision": "rev-A",
+        "frame": "map"
+      },
+      "odom_epoch": "epoch-1796351638311017954"
+    },
+    "new": {
+      "aligned": true,
+      "updates_applied": 1,
+      "enu_origin": [
+        32.28,
+        121.5,
+        5.0
+      ],
+      "t_map_odom": [
+        0.08,
+        0.0,
+        0.0
+      ],
+      "alignment_map_ref": {
+        "id": "review-map",
+        "revision": "rev-B",
+        "frame": "map"
+      },
+      "odom_epoch": "epoch-1796351638311017954"
+    },
+    "new_fix_or_scan_messages": 0
+  }
+}

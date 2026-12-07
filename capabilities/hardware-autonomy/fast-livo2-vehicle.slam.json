@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "slam_id": "fast_livo2",
+  "label": "FAST-LIVO2 vehicle-base odometry",
+  "family": "lidar_inertial_tight",
+  "frames": {"global_frame": "map", "odom_frame": "explore_odom", "base_frame": "base_foot"},
+  "ros_endpoints": {"odometry": "/edge/slam/base_pose", "odometry_status": "/edge/slam/base_pose/status", "localization_status": "/edge/localization/status"},
+  "watchdog": {"odometry_timeout_ms": 400},
+  "node_signatures": ["fast_livo2_vehicle_pose"],
+  "vehicle_pose_publisher": "/fast_livo2_vehicle_pose"
+}

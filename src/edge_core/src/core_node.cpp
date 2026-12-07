@@ -1,5 +1,10 @@
+#include "core_http_bridge.hpp"
 #include "ledger.hpp"
+#include <edge_core/core_component.hpp>
+#include <edge_interfaces/navigation_site.hpp>
 #include <edge_interfaces/action/navigate_to.hpp>
+#include <edge_interfaces/action/navigate_path.hpp>
+#include <functional>
 #include <edge_interfaces/srv/cancel_mission.hpp>
 #include <edge_interfaces/srv/get_mission.hpp>
 #include <edge_interfaces/srv/submit_mission.hpp>
@@ -10,6 +15,7 @@
 #include <chrono>
 #include <cmath>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -20,6 +26,7 @@ using Submit = edge_interfaces::srv::SubmitMission;
 using Get = edge_interfaces::srv::GetMission;
 using Cancel = edge_interfaces::srv::CancelMission;
 using Navigate = edge_interfaces::action::NavigateTo;
+using FollowPath = edge_interfaces::action::NavigatePath;
 using Client = rclcpp_action::Client<Navigate>;
 using Goal = rclcpp_action::ClientGoalHandle<Navigate>;
 using Odom = nav_msgs::msg::Odometry;
@@ -32,7 +39,8 @@ struct Active {
   std::vector<Position> targets;
   std::size_t step = 0;
   std::string operation;
-  Goal::SharedPtr goal;
+  std::function<void()> cancel_goal;
+  std::vector<Position> reference_path;
   Phase phase = Phase::waiting;
   Clock::time_point deadline = Clock::now() + 30s;
   bool stopping = false, user_canceled = false;
@@ -42,32 +50,30 @@ struct Active {
 
 struct Observation {
   Position position;
+  double yaw = 0.0;
+  double speed = 0.0;
   std::string frame;
-  std::int64_t stamp;
+  std::int64_t stamp = 0;
+  std::int32_t sec = 0;
+  std::uint32_t nanosec = 0;
   Clock::time_point received;
 };
 
 class Core final : public rclcpp::Node {
 public:
-  explicit Core(std::unique_ptr<PolicyPort> policy = std::make_unique<InspectionPolicy>())
-      : Node("edge_core"), db_(declare_parameter<std::string>("db_path","/var/lib/edge-agent/edge.db")),
-        policy_(std::move(policy)) {
+  explicit Core(const rclcpp::NodeOptions& options = rclcpp::NodeOptions(),
+                std::unique_ptr<PolicyPort> policy = std::make_unique<InspectionPolicy>())
+      : Node("edge_core", options), db_(declare_parameter<std::string>("db_path","/var/lib/edge-agent/edge.db")),
+        policy_(std::move(policy)), site_(NavigationSite::load(*this, 90)), started_at_(Clock::now()) {
     if (!policy_) throw std::invalid_argument("edge_core needs a policy");
-    const auto bounds = declare_parameter<std::vector<double>>("site_bounds_xyxy_m", {-4.0, -4.0, 4.0, 4.0});
-    if (bounds.size() != 4 || !std::isfinite(bounds[0]) || !std::isfinite(bounds[1]) ||
-        !std::isfinite(bounds[2]) || !std::isfinite(bounds[3]) || bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) {
-      throw std::invalid_argument("invalid site_bounds_xyxy_m");
-    }
-    min_x_ = bounds[0]; min_y_ = bounds[1]; max_x_ = bounds[2]; max_y_ = bounds[3];
-    const auto deadline_s = declare_parameter<std::int64_t>("motion_deadline_s", 90);
-    if (deadline_s < 5 || deadline_s > 1800) throw std::invalid_argument("invalid motion_deadline_s");
-    motion_deadline_ = std::chrono::seconds(deadline_s);
     actions_ = rclcpp_action::create_client<Navigate>(this,"/edge/navigate_to");
+    path_actions_ = rclcpp_action::create_client<FollowPath>(this,"/edge/navigate_path");
     heartbeats_ = create_publisher<Heartbeat>("/edge/active_operation",1);
+    attest_idle_ = declare_parameter<bool>("attest_idle_ledger",false);
     odometry_ = create_subscription<Odom>("/odom",rclcpp::SensorDataQoS().keep_last(1),
       [this](Odom::ConstSharedPtr msg) { on_odometry(*msg); });
     submit_ = create_service<Submit>("/edge/submit_mission",
-      [this](Submit::Request::SharedPtr req, Submit::Response::SharedPtr res) { submit(*req,*res,false); });
+      [this](Submit::Request::SharedPtr req, Submit::Response::SharedPtr res) { submit(*req,*res); });
     submit_path_ = create_service<Submit>("/edge/submit_path",
       [this](Submit::Request::SharedPtr req, Submit::Response::SharedPtr res) { submit(*req,*res,true); });
     get_ = create_service<Get>("/edge/get_mission",
@@ -75,26 +81,126 @@ public:
     cancel_ = create_service<Cancel>("/edge/cancel_mission",
       [this](Cancel::Request::SharedPtr req, Cancel::Response::SharedPtr res) { cancel(*req,*res); });
     tick_ = create_wall_timer(100ms,[this] { tick(); });
+    const int http_port = declare_parameter<int>("core_http_port", 0);
+    const std::string http_bind = declare_parameter<std::string>("core_http_bind", "127.0.0.1");
+    if (http_port > 0) {
+      CoreBridgeCallbacks cbs;
+      cbs.health = [this]() { return bridge_health(); };
+      cbs.odometry = [this]() { return bridge_odometry(); };
+      cbs.submit = [this](const std::string& id, const std::vector<std::pair<double, double>>& wps, bool continuous) {
+        return bridge_submit(id, wps, continuous);
+      };
+      cbs.get_mission = [this](const std::string& id) { return bridge_get(id); };
+      cbs.cancel_mission = [this](const std::string& id) { return bridge_cancel(id); };
+      bridge_ = std::make_unique<CoreHttpBridge>(http_bind, http_port, std::move(cbs));
+      if (bridge_->start()) {
+        RCLCPP_INFO(get_logger(), "CoreHttpBridge listening on http://%s:%d (SDD-083 zero-rclpy boundary)",
+                    http_bind.c_str(), http_port);
+      } else {
+        RCLCPP_WARN(get_logger(), "CoreHttpBridge failed to bind %s:%d", http_bind.c_str(), http_port);
+        bridge_.reset();
+      }
+    }
     if (auto owner=db_.owner()) RCLCPP_WARN(get_logger(),"Base held for recovery of %s",owner->c_str());
     RCLCPP_INFO(get_logger(),"Inspection executive ready");
   }
+  ~Core() override {
+    if (bridge_) bridge_->stop();
+  }
 private:
-  double min_x_ = -4.0, min_y_ = -4.0, max_x_ = 4.0, max_y_ = 4.0;
-  std::chrono::seconds motion_deadline_{90};
+  mutable std::recursive_mutex mu_;
   Ledger db_;
   std::unique_ptr<PolicyPort> policy_;
+  const NavigationSite site_;
+  Clock::time_point started_at_;
   std::optional<Active> active_;
+  bool attest_idle_{false};
   std::optional<Observation> observation_;
   Client::SharedPtr actions_;
+  rclcpp_action::Client<FollowPath>::SharedPtr path_actions_;
   rclcpp::Publisher<Heartbeat>::SharedPtr heartbeats_;
   rclcpp::Subscription<Odom>::SharedPtr odometry_;
-  rclcpp::Service<Submit>::SharedPtr submit_;
-  rclcpp::Service<Submit>::SharedPtr submit_path_;
+  rclcpp::Service<Submit>::SharedPtr submit_,submit_path_;
   rclcpp::Service<Get>::SharedPtr get_;
   rclcpp::Service<Cancel>::SharedPtr cancel_;
   rclcpp::TimerBase::SharedPtr tick_;
+  std::unique_ptr<CoreHttpBridge> bridge_;
 
-  void submit(const Submit::Request &req, Submit::Response &res, bool path_mode) {
+  BridgeHealthSnapshot bridge_health() {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
+    BridgeHealthSnapshot snap;
+    auto now = Clock::now();
+    snap.odom_fresh = observation_.has_value() && (now - observation_->received <= 2s);
+    snap.owner = db_.owner();
+    snap.uptime_s = std::chrono::duration<double>(now - started_at_).count();
+    return snap;
+  }
+
+  BridgeOdomSnapshot bridge_odometry() {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
+    BridgeOdomSnapshot snap;
+    if (!observation_.has_value() || (Clock::now() - observation_->received > 2s)) {
+      snap.fresh = false;
+      return snap;
+    }
+    snap.fresh = true;
+    snap.source = odometry_ ? odometry_->get_topic_name() : "/odom";
+    snap.frame = observation_->frame;
+    snap.stamp_ns = observation_->stamp;
+    snap.sec = observation_->sec;
+    snap.nanosec = observation_->nanosec;
+    snap.x = observation_->position.x;
+    snap.y = observation_->position.y;
+    snap.yaw = observation_->yaw;
+    snap.speed = observation_->speed;
+    return snap;
+  }
+
+  BridgeSubmitResult bridge_submit(const std::string& id,
+                                   const std::vector<std::pair<double, double>>& wps,
+                                   bool continuous) {
+    Submit::Request req;
+    req.mission_id = id;
+    req.waypoints.reserve(wps.size());
+    for (const auto& [x, y] : wps) {
+      geometry_msgs::msg::Point p;
+      p.x = x;
+      p.y = y;
+      p.z = 0.0;
+      req.waypoints.push_back(p);
+    }
+    Submit::Response res;
+    submit(req, res, continuous);
+    return {res.accepted, res.state, res.detail};
+  }
+
+  BridgeMissionStatus bridge_get(const std::string& id) {
+    Get::Request req;
+    req.mission_id = id;
+    Get::Response res;
+    get(req, res);
+    BridgeMissionStatus st;
+    st.found = res.found;
+    st.state = res.state;
+    st.detail = res.detail;
+    st.verified_count = res.verified_count;
+    st.points.reserve(res.evidence.size());
+    for (const auto& p : res.evidence) {
+      st.points.emplace_back(p.x, p.y);
+    }
+    return st;
+  }
+
+  BridgeSubmitResult bridge_cancel(const std::string& id) {
+    Cancel::Request req;
+    req.mission_id = id;
+    Cancel::Response res;
+    cancel(req, res);
+    return {res.accepted, res.state, res.detail};
+  }
+
+  void submit(const Submit::Request &req, Submit::Response &res, bool continuous=false) {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
     res.state = "REJECTED";
     auto reject = [&](const std::string &reason) {
       res.detail = reason;
@@ -103,34 +209,36 @@ private:
     if (req.mission_id.empty() || req.mission_id.find('\0')!=std::string::npos) {
       reject("invalid mission_id [code:core.mission_id_invalid]"); return;
     }
-    const std::size_t min_pts = path_mode ? 2U : 1U;
-    const std::size_t max_pts = path_mode ? 256U : 8U;
-    if (req.waypoints.size() < min_pts || req.waypoints.size() > max_pts) {
-      reject("expected valid waypoint count [code:core.waypoint_invalid]"); return;
+    if (req.waypoints.size() < (continuous ? 2u : 1u) || req.waypoints.size() > (continuous ? 256u : 8u)) {
+      reject("waypoint count outside service contract [code:core.waypoint_invalid]"); return;
     }
-    std::vector<Position> validated;
+    std::vector<Position> targets;
     for (const auto &p:req.waypoints) {
-      if (!std::isfinite(p.x) || !std::isfinite(p.y) ||
-          p.x < min_x_ || p.x > max_x_ || p.y < min_y_ || p.y > max_y_ || p.z!=0.0) {
+      if (!site_.contains(p.x, p.y) || p.z!=0.0) {
         reject("invalid planar waypoint [code:core.waypoint_invalid]"); return;
       }
-      validated.push_back({p.x,p.y});
+      targets.push_back({p.x,p.y});
     }
-    std::vector<Position> targets = path_mode ? std::vector<Position>{validated.back()} : std::move(validated);
+    std::vector<Position> path;
+    if (continuous) {
+      path=std::move(targets); targets={path.back()};
+    }
     if (auto existing=db_.find(req.mission_id)) {
       res.state=existing->state;
-      res.accepted=existing->targets==targets;
+      res.accepted=existing->targets==targets && existing->reference_path==path;
       res.detail=res.accepted?"duplicate: "+existing->detail:"conflict: ID already bound to different waypoints [code:core.id_conflict]";
       db_.record_request(req.mission_id, res.accepted ? "request.duplicate" : "request.rejected", res.detail);
       return;
     }
     if (auto owner=db_.owner()) { reject("base occupied by "+*owner+" [code:core.base_occupied]"); return; }
-    db_.create(req.mission_id,targets);
+    db_.create(req.mission_id,targets,path);
     auto &a=active_.emplace();
-    a.id=req.mission_id; a.targets=std::move(targets);
+    a.id=req.mission_id; a.targets=std::move(targets); a.reference_path=std::move(path);
+    if (attest_idle_) heartbeat("occupied");
     res.accepted=true; res.state="RUNNING"; res.detail="accepted";
   }
   void get(const Get::Request &req, Get::Response &res) {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
     auto m=db_.find(req.mission_id);
     if (!m) { res.detail="mission not found"; return; }
     res.found=true; res.state=m->state; res.detail=m->detail;
@@ -140,6 +248,7 @@ private:
     res.verified_count=static_cast<std::uint32_t>(res.evidence.size());
   }
   void cancel(const Cancel::Request &req, Cancel::Response &res) {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
     auto m=db_.find(req.mission_id);
     if (!m) { res.detail="mission not found"; return; }
     if (!active_ || active_->id!=req.mission_id) {
@@ -158,8 +267,9 @@ private:
     RCLCPP_INFO(get_logger(),"Mission %s -> %s (%s)",active_->id.c_str(),state.c_str(),detail.c_str());
     active_.reset();
   }
-  void request_cancel(const Goal::SharedPtr &goal) {
-    try { actions_->async_cancel_goal(goal); }
+  template<typename ClientT,typename GoalT>
+  void request_cancel(const ClientT &client,const GoalT &goal) {
+    try { client->async_cancel_goal(goal); }
     catch (const std::exception &e) { RCLCPP_WARN(get_logger(),"Cancel send: %s",e.what()); }
     // The result still has to confirm that the platform is quiescent.
   }
@@ -173,7 +283,7 @@ private:
     a.deadline=Clock::now()+6s;
     // Withdraw the motion lease even if the independent cancel RPC is lost.
     heartbeat("");
-    if (a.goal) request_cancel(a.goal);
+    if (a.cancel_goal) a.cancel_goal();
   }
   void heartbeat(const std::string &operation) {
     Heartbeat msg; msg.data=operation; heartbeats_->publish(msg);
@@ -202,25 +312,40 @@ private:
     db_.intent(a.id,static_cast<int>(a.step),a.operation);
     a.phase=Phase::requesting; a.deadline=Clock::now()+6s;
     a.frame=observation_->frame;
-    Navigate::Goal goal;
-    goal.operation_id=a.operation; goal.x=next.target.x; goal.y=next.target.y;
     heartbeat(a.operation);
-    Client::SendGoalOptions options;
-    options.goal_response_callback=[this,op=a.operation](Goal::SharedPtr handle) {
-      if (!current(op)) { if (handle) request_cancel(handle); return; }
+    if (!a.reference_path.empty()) {
+      FollowPath::Goal goal; goal.operation_id=a.operation;
+      for (const auto &p:a.reference_path) {
+        geometry_msgs::msg::Point point; point.x=p.x; point.y=p.y; goal.path.push_back(point);
+      }
+      dispatch<FollowPath>(path_actions_,goal);
+    } else {
+      Navigate::Goal goal; goal.operation_id=a.operation; goal.x=next.target.x; goal.y=next.target.y;
+      dispatch<Navigate>(actions_,goal);
+    }
+  }
+  template<typename Action>
+  void dispatch(typename rclcpp_action::Client<Action>::SharedPtr client,const typename Action::Goal &goal) {
+    using Handle = rclcpp_action::ClientGoalHandle<Action>;
+    typename rclcpp_action::Client<Action>::SendGoalOptions options;
+    options.goal_response_callback=[this,client,op=goal.operation_id](typename Handle::SharedPtr handle) {
+      std::lock_guard<std::recursive_mutex> lk(mu_);
+      if (!current(op)) { if (handle) request_cancel(client,handle); return; }
       auto &active=*active_;
       if (!handle) {
         finish(active.user_canceled?"CANCELED":"FAILED","gateway rejected; operation never accepted [code:navigation.goal_rejected]"); return;
       }
-      active.goal=handle; active.phase=Phase::moving;
-      if (active.stopping) request_cancel(handle);
-      else active.deadline=Clock::now()+motion_deadline_;
+      active.cancel_goal=[this,client,handle]{request_cancel(client,handle);}; active.phase=Phase::moving;
+      if (active.stopping) active.cancel_goal();
+      else active.deadline=Clock::now()+site_.motion_deadline;
     };
-    options.result_callback=[this,op=a.operation](const Goal::WrappedResult &r) { on_result(op,r); };
-    try { actions_->async_send_goal(goal,options); }
+    options.result_callback=[this,op=goal.operation_id](const typename Handle::WrappedResult &r) { on_result(op,r); };
+    try { client->async_send_goal(goal,options); }
     catch (const std::exception &e) { finish("RECOVERY_REQUIRED",std::string("dispatch uncertain: ")+e.what()); }
   }
-  void on_result(const std::string &op, const Goal::WrappedResult &r) {
+  template<typename Result>
+  void on_result(const std::string &op, const Result &r) {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
     if (!current(op)) return;
     auto &a=*active_;
     if (!r.result) { finish("RECOVERY_REQUIRED","missing action result [code:navigation.outcome_unknown]"); return; }
@@ -234,17 +359,23 @@ private:
       finish(a.user_canceled?"CANCELED":"FAILED","stop confirmed: "+why); return;
     }
     if (r.code!=Code::SUCCEEDED || !r.result->reached) { finish("FAILED","gateway: "+why); return; }
-    a.phase=Phase::verifying; a.goal.reset(); a.deadline=Clock::now()+3s;
+    a.phase=Phase::verifying; a.cancel_goal={}; a.deadline=Clock::now()+3s;
     a.verification_stamp=observation_?observation_->stamp:-1;
     db_.state(a.id,"RUNNING","verifying: "+op);
   }
   void on_odometry(const Odom &msg) {
+    std::lock_guard<std::recursive_mutex> lk(mu_);
     const auto &p=msg.pose.pose.position;
+    const auto &q=msg.pose.pose.orientation;
     if (msg.header.stamp.sec<0 || msg.header.stamp.nanosec>=1000000000U) return;
     auto stamp=rclcpp::Time(msg.header.stamp).nanoseconds();
-    if (!std::isfinite(p.x) || !std::isfinite(p.y) || msg.header.frame_id.empty()) return;
+    if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(q.w) || !std::isfinite(q.x)
+        || !std::isfinite(q.y) || !std::isfinite(q.z) || !std::isfinite(msg.twist.twist.linear.x)
+        || msg.header.frame_id.empty()) return;
     if (observation_ && stamp<=observation_->stamp) return;
-    observation_=Observation{{p.x,p.y},msg.header.frame_id,stamp,Clock::now()};
+    const double yaw = std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+    observation_=Observation{{p.x,p.y},yaw,msg.twist.twist.linear.x,msg.header.frame_id,
+                             stamp,msg.header.stamp.sec,msg.header.stamp.nanosec,Clock::now()};
     if (!active_ || active_->phase!=Phase::verifying || stamp<=active_->verification_stamp) return;
     auto &a=*active_;
     if (a.frame!=observation_->frame) { finish("FAILED","verification: odometry frame changed [code:core.frame_changed]"); return; }
@@ -261,9 +392,14 @@ private:
     ++a.step; a.operation.clear(); a.phase=Phase::waiting; a.deadline=Clock::now()+30s;
   }
   void tick() {
-    if (!active_) return;
+    std::lock_guard<std::recursive_mutex> lk(mu_);
+    if (!active_) {
+      if (attest_idle_) heartbeat(db_.owner() ? "occupied" : "idle");
+      return;
+    }
     auto &a=*active_;
     auto now=Clock::now();
+    if (attest_idle_ && a.phase!=Phase::moving && a.phase!=Phase::requesting) heartbeat("occupied");
     if (now>=a.deadline) {
       if (a.stopping || a.phase==Phase::requesting) { finish("RECOVERY_REQUIRED","gateway response or stop unconfirmed [code:navigation.outcome_unknown]"); return; }
       if (a.phase==Phase::moving) { stop(false); return; }
@@ -274,12 +410,17 @@ private:
       heartbeat(a.stopping ? "" : a.operation);
       return;
     }
-    if (a.phase==Phase::waiting && actions_->action_server_is_ready() && observation_ &&
+    if (a.phase==Phase::waiting &&
+        (a.reference_path.empty() ? actions_->action_server_is_ready() : path_actions_->action_server_is_ready()) && observation_ &&
         now-observation_->received<500ms) decide();
   }
 };
+std::shared_ptr<rclcpp::Node> make_core_node(const rclcpp::NodeOptions& options) {
+  return std::make_shared<Core>(options);
+}
 }  // namespace edge
 
+#ifndef EDGE_CORE_LIBRARY_ONLY
 int main(int argc,char **argv) {
   rclcpp::init(argc,argv);
   try { rclcpp::spin(std::make_shared<edge::Core>()); }
@@ -290,3 +431,4 @@ int main(int argc,char **argv) {
   rclcpp::shutdown();
   return 0;
 }
+#endif

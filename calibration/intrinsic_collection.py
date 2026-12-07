@@ -87,6 +87,7 @@ def meets_aim(aim, sample, joint, progress):
 
 
 def collect(station, task_id, task, operation_id, joint, checkpoint, digest, *, attended=True, stopped=None):
+    from calibration import board_deficit
     samples = task.setdefault("camera_samples",[])
     mobile = task.get("active_view_requested",False)
     progress = report(samples,joint,mobile=mobile)
@@ -98,11 +99,21 @@ def collect(station, task_id, task, operation_id, joint, checkpoint, digest, *, 
     guidance = HINTS[aim] if attended else "底盘已停稳，正在采集当前视点的稳定角点和同步点云。"
     if aim=="holdout" and not attended:
         guidance = "底盘已停稳，正在录制独立验证视点。本组数据只用于留出验证。"
-    if attended and stopped and aim=="bottom":
-        guidance = "保持标定板在原位置，将板上缘向远离相机方向倾斜，让下排方码进入画面底部。保持四码可见，等采集确认。"
+    deficit_info = None
+    if attended and stopped:
+        measurable = bool(samples)
+        deficit_info = board_deficit.camera_tilt_instruction(aim, measurable=measurable)
+        guidance = deficit_info["instruction"]
+        if hasattr(station, "engage_operator_lock"):
+            station.engage_operator_lock(task_id, operation_id, aim)
+        task["operator_zone_clear_required"] = True
+        task["chassis_locked_for_operator"] = True
     task["capture_feedback"] = dict(progress, guidance=guidance, capture_operation=operation_id)
+    if deficit_info:
+        task["capture_feedback"]["operator_deficit"] = deficit_info
     if attended and stopped:
         task["capture_feedback"]["capture_reachability"] = task["camera_view_decision"]["reachability"]
+        task["capture_feedback"]["chassis_locked"] = True
     station.note(task,"WAITING_FOR_TILT" if attended else "RECORDING",guidance)
     end = time.monotonic()+(80 if attended else 8)
     paired_capture = joint and (not mobile or aim in ("common","bottom","holdout"))
@@ -144,6 +155,8 @@ def collect(station, task_id, task, operation_id, joint, checkpoint, digest, *, 
         station.note(task,"RECORDED",task["capture_feedback"]["guidance"])
         if task.get("active_view_requested"):
             result.update(camera_operator_needed=False,camera_view_recordable=False)
+            if task.get("operator_zone_clear_required"):
+                result["operator_zone_clear_required"] = True
         return dict(outcome="camera_pose_recorded",camera_candidate_ready=False,**result)
     instruction = f"尚未取得符合要求的稳定角点。{guidance}" if attended else "当前视点没有新增有效角点，请检查可达取景点。"
     station.note(task,"MORE_VIEWS",instruction)

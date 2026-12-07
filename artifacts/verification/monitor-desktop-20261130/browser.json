@@ -1,0 +1,213 @@
+{
+  "passed": true,
+  "viewports": [
+    {
+      "entry": "http://127.0.0.1:8921/#monitor",
+      "width": 1440,
+      "height": 900,
+      "layout": {
+        "boxes": {
+          "navigation": {
+            "x": 334,
+            "y": 0,
+            "width": 54,
+            "height": 58
+          },
+          "environment": {
+            "x": 223,
+            "y": 89,
+            "width": 23,
+            "height": 17
+          },
+          "pose": {
+            "x": 51,
+            "y": 160,
+            "width": 223,
+            "height": 26
+          },
+          "map": {
+            "x": 33,
+            "y": 264,
+            "width": 1080,
+            "height": 482
+          },
+          "color": {
+            "x": 103,
+            "y": 753,
+            "width": 108,
+            "height": 28
+          },
+          "semantics": {
+            "x": 912,
+            "y": 761,
+            "width": 13,
+            "height": 13
+          },
+          "instruments": {
+            "x": 1114,
+            "y": 209,
+            "width": 278,
+            "height": 666
+          },
+          "camera_image": {
+            "x": 1130,
+            "y": 677,
+            "width": 245,
+            "height": 142
+          }
+        },
+        "scroll_y": 0,
+        "document_width": 1425,
+        "in_view": true,
+        "readable_instruments": 10,
+        "camera_state": "新鲜",
+        "camera_source": "/camera/camera/color/image_raw · 1796033927600105067 ns",
+        "camera_size": "320 × 240",
+        "frame": "odom · m",
+        "cloud_summary": "前 Mid-360 3463\n后 Mid-360 1000\nD435 深度估投 650\n激光真彩 2759 点",
+        "surface": {
+          "width": 1080,
+          "height": 482
+        }
+      },
+      "modes": [
+        {
+          "mode": "source",
+          "points": 5113,
+          "rgbd": 0,
+          "lidar_rgb": 2759
+        },
+        {
+          "mode": "height",
+          "points": 5113,
+          "rgbd": 0,
+          "lidar_rgb": 2759
+        },
+        {
+          "mode": "rgb",
+          "points": 5113,
+          "rgbd": 0,
+          "lidar_rgb": 2759
+        }
+      ],
+      "point": {
+        "hover": "后 Mid-360 (0.83, 0.09, Z=0.47m) · 距车 0.83m · RGB 224/91/57 · 点击探查",
+        "detail": "⠿\n三维障碍物与融合体素探针\n✕\n/edge/sim/colored_lidar/points\n距车 0.83 m\n地图坐标 XY / 回波高度\n(0.83, 0.09) m · 0.47 m\n相对方位 / 栅格占据值\n右偏 -9.7° · 未知\n观测来源\n后 Mid-360\n相机 RGB\n224 / 91 / 57\n源图像素 (u, v)\n200, 8\n标定状态\n标称外参 · 未精标定\n/camera/camera/color/image_raw · 采样 1796033927600105067 ns",
+        "topic": "/edge/sim/colored_lidar/points",
+        "image_topic": "/camera/camera/color/image_raw",
+        "source_frame": "base_foot"
+      },
+      "evidence": "橙色器材箱 · 观测候选 · 置信度 100% · odom (0.54, 0.22) m · sim_rgb_lidar_orange_marker · /sdd058/semantic/observation · ROS 采样 1796033927.080 s · 证据 b7ff0e91bba19bd51fad6d0c06730edcc2ffb30ee725ee03dc547b11fb76755d",
+      "camera": {
+        "width": 128,
+        "height": 96,
+        "age": "采样于 0.1 秒前"
+      }
+    },
+    {
+      "entry": "http://127.0.0.1:8921/#monitor",
+      "width": 1920,
+      "height": 1080,
+      "layout": {
+        "boxes": {
+          "navigation": {
+            "x": 362,
+            "y": 0,
+            "width": 54,
+            "height": 58
+          },
+          "environment": {
+            "x": 272,
+            "y": 95,
+            "width": 23,
+            "height": 17
+          },
+          "pose": {
+            "x": 68,
+            "y": 164,
+            "width": 298,
+            "height": 26
+          },
+          "map": {
+            "x": 44,
+            "y": 267,
+            "width": 1457,
+            "height": 662
+          },
+          "color": {
+            "x": 114,
+            "y": 937,
+            "width": 108,
+            "height": 28
+          },
+          "semantics": {
+            "x": 1299,
+            "y": 944,
+            "width": 13,
+            "height": 13
+          },
+          "instruments": {
+            "x": 1501,
+            "y": 213,
+            "width": 360,
+            "height": 846
+          },
+          "camera_image": {
+            "x": 1523,
+            "y": 681,
+            "width": 317,
+            "height": 210
+          }
+        },
+        "scroll_y": 0,
+        "document_width": 1905,
+        "in_view": true,
+        "readable_instruments": 10,
+        "camera_state": "新鲜",
+        "camera_source": "/camera/camera/color/image_raw · 1796033928599720302 ns",
+        "camera_size": "320 × 240",
+        "frame": "odom · m",
+        "cloud_summary": "前 Mid-360 3463\n后 Mid-360 1000\nD435 深度估投 650\n激光真彩 2759 点",
+        "surface": {
+          "width": 1457,
+          "height": 662
+        }
+      },
+      "modes": [
+        {
+          "mode": "source",
+          "points": 5113,
+          "rgbd": 0,
+          "lidar_rgb": 2759
+        },
+        {
+          "mode": "height",
+          "points": 5113,
+          "rgbd": 0,
+          "lidar_rgb": 2759
+        },
+        {
+          "mode": "rgb",
+          "points": 5113,
+          "rgbd": 0,
+          "lidar_rgb": 2759
+        }
+      ],
+      "point": {
+        "hover": "后 Mid-360 (0.83, 0.09, Z=0.47m) · 距车 0.83m · RGB 224/91/57 · 点击探查",
+        "detail": "⠿\n三维障碍物与融合体素探针\n✕\n/edge/sim/colored_lidar/points\n距车 0.83 m\n地图坐标 XY / 回波高度\n(0.83, 0.09) m · 0.47 m\n相对方位 / 栅格占据值\n右偏 -9.7° · 未知\n观测来源\n后 Mid-360\n相机 RGB\n224 / 91 / 57\n源图像素 (u, v)\n200, 8\n标定状态\n标称外参 · 未精标定\n/camera/camera/color/image_raw · 采样 1796033928599720302 ns",
+        "topic": "/edge/sim/colored_lidar/points",
+        "image_topic": "/camera/camera/color/image_raw",
+        "source_frame": "base_foot"
+      },
+      "evidence": "橙色器材箱 · 观测候选 · 置信度 100% · odom (0.54, 0.22) m · sim_rgb_lidar_orange_marker · /sdd058/semantic/observation · ROS 采样 1796033928.080 s · 证据 94c3fa93d14d2dcb6544ede3f1ad78ce64a80a199ad91b3ee9662f77636c3898",
+      "camera": {
+        "width": 128,
+        "height": 96,
+        "age": "采样于 0.1 秒前"
+      }
+    }
+  ],
+  "errors": [],
+  "writeRequests": []
+}

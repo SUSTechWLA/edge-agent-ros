@@ -1,0 +1,50 @@
+{
+  "started_at": "2026-12-04T08:03:05.476Z",
+  "duration_seconds": 60,
+  "browser": "Edg/158.0.4370.45",
+  "url": "http://192.168.0.144:8765/#monitor",
+  "elapsed_ms": 60005,
+  "rendered_snapshots": 137,
+  "rendered_points": {
+    "front": {
+      "min": 4895,
+      "max": 4922
+    },
+    "rear": {
+      "min": 2200,
+      "max": 2200
+    },
+    "d435": {
+      "min": 650,
+      "max": 650
+    },
+    "laserRgb": {
+      "min": 697,
+      "max": 723
+    },
+    "total": {
+      "min": 7745,
+      "max": 7772
+    }
+  },
+  "missing_snapshots": {
+    "front": 0,
+    "rear": 0,
+    "d435": 0,
+    "laserRgb": 0,
+    "pairedImage": 0,
+    "rgbView": 0
+  },
+  "max_snapshot_gap_ms": 901,
+  "paired_rgb_stamp_ns": {
+    "first": "1796371384513247070",
+    "last": "1796371444591557617",
+    "advances": 136,
+    "regressions": 0,
+    "max_gap_ms": 901
+  },
+  "page_errors": 0,
+  "state_http_errors": 0,
+  "blocked_write_requests": 0,
+  "passed": true
+}

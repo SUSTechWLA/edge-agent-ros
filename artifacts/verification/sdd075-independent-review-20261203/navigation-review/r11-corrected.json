@@ -1,0 +1,147 @@
+{
+  "spec": "SDD-075 AC-4 / R11",
+  "scope": "offline Linux resource-accounting regression; native memory/CPU fixture, isolated real ROS2 CLI launches; no complete scenario or vehicle performance measurement",
+  "ros_distribution": "jazzy",
+  "docker_image": "sha256:fa2271a7cc6c5b5adebbac89110a8ce911744b28233a90ee9d9615c1f7cec722",
+  "source_sha256": "763df4319ffefaf9ab430d5a09482222f62111d65cca0d468e7e68c4c0e502b3",
+  "test_sha256": "a8ef2cebc742d12806b11564f15184dded0e72785e5c903609714c8026f08286",
+  "tests_passed": 3,
+  "target_budget_accepted": {
+    "architecture": "x86_64",
+    "cgroup_version": 2,
+    "cgroup_raw_limits": {
+      "cpu.max": "350000 100000",
+      "memory.max": "2147483648",
+      "memory.swap.max": "0",
+      "pids.max": "512"
+    },
+    "docker_cpu_limit_cores": 3.5,
+    "docker_mem_limit_mb": 2048.0,
+    "docker_swap_limit_mb": 0.0,
+    "docker_pids_limit": 512
+  },
+  "small_budget_rejected_for_ac4": true,
+  "native_grandchild": {
+    "budget": {
+      "architecture": "x86_64",
+      "cgroup_version": 2,
+      "cgroup_raw_limits": {
+        "cpu.max": "125000 100000",
+        "memory.max": "268435456",
+        "memory.swap.max": "0",
+        "pids.max": "64"
+      },
+      "docker_cpu_limit_cores": 1.25,
+      "docker_mem_limit_mb": 256.0,
+      "docker_swap_limit_mb": 0.0,
+      "docker_pids_limit": 64
+    },
+    "sampler": {
+      "per_service_peak_rss_mb": {
+        "worker": 50.36
+      },
+      "total_services_peak_rss_mb": 50.36,
+      "mean_services_cpu_cores": 0.453,
+      "peak_services_cpu_cores": 1.246,
+      "sample_interval_count": 11,
+      "processes": [
+        {
+          "service": "worker",
+          "pid": 27,
+          "start_ticks": 26605938,
+          "exe": "python3.12",
+          "peak_rss_mib": 11.85546875,
+          "sampled_cpu_ticks": 1
+        },
+        {
+          "service": "worker",
+          "pid": 28,
+          "start_ticks": 26605941,
+          "exe": "python3.12",
+          "peak_rss_mib": 11.26171875,
+          "sampled_cpu_ticks": 0
+        },
+        {
+          "service": "worker",
+          "pid": 29,
+          "start_ticks": 26605943,
+          "exe": "cpu_memory_worker",
+          "peak_rss_mib": 27.03125,
+          "sampled_cpu_ticks": 6
+        },
+        {
+          "service": "worker",
+          "pid": 30,
+          "start_ticks": 26605953,
+          "exe": "python3.12",
+          "peak_rss_mib": 12.0,
+          "sampled_cpu_ticks": 1
+        },
+        {
+          "service": "worker",
+          "pid": 31,
+          "start_ticks": 26605956,
+          "exe": "python3.12",
+          "peak_rss_mib": 11.234375,
+          "sampled_cpu_ticks": 0
+        },
+        {
+          "service": "worker",
+          "pid": 32,
+          "start_ticks": 26605958,
+          "exe": "cpu_memory_worker",
+          "peak_rss_mib": 27.12109375,
+          "sampled_cpu_ticks": 8
+        }
+      ]
+    },
+    "survived_root_exit": true,
+    "empty_after_group_exit": true,
+    "generations": 2
+  },
+  "real_ros2_run": {
+    "per_service_peak_rss_mb": {
+      "edge_core": 60.48,
+      "edge_gateway": 57.81
+    },
+    "total_services_peak_rss_mb": 118.29,
+    "mean_services_cpu_cores": 0.309,
+    "peak_services_cpu_cores": 1.49,
+    "sample_interval_count": 12,
+    "processes": [
+      {
+        "service": "edge_core",
+        "pid": 33,
+        "start_ticks": 26605974,
+        "exe": "python3.12",
+        "peak_rss_mib": 27.8203125,
+        "sampled_cpu_ticks": 13
+      },
+      {
+        "service": "edge_gateway",
+        "pid": 34,
+        "start_ticks": 26605974,
+        "exe": "python3.12",
+        "peak_rss_mib": 27.37890625,
+        "sampled_cpu_ticks": 12
+      },
+      {
+        "service": "edge_gateway",
+        "pid": 43,
+        "start_ticks": 26605992,
+        "exe": "edge_gateway_node",
+        "peak_rss_mib": 30.43359375,
+        "sampled_cpu_ticks": 6
+      },
+      {
+        "service": "edge_core",
+        "pid": 44,
+        "start_ticks": 26605992,
+        "exe": "edge_core_node",
+        "peak_rss_mib": 32.66015625,
+        "sampled_cpu_ticks": 7
+      }
+    ]
+  },
+  "check": "R11_EXPECT_SMALL_CGROUP=1 R11_ROS_FIXTURE=1 python3 -B tests/test_outdoor_resource_accounting.py -v"
+}

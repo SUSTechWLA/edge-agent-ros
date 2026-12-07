@@ -5,16 +5,31 @@ import heapq
 from itertools import count
 import json
 import math
+import os
 from pathlib import Path
 import re
+import sqlite3
 from threading import RLock
 import time
 import unicodedata
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from edge_contracts.gnss_enu import SE2Transform, lla_to_enu, snap_enu_to_walk_graph
-from edge_contracts.occupancy import Grid, clearance_mask, finite
+from edge_contracts.gnss_enu import SE2Transform, lla_to_enu, snap_enu_to_walk_graph, wrap_angle
+from edge_contracts.gnss_relocalization import (
+    StructuralScanMatcher,
+    plan_relocalization_bootstrap_vector,
+    scan_ranges_to_base_points,
+)
+from edge_contracts.occupancy import (
+    Grid,
+    clearance_mask,
+    finite,
+    grid_cells_view,
+    materialize_grid_cells_list,
+    pack_payload_grids_wire,
+    sanitize_checkpoint_rows,
+)
 from edge_contracts.semantic_costmap import (
     LOCOMOTION_PROFILES,
     conditional_preference_cost,
@@ -23,13 +38,11 @@ from edge_contracts.semantic_costmap import (
 )
 from edge_contracts.semantic_scene import attach_sign_entities, compact_scene
 from edge_contracts.service_directory import PluginUnavailable, ServiceSnapshot
-try:
-    from exploration.ros_sim import checkpoint
-except ModuleNotFoundError:  # deploy/robot hardware projection omits simulation-only ros_sim.py
-    def checkpoint(*_args, **_kwargs):
-        return None
+from exploration.checkpoint import SessionWalStore, checkpoint
 from navigation.grid_corridor import route_admission, segment_admitted
 from navigation.topological_patrol import is_topological_patrol_query
+from exploration import survey_floor
+from exploration.scan_store import ScanStore
 
 
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
@@ -109,22 +122,114 @@ def _parse_gnss_query(query):
     return None
 
 
-def _active_t_map_odom(snap):
-    loc = snap.get("localization") if isinstance(snap, dict) else None
-    if isinstance(loc, dict) and loc.get("aligned") and isinstance(loc.get("t_map_odom"), list):
-        try:
-            return SE2Transform.from_list(loc["t_map_odom"])
-        except ValueError:
-            pass
-    return SE2Transform()
+def _tracking_scope(snap):
+    basis = snap.get("base_tracking") or {}
+    keys = ("tracking_frame","robot_base_frame","odom_epoch","odom_boot_id","tracking_source_gid","status_gid")
+    if (not all(isinstance(basis.get(k),str) and basis[k] for k in keys)
+            or basis["tracking_frame"] != snap["pose"].get("frame") or basis["tracking_frame"] != snap["grid"].get("frame")
+            or basis["robot_base_frame"] != snap["pose"].get("child_frame")
+            or type(basis.get("stamp_ns")) is not int or basis["stamp_ns"]!=snap.get("pose_stamp_ns")):
+        return None
+    return {k:basis[k] for k in keys}
+
+
+def _alignment(snap, row=None):
+    if not snap or not row or not row.get("alignment_target"):
+        return None
+    tracking = _tracking_scope(snap)
+    previous = row.get("relocalization_receipt") or {}
+    if not tracking or previous and previous.get("tracking") != tracking:
+        return None
+    target = row["alignment_target"]
+    loc = snap.get("localization") or {}
+    ref = loc.get("alignment_map_ref")
+    if isinstance(ref,dict) and all(ref.get(k)==target["ref"].get(k) for k in ("id","revision","frame")):
+        geo = _geodetic_transform(snap,tracking,target.get("enu_origin"),target["ref"]["frame"])
+        if geo and (not previous or previous.get("localization_source_gid")==loc.get("localization_source_gid")):
+            return geo,loc
+    local = row.get("local_t_map_odom_override")
+    if (isinstance(local,list) and len(local)==3 and all(map(finite,local))
+            and row.get("local_reloc_identity")=={"tracking":tracking,"target":target}):
+        return SE2Transform.from_list(local), dict(pos_std_m=row.get("local_pos_std_m"),
+                                                  yaw_std_deg=row.get("local_yaw_std_deg"),reloc_method=row["local_reloc_method"])
+    return None
+
+
+def _geodetic_transform(snap, tracking, expected_origin, world):
+    loc = snap.get("localization") or {}
+    origin, stamp, transform = loc.get("enu_origin"),loc.get("tracking_stamp_ns"),loc.get("t_map_odom")
+    if (tracking and loc.get("aligned") is True and loc.get("global_frame")==world and
+            isinstance(loc.get("localization_source_gid"),str) and loc["localization_source_gid"] and
+            all(loc.get(k)==v for k,v in tracking.items() if k!="status_gid") and
+            type(stamp) is int and abs(stamp-snap["pose_stamp_ns"])<=500_000_000 and
+            isinstance(origin,list) and len(origin)==3 and all(map(finite,origin)) and
+            isinstance(expected_origin,list) and len(expected_origin)==3 and all(map(finite,expected_origin)) and
+            all(abs(x-y)<=eps for x,y,eps in zip(origin,expected_origin,(1e-8,1e-8,.005))) and
+            isinstance(transform,list) and len(transform)==3 and all(map(finite,transform))):
+        return SE2Transform.from_list(transform)
+    return None
+
+
+def _active_t_map_odom(snap, row=None):
+    alignment = _alignment(snap,row)
+    return alignment[0] if alignment else SE2Transform()
+
+
+def _is_global_aligned(snap, row=None):
+    return _alignment(snap,row) is not None
+
+
+def _frames_compatible(map_frame, snap, row=None):
+    p_frame = snap["pose"].get("frame")
+    g_frame = snap["grid"].get("frame")
+    return bool(p_frame and p_frame==g_frame and (p_frame==map_frame or
+                row and map_frame==(row.get("alignment_target") or {}).get("ref",{}).get("frame")
+                and _is_global_aligned(snap,row)))
+
+
+def _odom_exec_area(map_area, t_mo: SE2Transform, *, pad: float = 25.0) -> list[float]:
+    x0, y0, x1, y1 = (float(v) for v in map_area[:4])
+    if t_mo.is_identity():
+        return [x0 - pad, y0 - pad, x1 + pad, y1 + pad]
+    t_om = t_mo.inverse()
+    corners = [t_om.apply_point(pt) for pt in ((x0, y0), (x0, y1), (x1, y0), (x1, y1))]
+    ox0 = min(c[0] for c in corners) - pad
+    oy0 = min(c[1] for c in corners) - pad
+    ox1 = max(c[0] for c in corners) + pad
+    oy1 = max(c[1] for c in corners) + pad
+    return [round(ox0, 2), round(oy0, 2), round(ox1, 2), round(oy1, 2)]
+
+
+_INPROCESS_ENDPOINTS: dict = {}
+
+
+def register_inprocess_endpoints(base_url, endpoints):
+    """Register co-located provider callables while preserving ServiceSnapshot draining/binding checks."""
+    prefix = str(base_url).rstrip("/")
+    for path, handler in dict(endpoints).items():
+        _INPROCESS_ENDPOINTS[f"{prefix}/{str(path).lstrip('/')}"] = handler
+
+
+def clear_inprocess_endpoints():
+    """Clear co-located in-process provider endpoint table."""
+    _INPROCESS_ENDPOINTS.clear()
 
 
 def request(url, body=None, timeout=4.5):
+    handler = _INPROCESS_ENDPOINTS.get(url)
+    if handler is not None and body is not None:
+        call_body = dict(body)
+        if url.endswith("/load"):
+            call_body.setdefault("_inprocess", True)
+        value = handler(call_body)
+        if not isinstance(value, dict):
+            raise ValueError("provider_response_invalid")
+        return value
     data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode() if body is not None else None
     req = Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
     with urlopen(req, timeout=timeout) as response:
-        raw = response.read(2*1024*1024+1)
-    if len(raw) > 2*1024*1024:
+        raw = response.read(8*1024*1024+1)
+    if len(raw) > 8*1024*1024:
         raise ValueError("provider_response_too_large")
     value = json.loads(raw)
     if not isinstance(value, dict):
@@ -203,13 +308,76 @@ def _polyline_length(points):
 
 
 def _corridor_box(a, b, area_bounds, pad=4.2):
+    return _corridor_box_points((a, b), area_bounds, pad=pad)
+
+
+def _corridor_box_points(points, area_bounds, pad=4.2):
     ax0, ay0, ax1, ay1 = area_bounds
+    xs = [float(p[0]) for p in points]
+    ys = [float(p[1]) for p in points]
     return [
-        round(max(ax0, min(a[0], b[0]) - pad), 2),
-        round(max(ay0, min(a[1], b[1]) - pad), 2),
-        round(min(ax1, max(a[0], b[0]) + pad), 2),
-        round(min(ay1, max(a[1], b[1]) + pad), 2),
+        round(max(ax0, min(xs) - pad), 2),
+        round(max(ay0, min(ys) - pad), 2),
+        round(min(ax1, max(xs) + pad), 2),
+        round(min(ay1, max(ys) + pad), 2),
     ]
+
+
+def _merge_corridor_relay_legs(
+    start_xy,
+    segs,
+    *,
+    area_bounds,
+    stop_index,
+    tile_resolution_m=0.40,
+    max_step_m=1.40,
+    pad_m=4.2,
+    max_box_cells=28000,
+    max_chunk_length_m=85.0,
+):
+    """Merge consecutive walk_graph segments for a single stop into whole-corridor continuous legs.
+
+    Eliminates unnecessary mid-route stop-and-reaim pivots at intermediate walk_graph vertices
+    while keeping each corridor subgrid within native tile resolution (<= max_box_cells) and
+    well below the 256-waypoint continuous path contract limit.
+    """
+    if not segs:
+        return []
+    res = max(0.10, float(tile_resolution_m or 0.40))
+    len_cap = min(float(max_chunk_length_m), max(24.0, 160.0 * float(max_step_m)))
+    legs = []
+    chunk_start = [float(start_xy[0]), float(start_xy[1])]
+    chunk = []
+    chunk_len = 0.0
+    for wp, surf in segs:
+        prev_pt = chunk[-1][0] if chunk else chunk_start
+        step_d = math.dist(prev_pt, wp)
+        cand_pts = [chunk_start, *(p for p, _ in chunk), wp]
+        cbox = _corridor_box_points(cand_pts, area_bounds, pad=pad_m)
+        est_cells = max(8, math.ceil((cbox[2] - cbox[0]) / res)) * max(8, math.ceil((cbox[3] - cbox[1]) / res))
+        if chunk and (chunk_len + step_d > len_cap or est_cells > max_box_cells):
+            legs.append({
+                "goal": chunk[-1][0],
+                "map_goal": chunk[-1][0],
+                "surface": chunk[-1][1],
+                "stop_index": None,
+                "corridor_waypoints": list(chunk),
+            })
+            chunk_start = list(chunk[-1][0])
+            chunk = [(wp, surf)]
+            chunk_len = math.dist(chunk_start, wp)
+        else:
+            chunk.append((wp, surf))
+            chunk_len += step_d
+    if chunk:
+        legs.append({
+            "goal": chunk[-1][0],
+            "map_goal": chunk[-1][0],
+            "surface": chunk[-1][1],
+            "stop_index": stop_index,
+            "corridor_waypoints": list(chunk),
+        })
+    return legs
 
 
 def _topological_walk_route(walk_graph, start_xy, goal_xy, *, min_steppable=0.0):
@@ -616,9 +784,24 @@ class Survey:
         self.rover, self.config, self.path, self.directory, self.agent = rover, config, Path(state), directory, agent
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = RLock()
-        self.rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.is_file() else {}
+        self._wal_store = (
+            SessionWalStore(self.path, flush_interval_s=float(os.environ.get("EDGE_SESSION_JSON_FLUSH_S", "15.0")))
+            if os.environ.get("EDGE_SESSION_WAL_MODE") == "1"
+            else None
+        )
+        if self._wal_store is not None:
+            self.rows = self._wal_store.load()
+        else:
+            self.rows = json.loads(self.path.read_text(encoding="utf-8")) if self.path.is_file() else {}
         self.next_tick = self.missing_since = 0.0
         self._semantic_cache = {}
+        self._floor_accumulator = None
+        self._floor_live = None
+        self.scans = ScanStore(self.path.parent / "scan_sessions.sqlite3")
+        self._scan_live = None
+        self._next_scan_publish = 0.
+        self._scan_storage_fault = None
+        self.unavailable_entity_ids = set()
         self.cloud_escalator = cloud_escalator
         if self.cloud_escalator is None and isinstance(config.get("cloud_escalation"), dict) and config["cloud_escalation"].get("enabled"):
             from agent.cloud_escalation import CloudEscalationCoordinator
@@ -658,8 +841,97 @@ class Survey:
             return goal, f"云端规划({goal[0]:.2f},{goal[1]:.2f})", f"云端智脑自修复 ({outcome.cloud_model})"
         return None
 
-    def save(self):
-        checkpoint(self.path, self.rows)
+    def save(self, *, force_json: bool = False):
+        sanitized = sanitize_checkpoint_rows(self.rows)
+        if self._wal_store is not None:
+            self._wal_store.save(sanitized, force_json=force_json)
+        else:
+            checkpoint(self.path, sanitized)
+
+    def scan_command(self, body):
+        with self.lock:
+            return self.scans.command(body)
+
+    def scan_tool(self, body):
+        op, args = body["operation_id"],body["arguments"]
+        task_id, sep, number = op.rpartition("/step/")
+        if (not sep or not number.isdecimal() or not 1 <= int(number) <= 16 or not ID.fullmatch(task_id) or
+                body.get("version") != "1" or body.get("trace",{}).get("task_id") != task_id or
+                not body["trace"].get("parent_event_id") or not isinstance(args,dict) or set(args) != {"action","scan_id"}):
+            raise ValueError("invalid_scan_task_binding")
+        task = request(self.agent+"/agent/tasks?"+urlencode({"id":task_id}))
+        steps = task.get("steps") or []
+        step = steps[int(number)-1] if int(number) <= len(steps) else {}
+        if (task.get("id") != task_id or step.get("tool") != "manage_scan_session" or step.get("version") != "1" or
+                step.get("operation_id") != op or step.get("args") != args):
+            raise ValueError("invalid_scan_task_binding")
+        with self.lock:
+            receipt = self.scans.prior_command(op)
+            if receipt:
+                if receipt["action"] != args["action"] or (args["scan_id"] != "current" and receipt["scan_id"] != args["scan_id"]):
+                    raise ValueError("scan_operation_conflict")
+                return self.reply(op,"SUCCEEDED",evidence=receipt)
+            if task.get("state") not in ("RUNNING","WAITING"):
+                raise ValueError("scan_task_not_running")
+            scan_id = args["scan_id"]
+            if scan_id == "current":
+                scan_id = task_id if args["action"] == "start" else (self.scans.current() or {}).get("scan_id")
+            receipt = self.scans.command(dict(action=args["action"],scan_id=scan_id,operation_id=op))
+            return self.reply(op,"SUCCEEDED",evidence=receipt)
+
+    def scan_view(self, scan_id=None, *, tile=None, view=None):
+        if view == "local":
+            snapshot = self.scans.read(scan_id)["session"]
+            reply = dict(schema_version=1,scan_id=scan_id,revision=snapshot["revision"])
+            for k in ("frame","epoch_ns","map_source","pose_source","source_node","clock_domain"):
+                if k in snapshot:
+                    reply[k] = snapshot[k]
+            current = self._scan_live
+            if (snapshot["state"] == "OPEN" and current and current[0] == scan_id and
+                    str(current[1]["stamp"]) == snapshot.get("last_grid_ns") and
+                    time.monotonic()-current[2] <= 1.4):
+                snap = current[1]
+                reply["local_grid"] = dict(materialize_grid_cells_list(snap["grid"]), stamp_ns=str(snap["stamp"]))
+                reply["pose"] = dict(snap["pose"], stamp_ns=str(snap["pose_stamp_ns"]))
+            return reply
+        return self.scans.read(scan_id,tile=tile,overview=view == "overview")
+
+    def advance_scan(self, meta, snap):
+        scan_id, state = meta["scan_id"], meta["state"]
+        if state == "RESETTING":
+            self.scans.transition(scan_id, state, "FAULT", fault="scan_reset_result_unknown")
+            return
+        if not snap or state not in ("STARTING","OPEN"):
+            return
+        try:
+            if state == "STARTING":
+                source = self.config.get("scan_source") or self.config.get("survey_execution") or self.config.get("floor_survey") or {}
+                if (not source.get("source_node") or snap.get("map_owner") != source["source_node"] or
+                        snap.get("pose_owner") != source["source_node"] or not snap.get("map_source") or
+                        not snap.get("pose_source") or snap["grid"]["frame"] != source.get("frame") or
+                        snap["pose"].get("frame") != source.get("frame") or not snap.get("clock_domain") or
+                        not snap.get("map_epoch_ns") or
+                        (self.config.get("calibration_provenance") or {}).get("source") != "verified_calibration_receipt"):
+                    raise ValueError("scan_registered_map_base_pose_required")
+                if (abs(snap["pose"]["speed"]) > .02 or abs(snap["pose"]["yaw_rate"]) > .04 or
+                        any(r.get("active") for r in self.rows.values())):
+                    return
+                if not self.scans.transition(scan_id,state,"RESETTING"):
+                    return
+                state = "RESETTING"
+                epoch = self.rover.begin(require_reset=True)
+                self.scans.transition(scan_id,state,"OPEN",frame=source["frame"],epoch_ns=str(epoch),
+                                      map_source=snap["map_source"],pose_source=snap["pose_source"],
+                                      source_node=source["source_node"],clock_domain=snap["clock_domain"],
+                                      calibration_id=self.config["calibration_id"], robot_id=self.config["robot_id"])
+            else:
+                if "last_grid_ns" not in meta and snap["stamp"] <= int(meta["epoch_ns"]):
+                    return
+                owner = next((r for r in reversed(self.rows.values()) if r.get("scan_id") == scan_id), None)
+                if self.scans.integrate(scan_id,snap,markers=owner["markers"] if owner else None):
+                    self._scan_live = (scan_id,snap,time.monotonic())
+        except (KeyError,TypeError,ValueError,OSError,RuntimeError) as error:
+            self.scans.transition(scan_id,state,"FAULT",fault=str(error)[:200])
 
     def event(self, row, kind, detail, **data):
         sequence = row["events"][-1]["seq"]+1 if row["events"] else 1
@@ -669,9 +941,11 @@ class Survey:
         self.save()
 
     def service(self, row, name, body):
-        timeout_s = 25.0 if name == TOPOLOGY_PATROL else 4.5
+        timeout_s = 25.0 if name == TOPOLOGY_PATROL else (.65 if name == "navigation.public_scope" else 4.5)
         pin = ServiceSnapshot(self.directory).pin(name)
-        reply = request(pin["endpoint"], body, timeout=timeout_s)
+        endpoint = pin["endpoint"]
+        payload = body if endpoint in _INPROCESS_ENDPOINTS else pack_payload_grids_wire(body, use_shm=False)
+        reply = request(endpoint, payload, timeout=timeout_s)
         latest = ServiceSnapshot(self.directory).pin(name)
         if latest["binding"] != pin["binding"]:
             raise ValueError("provider_binding_changed")
@@ -993,14 +1267,17 @@ class Survey:
         )
         raw_grid = selected.get("grid")
         known_free = occupied_cnt = unknown_cnt = 0
-        if isinstance(raw_grid, dict) and isinstance(raw_grid.get("cells"), list):
-            for c in raw_grid["cells"]:
-                if c < 0:
-                    unknown_cnt += 1
-                elif c > 49:
-                    occupied_cnt += 1
-                else:
-                    known_free += 1
+        if isinstance(raw_grid, dict):
+            try:
+                for c in grid_cells_view(raw_grid):
+                    if c < 0:
+                        unknown_cnt += 1
+                    elif c > 49:
+                        occupied_cnt += 1
+                    else:
+                        known_free += 1
+            except ValueError:
+                pass
 
         # 2. Multi-view semantic landmarks with deduplicated camera viewpoints & entrance poses
         obs_by_label = {}
@@ -1203,14 +1480,88 @@ class Survey:
             },
         }
 
-    def show(self, key=None):
+    def _floor_view(self, key):
+        with self.lock:
+            rows = list(reversed(self.rows.values()))
+            tasks = []
+            for r in rows:
+                item = {k:r[k] for k in ("id","text","status")}
+                policy = (r.get("floor") or {}).get("policy", {})
+                item.update({k:policy[k] for k in ("site_id","floor_id") if policy.get(k)})
+                if r.get("map_ref"):
+                    item.update(map_ref=deepcopy(r["map_ref"]), map_status=(r.get("evidence") or {}).get("map_status"))
+                tasks.append(item)
+            group = [r for r in rows if key is None or key in (r["id"], r.get("task_id"))]
+            row = next((r for r in group if r["status"] not in TERMINAL), group[0] if group else None)
+            reply = dict(environment=self.config.get("environment"), tasks=tasks, mission=None)
+            if not row:
+                return reply
+            mission = {k:deepcopy(row[k]) for k in ("id","task_id","status","phase","map_ref","markers","coverage")
+                       if k in row}
+            if row.get("scan_id"):
+                mission["scan_id"] = row["scan_id"]
+            reply["mission"] = mission
+            floor = row.get("floor")
+            if not floor or not floor["track"] or floor.get("fault"):
+                mission["error"] = (floor or {}).get("fault") or "registered_floor_survey_unavailable"
+                return reply
+            trail = [[str(t),x,y] for t,x,y in floor["track"]]
+            stop = dict(floor["stop"]) if floor.get("stop") else None
+            if stop:
+                for name in ("first_stamp_ns","last_stamp_ns"):
+                    stop[name] = str(stop[name])
+            farthest = [str(floor["farthest"][0]), *floor["farthest"][1:]]
+            route = deepcopy(floor.get("route"))
+            if route:
+                route["farthest"] = farthest
+            detail = dict(registered=True, stage=row["phase"], frame=floor["frame"], epoch_ns=str(floor["epoch_ns"]),
+                          map_source=floor["grid_publisher"], pose_source=floor["pose_publisher"],
+                          source_node=floor["policy"]["source_node"], calibration_id=floor["calibration_id"],
+                          clock_domain=floor["clock_domain"], last_grid_ns=str(floor["last_grid_ns"]),
+                          last_pose_ns=str(floor["last_pose_ns"]), measured_trail=trail, start=trail[0],
+                          farthest=farthest, return_receipt=stop, route=route, map_load_verified=False)
+            detail.update({k:floor["policy"][k] for k in ("site_id","floor_id") if floor["policy"].get(k)})
+            mission["floor_survey"] = detail
+            mission["scan_session"] = detail
+            ref = row.get("map_ref") if row["status"] in TERMINAL else None
+            if not ref:
+                grid = materialize_grid_cells_list(deepcopy(row.get("grid")))
+                live = self._floor_live
+                if row["status"] not in TERMINAL and live and live[0] == row["id"]:
+                    snap = live[1]
+                    detail["local_grid"] = dict(materialize_grid_cells_list(deepcopy(snap["grid"])), stamp_ns=str(snap["map_header_ns"]))
+                    detail["pose"] = dict(snap["pose"], stamp_ns=str(snap["pose_header_ns"]))
+        if ref:
+            try:
+                loaded = self.service({"bindings":{}}, LOAD, {"map_id":ref["id"], "revision":ref["revision"]})
+                if (loaded.get("status") != "ok" or loaded.get("map_ref") != ref or
+                        loaded["manifest"]["metadata"].get("survey_provenance") !=
+                        row["pending_navigation_map"]["survey_provenance"]):
+                    raise ValueError("floor_published_map_readback_mismatch")
+                grid = materialize_grid_cells_list(loaded["grid"])
+                detail["map_load_verified"] = True
+            except (OSError, ValueError, KeyError, TypeError, PluginUnavailable) as error:
+                mission["error"] = "floor_map_load_unavailable: " + str(error)[:100]
+                return reply
+        if grid:
+            grid["origin_x"], grid["origin_y"], grid["origin_yaw"] = grid.pop("origin")
+            mission["grid"] = grid
+        return reply
+
+    def show(self, key=None, *, floor_view=False):
+        if floor_view:
+            return self._floor_view(key)
         private = {"observations", "candidates", "resume_after", "area", "active", "visited", "avoid",
                    "last_plan", "pending_seen", "retries", "loaded", "publish_input",
                    "semantic_layers", "last_route_semantic", "relay_queue", "walk_graph",
-                   "corridor_graph_mode", "diagnosis_override", "promoted_navigation_map"}
+                   "corridor_graph_mode", "diagnosis_override", "promoted_navigation_map",
+                   "raw_map_subgrid", "reloc_matcher_cache", "floor", "pending_navigation_map"}
         with self.lock:
             if key:
                 selected = self.rows.get(key)
+                if selected is None:
+                    selected = next((r for r in reversed(self.rows.values()) if r.get("kind")=="map_import"
+                                     and r["map_ref"]["id"]==key),None)
                 group = [r for r in self.rows.values() if r.get("task_id") == key]
                 if len(group) > 1 or (selected is None and group):
                     selected = (
@@ -1240,8 +1591,9 @@ class Survey:
                 if tracking and selected["phase"] == "NAVIGATING" and 0 <= time.time() - tracking["received"] < 1.5:
                     mission["tracking"] = dict(tracking)
                 if mission.get("grid"):
-                    g = mission["grid"]
+                    g = materialize_grid_cells_list(mission["grid"])
                     g["origin_x"], g["origin_y"], g["origin_yaw"] = g.pop("origin")
+                    mission["grid"] = g
             tasks = [{k: row[k] for k in ("id", "text", "status")} for row in reversed(self.rows.values())]
             aliases = self.config.get("area", {}).get("aliases", [])
             env_name = self.config.get("environment", "simulation")
@@ -1252,10 +1604,10 @@ class Survey:
         key, separator, step = op.rpartition("/step/")
         trace = body.get("trace", {})
         args = body["arguments"]
-        field = "area" if kind == "survey" else "place"
+        field = "area" if kind == "survey" else ("mode" if kind == "relocalize" else "place")
         target = args.get(field)
         version = body["version"]
-        supported = ("1", "2", "3", "4", "5", "6") if kind == "navigate" else ("1", "2")
+        supported = ("1", "2", "3", "4", "5", "6", "6.1") if kind == "navigate" else (("1",) if kind == "relocalize" else ("1", "2", "3", "3.1"))
         max_len = 360 if kind == "navigate" else 120
         step_num = int(step) if step.isdecimal() else 0
         row_key = key if step_num == 1 else f"{key}.step.{step_num}"
@@ -1269,7 +1621,7 @@ class Survey:
         if not existing:
             source = request(self.agent+"/agent/tasks?"+urlencode({"id":key, "limit":1}))
             steps = source.get("steps", [])
-            tool = "survey_area" if kind == "survey" else "navigate_survey_place"
+            tool = {"survey": "survey_area", "navigate": "navigate_survey_place", "relocalize": "relocalize_outdoor_pose"}[kind]
             step_item = steps[step_num - 1] if isinstance(steps, list) and len(steps) >= step_num else {}
             if (source.get("id") != key or not isinstance(step_item, dict)
                     or step_item.get("operation_id") != op
@@ -1294,6 +1646,107 @@ class Survey:
                 return self.reply(op, existing["status"], existing.get("reason", "现场任务未完成"),
                                   evidence=existing.get("evidence"))
             return self.reply(op, "RUNNING")
+
+    def register_hd_map(self, body):
+        ref_in = body.get("map_ref")
+        promote = body.get("promote", True)
+        op = body.get("operation_id")
+        if (not isinstance(ref_in, dict) or not ID.fullmatch(str(ref_in.get("id") or "")) or type(promote) is not bool
+                or op is not None and (not isinstance(op,str) or not op.strip() or len(op)>240)):
+            raise ValueError("invalid_hd_map_ref")
+        probe = {"bindings": {}}
+        loaded = self.service(probe, LOAD, {
+            "map_id": ref_in["id"],
+            "revision": ref_in.get("revision"),
+            "include_reloc_anchors": True,
+        })
+        ref = loaded["map_ref"]
+        if loaded.get("status") != "ok" or any(ref_in.get(k) is not None and ref_in[k]!=ref.get(k)
+                                                 for k in ("id","revision","frame","digest")):
+            raise ValueError("hd_map_verification_mismatch")
+        key = "@map/"+ref["id"]+"/"+ref["revision"]
+        op = op or key+("/promote" if promote else "/register")
+        receipt = {"status":"ok","map_ref":ref,"promoted":promote,"landmark_count":len(loaded.get("semantic") or [])}
+        manifest = loaded.get("manifest") or {}
+        meta = manifest.get("metadata") if isinstance(manifest.get("metadata"), dict) else manifest
+        grid = loaded["grid"]
+        g_obj = Grid(grid)
+        bounds = meta.get("bounds") or manifest.get("bounds") or [
+            round(g_obj.ox, 2),
+            round(g_obj.oy, 2),
+            round(g_obj.ox + g_obj.width * g_obj.resolution, 2),
+            round(g_obj.oy + g_obj.height * g_obj.resolution, 2),
+        ]
+        known = sum(1 for c in g_obj.cells if c >= 0)
+        total_cells = len(g_obj.cells)
+        markers = [
+            dict(
+                id=m["entity_id"],
+                entity_id=m["entity_id"],
+                label=m["name"],
+                x=(m.get("entrance_pose") or m["anchor"])[0],
+                y=(m.get("entrance_pose") or m["anchor"])[1],
+                status=m["state"],
+                entrance=m.get("entrance_pose"),
+                environment=m.get("environment"),
+                zone_label=m.get("zone_label"),
+                aliases=m.get("aliases", []),
+            )
+            for m in (loaded.get("semantic") or [])
+        ]
+        with self.lock:
+            for old in self.rows.values():
+                if old.get("kind") == "map_import" and op in old.get("registration_ops",{}):
+                    prior = old["registration_ops"][op]
+                    if prior != receipt:
+                        raise ValueError("map_registration_operation_conflict")
+                    return deepcopy(prior)
+            # Old records used map IDs as task keys. Preserve real tasks, including equal IDs.
+            legacy = self.rows.get(ref["id"]) or {}
+            if legacy.get("kind") == "map_import" and legacy.get("map_ref",{}).get("revision"):
+                previous = self.rows.pop(ref["id"])
+                self.rows["@map/"+ref["id"]+"/"+previous["map_ref"]["revision"]] = previous
+            old = self.rows.get(key,{})
+            if promote:
+                for prior in self.rows.values():
+                    prior.pop("promoted_navigation_map", None)
+            row = dict(
+                id=ref["id"],
+                kind="map_import",
+                text=f"FAST-LIVO2+GPS 高精地图 ({ref['id']})",
+                status="SUCCEEDED",
+                phase="MAP_PUBLISHED",
+                created=time.time(),
+                updated=time.time(),
+                events=[],
+                map_ref=ref,
+                area=bounds,
+                grid=grid,
+                coverage={"known": known, "total": total_cells, "unknown": total_cells - known},
+                markers=markers,
+                evidence=manifest,
+                registration_ops={**old.get("registration_ops",{}),op:receipt},
+                promoted_navigation_map=promote or old.get("promoted_navigation_map",False),
+            )
+            if isinstance(loaded.get("semantic_layers"), dict):
+                row["semantic_layers"] = loaded["semantic_layers"]
+            if isinstance(loaded.get("scene_graph"), dict):
+                row["scene_graph"] = loaded["scene_graph"]
+            if isinstance(loaded.get("indoor_reloc_grid"), dict):
+                row["indoor_reloc_grid"] = loaded["indoor_reloc_grid"]
+                row["indoor_reloc_anchors"] = loaded.get("indoor_reloc_anchors") or []
+            self.rows[key] = row
+            self.save()
+        return deepcopy(receipt)
+
+    def set_scene_availability(self, body):
+        """Update runtime unavailable/busy facility IDs without mutating the immutable map (SDD-082)."""
+        raw = body.get("unavailable_entity_ids")
+        if not isinstance(raw, list) or len(raw) > 256 or not all(isinstance(x, str) and 0 < len(x) <= 120 for x in raw):
+            raise ValueError("invalid_unavailable_entity_ids")
+        with self.lock:
+            self.unavailable_entity_ids = set(raw)
+            return {"status": "ok", "unavailable_entity_ids": sorted(self.unavailable_entity_ids)}
 
     @staticmethod
     def reply(op, state, detail="", evidence=None):
@@ -1357,8 +1810,20 @@ class Survey:
             return
         self.next_tick = time.monotonic()+.30
         with self.lock:
+            try:
+                active_scan = self.scans.current()
+                if active_scan:
+                    self.advance_scan(active_scan,self.rover.snapshot())
+                self._scan_storage_fault = None
+            except sqlite3.Error as error:
+                self._scan_storage_fault = str(error)
             row = next((v for v in self.rows.values() if v["status"] not in TERMINAL), None)
             if row is None:
+                for item in reversed(self.rows.values()):
+                    if item.get("pending_navigation_map") and not item.get("map_ref") and time.monotonic() >= self._next_scan_publish:
+                        if self.publish_sealed_window(item):
+                            self._next_scan_publish = time.monotonic()+5
+                            break
                 return
             try:
                 self.advance(row)
@@ -1378,12 +1843,51 @@ class Survey:
 
     def advance(self, row):
         snapshot = self.rover.snapshot()
+        floor = row.get("floor")
+        if floor:
+            if row.get("scan_id"):
+                active_scan = None if self._scan_storage_fault else self.scans.current()
+                if not active_scan or active_scan["scan_id"] != row["scan_id"] or active_scan["state"] == "FAULT":
+                    floor["fault"] = "active_scan_closed_or_faulted"
+                elif active_scan["state"] == "PAUSED":
+                    if row["active"]:
+                        floor["pause_operation"] = row["active"]["id"]
+                        return self.reconcile(row, "扫描会话已暂停，核对原动作并停车", cancel=True)
+                    return
+                elif snapshot and active_scan.get("pause_sequence",0) != floor.get("pause_sequence",0):
+                    anchor = floor.get("pause_stop_anchor") or active_scan.get("pause_anchor") or {}
+                    pose = snapshot["pose"]
+                    if (active_scan.get("resume_pending") or int(active_scan.get("last_grid_ns",0)) < snapshot["stamp"]):
+                        return
+                    if (not all(finite(anchor.get(k)) for k in ("x","y","yaw","speed","yaw_rate")) or
+                            abs(anchor["speed"]) > .02 or abs(anchor["yaw_rate"]) > .04 or
+                            abs(pose["speed"]) > .02 or abs(pose["yaw_rate"]) > .04 or
+                            math.dist(xy(anchor),xy(pose)) > .02 or abs(wrap_angle(anchor["yaw"]-pose["yaw"])) > .04):
+                        floor["fault"] = "scan_resume_pose_discontinuity"
+                    else:
+                        floor.setdefault("pause_segments",[]).append({"before":anchor.get("stamp_ns"),
+                            "after":snapshot["pose_header_ns"],"track_index":len(floor["track"])})
+                        floor["pause_sequence"] = active_scan["pause_sequence"]
+                        floor["last_pose_ns"] = snapshot["pose_header_ns"]
+                        floor.pop("pause_stop_anchor",None)
+                        self.save()
+            if snapshot and not floor.get("fault") and ("last_grid_ns" in floor or snapshot["stamp"] > row["epoch_ns"]):
+                try:
+                    self._floor_accumulator = survey_floor.observe(row, snapshot, self._floor_accumulator)
+                    self._floor_live = (row["id"], snapshot)
+                except (ValueError, KeyError, TypeError) as error:
+                    floor["fault"] = str(error)
+                    self.save()
+            if floor.get("fault"):
+                if row["active"]:
+                    return self.reconcile(row, "测绘坐标或代次失效，停车核对原操作", cancel=True)
+                return self.finish(row, "BLOCKED", "BLOCKED", "测绘证据失效：" + floor["fault"])
         row["local_observation"] = snapshot.get("local_observation") if snapshot else None
         if snapshot:
             row["pose"], row["scan_m"] = snapshot["pose"], snapshot["scan_m"]
             if isinstance(snapshot.get("localization"), dict):
                 row["localization"] = snapshot["localization"]
-            t_mo = _active_t_map_odom(snapshot)
+            t_mo = _active_t_map_odom(snapshot, row)
             pose_stamp = snapshot.get("pose_stamp_ns")
             speeds = row.setdefault("measured_speeds", [])
             if type(pose_stamp) is int and (not speeds or pose_stamp-speeds[-1][0] >= 200_000_000):
@@ -1398,7 +1902,19 @@ class Survey:
                 _append_bounded_trail(map_trail, [round(v, 4) for v in t_mo.apply_point(position)])
             if step_dist > 0.0:
                 row["distance_traveled_m"] = round(float(row.get("distance_traveled_m", 0.0)) + step_dist, 3)
+        if row.get("relocalization_receipt") and row.get("alignment_target") and not _alignment(snapshot,row):
+            if row["active"]:
+                return self.reconcile(row,"导航期间地图或定位来源改变，停车核对原操作",cancel=True)
+            return self.finish(row,"BLOCKED","BLOCKED","导航期间地图或定位来源改变",map_ref=row.get("map_ref"))
+        if row.get("geodetic_tracking"):
+            basis = _tracking_scope(snapshot) if snapshot else None
+            if basis!=row["geodetic_tracking"] or not _geodetic_transform(snapshot,basis,self.config.get("enu_origin"),"map"):
+                if row["active"]:
+                    return self.reconcile(row,"经纬度导航的定位来源失效，停车核对原操作",cancel=True)
+                return self.finish(row,"BLOCKED","BLOCKED","经纬度导航的定位来源失效",map_ref=row.get("map_ref"))
         if row["active"]:
+            if row["active"].get("public_scope") and not survey_floor.within_public_segment(row["active"]["public_scope"],snapshot):
+                return self.reconcile(row,"公共空间通行凭证已过期或实测位置偏离已准入走廊",cancel=True)
             if not snapshot:
                 self.reconcile(row, "观测失效，核对原动作并停车", cancel=True,
                                observation_issue=getattr(self.rover,"observation_issue",None))
@@ -1413,7 +1929,22 @@ class Survey:
             if snapshot:
                 return self.stationary_review(row, snapshot)
             return
+        if floor and row.get("scope_wait"):
+            wait = row["scope_wait"]
+            if time.time() >= wait["deadline"]:
+                return self.finish(row,"BLOCKED","PUBLIC_SCOPE_UNAVAILABLE","公共区域判定等待超时，已保留扫描",
+                                   scan_id=row.get("scan_id"),map_status="PARTIAL",scope_reason=wait["reason"])
+            if snapshot:
+                if math.dist(wait["origin"],xy(snapshot["pose"])) > .02:
+                    return self.finish(row,"BLOCKED","PUBLIC_SCOPE_UNAVAILABLE","等待判定期间底盘位置改变",map_status="PARTIAL")
+                if wait["mode"] == "completion":
+                    return self.publish(row,snapshot)
+                return self.start_leg(row,snapshot,wait["plan"],wait["mode"],wait.get("recovery"))
+            return
         if time.time() - row["created"] > self.config["timeout_s"]:
+            if floor and floor["track"] and snapshot:
+                floor["return_blocked"] = "mission_time_budget"
+                return self.publish(row, snapshot, reason="mission_time_budget")
             self.finish(row, "BLOCKED", "BLOCKED", "任务时间预算耗尽")
             return
         if snapshot is None:
@@ -1429,19 +1960,46 @@ class Survey:
             if snapshot["stamp"] <= max(row["epoch_ns"], row.get("resume_after", 0)):
                 return
             return self.map_step(row, snapshot)
+        if row["kind"] == "relocalize":
+            return self.reloc_only_step(row, snapshot)
         return self.nav_step(row, snapshot)
 
     def admit_mapping(self, row, snapshot):
         area = self.config["area"]
-        if normalize(row["target"]) not in {normalize(alias) for alias in area["aliases"]}:
+        strict = row.get("tool_version") in ("3","3.1")
+        if strict:
+            floor = survey_floor.admission(self.config, row, snapshot)
+            active_scan = self.scans.current()
+            if not active_scan:
+                self.scan_command(dict(action="start", scan_id=row["id"], operation_id=row["operation_id"] + "/scan-start"))
+                return
+            if active_scan["state"] in ("STARTING","RESETTING","PAUSED"):
+                return
+            if active_scan["state"] != "OPEN" or not active_scan.get("last_grid_ns"):
+                if active_scan["state"] == "FAULT":
+                    raise ValueError("active_scan_faulted")
+                return
+            if (active_scan["frame"] != floor["frame"] or active_scan["map_source"] != floor["grid_publisher"] or
+                    active_scan["pose_source"] != floor["pose_publisher"] or active_scan["epoch_ns"] != str(snapshot["map_epoch_ns"])):
+                raise ValueError("active_scan_source_mismatch")
+            row["scan_id"] = active_scan["scan_id"]
+            self.scans.motion_status(row["scan_id"],None)
+            floor["pause_sequence"] = active_scan.get("pause_sequence",0)
+        elif normalize(row["target"]) not in {normalize(alias) for alias in area["aliases"]}:
             return self.finish(row, "BLOCKED", "BLOCKED", "该区域没有探索授权")
         if row.get("reset_prepared"):
             return self.finish(row, "RECOVERY_REQUIRED", "BLOCKED", "空图初始化结果未知，禁止重复清空")
         row["reset_prepared"] = True
-        row["area"] = area["bounds"]
+        row["area"] = floor["policy"]["bounds"] if strict else area["bounds"]
         self.save()
-        epoch = self.rover.begin()
-        initial = {**snapshot["grid"], "cells": [-1]*len(snapshot["grid"]["cells"])}
+        epoch = int(active_scan["epoch_ns"]) if strict else self.rover.begin()
+        if strict:
+            self._floor_accumulator = None
+            floor["epoch_ns"] = epoch
+            row["floor"] = floor
+        snap_g = Grid(snapshot["grid"])
+        clean_snap_grid = {k: v for k, v in snapshot["grid"].items() if k not in ("cells", "cells_b64", "shm_grid")}
+        initial = {**clean_snap_grid, "cells_bin": b"\xff" * len(snap_g.cells)}
         total = self.coverage(initial, row["area"])["total"]
         row.update(phase="EMPTY_MAP", epoch_ns=epoch, grid=initial,
                    coverage={"known":0, "total":total, "unknown":total}, initial_pose=snapshot["pose"])
@@ -1502,7 +2060,15 @@ class Survey:
 
     def map_step(self, row, snap):
         raw, pose = snap["grid"], xy(snap["pose"])
-        row["grid"], row["coverage"] = raw, self.coverage(raw,row["area"])
+        floor = row.get("floor")
+        if floor:
+            raw = row["grid"]
+            if floor.get("return_reason"):
+                return self.publish(row, snap)
+        row["grid"] = raw
+        row["coverage"] = survey_floor.coverage(raw, floor["policy"]) if floor else self.coverage(raw, row["area"])
+        if floor and time.time()-row["created"] >= self.config["timeout_s"] * .8:
+            return self.publish(row, snap, reason="outbound_time_budget")
         self.update_semantic(row,snap,pose)
         if row["phase"] == "EMPTY_MAP":
             row["phase"] = "EXPLORING"
@@ -1510,22 +2076,36 @@ class Survey:
                        **row["coverage"], ros_stamp_ns=snap["stamp"])
         if row.get("publish_input"):
             return self.publish(row, snap)
-        if row["coverage"]["unknown"] == 0:
+        public = row.get("tool_version") == "3.1" and floor and floor["policy"].get("scope") == "reachable_public_area"
+        if public:
+            if row["sequence"] >= self.config["max_goals"]:
+                return self.publish(row,snap,reason="goal_budget")
+            proof, raw = survey_floor.public_frontiers(raw,floor,pose)
+            floor["public_frontiers"] = proof
+            if proof["exhausted"] and not row["avoid"] and not row.get("blocked_goals"):
+                return self.publish(row,snap,reason="public_frontiers_exhausted")
+        elif row["coverage"]["unknown"] == 0:
             return self.publish(row, snap)
         explore_radius = self.config["radius"] + float(self.config.get("clearance_margin_m", 0.0) or 0.0)
         args = dict(grid=raw, pose=pose, bounds=row["area"], footprint_radius=explore_radius,
                     clearance_margin_m=0.0,
                     min_step=.17, max_step=self.config["max_step"], visited=row["visited"], avoid=row["avoid"])
+        if public:
+            args["observed_window"] = True
         if row["anomaly"]:
             return self.review(row, snap, args)
         excluded = [dict(center=p,radius=.13) for p in row.get("blocked_goals",[])
                     if math.dist(p,pose) >= self.config["radius"]+.25]
-        args["avoid"] = [*row["avoid"], *excluded]
+        args["avoid"] = [*row["avoid"], *excluded, *(floor["policy"]["keepouts"] if floor else [])]
         exhausted = row["sequence"] >= self.config["max_goals"]
+        if floor and exhausted:
+            return self.publish(row, snap, reason="goal_budget")
         plan = ({"state":"PARTIAL","reason":"goal_budget"} if exhausted else self.service(row, FRONTIER, args))
         row["retries"] = 0
         if plan["state"] == "WAYPOINT" and row["stagnant"] < 3:
             return self.start_leg(row, snap, plan, "frontier")
+        if public:
+            return self.publish(row,snap,reason="unresolved_public_frontier")
         if plan["state"] == "COMPLETE":
             return self.publish(row, snap)
         if len(row["history"]) >= self.config.get("max_interventions", 1):
@@ -1545,10 +2125,12 @@ class Survey:
 
     def review(self, row, snap, args):
         anomaly = row["anomaly"]
+        snap_g = Grid(snap["grid"])
+        anom_idx = snap_g.index(anomaly["xy"])
         resolved = (anomaly["area_kind"] == "coverage" and
                     row["coverage"]["known"] > anomaly["initial_known"] and
-                    Grid(snap["grid"]).index(anomaly["xy"]) >= 0 and
-                    snap["grid"]["cells"][Grid(snap["grid"]).index(anomaly["xy"])] >= 0)
+                    anom_idx >= 0 and
+                    snap_g.cells[anom_idx] >= 0)
         if anomaly["area_kind"] == "semantic":
             resolved = any(p["state"]=="confirmed" and p["name"]==anomaly["label"] for p in row["candidates"])
         if resolved:
@@ -1582,12 +2164,51 @@ class Survey:
         self.event(row, "intervention_requested", "自动补扫仍无法确认，等待区域处理决定",
                    xy=anomaly["xy"], attempts=anomaly["attempts"], anomaly_id=anomaly["id"])
 
-    def publish(self, row, snap):
+    def return_to_floor_start(self, row, snap):
+        floor = row["floor"]
+        if floor.get("return_blocked"):
+            return True
+        home, here = floor["track"][0][1:], xy(snap["pose"])
+        if math.dist(home, here) <= .12:
+            proof = survey_floor.stop_receipt(floor, self.rover.pose_samples, snap["pose_header_ns"])
+            if proof:
+                floor["stop"] = proof
+                return True
+            return False
+        if floor.get("return_attempts", 0) >= self.config["max_goals"] + 1:
+            floor["return_blocked"] = "return_budget"
+            return True
+        route_grid = row["grid"]
+        if row.get("tool_version") == "3.1" and floor.get("room_boundaries"):
+            _, route_grid = survey_floor.public_frontiers(route_grid,floor,here)
+        plan = self.service(row, ROUTE, dict(published_grid=route_grid, live_grid=snap["grid"], pose=here,
+                            goal=home, bounds=row["area"], footprint_radius=self.config["radius"],
+                            max_step=self.config["max_step"], avoid=[*row["avoid"], *floor["policy"]["keepouts"]],
+                            execution_mode="continuous_path", observed_prefix=True, allow_live_window=True))
+        if plan.get("state") != "WAYPOINT":
+            floor["return_blocked"] = plan.get("reason", "return_route_unavailable")
+            return True
+        self.start_leg(row, snap, plan, "return")
+        return False
+
+    def publish(self, row, snap, reason=None):
+        if row.get("floor"):
+            row["coverage"] = survey_floor.coverage(row["grid"], row["floor"]["policy"])
         if row["coverage"]["known"] <= 0:
             return self.finish(row, "BLOCKED", "BLOCKED", "地图没有有效观测")
+        floor = row.get("floor")
+        if floor and not row.get("publish_input"):
+            if "return_reason" not in floor:
+                floor.update(return_reason=reason or ("reachable_area_observed" if row["coverage"]["unknown"] == 0
+                                                       else "unresolved_coverage"),
+                             return_start_ns=snap["pose_header_ns"])
+                self.event(row, "return_started", "已冻结本次探索进度，按实际起点返航", reason=floor["return_reason"])
+            if not self.return_to_floor_start(row, snap):
+                return
+            floor["route"] = survey_floor.loop_evidence(floor, row["grid"], xy(snap["pose"]))
         margin = float(self.config.get("clearance_margin_m", 0.0) or 0.0)
         if (
-            margin > 0.0
+            not floor and margin > 0.0
             and not row.get("publish_input")
             and not row.get("returned_to_staging")
             and row.get("return_legs", 0) < 6
@@ -1613,12 +2234,47 @@ class Survey:
                     pass
             row["returned_to_staging"] = True
         outcome = "PARTIAL" if row["coverage"]["unknown"] or row["avoid"] else "COMPLETE"
+        if floor and row.get("tool_version") == "3.1" and floor["policy"].get("scope") == "reachable_public_area":
+            frontier, _ = survey_floor.public_frontiers(row["grid"],floor,xy(snap["pose"]))
+            floor["public_frontiers"] = frontier
+            outcome = "PARTIAL"
+            if (floor["return_reason"] == "public_frontiers_exhausted" and frontier["exhausted"]
+                    and not floor.get("return_blocked") and not row["avoid"] and not row.get("blocked_goals")
+                    and floor.get("stop") and floor["route"]["loop_observed"]):
+                try:
+                    self.verify_scope_health(row)
+                except (OSError,ValueError,KeyError,PluginUnavailable) as error:
+                    return self.wait_for_scope(row,snap,{},"completion",str(error))
+                row.pop("scope_wait",None)
+                outcome = "COMPLETE"
+        elif floor and (floor["return_reason"] != "reachable_area_observed" or
+                      not floor.get("stop") or not floor["route"]["loop_observed"]):
+            outcome = "PARTIAL"
         publication = row.get("publish_input")
         if publication is None:
             publication = dict(map_id=row["id"], grid=row["grid"], operation_id=row["operation_id"],
-                               robot_id=self.config["robot_id"], calibration_id=self.config["calibration_id"],
-                               stamp_ns=snap["stamp"], state=outcome, reason="coverage_budget",
-                               semantic=row["candidates"], avoid=row["avoid"])
+                               robot_id=floor["robot_id"] if floor else self.config["robot_id"],
+                               calibration_id=floor["calibration_id"] if floor else self.config["calibration_id"],
+                               stamp_ns=snap["stamp"], state=outcome, reason=floor["return_reason"] if floor else "coverage_budget",
+                               semantic=row["candidates"], avoid=[*row["avoid"], *(floor["policy"]["keepouts"] if floor else [])])
+            if floor:
+                publication["survey_provenance"] = dict(frame=floor["frame"], epoch_ns=floor["epoch_ns"],
+                    source_node=floor["policy"]["source_node"], map_source=floor["grid_publisher"],
+                    pose_source=floor["pose_publisher"], start=floor["track"][0], farthest=floor["farthest"],
+                    end=[snap["pose_header_ns"], *xy(snap["pose"])], track_sha256=floor["route"]["track_sha256"])
+                row["pending_navigation_map"] = {k:v for k,v in publication.items() if k != "grid"}
+                result = "SUCCEEDED" if outcome=="COMPLETE" else "BLOCKED"
+                phase = "MOTION_COMPLETE" if outcome=="COMPLETE" else "PARTIAL_SURVEY"
+                reason = ("已完成环行并在实测起点停稳" if outcome=="COMPLETE" else "探索或返航证据不足")
+                if floor.get("stop"):
+                    self.scans.motion_status(row["scan_id"],dict(task_id=row["task_id"],state="returned_stopped",
+                        stamp_ns=str(floor["stop"]["last_stamp_ns"]), xy=xy(snap["pose"]),error_m=floor["stop"]["error_m"]))
+                return self.finish(row,result,phase,reason+"，扫描会话仍由用户控制",
+                    scan_id=row["scan_id"], coverage=row["coverage"], map_status=outcome,
+                    frame=floor["frame"], epoch_ns=floor["epoch_ns"], initial_pose=row["initial_pose"],
+                    final_pose=snap["pose"], route=floor["route"],stop=floor.get("stop"),
+                    public_frontiers=floor.get("public_frontiers"),room_boundaries=floor.get("room_boundaries",[]),
+                    return_reason=floor.get("return_blocked") or floor["return_reason"], markers=row["markers"])
             row.update(publish_input=publication, phase="PUBLISHING")
             self.event(row, "publishing", "冻结栅格、语义与配准证据", coverage=row["coverage"], state=outcome)
         reply = self.service(row, PUBLISH, publication)
@@ -1627,19 +2283,372 @@ class Survey:
             raise ValueError("publication_binding_mismatch")
         for prior in self.rows.values():
             prior.pop("promoted_navigation_map", None)
-        row.update(map_ref=ref, grid=publication["grid"], coverage=self.coverage(publication["grid"],row["area"]),
-                   promoted_navigation_map=True)
+        row.update(map_ref=ref, grid=publication["grid"], promoted_navigation_map=True)
+        row["coverage"] = self.coverage(publication["grid"],row["area"])
         self.finish(row, "SUCCEEDED", "MAP_PUBLISHED", "已发布"+("部分地图，待复核区域仍保留" if outcome=="PARTIAL" else "探索地图"),
                     map_ref=ref, calibration_id=publication["calibration_id"],
                     coverage=row["coverage"], map_status=outcome, markers=row["markers"],
                     initial_pose=row["initial_pose"], final_pose=snap["pose"], deferred=row["history"], bindings=row["bindings"])
+
+    def publish_sealed_window(self, row):
+        scan_id = row["scan_id"]
+        meta = self.scans.metadata(scan_id)
+        if meta["state"] != "SEALED":
+            return False
+        try:
+            grid, scan_ref = self.scans.navigation_window(scan_id,row["grid"])
+            payload = dict(row["pending_navigation_map"], grid=grid, source_scan_ref=scan_ref)
+            ref = self.service(row,PUBLISH,payload)["map_ref"]
+            loaded = self.service(row,LOAD,dict(map_id=ref["id"],revision=ref["revision"]))
+            metadata = loaded["manifest"]["metadata"]
+            if (loaded.get("status") != "ok" or loaded.get("map_ref") != ref or loaded.get("grid") != grid or
+                    metadata.get("survey_provenance") != payload["survey_provenance"] or metadata.get("source_scan_ref") != scan_ref):
+                raise ValueError("sealed_scan_navigation_readback_mismatch")
+            if row["evidence"]["map_status"] == "COMPLETE":
+                for other in self.rows.values():
+                    other.pop("promoted_navigation_map",None)
+                row["promoted_navigation_map"] = True
+            row.update(map_ref=ref, grid=grid, scan_ref=scan_ref)
+            row.pop("map_publication_error",None)
+            self.event(row,"navigation_map_published","已从用户封存的扫描读回导航区域",map_ref=ref,scan_ref=scan_ref)
+        except (ValueError,KeyError,TypeError,OSError,PluginUnavailable) as error:
+            row["map_publication_error"] = str(error)[:180]
+            self.save()
+        return True
+
+    def _active_map_source(self, row):
+        if row.get("map_ref"):
+            return [r for r in self.rows.values() if r.get("kind") in ("survey","map_import")
+                    and r.get("status")=="SUCCEEDED" and r.get("map_ref")==row["map_ref"]]
+        promoted = [r for r in self.rows.values()
+                    if r.get("kind") in ("survey", "map_import") and r.get("status") == "SUCCEEDED"
+                    and r.get("map_ref") and r.get("promoted_navigation_map") is True]
+        if len(promoted) == 1 and (row.get("map_ref") is None or row["map_ref"]["id"] == promoted[0]["map_ref"]["id"]):
+            return promoted
+        active_id = self.config.get("navigation_map_id")
+        return [r for r in self.rows.values() if r["kind"] in ("survey", "map_import")
+                and r["status"] == "SUCCEEDED" and r.get("map_ref")
+                and (active_id is None or r["map_ref"]["id"] == active_id)]
+
+    def _dispatch_reloc_bootstrap_leg(self, row, snap, boot_plan):
+        goal = boot_plan["goal_odom_xy"]
+        origin = xy(snap["pose"])
+        row["sequence"] += 1
+        op = f"{row['id']}/reloc/{row['sequence']}"
+        row.update(
+            phase="RELOCALIZING",
+            frontier=goal,
+            path=[origin, goal],
+            route_curve=None,
+            active=dict(
+                id=op,
+                goal=goal,
+                mode="reloc",
+                estimated=0,
+                continuous=False,
+                tracking_target=goal,
+                start_pose=origin,
+                started=time.time(),
+            ),
+        )
+        self.event(
+            row,
+            "relocalization_bootstrap",
+            "外场空旷无特征区：沿实时净空扇区执行安全短基线微动以锁定 GPS 全局航向",
+            operation_id=op,
+            goal_odom_xy=goal,
+            relative_heading_deg=boot_plan["relative_heading_deg"],
+            sector_clearance_m=boot_plan["sector_clearance_m"],
+            bootstrap_distance_m=boot_plan["bootstrap_distance_m"],
+        )
+        reply = self.rover.dispatch(op, goal)
+        if not reply.accepted:
+            row.update(active=None, stagnant=row["stagnant"] + 1)
+            self.event(row, "motion_rejected", "机体拒绝重定位微动指令", operation_id=op, reason=reply.detail)
+            self.next_tick = time.monotonic() + 1.0
+
+    def _ensure_global_relocalized(self, row, snap, source):
+        loc = snap.get("localization") if isinstance(snap, dict) else None
+        manifest = source.get("evidence") or {}
+        meta = manifest.get("metadata") or manifest
+        ref = source["map_ref"]
+        target = dict(ref={k:ref.get(k) for k in ("id","revision","frame")},
+                      enu_origin=meta.get("enu_origin") or source.get("enu_origin"))
+        if row.get("alignment_target",target)!=target:
+            self.finish(row,"BLOCKED","BLOCKED","已绑定地图的修订或地理原点改变",map_ref=ref)
+            return "blocked"
+        row["alignment_target"] = target
+        alignment = _alignment(snap,row)
+        if alignment:
+            t_mo, accepted = alignment
+            pose_map = t_mo.apply_pose(snap["pose"])
+            if not row.get("relocalization_receipt"):
+                elapsed_s = round(max(0.0, time.time() - float(row.get("reloc_started_at") or row["created"])), 2)
+                method = str(
+                    accepted.get("reloc_method") or accepted.get("mode")
+                    or "GLOBAL_ALIGNED"
+                )
+                receipt = {
+                    "aligned": True,
+                    "method": method,
+                    "t_map_odom": t_mo.to_list(),
+                    "map_pose": {
+                        "x": round(pose_map["x"], 4),
+                        "y": round(pose_map["y"], 4),
+                        "yaw": round(pose_map.get("yaw", 0.0), 5),
+                    },
+                    "bootstrap_distance_m": round(float(row.get("reloc_distance_m", 0.0)), 3),
+                    "reloc_steps": int(row.get("reloc_steps", 0)),
+                    "elapsed_s": elapsed_s,
+                    "pos_std_m": accepted["pos_std_m"] if finite(accepted.get("pos_std_m")) and accepted["pos_std_m"]>=0 else None,
+                    "yaw_std_deg": accepted["yaw_std_deg"] if finite(accepted.get("yaw_std_deg")) and accepted["yaw_std_deg"]>=0 else None,
+                    "map_ref":target["ref"],"tracking":_tracking_scope(snap),
+                    "localization_source_gid":accepted.get("localization_source_gid"),
+                }
+                row["relocalization_receipt"] = receipt
+                self.event(
+                    row,
+                    "relocalization_verified",
+                    f"已完成全局重定位（{method}，位移 {receipt['bootstrap_distance_m']:.2f} m，耗时 {elapsed_s:.2f} s）",
+                    **receipt,
+                )
+            return "aligned"
+
+        if not _tracking_scope(snap) or (loc or {}).get("aligned") is True:
+            self.finish(row,"BLOCKED","BLOCKED","无法核验所选地图、坐标变换与底盘定位代次",map_ref=ref)
+            return "blocked"
+
+        if self.config.get("auto_relocalize_on_boot") is False:
+            mode_label = (loc or {}).get("mode", "UNALIGNED")
+            reason = f"全局定位尚未完成对齐（当前状态：{mode_label}），单天线 RTK 需在开阔区行驶 ≥0.9m 锁定航向或加载室内先验重定位"
+            row["diagnosis_override"] = {
+                "severity": "warning",
+                "boundary_kind": "localization_unaligned",
+                "title": "任务边界上报：全局 map↔odom 定位尚未收敛（零误动作拦截）",
+                "summary": reason,
+                "suggestions": [
+                    "未向底盘下发任何运动指令；若在室外，请确认 /rtk/gngga 进入有效解或开启 EDGE_AUTO_RELOCALIZE=1",
+                    "若在室内无 GPS 门厅启动，请加载 FAST-LIVO2 室内结构锚点执行重定位",
+                ],
+                "candidate_commands": [],
+            }
+            self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=source["map_ref"])
+            return "blocked"
+
+        row.setdefault("reloc_started_at", time.time())
+        row["phase"] = "RELOCALIZING"
+
+        # 1. Try 0-motion Structural Scan-to-FAST-LIVO2-Map Relocalization (Outdoor GPS-seeded OR Indoor NO_FIX!)
+        raw_scan = (
+            snap.get("raw_scan")
+            or (self.rover.latest_raw_scan() if hasattr(self.rover, "latest_raw_scan") else None)
+        )
+        if isinstance(raw_scan, dict) and isinstance(raw_scan.get("ranges"), list):
+            cache_store = getattr(self, "_reloc_matchers", None)
+            if cache_store is None:
+                cache_store = self._reloc_matchers = {}
+            cache_key = f"{source['map_ref']['id']}@{source['map_ref']['revision']}"
+            matcher = cache_store.get(cache_key)
+            if matcher is None:
+                reloc_grid = source.get("indoor_reloc_grid")
+                anchors = list(source.get("indoor_reloc_anchors") or [])
+                if reloc_grid is None:
+                    try:
+                        loaded_reloc = self.service(row, LOAD, {
+                            "map_id": source["map_ref"]["id"],
+                            "revision": source["map_ref"]["revision"],
+                            "include_reloc_anchors": True,
+                            "binary_grid": True,
+                        })
+                        reloc_grid = loaded_reloc.get("indoor_reloc_grid") or loaded_reloc.get("grid")
+                        anchors = list(loaded_reloc.get("indoor_reloc_anchors") or anchors)
+                    except (OSError, ValueError, KeyError, PluginUnavailable):
+                        reloc_grid = source.get("grid")
+                if not anchors:
+                    for m in (source.get("markers") or []):
+                        if isinstance(m, dict) and m.get("environment") == "indoor":
+                            ent = m.get("entrance") or [m.get("x", 0.0), m.get("y", 0.0)]
+                            if len(ent) >= 2 and all(finite(v) for v in ent[:2]):
+                                anchors.append([float(ent[0]), float(ent[1])])
+                if isinstance(reloc_grid, dict):
+                    try:
+                        reloc_cells = grid_cells_view(reloc_grid)
+                    except ValueError:
+                        reloc_cells = ()
+                    if any(c > 49 for c in reloc_cells):
+                        matcher = StructuralScanMatcher(reloc_grid, indoor_anchors=anchors or None)
+                        cache_store[cache_key] = matcher
+
+            if matcher is not None:
+                pts_base = scan_ranges_to_base_points(
+                    raw_scan["ranges"],
+                    angle_min=float(raw_scan.get("angle_min", -math.pi)),
+                    angle_increment=float(raw_scan.get("angle_increment", 2.0 * math.pi / max(1, len(raw_scan["ranges"])))),
+                )
+                rtk_info = (loc or {}).get("rtk") or {}
+                enu_seed = rtk_info.get("enu_xy")
+                match_res = None
+                method_tag = "INDOOR_LIVO_MAP_LOCK"
+                if isinstance(enu_seed, list) and len(enu_seed) == 2 and (rtk_info.get("admitted_coarse") or rtk_info.get("admitted_tight")):
+                    rad_m = max(1.2, min(3.5, 2.5 * float(rtk_info.get("pos_std_m", 0.3)) + 0.35))
+                    match_res = matcher.match(pts_base, centers_xy=[(float(enu_seed[0]), float(enu_seed[1]))], search_radius_m=rad_m)
+                    method_tag = "GNSS_SEEDED_LIVO_SCAN_LOCK"
+                elif matcher.indoor_anchors:
+                    match_res = matcher.match(pts_base, centers_xy=matcher.indoor_anchors, search_radius_m=3.2, min_inlier_ratio=0.58, min_peak_ratio=1.30)
+                    method_tag = "INDOOR_LIVO_MAP_LOCK"
+
+                if match_res is not None and match_res.admitted:
+                    p = snap["pose"]
+                    tf_yaw = wrap_angle(match_res.map_yaw - float(p["yaw"]))
+                    c, s = math.cos(tf_yaw), math.sin(tf_yaw)
+                    tx = match_res.map_x - (c * float(p["x"]) - s * float(p["y"]))
+                    ty = match_res.map_y - (s * float(p["x"]) + c * float(p["y"]))
+                    tf = SE2Transform(tx, ty, tf_yaw)
+                    row["local_t_map_odom_override"] = tf.to_list()
+                    row["local_reloc_identity"] = {"tracking":_tracking_scope(snap),"target":deepcopy(target)}
+                    row["local_reloc_method"] = method_tag
+                    row["local_pos_std_m"] = match_res.pos_std_m
+                    row["local_yaw_std_deg"] = round(math.degrees(match_res.yaw_std_rad), 3)
+                    return self._ensure_global_relocalized(row, snap, source)
+
+        # 2. Outdoor Barren Open Field -> Active Short-Baseline GNSS Yaw Bootstrap via edge_core!
+        rtk = (loc or {}).get("rtk") or {}
+        has_gnss = bool(
+            rtk.get("admitted_coarse")
+            or rtk.get("admitted_tight")
+            or rtk.get("fix_quality") in (2, 4, 5)
+        )
+        if has_gnss:
+            if int(row.get("reloc_steps", 0)) >= 2:
+                reason = "已完成 2 次外场短基线探测但 GPS 与里程计轨迹配准仍未收敛，已安全驻停请求检查天线或差分信号"
+                row["diagnosis_override"] = {
+                    "severity": "warning",
+                    "boundary_kind": "relocalization_convergence_failed",
+                    "title": "任务边界上报：外场 GPS+SLAM 轨迹重定位残差超限",
+                    "summary": reason,
+                    "suggestions": [
+                        "检查 /rtk/gngga 差分龄期与卫星遮挡，确认底盘轮速/FAST-LIVO2 里程计输出正常",
+                    ],
+                    "candidate_commands": [],
+                }
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=source["map_ref"])
+                return "blocked"
+
+            scan_ranges = raw_scan.get("ranges") if isinstance(raw_scan, dict) else None
+            ang_min = float(raw_scan.get("angle_min", -math.pi)) if isinstance(raw_scan, dict) else -math.pi
+            ang_inc = float(raw_scan["angle_increment"]) if isinstance(raw_scan, dict) and "angle_increment" in raw_scan else None
+            boot_dist = float(self.config.get("reloc_bootstrap_dist_m", 1.05))
+            boot_plan = plan_relocalization_bootstrap_vector(
+                odom_x=float(snap["pose"]["x"]),
+                odom_y=float(snap["pose"]["y"]),
+                odom_yaw=float(snap["pose"].get("yaw", 0.0)),
+                scan_ranges=scan_ranges,
+                angle_min=ang_min,
+                angle_increment=ang_inc,
+                grid_dict=snap["grid"],
+                footprint_radius_m=float(self.config.get("radius", 0.30)),
+                bootstrap_dist_m=boot_dist,
+            )
+            if boot_plan is None:
+                reason = "冷启动重定位需要 ~1.0m 短基线微动锁定单天线 GPS 航向，但四周实时障碍净空不足，执行零误动作拦截"
+                row["diagnosis_override"] = {
+                    "severity": "warning",
+                    "boundary_kind": "relocalization_clearance_insufficient",
+                    "title": "任务边界上报：重定位微动四周净空不足（零误动作拦截）",
+                    "summary": reason,
+                    "suggestions": [
+                        "未向底盘下发任何运动指令；请移除紧贴车体的近距障碍或遥控移至 ≥1.8m 净空区后重试",
+                    ],
+                    "candidate_commands": [],
+                }
+                self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=source["map_ref"])
+                return "blocked"
+
+            self._dispatch_reloc_bootstrap_leg(row, snap, boot_plan)
+            return "waiting"
+
+        # 3. Neither GNSS fix nor indoor structural scan match available
+        row["reloc_no_fix_ticks"] = int(row.get("reloc_no_fix_ticks", 0)) + 1
+        wait_elapsed = time.time() - float(row.get("reloc_started_at") or row["created"])
+        if row["reloc_no_fix_ticks"] >= 3 or wait_elapsed >= 2.5:
+            reason = "冷启动重定位受阻：当前无有效 GPS 信号（NO_FIX）且局部扫描未匹配到室内先验结构锚点，执行零误动作拦截"
+            row["diagnosis_override"] = {
+                "severity": "warning",
+                "boundary_kind": "gnss_signal_unavailable",
+                "title": "任务边界上报：无有效 GPS 信号且缺少室内结构特征（零误动作拦截）",
+                "summary": reason,
+                "suggestions": [
+                    "未向底盘下发任何速度指令；若在外场，请检查 RTK 天线与 NTRIP 差分链路直至 fix_quality 进入 4/5/2",
+                    "若在室内，请确认机器人位于已采集 FAST-LIVO2 高精地图的室内门厅/走廊锚点范围内",
+                ],
+                "candidate_commands": [],
+            }
+            self.finish(row, "BLOCKED", "BLOCKED", reason, map_ref=source["map_ref"])
+            return "blocked"
+        return "waiting"
+
+    def reloc_only_step(self, row, snap):
+        sources = self._active_map_source(row)
+        if len(sources) != 1:
+            return self.finish(row, "BLOCKED", "BLOCKED", "未找到唯一的已发布高精地图以执行开机重定位")
+        source, = sources
+        row["map_ref"] = source["map_ref"]
+        state = self._ensure_global_relocalized(row, snap, source)
+        if state != "aligned":
+            return
+        if abs(snap["pose"]["speed"]) > 0.025 or abs(snap["pose"]["yaw_rate"]) > 0.05:
+            return
+        receipt = row["relocalization_receipt"]
+        self.finish(
+            row,
+            "SUCCEEDED",
+            "RELOCALIZED",
+            f"开机自动重定位已完成（模式：{receipt['method']}，全局位姿 ({receipt['map_pose']['x']:.2f}, {receipt['map_pose']['y']:.2f}) m）",
+            map_ref=source["map_ref"],
+            relocalization=receipt,
+            observed_xy=[receipt["map_pose"]["x"], receipt["map_pose"]["y"]],
+            t_map_odom=receipt["t_map_odom"],
+        )
+
+    def _refresh_active_leg_transform(self, row, snap):
+        """Re-project active map goal & subgrid into continuous `odom` whenever GPS updates `T_map_odom` mid-leg."""
+        if not isinstance(row.get("active_map_goal"), list) or row.get("mapless_live"):
+            return
+        t_mo = _active_t_map_odom(snap, row)
+        if not _is_global_aligned(snap, row) and t_mo.is_identity():
+            return
+        prev_raw = row.get("last_t_map_odom")
+        prev_tf = SE2Transform.from_list(prev_raw) if isinstance(prev_raw, list) else SE2Transform()
+        shift_m = math.hypot(t_mo.tx - prev_tf.tx, t_mo.ty - prev_tf.ty)
+        shift_yaw = abs(wrap_angle(t_mo.yaw - prev_tf.yaw))
+        if prev_raw is not None and shift_m < 0.030 and shift_yaw < math.radians(0.45):
+            return
+        t_om = t_mo.inverse()
+        new_goal_odom = [round(v, 4) for v in t_om.apply_point(row["active_map_goal"])]
+        row["goal"] = new_goal_odom
+        if isinstance(row.get("map_area"), list):
+            pad_m = 25.0 if row.get("corridor_graph_mode") else (1.0 if not t_mo.is_identity() else 0.0)
+            row["area"] = _odom_exec_area(row["map_area"], t_mo, pad=pad_m)
+        raw_sub = row.get("raw_map_subgrid")
+        if isinstance(raw_sub, dict):
+            projected = {
+                **raw_sub,
+                "frame": snap["grid"]["frame"],
+                "origin": t_om.transform_grid_origin(raw_sub["origin"]),
+            }
+            row["loaded"] = projected
+            row["grid"] = projected
+        row["last_t_map_odom"] = t_mo.to_list()
+        if row.get("terminal_verified") and math.dist(xy(snap["pose"]), new_goal_odom) > 0.085:
+            row.pop("terminal_verified", None)
 
     def _activate_next_corridor_leg(self, row, snap):
         queue = row.get("relay_queue") or []
         if not queue:
             return False
         leg = queue[0]
-        t_mo = _active_t_map_odom(snap)
+        deferred_tail_leg = None
+        t_mo = _active_t_map_odom(snap, row)
         t_om = t_mo.inverse()
         pose_odom_xy = xy(snap["pose"])
         pose_map_xy = t_mo.apply_point(pose_odom_xy) if not t_mo.is_identity() else pose_odom_xy
@@ -1647,8 +2656,14 @@ class Survey:
         goal_xy = list(map_goal_xy)
         sub_grid = None
         sub_layers = None
+        raw_map_subgrid = None
         if row.get("corridor_graph_mode"):
-            cbounds = _corridor_box(pose_map_xy, map_goal_xy, row["map_area"], pad=4.2)
+            guide_pts = [
+                pose_map_xy,
+                *(pt for pt, _ in (leg.get("corridor_waypoints") or ())),
+                map_goal_xy,
+            ]
+            cbounds = _corridor_box_points(guide_pts, row["map_area"], pad=4.2)
             ref = row["map_ref"]
             loc_id = row.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
             loaded_reply = self.service(row, LOAD, {
@@ -1656,42 +2671,85 @@ class Survey:
                 "revision": ref["revision"],
                 "corridor_bounds": cbounds,
                 "locomotion_profile": loc_id,
+                "binary_grid": True,
             })
             if loaded_reply.get("status") != "ok" or loaded_reply.get("map_ref") != ref:
                 raise ValueError("map_load_binding_mismatch")
             sub_grid = loaded_reply.get("corridor_grid") or loaded_reply.get("grid")
             sub_layers = loaded_reply.get("corridor_semantic_layers") or loaded_reply.get("semantic_layers")
-            if leg.get("stop_index") is None and isinstance(sub_grid, dict):
-                # Nudge intermediate chord waypoint onto nearest high-clearance cell if centerline is obstructed
+            if isinstance(sub_grid, dict):
                 g_obj = Grid(sub_grid)
-                safe_mask, _ = clearance_mask(g_obj, self.config["radius"] + 0.15)
-                g_idx = g_obj.index(map_goal_xy)
-                if g_idx < 0 or not safe_mask[g_idx]:
-                    best = None
-                    for idx, ok in enumerate(safe_mask):
-                        if not ok:
-                            continue
-                        pt = g_obj.center(idx)
-                        d = math.dist(pt, map_goal_xy)
-                        if d <= 1.6 and (best is None or d < best[0]):
-                            best = (d, pt)
-                    if best is not None:
-                        map_goal_xy = [round(best[1][0], 3), round(best[1][1], 3)]
-            if not t_mo.is_identity():
+                c_wps = leg.get("corridor_waypoints") or []
+                if len(c_wps) > 1 and g_obj.index(map_goal_xy) < 0:
+                    # Provider returned a smaller corridor subgrid than requested; fall back
+                    # cleanly to the farthest topological waypoint contained in sub_grid.
+                    farthest = None
+                    for idx_wp, (wp_pt, _) in enumerate(c_wps):
+                        if g_obj.index(wp_pt) >= 0:
+                            farthest = idx_wp
+                    if farthest is not None and farthest < len(c_wps) - 1:
+                        tail_wps = list(c_wps[farthest + 1:])
+                        deferred_tail_leg = {
+                            "goal": tail_wps[-1][0],
+                            "map_goal": tail_wps[-1][0],
+                            "surface": tail_wps[-1][1],
+                            "stop_index": leg.get("stop_index"),
+                            "corridor_waypoints": tail_wps,
+                        }
+                        leg = {
+                            "goal": c_wps[farthest][0],
+                            "map_goal": c_wps[farthest][0],
+                            "surface": c_wps[farthest][1],
+                            "stop_index": None,
+                            "corridor_waypoints": list(c_wps[:farthest + 1]),
+                        }
+                        map_goal_xy = list(c_wps[farthest][0])
+                if leg.get("stop_index") is None:
+                    # Nudge intermediate chord waypoint onto nearest high-clearance cell if centerline is obstructed
+                    safe_mask, _ = clearance_mask(g_obj, self.config["radius"] + 0.15)
+                    g_idx = g_obj.index(map_goal_xy)
+                    if g_idx < 0 or not safe_mask[g_idx]:
+                        best = None
+                        for idx, ok in enumerate(safe_mask):
+                            if not ok:
+                                continue
+                            pt = g_obj.center(idx)
+                            d = math.dist(pt, map_goal_xy)
+                            if d <= 1.6 and (best is None or d < best[0]):
+                                best = (d, pt)
+                        if best is not None:
+                            map_goal_xy = [round(best[1][0], 3), round(best[1][1], 3)]
+            if isinstance(sub_grid, dict):
+                raw_map_subgrid = deepcopy(sub_grid)
+            if not t_mo.is_identity() or (isinstance(sub_grid, dict) and sub_grid.get("frame") != snap["grid"]["frame"]):
                 goal_xy = [round(v, 4) for v in t_om.apply_point(map_goal_xy)]
                 if isinstance(sub_grid, dict):
                     sub_grid = {
                         **sub_grid,
+                        "frame": snap["grid"]["frame"],
                         "origin": t_om.transform_grid_origin(sub_grid["origin"]),
                     }
                 row["last_t_map_odom"] = t_mo.to_list()
             else:
                 goal_xy = list(map_goal_xy)
+        elif isinstance(row.get("raw_map_subgrid"), dict) and (not t_mo.is_identity() or row["raw_map_subgrid"].get("frame") != snap["grid"]["frame"]):
+            raw_map_subgrid = row["raw_map_subgrid"]
+            goal_xy = [round(v, 4) for v in t_om.apply_point(map_goal_xy)]
+            sub_grid = {
+                **raw_map_subgrid,
+                "frame": snap["grid"]["frame"],
+                "origin": t_om.transform_grid_origin(raw_map_subgrid["origin"]),
+            }
+            row["last_t_map_odom"] = t_mo.to_list()
         prev_verified = row.get("terminal_verified")
         queue.pop(0)
+        if deferred_tail_leg is not None:
+            queue.insert(0, deferred_tail_leg)
         row["active_stop_index"] = leg.get("stop_index")
         row["current_surface"] = leg.get("surface", "paved")
         row["active_map_goal"] = map_goal_xy
+        if raw_map_subgrid is not None:
+            row["raw_map_subgrid"] = raw_map_subgrid
         if not (prev_verified and math.dist(pose_odom_xy, goal_xy) <= 0.085):
             row.pop("terminal_verified", None)
         row["rejected_nav"] = []
@@ -1717,16 +2775,7 @@ class Survey:
         return True
 
     def nav_step(self, row, snap, recovery=None, proposed_plan=None):
-        promoted = [r for r in self.rows.values()
-                    if r.get("kind") == "survey" and r.get("status") == "SUCCEEDED"
-                    and r.get("map_ref") and r.get("promoted_navigation_map") is True]
-        if len(promoted) == 1 and (row.get("map_ref") is None or row["map_ref"]["id"] == promoted[0]["map_ref"]["id"]):
-            sources = promoted
-        else:
-            active_id = self.config.get("navigation_map_id")
-            sources = [r for r in self.rows.values() if r["kind"] in ("survey","map_import")
-                       and r["status"] == "SUCCEEDED" and r.get("map_ref")
-                       and (active_id is None or r["map_ref"]["id"] == active_id)]
+        sources = self._active_map_source(row)
         if len(sources) != 1:
             if not sources and self.config.get("allow_mapless_navigation"):
                 if not row.get("loaded"):
@@ -1742,16 +2791,39 @@ class Survey:
             if row.get("map_ref") and not row.get("mapless_live") and row["map_ref"] != source["map_ref"]:
                 return self.finish(row, "BLOCKED", "BLOCKED", "地图版本发生变化，需要重新解析地点")
             if not row.get("loaded"):
+                needs_reloc = bool(
+                    self.config.get("require_global_alignment")
+                    or source["map_ref"]["frame"] == "map"
+                    or (isinstance(snap.get("localization"), dict) and not snap["localization"].get("aligned"))
+                )
+                if needs_reloc:
+                    reloc_state = self._ensure_global_relocalized(row, snap, source)
+                    if reloc_state != "aligned":
+                        return
                 if not self.resolve_navigation_goal(row, snap, source):
                     return
-        if row["map_ref"]["frame"] != snap["pose"].get("frame") or row["map_ref"]["frame"] != snap["grid"]["frame"]:
+        if not _frames_compatible(row["map_ref"]["frame"], snap, row):
             return self.finish(row,"BLOCKED","BLOCKED","现场定位或占用栅格与目标地图的坐标系不一致")
         if snap["stamp"] <= row.get("resume_after", 0):
             return
+        self._refresh_active_leg_transform(row, snap)
         row["grid"] = row["loaded"]
         has_more_legs = bool(row.get("relay_queue"))
         stop_idx = row.get("active_stop_index")
-        if has_more_legs and stop_idx is None and row.get("terminal_verified") and math.dist(xy(snap["pose"]), row["goal"]) <= 0.12:
+        pass_through_m = (
+            float(self.config.get("relay_pass_through_m", 2.2))
+            if (self.config.get("execution_mode") == "continuous_path" and row.get("corridor_graph_mode") and recovery is None)
+            else 0.12
+        )
+        while has_more_legs and stop_idx is None:
+            dist_to_relay = math.dist(xy(snap["pose"]), row["goal"])
+            can_handoff = (
+                dist_to_relay <= pass_through_m
+                if pass_through_m > 0.12
+                else (bool(row.get("terminal_verified")) and dist_to_relay <= 0.12)
+            )
+            if not can_handoff:
+                break
             self._activate_next_corridor_leg(row, snap)
             row["grid"] = row["loaded"]
             has_more_legs = bool(row.get("relay_queue"))
@@ -1784,12 +2856,15 @@ class Survey:
                         return
                     stops = row.get("tour_stops") or []
                     if 0 <= stop_idx < len(stops):
+                        t_mo_s = _active_t_map_odom(snap, row)
+                        obs_map_s = [round(v, 4) for v in t_mo_s.apply_point(xy(snap["pose"]))] if not t_mo_s.is_identity() else xy(snap["pose"])
                         stops[stop_idx].update(status="arrived", arrived_at=time.time(),
-                                               observed_xy=xy(snap["pose"]), operation_id=row.get("terminal_verified"))
+                                               observed_xy=xy(snap["pose"]), observed_map_xy=obs_map_s,
+                                               operation_id=row.get("terminal_verified"))
                         self.event(row, "stop_arrived",
                                    f"已核验到达第 {stop_idx + 1}/{len(stops)} 站：{stops[stop_idx]['name']}，继续前往下一站",
                                    stop_index=stop_idx + 1, total_stops=len(stops),
-                                   place=stops[stop_idx]["name"], observed_xy=xy(snap["pose"]))
+                                   place=stops[stop_idx]["name"], observed_xy=xy(snap["pose"]), observed_map_xy=obs_map_s)
                 self._activate_next_corridor_leg(row, snap)
                 row["grid"] = row["loaded"]
                 self.save()
@@ -1799,7 +2874,7 @@ class Survey:
                     and not row.get("terminal_verified")):
                 return self.finish(row, "RECOVERY_REQUIRED", "BLOCKED", "终点位姿与本机停靠回执尚未共同核验")
             if abs(snap["pose"]["speed"]) <= .02 and abs(snap["pose"]["yaw_rate"]) <= .05:
-                t_mo = _active_t_map_odom(snap)
+                t_mo = _active_t_map_odom(snap, row)
                 obs_map_xy = [round(v, 4) for v in t_mo.apply_point(xy(snap["pose"]))] if not t_mo.is_identity() else xy(snap["pose"])
                 stops = row.get("tour_stops") or []
                 if stops:
@@ -1817,6 +2892,7 @@ class Survey:
                             distance_traveled_m=round(float(row.get("distance_traveled_m", 0.0)), 3),
                             locomotion_profile=row.get("locomotion_profile"),
                             planner_source=row.get("planner_source", "local"),
+                            **({"relocalization": deepcopy(row["relocalization_receipt"])} if isinstance(row.get("relocalization_receipt"), dict) else {}),
                             **({"topology_plan": deepcopy(row["topology_plan"])} if isinstance(row.get("topology_plan"), dict) else {}),
                             **({"tour_stops": [{k: v for k, v in s.items() if k != "resolution"} for s in stops]} if len(stops) > 1 else {}),
                             **({"destination":row["destination"]} if row.get("destination") else {}))
@@ -1825,7 +2901,8 @@ class Survey:
             row.pop("blocked_since",None)
             self.start_leg(row,snap,plan,"navigate",recovery)
         elif not recovery and time.monotonic()-row.setdefault("blocked_since",time.monotonic()) > 12:
-            self.finish(row, "BLOCKED", "BLOCKED", "发布地图与当前观测之间没有可通行的局部路线")
+            self.finish(row, "BLOCKED", "BLOCKED", "发布地图与当前观测之间没有可通行的局部路线",
+                        plan_reason=plan.get("reason"))
 
     def _resolve_mapless_live_goal(self, row, snap):
         """Resolve coordinate/GNSS targets directly against the live rolling grid when no map is published (ROAM mode)."""
@@ -1835,8 +2912,7 @@ class Survey:
         x0, y0, x1, y1 = area
         enu_origin = self.config.get("enu_origin")
         live_g = Grid(snap["grid"])
-        t_mo = _active_t_map_odom(snap)
-        start_xy = t_mo.apply_point(xy(snap["pose"])) if not t_mo.is_identity() else xy(snap["pose"])
+        start_xy = xy(snap["pose"])
         queries = _parse_tour_queries(row["target"])
         resolved_stops = []
         relay_queue = []
@@ -1849,9 +2925,14 @@ class Survey:
             if gnss_pair is not None:
                 if not (isinstance(enu_origin, list) and len(enu_origin) == 3):
                     return self.finish(row, "BLOCKED", "BLOCKED", "无预建图模式下解析经纬度需配置站点 enu_origin", map_ref=ref) or False
+                basis = _tracking_scope(snap)
+                t_mo = _geodetic_transform(snap,basis,enu_origin,"map")
+                if t_mo is None:
+                    return self.finish(row,"BLOCKED","BLOCKED","经纬度目标缺少与当前底盘同源的地理配准",map_ref=ref) or False
+                row["geodetic_tracking"] = basis
                 lat_deg, lon_deg = gnss_pair
                 east_m, north_m, _ = lla_to_enu(lat_deg, lon_deg, float(enu_origin[2]), enu_origin)
-                goal = [round(float(east_m), 3), round(float(north_m), 3)]
+                goal = [round(v,3) for v in t_mo.inverse().apply_point((east_m,north_m))]
                 label = f"GPS({lat_deg:.5f},{lon_deg:.5f})"
                 zone = "mapless_gnss"
                 zone_label = "无预建图 GPS/ENU 直航"
@@ -1981,14 +3062,14 @@ class Survey:
         publication = self.service(row, LOAD, {"map_id":ref["id"], "revision":ref["revision"]})
         if publication.get("status") != "ok" or publication.get("map_ref") != ref or publication["grid"]["frame"] != ref["frame"]:
             raise ValueError("map_load_binding_mismatch")
-        corridor_graph_mode = bool((publication.get("manifest") or {}).get("corridor_graph"))
-        walk_graph = (publication.get("manifest") or {}).get("walk_graph")
+        manifest = publication.get("manifest") or {}
+        meta = manifest.get("metadata") if isinstance(manifest.get("metadata"), dict) else {}
+        corridor_graph_mode = bool(manifest.get("corridor_graph") or meta.get("corridor_graph"))
+        walk_graph = manifest.get("walk_graph") or meta.get("walk_graph")
         map_area = list(source["area"])
-        exec_area = (
-            [map_area[0] - 25.0, map_area[1] - 25.0, map_area[2] + 25.0, map_area[3] + 25.0]
-            if corridor_graph_mode
-            else map_area
-        )
+        t_mo = _active_t_map_odom(snap, row)
+        pad_m = 25.0 if corridor_graph_mode else (1.0 if not t_mo.is_identity() else 0.0)
+        exec_area = _odom_exec_area(map_area, t_mo, pad=pad_m)
         row.update(map_ref=ref, grid=publication["grid"], area=exec_area, map_area=map_area,
                    initial_pose=snap["pose"], markers=source["markers"],
                    scene_geometry=publication.get("scene_geometry"),
@@ -1997,18 +3078,18 @@ class Survey:
             row["semantic_layers"] = publication["semantic_layers"]
 
         if self.config.get("require_global_alignment"):
-            loc = snap.get("localization") if isinstance(snap, dict) else None
-            if not (isinstance(loc, dict) and loc.get("aligned") is True):
+            if not _is_global_aligned(snap, row):
+                loc = snap.get("localization") if isinstance(snap, dict) else None
                 mode_label = (loc or {}).get("mode", "UNALIGNED")
-                reason = f"全局定位尚未完成对齐（当前状态：{mode_label}），单天线 RTK 需在开阔区行驶 ≥1.2m 锁定航向或加载室内先验重定位"
+                reason = f"全局定位尚未完成对齐（当前状态：{mode_label}），单天线 GPS 需在开阔区安全短基线对齐或加载室内 FAST-LIVO2 结构地图重定位"
                 row["diagnosis_override"] = {
                     "severity": "warning",
                     "boundary_kind": "localization_unaligned",
                     "title": "任务边界上报：全局 map↔odom 定位尚未收敛（零误动作拦截）",
                     "summary": reason,
                     "suggestions": [
-                        "未向底盘下发任何运动指令；若在室外，请确认 /rtk/gngga 进入 RTK Fixed (quality=4)",
-                        "若在室内无 GPS 门厅启动，请提供初始站点对齐初值或使用近场先验点云匹配后再下发全局任务",
+                        "未向底盘下发盲目远航指令；若在室外，请确认 GPS/RTK 信号有效并允许自动短基线重定位",
+                        "若在室内无 GPS 区域启动，请确认已注册含室内结构层的 FAST-LIVO2 高精地图或先验位姿",
                     ],
                     "candidate_commands": [],
                 }
@@ -2017,16 +3098,17 @@ class Survey:
 
         queries = _parse_tour_queries(row["target"])
         reasons = {"unknown":"地图中没有与该名称匹配的地点","ambiguous":"该名称对应多个地点，请指定室内、室外或完整名称",
-                   "unconfirmed":"匹配到的地点尚未核验", "unavailable":"地点的坐标系或停靠位尚未核验"}
+                   "unconfirmed":"匹配到的地点尚未核验", "unavailable":"地点的坐标系或停靠位尚未核验",
+                   "all_unavailable":"匹配到的同类设施当前全部处于占用或不可用状态"}
         x0, y0, x1, y1 = map_area
         pub_grid = Grid(publication["grid"])
         pub_safe = None if corridor_graph_mode else clearance_mask(pub_grid, self.config["radius"])[0]
         loc_id = row.get("locomotion_profile") or self.config.get("locomotion_profile", "lingao_wheeled")
         prof = LOCOMOTION_PROFILES.get(loc_id, LOCOMOTION_PROFILES["lingao_wheeled"])
         min_step = float(prof["min_steppable"]) if corridor_graph_mode else 0.0
-        enu_origin = self.config.get("enu_origin") or (publication.get("manifest") or {}).get("enu_origin")
+        enu_origin = meta.get("enu_origin") or manifest.get("enu_origin") or self.config.get("enu_origin")
         max_snap_m = float(self.config.get("max_gnss_snap_m", 12.0))
-        t_mo = _active_t_map_odom(snap)
+        t_mo = _active_t_map_odom(snap, row)
         start_map_xy = t_mo.apply_point(xy(snap["pose"])) if not t_mo.is_identity() else xy(snap["pose"])
         resolved_stops = []
         patrol_text = (
@@ -2038,7 +3120,7 @@ class Survey:
             topo_reply = self.service(row, TOPOLOGY_PATROL, {
                 "query": patrol_text,
                 "walk_graph": walk_graph,
-                "structures": walk_graph.get("structures") or (publication.get("manifest") or {}).get("structures") or [],
+                "structures": walk_graph.get("structures") or manifest.get("structures") or meta.get("structures") or [],
                 "semantic": publication["semantic"],
                 "pose": [round(float(start_map_xy[0]), 3), round(float(start_map_xy[1]), 3)],
                 "locomotion_profile": loc_id,
@@ -2069,8 +3151,7 @@ class Survey:
                 goal = [float(item["goal"][0]), float(item["goal"][1])]
                 index = pub_grid.index(goal)
                 in_bounds = (
-                    snap["pose"].get("frame") == ref["frame"]
-                    and snap["grid"]["frame"] == ref["frame"]
+                    _frames_compatible(ref["frame"], snap, row)
                     and index >= 0
                     and (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1)
                 )
@@ -2174,10 +3255,81 @@ class Survey:
                 })
                 continue
 
-            resolution = self.service(row, RESOLVE, {"map_ref":ref, "query":query, "semantic":publication["semantic"]})
+            resolve_req = {"map_ref":ref, "query":query, "semantic":publication["semantic"]}
+            if isinstance(publication.get("scene_graph"), dict):
+                resolve_req["scene_graph"] = publication["scene_graph"]
+                resolve_req["robot_pose"] = [float(start_map_xy[0]), float(start_map_xy[1])]
+                if isinstance(walk_graph, dict):
+                    resolve_req["walk_graph"] = walk_graph
+                with self.lock:
+                    if self.unavailable_entity_ids:
+                        resolve_req["unavailable_entity_ids"] = sorted(self.unavailable_entity_ids)
+            resolution = self.service(row, RESOLVE, resolve_req)
             if (resolution.get("query") != query or resolution.get("map_ref") != ref or
-                    resolution.get("state") not in {*reasons,"resolved"} or not isinstance(resolution.get("candidates"),list)):
+                    resolution.get("state") not in {*reasons,"resolved","resolved_set"} or not isinstance(resolution.get("candidates"),list)):
                 raise ValueError("semantic_resolution_binding_mismatch")
+            if resolution["state"] == "resolved_set":
+                set_entities = resolution.get("entities") or resolution.get("candidates") or []
+                if not set_entities:
+                    self.finish(row, "BLOCKED", "BLOCKED", "未匹配到任何已核验的巡检设施", destination=resolution, map_ref=ref)
+                    return False
+                by_id = {m.get("entity_id"): m for m in publication["semantic"]}
+                verified_batch = []
+                for ent in set_entities:
+                    marker = by_id.get(ent.get("entity_id"))
+                    if marker is None or marker.get("state") != "confirmed" or not marker.get("entrance_pose"):
+                        raise ValueError("semantic_destination_not_in_publication")
+                    g_xy = marker["entrance_pose"][:2]
+                    g_idx = pub_grid.index(g_xy)
+                    in_b = (marker.get("frame", ref["frame"]) == ref["frame"]
+                            and _frames_compatible(ref["frame"], snap, row)
+                            and g_idx >= 0 and (x0 <= g_xy[0] <= x1 and y0 <= g_xy[1] <= y1))
+                    c_ok = in_b and (pub_grid.cells[g_idx] == 0 if corridor_graph_mode else pub_safe[g_idx])
+                    if not c_ok:
+                        self.finish(row, "BLOCKED", "BLOCKED", f"巡检目标「{marker['name']}」停靠位未通过净距核验",
+                                    destination=resolution, map_ref=ref)
+                        return False
+                    verified_batch.append((marker, ent))
+                # Order batch inspection stops greedily by walk_graph / Euclidean distance from current cursor
+                rem = list(verified_batch)
+                order_cursor = resolved_stops[-1]["goal"] if resolved_stops else start_map_xy
+                while rem:
+                    best_i = 0
+                    best_d = float("inf")
+                    for bi, (mk, _ent) in enumerate(rem):
+                        d_m = math.hypot(mk["entrance_pose"][0] - order_cursor[0], mk["entrance_pose"][1] - order_cursor[1])
+                        if corridor_graph_mode and isinstance(walk_graph, dict):
+                            segs_b, seg_len_b, _ = _topological_walk_route(walk_graph, order_cursor, mk["entrance_pose"][:2], min_steppable=min_step)
+                            if segs_b is not None:
+                                d_m = seg_len_b
+                        if d_m < best_d:
+                            best_d, best_i = d_m, bi
+                    mk, ent = rem.pop(best_i)
+                    stop_res = {
+                        **resolution,
+                        "state": "resolved",
+                        "entity_id": mk["entity_id"],
+                        "name": mk["name"],
+                        "zone": mk.get("zone"),
+                        "zone_label": mk.get("zone_label"),
+                        "environment": mk.get("environment"),
+                        "entrance_pose": mk["entrance_pose"],
+                        "candidates": [ent],
+                    }
+                    order_cursor = [float(mk["entrance_pose"][0]), float(mk["entrance_pose"][1])]
+                    resolved_stops.append({
+                        "index": len(resolved_stops) + 1,
+                        "query": query,
+                        "entity_id": mk["entity_id"],
+                        "name": mk["name"],
+                        "zone_label": mk.get("zone_label") or "",
+                        "environment": mk.get("environment") or "",
+                        "goal": order_cursor,
+                        "status": "pending",
+                        "resolution": stop_res,
+                    })
+                row["destination"] = resolution
+                continue
             if resolution["state"] != "resolved":
                 row["destination"] = resolution
                 row["tour_stops"] = resolved_stops + [{"index": idx + 1, "query": query, "name": query, "status": "blocked"}]
@@ -2201,8 +3353,7 @@ class Survey:
             index = pub_grid.index(goal)
             row["destination"] = resolution
             in_bounds = (marker.get("frame",ref["frame"]) == ref["frame"]
-                         and snap["pose"].get("frame") == ref["frame"]
-                         and snap["grid"]["frame"] == ref["frame"]
+                         and _frames_compatible(ref["frame"], snap, row)
                          and index >= 0 and (x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1))
             clear_ok = in_bounds and (pub_grid.cells[index] == 0 if corridor_graph_mode else pub_safe[index])
             if not clear_ok:
@@ -2211,7 +3362,7 @@ class Survey:
                             destination=resolution, map_ref=ref)
                 return False
             resolved_stops.append({
-                "index": idx + 1,
+                "index": len(resolved_stops) + 1,
                 "query": query,
                 "entity_id": resolution["entity_id"],
                 "name": resolution["name"],
@@ -2222,7 +3373,7 @@ class Survey:
                 "resolution": resolution,
             })
 
-        t_mo = _active_t_map_odom(snap)
+        t_mo = _active_t_map_odom(snap, row)
         start_map_xy = t_mo.apply_point(xy(snap["pose"])) if not t_mo.is_identity() else xy(snap["pose"])
         relay_queue = []
         planned_points = [start_map_xy]
@@ -2252,14 +3403,17 @@ class Survey:
                     self.finish(row, "BLOCKED", "BLOCKED", reason, destination=stop["resolution"], map_ref=ref)
                     return False
                 total_planned_m += seg_len
-                for k_idx, (wp, surf) in enumerate(segs):
-                    is_stop_end = k_idx == len(segs) - 1
-                    relay_queue.append({
-                        "goal": wp,
-                        "map_goal": wp,
-                        "surface": surf,
-                        "stop_index": s_idx if is_stop_end else None,
-                    })
+                hd_res = meta.get("hd_resolution_m") or meta.get("tile_resolution_m") or min(float(pub_grid.resolution), 0.40)
+                merged_legs = _merge_corridor_relay_legs(
+                    cursor_xy,
+                    segs,
+                    area_bounds=map_area,
+                    stop_index=s_idx,
+                    tile_resolution_m=hd_res,
+                    max_step_m=self.config["max_step"],
+                )
+                relay_queue.extend(merged_legs)
+                for wp, _ in segs:
                     planned_points.append(wp)
                 stop["surface"] = segs[-1][1]
             else:
@@ -2269,7 +3423,8 @@ class Survey:
                 stop["surface"] = "paved"
             cursor_xy = stop["goal"]
 
-        row.update(loaded=publication["grid"], phase="NAVIGATING", avoid=publication.get("avoid", []),
+        row.update(loaded=publication["grid"], raw_map_subgrid=deepcopy(publication["grid"]),
+                   phase="NAVIGATING", avoid=publication.get("avoid", []),
                    tour_stops=resolved_stops, relay_queue=relay_queue,
                    planned_total_m=round(total_planned_m, 2))
         self._activate_next_corridor_leg(row, snap)
@@ -2433,28 +3588,106 @@ class Survey:
                             reason=receipt["code"],stop_evidence=stop)
         return True
 
+    def verify_scope_health(self, row):
+        name = "navigation.public_scope"
+        pin = ServiceSnapshot(self.directory).pin(name)
+        source = row["floor"].get("scope_identity") or {}
+        health = request(pin["endpoint"].rsplit("/",1)[0]+"/health",timeout=.65)
+        latest = ServiceSnapshot(self.directory).pin(name)
+        if (pin["binding"] != latest["binding"] or source.get("binding") != pin["binding"]
+                or not source.get("source_sha256") or health.get("source_sha256") != source["source_sha256"]
+                or health.get("version") != source.get("service_version") or health.get("model_failures") is not False):
+            raise ValueError("public_scope_health_or_binding_changed")
+
+    def wait_for_scope(self, row, snap, plan, mode, reason, recovery=None):
+        existing = row.get("scope_wait")
+        if existing:
+            existing["reason"] = reason[:180]
+            return
+        row["scope_wait"] = dict(origin=xy(snap["pose"]),plan=plan,mode=mode,recovery=recovery,reason=reason[:180],
+                                 deadline=min(time.time()+45., row["created"]+self.config["timeout_s"]))
+        row["phase"] = "WAITING_PUBLIC_SCOPE"
+        self.event(row,"public_scope_wait","停在原位等待公共区域判定",reason=reason[:180])
+
     def start_leg(self, row, snap, plan, mode, recovery=None):
         goal = plan["goal"]
         origin = xy(snap["pose"])
+        scope_receipt = None
+        if row.get("floor") and row["floor"]["policy"].get("scope") == "reachable_public_area":
+            if abs(snap["pose"]["speed"]) > .02 or abs(snap["pose"]["yaw_rate"]) > .04:
+                return
+            self.check_local_goal(origin,goal,snap,row)
+            req = survey_floor.public_request(row,snap,origin,goal,self.config["radius"]+.12)
+            if row.get("tool_version") == "3.1":
+                try:
+                    scope_receipt = self.service(row,"navigation.public_scope",req)
+                    decision = survey_floor.public_decision(scope_receipt,req)
+                    if decision == "unknown":
+                        return self.wait_for_scope(row,snap,plan,mode,str(scope_receipt.get("reason",decision)),recovery)
+                    binding = row["bindings"]["navigation.public_scope"]
+                    source = dict(binding=binding["binding"],service_version=scope_receipt.get("service_version"),
+                                  source_sha256=scope_receipt.get("source_sha256"))
+                    if (not source["service_version"] or not re.fullmatch("[0-9a-f]{64}",str(source["source_sha256"]))
+                            or source != row["floor"].get("scope_identity",source)
+                            or scope_receipt.get("valid_until_ns",0) <= snap["ros_now_ns"]):
+                        raise ValueError("public_scope_source_or_expiry_changed")
+                    if decision == "room_entry":
+                        doorway = survey_floor.room_boundary(scope_receipt,req,binding,snap["ros_now_ns"])
+                        if doorway:
+                            doors = row["floor"].setdefault("room_boundaries",[])
+                            if not any(d["room_boundary_xy"] == doorway["room_boundary_xy"] for d in doors):
+                                if len(doors) >= 64:
+                                    raise ValueError("room_boundary_capacity")
+                                doors.append(doorway)
+                                row["floor"]["scope_identity"] = source
+                                row.pop("scope_wait",None)
+                                self.event(row,"measured_room_boundary","发现实测房门边界，重新选择可达路段",
+                                           evidence_ref=doorway["evidence_ref"])
+                                return
+                    if decision != "public":
+                        return self.wait_for_scope(row,snap,plan,mode,str(scope_receipt.get("reason",decision)),recovery)
+                    row["floor"]["scope_identity"] = source
+                    row.pop("scope_wait",None)
+                except (OSError,ValueError,KeyError,TypeError,PluginUnavailable) as error:
+                    return self.wait_for_scope(row,snap,plan,mode,str(error),recovery)
+            else:
+                scope_receipt = self.service(row,"navigation.public_scope",req)
+                decision = survey_floor.public_decision(scope_receipt,req)
+            if row.get("tool_version") != "3.1" and decision != "public":
+                reason = scope_receipt.get("reason",decision)
+                if reason in ("visual_observation_pending","vision_rate_limited"):
+                    if time.time() < row["created"] + self.config["timeout_s"]:
+                        row["phase"] = "WAITING_PUBLIC_SCOPE"
+                        return
+                if mode == "return":
+                    row["floor"]["return_blocked"] = reason
+                else:
+                    row.setdefault("blocked_goals", []).append(list(goal))
+                    row["avoid"].append({"center":list(goal),"radius":.15})
+                self.event(row,"public_segment_withheld","该路段缺少公共区域通行证据",goal=goal,reason=reason)
+                return
         continuous = mode == "navigate" and self.config.get("execution_mode") == "continuous_path"
         points = plan.get("through_points") if continuous else None
         allow_window = bool(self.config.get("allow_live_window", False))
         if continuous:
             global_points = plan.get("global_path",points)
             area = row["area"]
+            motion_frame = snap["pose"].get("frame", None if row.get("alignment_target") else "odom")
             prefix_mode = self.config.get("observed_prefix",False)
+            extended_bounds = bool(prefix_mode or allow_window or row.get("corridor_graph_mode") or any(abs(b) > 4.01 for b in area))
             if (not isinstance(points, list) or not 2 <= len(points) <= 256 or points[0] != origin
                     or not isinstance(global_points,list) or not 2<=len(global_points)<=256
                     or global_points[:len(points)] != points or global_points[-1] != row["goal"]
                     or not prefix_mode and points[-1] != row["goal"]
-                    or points[1] != goal or plan.get("frame") != "odom"
-                    or snap["grid"]["frame"] != "odom" or any(not isinstance(p, list) or len(p) != 2
+                    or not motion_frame or points[1] != goal or plan.get("frame") != motion_frame
+                    or snap["grid"]["frame"] != motion_frame or any(not isinstance(p, list) or len(p) != 2
                     or not all(finite(v) for v in p)
                     or not (area[0]<=p[0]<=area[2] and area[1]<=p[1]<=area[3])
-                    or not prefix_mode and any(abs(v)>4 for v in p) for p in global_points)):
+                    or not extended_bounds and any(abs(v)>4 for v in p) for p in global_points)):
                 raise ValueError("provider_continuous_path_invalid")
             sem_layers = row.get("semantic_layers") or self.config.get("semantic_layers")
-            sem_validated = (validate_semantic_layers(sem_layers, len(row["loaded"]["cells"]),
+            loaded_cell_len = len(grid_cells_view(row["loaded"]))
+            sem_validated = (validate_semantic_layers(sem_layers, loaded_cell_len,
                                                       now_ns=snap.get("stamp") if type(snap.get("stamp")) is int else None)
                              if isinstance(sem_layers, dict) else None)
             grid, admitted = route_admission(
@@ -2470,11 +3703,14 @@ class Survey:
         if recovery and "previous_goal" in recovery and (
                 time.monotonic() >= recovery.get("proof_valid_until",0) or time.time() >= recovery["deadline"]):
             return
+        if mode == "return":
+            row["floor"]["return_attempts"] = row["floor"].get("return_attempts",0) + 1
         row["sequence"] += 1
         op = f"{row['id']}/leg/{row['sequence']}"
         phase, event, detail = {
             "frontier":("EXPLORING","frontier_selected","已选出可达的未知边界观察点"),
             "refocus":("RESCAN","alternate_view","已选出不同视角的补扫点"),
+            "return":("RETURNING","return_leg","沿当次实测通行图返回固定起点"),
             "navigate":("NAVIGATING","route_planned","已核验整条路线，机体连续跟踪并在终点停靠" if continuous
                         else "从已发布地图生成路径并校验实时净距"),
         }[mode]
@@ -2490,8 +3726,20 @@ class Survey:
         if recovery:
             row.pop("recovery",None)
             row.pop("recovery_deadline",None)
+        if scope_receipt:
+            row["active"]["public_scope"] = {k:scope_receipt[k] for k in
+                ("operation_id","path_xy","path_sha256","frame","epoch_ns","evidence_ref","valid_until_ns")}
+        t_mo = _active_t_map_odom(snap, row)
+        t_om = t_mo.inverse()
         full_global = (
-            [*global_points, *[item["goal"] for item in (row.get("relay_queue") or [])]]
+            [
+                *global_points,
+                *[
+                    ([round(v, 4) for v in t_om.apply_point(item.get("map_goal") or item["goal"])]
+                     if not t_mo.is_identity() else item["goal"])
+                    for item in (row.get("relay_queue") or [])
+                ],
+            ]
             if continuous else []
         )
         self.event(row,event,detail,goal=terminal, operation_id=op, view_yaw_rad=plan.get("view_yaw_rad"),
@@ -2501,7 +3749,7 @@ class Survey:
                        "surface":row.get("current_surface","paved")}
                       if continuous and self.config.get("observed_prefix") else {}),
                    **({"clearance_proof":recovery["proof"]} if recovery else {}),
-                   binding=row["bindings"][ROUTE if mode=="navigate" else FRONTIER]["binding"])
+                   binding=row["bindings"][ROUTE if mode in ("navigate", "return") else FRONTIER]["binding"])
         if recovery and "previous_goal" in recovery and (
                 time.monotonic() >= recovery["proof_valid_until"] or time.time() >= recovery["deadline"]):
             row.update(active=None,path=[],frontier=None,recovery=recovery,recovery_deadline=recovery["deadline"],
@@ -2529,7 +3777,12 @@ class Survey:
 
     def check_local_goal(self, origin, goal, snap, row):
         x0,y0,x1,y1 = row["area"]
-        extended_bounds = bool(self.config.get("observed_prefix") or self.config.get("allow_live_window"))
+        extended_bounds = bool(
+            self.config.get("observed_prefix")
+            or self.config.get("allow_live_window")
+            or row.get("corridor_graph_mode")
+            or any(abs(b) > 4.01 for b in (x0, y0, x1, y1))
+        )
         if (not isinstance(goal,list) or len(goal)!=2
                 or not all(math.isfinite(v) and (extended_bounds or abs(v) <= 4) for v in goal)
                 or not x0 <= goal[0] <= x1 or not y0 <= goal[1] <= y1
@@ -2540,6 +3793,9 @@ class Survey:
         count = math.ceil(math.dist(origin,goal)/(grid.resolution/4))
         for step in range(count+1):
             p = [a+(b-a)*step/count for a,b in zip(origin,goal)]
+            if row.get("floor") and any(math.dist(p, region["center"]) <= self.config["radius"] + region["radius"]
+                                        for region in row["floor"]["policy"]["keepouts"]):
+                raise ValueError("floor_segment_inside_keepout")
             index = grid.index(p)
             if index < 0 or not safe[index]:
                 raise ValueError("provider_segment_not_clear_in_local_snapshot")
@@ -2648,6 +3904,13 @@ class Survey:
         if (result.state=="SUCCEEDED" and result.verified_count==1 and len(result.evidence)==1
                 and math.dist([result.evidence[0].x,result.evidence[0].y],active["goal"]) <= .12):
             row["steps"] += 1
+            if active["mode"] == "reloc":
+                row["reloc_steps"] = int(row.get("reloc_steps", 0)) + 1
+                row["reloc_distance_m"] = round(
+                    float(row.get("reloc_distance_m", 0.0))
+                    + math.dist(active["start_pose"], [result.evidence[0].x, result.evidence[0].y]),
+                    3,
+                )
             if active["mode"] == "frontier":
                 row["visited"].append(active["goal"])
                 gain = self.coverage(snap["grid"],row["area"])["known"]-active["estimated"] if snap else 0
@@ -2659,12 +3922,23 @@ class Survey:
             self.event(row, "motion_verified", "机体核验本段到点和停稳", operation_id=op,
                        xy=[result.evidence[0].x,result.evidence[0].y], mode=active["mode"])
         elif active.get("cancel_requested"):
+            if row.get("floor",{}).get("pause_operation") == op:
+                receipt = self.rover.action_results.get(op+"/waypoint/1",{})
+                stop = receipt.get("data",{}).get("stop_evidence",{})
+                if snap and finite_stop(stop) and stop.get("quiet_samples",0)>=3:
+                    row["floor"]["pause_stop_anchor"] = dict(snap["pose"],stamp_ns=snap["pose_stamp_ns"])
+                    row["floor"].pop("pause_operation",None)
+                    row["phase"] = "SCAN_PAUSED"
+                    self.event(row,"scan_paused","原运动操作已停车，等候用户续扫",operation_id=op)
+                    return
             self.finish(row, "BLOCKED", "BLOCKED", "原操作已停止，等待恢复观测")
         else:
-            if active["mode"] == "frontier":
+            if active["mode"] in ("frontier", "reloc"):
                 blocked = row.setdefault("blocked_goals", [])
                 if all(math.dist(p,active["goal"]) > .10 for p in blocked):
                     row["blocked_goals"] = [*blocked[-7:], active["goal"]]
+                if active["mode"] == "reloc":
+                    row["reloc_steps"] = int(row.get("reloc_steps", 0)) + 1
             elif active["mode"] == "navigate":
                 row["navigation_failures"] = row.get("navigation_failures",0)+1
                 last_pose = xy(snap["pose"]) if active.get("continuous") and snap else active["start_pose"]

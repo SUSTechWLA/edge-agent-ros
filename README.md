@@ -1,10 +1,10 @@
-# Edge Agent ROS (`v1.0.0`)
+# Edge Agent ROS (`v1.1.1`)
 
 **让机器人通过自然语言接受任务，通过插件扩展能力，通过证据解释执行结果。**
 
-> **[ROAM 风格项目主页](docs/project-page/index.html)** · **[GitHub Wiki 全景百科](docs/wiki/Home.md)** · **[代码仓工程规范（代码·分支·Tag·多 AI 准则）](docs/engineering-governance.md)** · **[实车自主部署手册](deploy/robot/README.md)** · **[版本变更记录 (`v1.0.0`)](CHANGELOG.md)**
+> **[ROAM 风格项目主页](docs/project-page/index.html)** · **[全景架构技术分享 Deck](docs/architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](docs/wiki/Home.md)** · **[代码仓工程规范（代码·分支·Tag·多 AI 准则）](docs/engineering-governance.md)** · **[实车自主部署手册](deploy/robot/README.md)** · **[版本变更记录 (`v1.1.1`)](CHANGELOG.md)**
 
-项目面向部署在机器人计算单元上的单机具身智能 Agent。用户目标转成受契约约束的工具调用，由 ROS 2 执行与后置见证核验，遇到故障保留原因、执行状态与恢复依据。当前 `v1.0.0` 大版本已完成**传感器移动自动标定、零预置空白地图探索与六层交互语义图谱、ROAM 四通道长程/拓扑自然语言导航、异构底盘与 SLAM 无关适配层（`ros_adapter/`），以及面向 `LingAo 4WD + NVIDIA Jetson Orin NX`（ROS 2 Humble）的实车闭环就绪验证**。
+项目面向部署在机器人计算单元上的单机具身智能 Agent。用户目标转成受契约约束的工具调用，由 ROS 2 执行与后置见证核验，遇到故障保留原因、执行状态与恢复依据。当前 `v1.1.1` 已完成**传感器移动自动标定、零预置空白地图探索与六层交互语义图谱、ROAM 四通道长程/拓扑自然语言导航、异构底盘与 SLAM 无关适配层（`ros_adapter/`）、云端前沿智脑受阻自修复与 20 Hz 安全护盾（`SDD-070`），以及面向 `LingAo 4WD + NVIDIA Jetson Orin NX` 实机验收的新一代零构建 3D 数字孪生驾驶舱（`#monitor`）、通用人机协同中心与全视图任务暂停/恢复交互（`SDD-071` ~ `SDD-073`）**。
 
 不同于多数将大模型 Prompt 直连 ROS 话题或把所有职责塞进单一 Tool 列表的 Agentic Robot，本系统融合了 **ROAM（*Science Robotics*）的“语义-空间解耦委托”思想**与 **dsh（DeepSeek Harness）/ Cordis 的工程范式**，针对物理机器人安全约束落地了**三元能力解耦（`Plugin / Service / Tool`）、软硬件双轨宿主（`Context/Fiber` vs `Physical Lease`）、后置独立见证（`Post-Execute Witness`）以及事实流与运动控制权正交分离**，并保留未来与 **SuperAgent 的 `Router / Worker` 角色**跨机协作的演进空间（当前实现为 Python 与 C++20/ROS 2 原生工程落地，并非上游 TypeScript SDK 兼容层，也尚未实现跨机器人调度）。
 
@@ -34,7 +34,8 @@
 |---|---|---|
 | 自然语言与拓扑巡检 | 单点/多站巡访、WGS84 经纬度路网吸附、“顺时针绕教学楼转一圈回门厅”闭环巡检；断头路建筑、偏离路网 GPS 或轮式遇台阶均 `0.00 m` 零误动作上报 | [导航核心架构](docs/architecture/navigation-core.md) · [LLM 拓扑巡检报告](docs/testing/llm-topological-patrol.md) |
 | 室内外双帧定位与闭环规划 | SLAM 无关双帧融合（`FAST-LIVO2 / LIO-SAM / RTAB-Map` + 单天线 RTK）在线消除数米漂移、室内无 GPS 切换 `INDOOR_ODOM_HOLD`，无预建图下支持 `live-rolling-window` 在线坐标/GPS 导航；传感器自标定与四通道 ROAM 语义走廊按步闭环推进 | [实车就绪与 SLAM 适配](docs/specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md) · [RTK+SLAM 规格](docs/specs/SDD-065-fastlivo2-rtk-semantic-map-fusion.md) · [标定规格](docs/specs/SDD-059-guided-sensor-calibration.md) |
-| 六层交互地图、边界诊断与多视角录制 | 实时渲染 `#six-map-deck` 六层多模态交互图谱、车体跟随、`#boundary-panel` 零误动作诊断面板；`PromoStudio` 自动多视角切镜与倍速生成宣传视频 | [六层地图规格](docs/specs/SDD-068-six-layer-interactive-map-workbench.md) · [实时工作台](docs/specs/SDD-063-semantic-map-live-workbench.md) · [录制插件](task_recorder/README.md) |
+| 六层交互地图、3D 数字孪生驾驶舱与多视角录制 | 主观测台 `#monitor` 升级为零构建 **3D URDF 数字孪生驾驶舱**（4 视角切换、6 传感器热点拖拽浮窗、相机真彩/来源/RViz 高程三色点云、统一规划路径与 ROAM 走廊、`C++20 -O3` 静止闪烁 `-95%`）；园区工作台保留 `#six-map-deck` 六层图谱与 `#boundary-panel` 诊断，`PromoStudio` 自动多视角导播成片 | [3D 驾驶舱规格 (`SDD-071`)](docs/specs/SDD-071-interactive-digital-twin-cockpit-and-uncalibrated-local-fusion.md) · [观测台手册](docs/console.md) · [六层地图规格 (`SDD-068`)](docs/specs/SDD-068-six-layer-interactive-map-workbench.md) |
+| 人机协同引导、任务暂停恢复与独立标定页签 | 通用人机协同中心（`SDD-072`：顶栏角标 + 全局提醒条 + 可选中文语音 + 右侧 SVG 动作指引抽屉，5 类交互与完整 `human.interaction.*` 审计）；全视图一键 `PAUSED` 暂停锁车与无损恢复（`SDD-073`）；按需隔离的 `#calibration` 独立标定页签，切离自动停轮询省板端算力 | [人机协同规格 (`SDD-072`)](docs/specs/SDD-072-universal-human-in-the-loop-interaction.md) · [暂停恢复规格 (`SDD-073`)](docs/specs/SDD-073-task-pause-and-resume.md) · [全景技术分享 Deck](docs/architecture/team-sharing.html) |
 | 插件扩展 | 注册 HTTP Tool；添加不暴露 Tool 的共享 Service，例如独立结果验收器或 Session 提供者 | [插件开发规范](docs/plugin-development.md) |
 | 有界恢复 | 暂态错误退避重试；候选结果已保存时可续办验收；对未知物理结果保留待核查状态 | [任务账本与恢复](agent/README.md) |
 | 模型路由、云端自修复与直接控车 | 本地 `Qwen3` 快脑 + 云端 `Claude / GPT-Astra / Gemini / DeepSeek` 慢脑分层协同：边缘受阻自动升级云端生成有界绕行/重观测修复方案（硬安全故障零绕过），并通过 `20 Hz` `SafetyShield` + 微步脉冲自动驻留支持前沿大模型安全直接控制五类机器人；软件缺口支持 0-Tool 受管演进 | [云端前沿协同规格 (`SDD-070`)](docs/specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [Wiki 专题](docs/wiki/Cloud-Frontier-Brain-and-Direct-Control.md) · [插件作者](docs/plugin-authoring.md) |

@@ -1,0 +1,29 @@
+{
+  "spec": "SDD-082",
+  "render_elapsed_s": 124.56,
+  "rendered_3d_rgb_points": 3062077,
+  "video_3d_rgb": {
+    "file": "sdd082-outdoor-semantic-mapping-and-nl-nav-3d-rgb.mp4",
+    "resolution": "1600x900",
+    "fps": 20,
+    "frames": 1930,
+    "duration_s": 96.5,
+    "size_mb": 73.88
+  },
+  "video_2d_semantic": {
+    "file": "sdd082-outdoor-semantic-mapping-and-nl-nav-2d.mp4",
+    "resolution": "1600x900",
+    "fps": 20,
+    "frames": 1910,
+    "duration_s": 95.5,
+    "size_mb": 4.14
+  },
+  "snapshots": [
+    "sdd082-3d-rgb-cover.png",
+    "sdd082-3d-rgb-phase1-mapping.png",
+    "sdd082-3d-rgb-phase2-yield.png",
+    "sdd082-3d-rgb-phase2-patrol.png",
+    "sdd082-2d-semantic-overview.png",
+    "sdd082-2d-semantic-final.png"
+  ]
+}

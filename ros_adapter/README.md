@@ -41,6 +41,16 @@ class QuadrupedStandLockAdapter(BaseRosControlAdapter):
 
 ## 3. 启动与验证命令
 
+### FAST-LIVO2 车体里程计
+
+`python3 -B -m ros_adapter.fast_livo2_pose --config /etc/edge/lio-pose.json --epoch-dir /var/lib/edge/lio-epochs` 启动只读 v1.0.2 节点。输入为 FAST-LIVO2 的 IMU 原点 Odometry 与独立的原厂底盘停稳观测。输出为原始测量时间戳的车体 Odometry 及 JSON String 状态。节点发布话题由配置指定，定位和执行可分别启停。
+
+配置需提供 `schema_version: 1`、监督器分配的 `boot_id`、地图 `epoch`、`input_topic/wheel_topic/output_topic/status_topic`、期望发布者节点全名 `input_node/wheel_node`，以及 `input_frame/input_child/wheel_frame/wheel_child/output_frame/output_child`。安装变换 `T_base_imu` 包含 `translation_m`、`quaternion_xyzw`、原始安装档 `source` 和其 `source_sha256`。新配置在新进程中加载，状态携带文件原始字节的 SHA-256、启动身份、地图代次、源 GID 与锚点。保留同一台车的持久 `--epoch-dir`。每个 epoch 只可认领一次，更换定位来源或进程需先结束原地图代次、停稳并配置新代次。
+
+默认要求轮速与 LIO 至少同时连续静止 2 s，车体线速 ≤0.025 m/s、角速 ≤0.035 rad/s，姿态漂移 ≤0.035 m / 0.035 rad，最大帧龄和断流门槛均为 0.4 s。可在 `limits` 中覆盖各阈值，静止窗口下限为 2 s。启动时记录最后一帧车体位姿作为局部原点。运行期间沿用该锚点，轮速用于初始化及短断流后的独立停稳见证。重力倾斜和横滚均纳入完整三维转换。子坐标系速度按安装旋转和杆臂修正，已知协方差按相应雅可比变换。输入全零协方差沿用源消息的未提供语义。
+
+每帧核对发布端点 GID、节点全名、采样时间和 frame pair。Humble 通过唯一 DDS endpoint 核验来源，支持回调 GID 的 ROS 版本额外核对消息身份。源间隔超过 0.4 s 立即停发。若实际源在 1.0 s 内恢复、两源全程见证停稳且至少 0.5 s、五个连续新样本合格，可在原锚点恢复。某帧 LIO 速度与实测位姿及原厂停稳相矛盾时保持 `SUSPENDED`，从最后异常后重计至少 2.0 s、十个合格的新帧。长断流、位姿或轮速移动、轮证空洞、二次断流、换源、倒时进入该代次永久 `BLOCKED`。状态的 `fault_evidence` 给出首次锁定的时刻与触发量。隔离 ROS 验证设置 `EDGE_TEST_POSE_ROS=1` 后运行 `PYTHONPATH=.:tests python3 -m unittest test_fast_livo2_pose`。实车新旧地图代次须由消费者单独验证。
+
 ```powershell
 # 单元测试：覆盖五类异构清单校验、LingAo 速度钳位、250ms 断联看门狗、急停锁存与 BodyAuthority v1 协议
 pwsh -NoProfile -File scripts/project-python.ps1 tests/test_ros_control_adapter.py -v

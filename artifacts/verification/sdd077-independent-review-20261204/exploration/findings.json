@@ -1,0 +1,91 @@
+{
+  "default_attended_gate": "EDGE_SURVEY_MODE=attended_hardware requires explicit operator opt-in EDGE_HARDWARE_AUTONOMY_ACK=1",
+  "catalog": {
+    "header": "repository default catalog and site; no board state",
+    "installed_tools": {
+      "navigate_survey_place": "6",
+      "relocalize_outdoor_pose": "1",
+      "survey_area": "2"
+    },
+    "skills": {
+      "autonomous_exploration": {
+        "ready": true,
+        "missing": []
+      },
+      "scan_session": {
+        "ready": false,
+        "missing": [
+          "manage_scan_session"
+        ]
+      }
+    },
+    "default_area_response": [
+      "BLOCKED",
+      "该区域没有探索授权"
+    ],
+    "strict_with_default_site": "floor_site_authorization_missing",
+    "scope_resolution": "plugin.service_missing",
+    "site_calibration": "uncalibrated",
+    "scan_source_configured": false,
+    "survey_execution_configured": false
+  },
+  "provider_replacement": {
+    "scenario": "reused endpoint URL, new descriptor, old registered local callable; new request",
+    "recorded_version": "2.0.0",
+    "optimized_response": "v1_in_process",
+    "http_response_same_address": "v2_http",
+    "implementation_calls": {
+      "v1_in_process": 2,
+      "v2_http": 1
+    },
+    "scope": "same-address version handoff without rebuilding the local handler table",
+    "bounded_http_seconds": 4.544,
+    "inprocess_still_blocked_at_http_timeout": true,
+    "inprocess_after_explicit_release": {
+      "status": "released"
+    }
+  },
+  "compose": {
+    "documented_services": [
+      "agent",
+      "console",
+      "control-plane",
+      "core",
+      "evidence",
+      "perception",
+      "realtime",
+      "session",
+      "task-facts"
+    ],
+    "individual_services": [
+      "control-plane",
+      "realtime"
+    ],
+    "documented_shares_agent_ledger": true,
+    "bare_single_file_missing_bind_targets": [
+      "/etc/edge/contracts",
+      "/etc/edge/hardware-autonomy",
+      "/etc/edge/model-routes",
+      "/etc/edge/plugins",
+      "/etc/edge/plugins/runtime"
+    ],
+    "individual_storage_owners": {
+      "calibration-state": "edge-calibration-state",
+      "survey-maps": "edge-orin-nx-embedded_survey-maps",
+      "survey-state": "edge-orin-nx-embedded_survey-state",
+      "task-state": "edge-orin-nx-embedded_task-state"
+    }
+  },
+  "evidence_scope": {
+    "compose_up": false,
+    "used_ros": false,
+    "connected_to_robot": false,
+    "ran_new_field_experiment": false,
+    "test_http": "loopback only"
+  },
+  "source_sha256": {
+    "compose/orin-nx-embedded.yaml": "d4e7d4e0e13962bd1b7ad21a129597444d4198bc99e52d073121e94aadd3af7e",
+    "scripts/embedded_control_plane.py": "9e95d31afd88a4ba3f99509166838983295b172082fc73eecd881beffdac431f",
+    "exploration/survey_session.py": "af31e097bae0d32a835a2c29056349076b576b2c18e31b74ac90fdbcf32d0e4c"
+  }
+}

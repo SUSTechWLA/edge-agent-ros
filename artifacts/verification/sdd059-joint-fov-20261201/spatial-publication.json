@@ -1,0 +1,73 @@
+{
+  "calibration_history_count": 1,
+  "calibration_revision": "cal.rev.6f34dbd51d802dd8",
+  "camera_intrinsics": null,
+  "environment": "simulation",
+  "extrinsics": {
+    "front": {
+      "child_frame": "front_mid360",
+      "direction": "front_mid360 -> camera_color_optical_frame",
+      "matrix_3x4": [
+        [
+          -0.00119291,
+          -0.99999902,
+          0.00073535,
+          -0.0025319
+        ],
+        [
+          0.64146569,
+          -0.00132933,
+          -0.76715058,
+          0.2000344
+        ],
+        [
+          0.7671508,
+          -0.00044344,
+          0.64146664,
+          0.0525231
+        ]
+      ],
+      "parent_frame": "camera_color_optical_frame",
+      "rotation_xyzw": [
+        0.29944523,
+        -0.29933131,
+        0.64109065,
+        0.64010632
+      ],
+      "translation_m": [
+        -0.0025319,
+        0.2000344,
+        0.0525231
+      ]
+    }
+  },
+  "method": "four_hole_board",
+  "previous_revision": null,
+  "published_at_unix": 1796111215.165,
+  "published_at_utc": "2026-12-01T07:46:55.164804Z",
+  "recalibration_interval_days": 30.0,
+  "record_sha256": "b7417f182c4c9545c4e90669612509e59786224b205dcd9a90932cd60894a48c",
+  "robot_id": "gazebo-lingao",
+  "schema_version": 1,
+  "sensors": {
+    "camera": {
+      "frame": "camera_color_optical_frame",
+      "id": "d435_color",
+      "info_topic": "/fixed/rgbd/camera_info",
+      "serial": "gz-d435-color",
+      "topic": "/fixed/rgbd/image"
+    },
+    "lidars": {
+      "front": {
+        "frame": "front_mid360",
+        "id": "front",
+        "serial": "gz-mid360-front",
+        "topic": "/fixed/front/points"
+      }
+    },
+    "robot_id": "gazebo-lingao"
+  },
+  "task_id": "sim-joint-fov-113ab553cd",
+  "validation": {},
+  "verified": true
+}

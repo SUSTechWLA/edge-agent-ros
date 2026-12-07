@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from edge_contracts.errors import Refused, Unavailable, failure
+from edge_contracts.descriptor import binding
 
 
 _ID = re.compile(r"derived\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*")
@@ -32,6 +33,32 @@ def approved_read_tool(caps, pin):
 def require_effect_allowed(cap, text):
     if cap["effect"]!="read" and re.search(r"不要|禁止|别去|别动|不能|不得|不许|\b(?:not|never|unless|if)\b|如果|除非",text,re.I):
         raise Refused("含否定或条件的执行请求需要明确后再派发")
+
+
+def direct_tool_grants(policy_path):
+    if not policy_path:
+        return None
+    try:
+        policy_file = Path(policy_path)
+        policy = json.loads(policy_file.read_bytes())
+        if "commissioned_direct_tools" not in policy:
+            return None
+        grants = policy["commissioned_direct_tools"]
+        if isinstance(grants, str):
+            grants = json.loads((policy_file.parent / grants).read_bytes())
+        if not isinstance(grants, dict) or not all(
+                isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest) for digest in grants.values()):
+            raise ValueError("invalid commissioned_direct_tools")
+        return grants
+    except (OSError, ValueError, AttributeError) as exc:
+        raise failure(Unavailable, "无法核对本站直达工具的部署许可", "planner.direct_policy_unavailable", "deployment") from exc
+
+
+def require_direct_tool(name, cap, grants):
+    if (not cap or not cap.get("endpoint") or cap.get("draining") or "_physical" in cap or "_soft" in cap
+            or cap.get("effect") not in ("read", "idempotent") or not grants or grants.get(name) != binding(cap)):
+        raise failure(Unavailable, f"直达工具 {name} 缺少可用的原许可绑定",
+                      "planner.direct_binding_unavailable", "deployment")
 
 
 def goal_motion_grants_bytes():

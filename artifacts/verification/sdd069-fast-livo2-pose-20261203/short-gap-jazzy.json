@@ -1,0 +1,38 @@
+{
+  "scope": "isolated DDS with synthetic stationary wheel and LIO odometry",
+  "ros_distro": "jazzy",
+  "source_sha256": "140bd9c2f695b30bc6501384d7f3ff6d08ee1badb777d7dcc85933035aef3e2e",
+  "anchor_stamp_ns": 1796281922706165173,
+  "recovered": [
+    {
+      "injected_s": 0.45,
+      "last_stamp_ns": 1796281922752703806,
+      "first_input_ns": 1796281923232003716,
+      "first_output_ns": 1796281923753108125,
+      "receipt": {
+        "before_stamp_ns": 1796281922752703806,
+        "return_stamp_ns": 1796281923232003716,
+        "resume_stamp_ns": 1796281923753108125,
+        "witness_frames": 12
+      }
+    },
+    {
+      "injected_s": 0.8,
+      "last_stamp_ns": 1796281923953137730,
+      "first_input_ns": 1796281924758516225,
+      "first_output_ns": 1796281925285227850,
+      "receipt": {
+        "before_stamp_ns": 1796281923953137730,
+        "return_stamp_ns": 1796281924758516225,
+        "resume_stamp_ns": 1796281925285227850,
+        "witness_frames": 12
+      }
+    }
+  ],
+  "long_gap": {
+    "injected_s": 1.12,
+    "additional_outputs": 0,
+    "state": "BLOCKED",
+    "reason": "lio_stream_gap"
+  }
+}

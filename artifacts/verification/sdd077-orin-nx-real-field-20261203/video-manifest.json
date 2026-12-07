@@ -1,0 +1,13 @@
+{
+  "video_file": "sdd077-real-field-experiment.mp4",
+  "resolution": "1600x900",
+  "fps": 20,
+  "frames": 882,
+  "duration_s": 44.1,
+  "size_mb": 6.84,
+  "charts": [
+    "sdd077-video-cover.png",
+    "sdd077-field-map-overview.png",
+    "sdd077-orin-nx-resource-charts.png"
+  ]
+}

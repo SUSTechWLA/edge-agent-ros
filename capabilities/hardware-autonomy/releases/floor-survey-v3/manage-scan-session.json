@@ -1,0 +1,11 @@
+{
+  "id": "manage_scan_session",
+  "version": "1",
+  "effect": "idempotent",
+  "accepts_trace": true,
+  "description": "按用户明确选择开始、暂停、继续扫描或结束并封存地图。scan_id=current 选当前扫描，开始时以本任务号生成新身份。",
+  "parameters": {"action": "string", "scan_id": "string"},
+  "outcomes": {"scan": "scan_id"},
+  "utterances": [],
+  "endpoint": "http://127.0.0.1:8139/scan-session-tool"
+}

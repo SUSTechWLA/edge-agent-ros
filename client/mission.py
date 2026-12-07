@@ -68,7 +68,13 @@ class MissionClient(Node):
         if remaining <= 0:
             raise TimeoutError("client deadline expired before request")
         future = client.call_async(request)
-        rclpy.spin_until_future_complete(self, future, timeout_sec=min(remaining, 10.0))
+        spin_exec = getattr(self, "_spin_exec", None)
+        if spin_exec is not None:
+            wait_end = time.monotonic() + min(remaining, 10.0)
+            while rclpy.ok() and not future.done() and time.monotonic() < wait_end:
+                spin_exec.spin_once(timeout_sec=min(0.05, max(0.001, wait_end - time.monotonic())))
+        else:
+            rclpy.spin_until_future_complete(self, future, timeout_sec=min(remaining, 10.0))
         if not future.done():
             client.remove_pending_request(future)
             raise TimeoutError(f"response timeout: {client.srv_name}; query status by mission_id")

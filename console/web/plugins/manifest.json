@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "scan-map",
+      "version": "1.0.1",
+      "kind": "legacy",
+      "script": "/scan-map.js?v=1.0.1",
+      "provides": [
+        "ui.scan-map"
+      ],
+      "after": []
+    },
+    {
+      "id": "urdf-model",
+      "version": "1.1.6",
+      "kind": "legacy",
+      "script": "/lingao-urdf-model.js?v=1.1.6",
+      "provides": [
+        "ui.urdf-model"
+      ],
+      "after": []
+    },
+    {
+      "id": "map",
+      "version": "1.1.10",
+      "kind": "legacy",
+      "script": "/map.js?v=1.1.10",
+      "provides": [
+        "ui.map"
+      ],
+      "after": [
+        "scan-map",
+        "urdf-model",
+        "cockpit-semantics"
+      ]
+    },
+    {
+      "id": "cockpit-semantics",
+      "version": "1.1.6",
+      "kind": "legacy",
+      "script": "/cockpit-semantics.js?v=1.1.6",
+      "provides": [
+        "ui.cockpit-semantics"
+      ],
+      "after": []
+    },
+    {
+      "id": "roam-atlas",
+      "version": "1.1.4",
+      "kind": "legacy",
+      "script": "/monitor-roam-atlas.js?v=1.1.4",
+      "provides": [
+        "ui.roam-atlas"
+      ],
+      "after": [
+        "map",
+        "cockpit-semantics"
+      ]
+    },
+    {
+      "id": "cockpit",
+      "version": "1.1.11",
+      "kind": "legacy",
+      "script": "/cockpit.js?v=1.1.11",
+      "provides": [
+        "ui.cockpit"
+      ],
+      "after": [
+        "map",
+        "roam-atlas",
+        "urdf-model",
+        "scan-map",
+        "cockpit-semantics"
+      ]
+    },
+    {
+      "id": "review",
+      "version": "1.1.11",
+      "kind": "legacy",
+      "script": "/review.js?v=1.1.11",
+      "provides": [
+        "ui.run-review"
+      ],
+      "after": []
+    },
+    {
+      "id": "sessions",
+      "version": "1.1.11",
+      "kind": "legacy",
+      "script": "/sessions.js?v=1.1.11",
+      "provides": [
+        "ui.sessions"
+      ],
+      "after": []
+    },
+    {
+      "id": "calibration-live",
+      "version": "1.1.6",
+      "kind": "legacy",
+      "script": "/calibration-live.js?v=1.1.6",
+      "provides": [
+        "ui.calibration-camera"
+      ],
+      "after": []
+    },
+    {
+      "id": "calibration-preflight",
+      "version": "1.1.6",
+      "kind": "legacy",
+      "script": "/calibration-preflight.js?v=1.1.6",
+      "provides": [
+        "ui.calibration-preflight"
+      ],
+      "after": []
+    },
+    {
+      "id": "calibration-motion",
+      "version": "1.1.6",
+      "kind": "legacy",
+      "script": "/calibration-motion.js?v=1.1.6",
+      "provides": [
+        "ui.calibration-motion",
+        "ui.calibration-results",
+        "ui.calibration-corridor"
+      ],
+      "after": []
+    },
+    {
+      "id": "calibration-map",
+      "version": "1.1.6",
+      "kind": "legacy",
+      "script": "/calibration-map.js?v=1.1.6",
+      "provides": [
+        "ui.calibration-corridor-map"
+      ],
+      "after": []
+    },
+    {
+      "id": "calibration-studio",
+      "version": "1.1.3",
+      "kind": "legacy",
+      "script": "/calibration-studio.js?v=1.1.3",
+      "provides": [
+        "ui.calibration-studio"
+      ],
+      "after": []
+    },
+    {
+      "id": "calibration",
+      "version": "1.1.14",
+      "kind": "legacy",
+      "script": "/calibration.js?v=1.1.14",
+      "provides": [
+        "ui.calibration-guide"
+      ],
+      "after": [
+        "sessions",
+        "calibration-live",
+        "calibration-preflight",
+        "calibration-motion",
+        "calibration-map",
+        "calibration-studio",
+        "interaction-center"
+      ]
+    },
+    {
+      "id": "interaction-center",
+      "version": "1.1.18",
+      "kind": "legacy",
+      "script": "/interaction-center.js?v=1.1.18",
+      "provides": [
+        "ui.interaction-center"
+      ],
+      "after": [
+        "sessions"
+      ]
+    },
+    {
+      "id": "external-views",
+      "version": "1.0.0",
+      "module": "/view-plugins.js",
+      "root": "span",
+      "slots": [
+        "map",
+        "sensor"
+      ],
+      "provides": [
+        "ui.external-views"
+      ],
+      "requires": [],
+      "styles": []
+    }
+  ]
+}

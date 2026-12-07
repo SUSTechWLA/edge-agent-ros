@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "scan_session",
+  "version": "1.0.0",
+  "name": "扫描地图会话",
+  "description": "将用户明确的扫描生命周期指令交给独立地图仓。",
+  "workflow_kind": "direct_workflow",
+  "atomic_tools": ["manage_scan_session"],
+  "patterns": [
+    {"rule":"scan.start","tool":"manage_scan_session","mode":"fullmatch","regex":"^(?:请)?(?:开始|新建)(?:地图)?扫描(?:会话)?$","default_args":{"action":"start","scan_id":"current"}},
+    {"rule":"scan.pause","tool":"manage_scan_session","mode":"fullmatch","regex":"^(?:请)?暂停(?:地图)?扫描$","default_args":{"action":"pause","scan_id":"current"}},
+    {"rule":"scan.resume","tool":"manage_scan_session","mode":"fullmatch","regex":"^(?:请)?(?:继续|恢复)(?:地图)?扫描$","default_args":{"action":"resume","scan_id":"current"}},
+    {"rule":"scan.end","tool":"manage_scan_session","mode":"fullmatch","regex":"^(?:请)?(?:结束(?:地图)?扫描(?:并保存(?:地图)?)?|保存并结束扫描)$","default_args":{"action":"end","scan_id":"current"}}
+  ]
+}

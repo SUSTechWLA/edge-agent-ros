@@ -1,0 +1,137 @@
+{
+  "tested_date": "2026-12-04",
+  "site_release": "lingao-sensor-start-1.0.0",
+  "image_id": "sha256:ed42e86f2834849de02793a251a6c0611c0276b3a6ef29cb8e4e9bb186a9f295",
+  "profile_sha256": "c0dc5fd40cc97a496982ec0c231ce892a6f6d64cbff23b997f82fa5baab56349",
+  "user_unit_enabled": true,
+  "unit_result": "success",
+  "user_linger": "yes",
+  "compose_project": "edge-livox-sensors",
+  "profile_read_only": true,
+  "adopt_created_new_managed_driver": true,
+  "manual_start_preserved_all_running_ids_and_start_times": true,
+  "desktop_recovered_stopped_driver": true,
+  "unchanged_companions": [
+    "edge-agent-hardware-agent-1",
+    "edge-agent-hardware-console-1",
+    "edge-agent-hardware-core-1",
+    "edge-agent-hardware-edge-adapter-wheeled-1",
+    "edge-agent-hardware-evidence-1",
+    "edge-agent-hardware-gateway-1",
+    "edge-agent-hardware-model-provider-1",
+    "edge-agent-hardware-native-remote-1",
+    "edge-agent-hardware-perception-1",
+    "edge-agent-hardware-ros-graph-probe-1",
+    "edge-agent-hardware-session-1",
+    "edge-agent-hardware-slam-gnss-bridge-1",
+    "edge-agent-hardware-survey-providers-1",
+    "edge-agent-hardware-survey-session-1",
+    "edge-agent-hardware-task-facts-1"
+  ],
+  "d435_owner_unchanged": true,
+  "operator_desktop_exit_code": 0,
+  "legacy_backup_state": "exited",
+  "quality": {
+    "adopt": {
+      "ok": true,
+      "window_s": 15,
+      "page_samples": 29,
+      "quality_samples": 16,
+      "lidar": {
+        "front": {
+          "frames": 150,
+          "hz": 10
+        },
+        "rear": {
+          "frames": 150,
+          "hz": 10
+        }
+      },
+      "point_minima": {
+        "front": 4200,
+        "rear": 2200,
+        "depth": 650
+      },
+      "min_colored_points": 1139,
+      "distinct_paired_rgb_stamps": 29,
+      "calibration_revision": "cal.rev.670b16481eb53c82",
+      "depth_evidence": "持续新鲜、三维深度点和深度门控"
+    },
+    "systemd": {
+      "ok": true,
+      "window_s": 15,
+      "page_samples": 29,
+      "quality_samples": 16,
+      "lidar": {
+        "front": {
+          "frames": 150,
+          "hz": 10
+        },
+        "rear": {
+          "frames": 151,
+          "hz": 10.06
+        }
+      },
+      "point_minima": {
+        "front": 4200,
+        "rear": 2200,
+        "depth": 650
+      },
+      "min_colored_points": 420,
+      "distinct_paired_rgb_stamps": 29,
+      "calibration_revision": "cal.rev.670b16481eb53c82",
+      "depth_evidence": "持续新鲜、三维深度点和深度门控"
+    },
+    "windows_manual": {
+      "ok": true,
+      "window_s": 15,
+      "page_samples": 29,
+      "quality_samples": 16,
+      "lidar": {
+        "front": {
+          "frames": 150,
+          "hz": 10
+        },
+        "rear": {
+          "frames": 150,
+          "hz": 10
+        }
+      },
+      "point_minima": {
+        "front": 4200,
+        "rear": 2200,
+        "depth": 650
+      },
+      "min_colored_points": 775,
+      "distinct_paired_rgb_stamps": 28,
+      "calibration_revision": "cal.rev.670b16481eb53c82",
+      "depth_evidence": "持续新鲜、三维深度点和深度门控"
+    },
+    "windows_shortcut_after_driver_stop": {
+      "ok": true,
+      "window_s": 15,
+      "page_samples": 28,
+      "quality_samples": 16,
+      "lidar": {
+        "front": {
+          "frames": 150,
+          "hz": 10
+        },
+        "rear": {
+          "frames": 150,
+          "hz": 10
+        }
+      },
+      "point_minima": {
+        "front": 4200,
+        "rear": 2200,
+        "depth": 650
+      },
+      "min_colored_points": 690,
+      "distinct_paired_rgb_stamps": 28,
+      "calibration_revision": "cal.rev.670b16481eb53c82",
+      "depth_evidence": "持续新鲜、三维深度点和深度门控"
+    }
+  },
+  "power_cycle_tested": false
+}

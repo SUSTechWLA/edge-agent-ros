@@ -1,0 +1,141 @@
+{
+  "task_id": "fixed-cal-a790772e27444079",
+  "terminal": "SUCCEEDED",
+  "model": "ollama/qwen3:4b-instruct",
+  "actual_pose_changed": true,
+  "physical_steps": 3,
+  "all_physical_stops_verified": true,
+  "operator_assists_count": 1,
+  "operator_assists": [
+    {
+      "operation_id": "fixed-cal-a790772e27444079/step/10",
+      "guidance": "车辆已停稳并锁止。请站在板侧，将板右侧边缘向车头方向偏转约 15°，保持四个角码和四个孔可见；听到或看到采样完成提示后再松手。",
+      "operator_deficit": {
+        "code": "yaw_right_toward_robot",
+        "reference_direction": "板右侧边缘朝车头方向",
+        "hold_condition": "四个角码和四个孔同时可见并保持静止直至采样完成提示",
+        "measurable": true,
+        "accepted_poses": 3,
+        "required_poses": 5,
+        "solver_rejected": false,
+        "instruction": "车辆已停稳并锁止。请站在板侧，将板右侧边缘向车头方向偏转约 15°，保持四个角码和四个孔可见；听到或看到采样完成提示后再松手。",
+        "target_tilt_deg": 15.0,
+        "current_tilt_deg": [
+          0.3,
+          8.0
+        ],
+        "captured_pitch_range_deg": [
+          -0.3,
+          0.7
+        ],
+        "captured_yaw_range_deg": [
+          -0.0,
+          14.3
+        ]
+      },
+      "controller_locked": true,
+      "rover_pose_at_prompt": [
+        -0.2314096873024671,
+        0.13847359500612186,
+        -9.000596972513969e-08
+      ],
+      "applied_board_pose": {
+        "accepted": true,
+        "xyz": [
+          3.1,
+          0.0,
+          0.5
+        ],
+        "rpy_deg": [
+          0.0,
+          -12.0,
+          -16.0
+        ]
+      }
+    }
+  ],
+  "zone_clears_count": 1,
+  "zone_clears": [
+    {
+      "cursor": 11,
+      "rover_pose_at_clear": [
+        -0.2314096873024671,
+        0.13847359500612186,
+        -9.000596972513969e-08
+      ],
+      "lock_before_clear": true,
+      "lock_after_clear": false,
+      "zone_clear_receipt": {
+        "ok": true,
+        "task_id": "fixed-cal-a790772e27444079",
+        "confirmed_at_ns": "1796030737473744393",
+        "operator_zone_clear_required": false
+      },
+      "retry_state": "PLANNING"
+    }
+  ],
+  "sample_provenance": [
+    {
+      "manifest_sha256": "2cca434384d859fd2152d2b23deec6b0863eedd8660bd9258c1034e74cbbb4fe",
+      "observation_id": "74600000000",
+      "record_operation_id": "fixed-cal-a790772e27444079/step/2",
+      "role": "fit",
+      "sample_index": 1,
+      "source_kind": "initial_stationary"
+    },
+    {
+      "manifest_sha256": "031e11702390a10050c1d8dd30e3c40e4361a1a850cff2fdc57d2ee7668c7235",
+      "motion_goal_ref": "view.6dd4eca6d5ee44b88496",
+      "motion_operation_id": "fixed-cal-a790772e27444079/step/4",
+      "observation_id": "110400000000",
+      "record_operation_id": "fixed-cal-a790772e27444079/step/5",
+      "role": "fit",
+      "sample_index": 2,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 104665000000
+    },
+    {
+      "manifest_sha256": "7810cb064ecf9189c64ed45100b4be903e271cb2ba03625ce03d32cd9ace1b9c",
+      "motion_goal_ref": "view.c4b8c708b50d4c3c647e",
+      "motion_operation_id": "fixed-cal-a790772e27444079/step/7",
+      "observation_id": "135400000000",
+      "record_operation_id": "fixed-cal-a790772e27444079/step/8",
+      "role": "fit",
+      "sample_index": 3,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 130045000000
+    },
+    {
+      "manifest_sha256": "c8defdb6c28ba8255da920e44c50bbd013d791b130bbda21cec707d760ee11f6",
+      "motion_operation_id": "fixed-cal-a790772e27444079/step/7",
+      "observation_id": "151200000000",
+      "operator_deficit_code": "yaw_right_toward_robot",
+      "operator_instruction": "车辆已停稳并锁止。请站在板侧，将板右侧边缘向车头方向偏转约 15°，保持四个角码和四个孔可见；听到或看到采样完成提示后再松手。",
+      "record_operation_id": "fixed-cal-a790772e27444079/step/10",
+      "role": "holdout",
+      "sample_index": 4,
+      "source_kind": "operator_board_assist",
+      "standstill_sensor_stamp_ns": 130045000000
+    },
+    {
+      "manifest_sha256": "2d6dc79f2ce5fd63f767d3b79e7cd594022e8e3eae826bbb4bddb9318440d938",
+      "motion_goal_ref": "view.23e68abf28a37fa4c104",
+      "motion_operation_id": "fixed-cal-a790772e27444079/step/14",
+      "observation_id": "192000000000",
+      "record_operation_id": "fixed-cal-a790772e27444079/step/15",
+      "role": "holdout",
+      "sample_index": 5,
+      "source_kind": "robot_relocation",
+      "standstill_sensor_stamp_ns": 186080000000
+    }
+  ],
+  "mount_errors": {
+    "front": {
+      "translation_m": 0.012436087173192594,
+      "rotation_deg": 0.1900266929806383,
+      "within_limits": true
+    }
+  },
+  "revision": "39998fc892ce12503fff40f28e9a507a7635aa9ef712304fd1594e6f7b26499b",
+  "passed": true
+}

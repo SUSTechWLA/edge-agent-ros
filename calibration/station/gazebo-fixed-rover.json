@@ -9,7 +9,7 @@
     "rgbd_measurements_sha256":"3c76571e0e0c61d54aecdf00faa42419c3ed2bb9ca7f086b6d7ce9dca3c806de",
     "original_photo_sha256":"986bea36ff8e509175abaaf5aa3f4348e2dbf33d250102a4737414c63aaa3e5a"},
   "view_tracking":{"target":"four_hole_board","topic":"/fixed/vision/target_track","outline_from_board":true,
-    "reverse_limit_mps":0.07},
+    "forward_limit_mps":0.18,"yaw_limit_radps":0.25,"reverse_limit_mps":0.14},
   "capture_navigation":{"minimum_lateral_m":0.14,"swept_radius_m":0.41},
   "front_placement":{"lidar_role":"front","forward_range_m":[1.5,3.5],"max_lateral_m":0.25,
     "max_facing_deg":15,"ground_z_base_m":0.0,"max_bottom_height_error_m":0.10,"operator_wait_s":120,

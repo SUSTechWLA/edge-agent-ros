@@ -1,0 +1,92 @@
+{
+  "monitor-light": {
+    "checked": 151,
+    "findings": [],
+    "inline": []
+  },
+  "sessions-light": {
+    "checked": 40,
+    "findings": [],
+    "inline": []
+  },
+  "review-light": {
+    "checked": 49,
+    "findings": [],
+    "inline": []
+  },
+  "events-light": {
+    "checked": 36,
+    "findings": [],
+    "inline": []
+  },
+  "campus-light": {
+    "checked": 74,
+    "findings": [],
+    "inline": []
+  },
+  "exploration-light": {
+    "checked": 69,
+    "findings": [],
+    "inline": []
+  },
+  "field-review-light": {
+    "checked": 14,
+    "findings": [],
+    "inline": []
+  },
+  "review-compare-light": {
+    "checked": 25,
+    "findings": [],
+    "inline": []
+  },
+  "calibration-light": {
+    "checked": 21,
+    "findings": [],
+    "inline": []
+  },
+  "monitor-dark": {
+    "checked": 151,
+    "findings": [],
+    "inline": []
+  },
+  "sessions-dark": {
+    "checked": 40,
+    "findings": [],
+    "inline": []
+  },
+  "review-dark": {
+    "checked": 49,
+    "findings": [],
+    "inline": []
+  },
+  "events-dark": {
+    "checked": 36,
+    "findings": [],
+    "inline": []
+  },
+  "campus-dark": {
+    "checked": 74,
+    "findings": [],
+    "inline": []
+  },
+  "exploration-dark": {
+    "checked": 69,
+    "findings": [],
+    "inline": []
+  },
+  "field-review-dark": {
+    "checked": 14,
+    "findings": [],
+    "inline": []
+  },
+  "review-compare-dark": {
+    "checked": 25,
+    "findings": [],
+    "inline": []
+  },
+  "calibration-dark": {
+    "checked": 21,
+    "findings": [],
+    "inline": []
+  }
+}

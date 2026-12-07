@@ -1,4 +1,5 @@
 #include "body_authority.hpp"
+#include "wheeled_clamp.hpp"
 
 #include <chrono>
 #include <iostream>
@@ -80,11 +81,34 @@ void conflicting_owners() {
   require(client.access(t) == Access::lost && !client.released(t,t), "conflicting same-epoch ownership");
 }
 
+void wheeled_clamp_contract() {
+  edge::wheeled::WheeledClampConfig cfg{};
+  cfg.max_linear_x_mps = 0.25;
+  cfg.max_reverse_x_mps = 0.12;
+  cfg.max_angular_z_radps = 0.80;
+  cfg.max_linear_accel_mps2 = 2.0;
+  cfg.emergency_stop_distance_m = 0.16;
+  edge::wheeled::WheeledKinematicClamp clamp(cfg);
+
+  const auto r1 = clamp.step(0.60, 1.50, 2.0, 0.20);
+  require(r1.admitted && r1.clamped && r1.linear_x_mps <= 0.25 + 1e-6 && r1.angular_z_radps <= 0.80 + 1e-6,
+          "clamps velocity and acceleration to envelope");
+  const auto r2 = clamp.step(0.20, 0.0, 0.12, 0.05);
+  require(!r2.admitted && r2.linear_x_mps == 0.0, "perimeter violation vetoes forward twist");
+  clamp.latch_estop("test_stop");
+  const auto r3 = clamp.step(0.15, 0.10, 5.0, 0.05);
+  require(!r3.admitted && clamp.estop_latched() && r3.linear_x_mps == 0.0, "estop latch blocks motion");
+  clamp.clear_estop();
+  const auto r4 = clamp.step(0.10, 0.0, 5.0, 0.10);
+  require(r4.admitted && r4.linear_x_mps > 0.0, "clear_estop restores motion");
+}
+
 int main() {
   try {
     ordered_handoff();
     freshness_and_restart();
     conflicting_owners();
+    wheeled_clamp_contract();
   } catch (const std::exception& error) {
     std::cerr << "body authority contract failed: " << error.what() << '\n';
     return 1;

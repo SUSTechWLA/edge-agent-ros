@@ -6,28 +6,35 @@
   "scene_evidence_tools": ["inspect_calibration_view", "plan_capture_views"],
   "receipt_conditions": {
     "adjust_camera_calibration_board": {"field":"camera_operator_needed","require_true":true,"invalidate_on_motion":true,"confirmed_progress":true,"sources":["plan_capture_views","adjust_camera_calibration_board","record_camera_calibration_pose"]},
+    "adjust_calibration_board": {"field":"board_operator_needed","require_true":true,"invalidate_on_motion":true,"confirmed_progress":true,"sources":["plan_capture_views","adjust_calibration_board","record_board_sample"]},
     "record_camera_calibration_pose": {"field":"camera_view_recordable","invalidate_on_motion":true,"confirmed_after_motion":true,"confirmed_progress":true,"sources":["plan_capture_views","adjust_camera_calibration_board","record_camera_calibration_pose"]},
     "fit_camera_calibration": {"field":"camera_fit_ready","require_true":true,"confirmed_progress":true,"skip_when_true":"camera_candidate_ready","sources":["inspect_camera_coverage","record_camera_calibration_pose","adjust_camera_calibration_board","fit_camera_calibration","verify_camera_intrinsics"]},
     "verify_camera_intrinsics": {"field":"camera_candidate_ready","require_true":true,"confirmed_progress":true,"sources":["inspect_camera_coverage","record_camera_calibration_pose","adjust_camera_calibration_board","fit_camera_calibration","verify_camera_intrinsics"]},
-    "record_board_sample": {"field":"board_view_recordable","invalidate_on_motion":true,"confirmed_after_motion":true,"confirmed_progress":true,"sources":["inspect_calibration_view","record_board_sample"]},
-    "fit_sensor_extrinsics": {"field":"enough_distinct_poses_for_fit","confirmed_progress":true,"skip_when_true":"candidate_ready","sources":["sensor_calibration_status","observe_target","record_board_sample","fit_sensor_extrinsics","verify_sensor_extrinsics"]},
-    "verify_sensor_extrinsics": {"field":"candidate_ready","confirmed_progress":true,"sources":["sensor_calibration_status","observe_target","record_board_sample","fit_sensor_extrinsics","verify_sensor_extrinsics"]}
+    "record_board_sample": {"field":"board_view_recordable","invalidate_on_motion":true,"confirmed_after_motion":true,"confirmed_progress":true,"sources":["inspect_calibration_view","record_board_sample","adjust_calibration_board"]},
+    "fit_sensor_extrinsics": {"field":"enough_distinct_poses_for_fit","confirmed_progress":true,"skip_when_true":"candidate_ready","sources":["plan_capture_views","sensor_calibration_status","observe_target","record_board_sample","adjust_calibration_board","fit_sensor_extrinsics","verify_sensor_extrinsics"]},
+    "verify_sensor_extrinsics": {"field":"candidate_ready","confirmed_progress":true,"sources":["plan_capture_views","sensor_calibration_status","observe_target","record_board_sample","adjust_calibration_board","fit_sensor_extrinsics","verify_sensor_extrinsics"]}
   },
   "view_evidence_tools": ["plan_capture_views"],
   "view_collection_guidance": true,
   "argument_receipts": {"move_to_pose": {"goal_ref": {"tool":"plan_capture_views","rows":"view_options","field":"ref","requires":"base_xy_yaw"}}},
   "unchanged_observation_guards": {
-    "record_board_sample": {"unchanged":["new_sample_recorded","repeated_pose","partial_markers"],"recheck":"inspect_calibration_view","changed":["distinct_pose"]},
-    "observe_target": {"skip_when_available":"record_board_sample","sources":["observe_target","inspect_calibration_view","record_board_sample"],"unchanged":["target_visible","distinct_pose","new_sample_recorded","repeated_pose","partial_markers"],"recheck":"inspect_calibration_view","changed":["board_not_visible"]},
-    "inspect_calibration_view": {"sources":["inspect_calibration_view","record_board_sample"],"unchanged":["distinct_pose","new_sample_recorded","repeated_pose"]}
+    "record_board_sample": {"sources":["record_board_sample","adjust_calibration_board"],"unchanged":["new_sample_recorded","repeated_pose","partial_markers"],"recheck":"inspect_calibration_view","changed":["distinct_pose"]},
+    "observe_target": {"skip_when_available":"record_board_sample","sources":["observe_target","inspect_calibration_view","record_board_sample","adjust_calibration_board"],"unchanged":["target_visible","distinct_pose","new_sample_recorded","repeated_pose","partial_markers"],"recheck":"inspect_calibration_view","changed":["board_not_visible"]},
+    "inspect_calibration_view": {"sources":["inspect_calibration_view","record_board_sample","adjust_calibration_board"],"unchanged":["distinct_pose","new_sample_recorded","repeated_pose"]}
   },
   "argument_values": {"plan_rover_pose": {"frame":["base_at_start"]}},
   "read_only_request_pattern": "只(?:想|需|要)?(?:识别|检测|观察|看|查询|读取)|(?:不要|别|勿|禁止|无需)(?:再|重新|进行|做)?(?:标定(?!板)|校准)|(?:如何|怎么|为什么要)(?:进行)?(?:标定|校准)|是否(?:已经|已|完成了?)?(?:标定|校准)|(?:标定|校准)(?:完毕|完成|好)?了?[吗么没]|^(?:(?:请问|请|帮我|我想)?(?:查看|查询|读取|报告|告诉我|了解)[^，。,；;]{0,48}|(?:当前|现在)?)(?:标定|校准)(?:状态|结果|版本)[？?。\\s]*$|\\b(?:only\\s+(?:observe|detect|recognize|inspect)|do\\s+not\\s+(?:re)?calibrate|(?:already\\s+calibrated|calibration\\s+status)\\s*\\??$)",
   "goals": {
     "sensor_calibration": {
+      "observation_epoch_field": "calibration_epoch",
       "supersedes": ["object_observation", "calibration_status", "view_planning"],
       "required_outcome_pattern": "^(?!.*(?:同步|时差|时间偏|时间戳|时钟|clock|synchron|time offset)).*(?:(?:标定|校准)(?!板)|calibrate(?:\\s|$))",
       "description": "Estimate and independently validate sensor extrinsics when the user requests calibration.",
+      "locked_operator_continuation": {
+        "pause_tool": "adjust_calibration_board",
+        "clearance_probe": "plan_capture_views",
+        "tools": ["adjust_calibration_board", "fit_sensor_extrinsics", "verify_sensor_extrinsics"]
+      },
       "tool": "verify_sensor_extrinsics",
       "field": "verified",
       "equals": true,
@@ -44,6 +51,7 @@
         "move_to_pose",
         "observe_target",
         "record_board_sample",
+        "adjust_calibration_board",
         "fit_sensor_extrinsics",
         "verify_sensor_extrinsics"
       ]

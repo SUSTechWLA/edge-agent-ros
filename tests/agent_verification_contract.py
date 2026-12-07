@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
 import planning
 import runtime_plugins
-from service import Handler, Journal, Robot, worker
+from service import Handler, Journal, Robot, task_plan, worker
 
 
 class VerificationContracts(unittest.TestCase):
@@ -43,6 +43,121 @@ class VerificationContracts(unittest.TestCase):
     def tick(self, *, planning=False, verifying=False):
         with patch("service.rclpy.ok", side_effect=[True,False]):
             worker(self.j, self.robot, planning, verifying)
+
+    def test_feedback_site_routes_only_new_commissioned_direct_skills(self):
+        root = Path(__file__).resolve().parents[1]
+        cap = json.loads((root / "capabilities/hardware-autonomy/tools/survey-area.json").read_bytes())
+        policy = self.root / "feedback.policy"
+        grants = {cap["id"]: planning.binding(cap)}
+        policy.write_text(json.dumps({"commissioned_direct_tools": grants}))
+        cap_path = self.root / "survey.json"
+        cap_path.write_text(json.dumps(cap))
+        with patch.dict(os.environ, {"EDGE_FEEDBACK_POLICY":str(policy), "EDGE_SKILL_DIR":str(root / "plugins/skills")}), \
+                patch("planning.model_proposal", side_effect=AssertionError("unexpected model")), \
+                patch("service.feedback_admission.plan_round", return_value=("feedback", [])) as feedback:
+            task = self.j.create("direct-survey", "探索本层并建图")
+            self.tick(planning=True)
+            step = self.j.get(task["id"])["steps"][0]
+            self.assertEqual((step["tool"], step["args"], step["station_direct"]), ("survey_area", {"area":"本层"}, grants))
+            self.assertEqual(step["skill"]["id"], "autonomous_exploration")
+            feedback.assert_not_called()
+            for i, text in enumerate(("标定前雷达相机外参", "前往东门然后开灯", "先探索再标定相机")):
+                other = self.j.create(f"feedback-{i}", text)
+                self.assertEqual(task_plan(self.j, other, None)[0], "feedback")
+            self.assertEqual(feedback.call_count, 3)
+            pending = self.j.create("old-plain", task["text"])
+            old = {"tool":"camera","status":"RUNNING","operation_id":"old-plain/step/1"}
+            pending.update(steps=[old], provider="old-normal")
+            self.assertEqual(task_plan(self.j, pending, None), ("old-normal", [old]))
+            self.assertEqual(feedback.call_count, 3)
+            for i, old_task in enumerate(({"steps":[{"feedback":{},"status":"SUCCEEDED"}]}, {})):
+                row = self.j.create(f"bound-fb-{i}", task["text"])
+                row.update(old_task)
+                if not old_task:
+                    self.j.soft_intent(row["id"], {"kind":"feedback.physical_step.v1"})
+                self.assertEqual(task_plan(self.j, row, None)[0], "feedback")
+            frozen = self.j.create("bound-normal", task["text"])
+            original = ["ordinary", [{"tool":"original","soft_pin":{"binding":"original"}}]]
+            self.j.soft_intent(frozen["id"], original)
+            with patch("service.host.freeze", return_value=original) as freeze:
+                self.assertEqual(task_plan(self.j, frozen, None), original)
+                freeze.assert_called_once_with(frozen["id"], original)
+            self.assertEqual(feedback.call_count, 5)
+            raw_skill = json.loads((root / "plugins/skills/autonomous-exploration.skill.json").read_bytes())
+            skill_dir = self.root / "conflicting-skills"
+            skill_dir.mkdir()
+            for skill_id in ("survey_a", "survey_b"):
+                (skill_dir / f"{skill_id}.skill.json").write_text(json.dumps({**raw_skill, "id":skill_id}))
+            with patch.dict(os.environ, {"EDGE_SKILL_DIR":str(skill_dir)}), self.assertRaises(planning.Refused) as ambiguous:
+                task_plan(self.j, self.j.create("ambiguous", task["text"]), None)
+            self.assertEqual(ambiguous.exception.code, "planner.ambiguous_direct_skill")
+            cap_path.write_text(json.dumps({**cap, "draining":True}))
+            self.tick()
+            drained = self.j.get(task["id"])
+            self.assertEqual(drained["steps"][0]["status"], "PENDING")
+            self.assertNotIn("operation_id", drained["steps"][0])
+            self.robot.run.assert_not_called()
+
+    def test_station_direct_tool_removed_or_changed_before_admission(self):
+        root = Path(__file__).resolve().parents[1]
+        cap = json.loads((root / "capabilities/hardware-autonomy/tools/survey-area.json").read_bytes())
+        policy = self.root / "policy.json"
+        grants = {cap["id"]: planning.binding(cap)}
+        grant_file = self.root / "installed.bindings"
+        grant_file.write_text(json.dumps(grants))
+        policy.write_text(json.dumps({"commissioned_direct_tools": grant_file.name}))
+        task = self.j.create("survey-missing", "探索本层并建图")
+        with patch.dict(os.environ, {"EDGE_FEEDBACK_POLICY":str(policy), "EDGE_SKILL_DIR":str(root / "plugins/skills")}), \
+                patch("service.feedback_admission.plan_round") as feedback:
+            for cap_now in (None, {**cap, "version":"changed"}, {**cap, "draining":True}, {**cap, "_physical":{}}):
+                catalog = {} if cap_now is None else {cap["id"]:cap_now}
+                with patch("service.registry", return_value=catalog), self.assertRaises(planning.Unavailable) as error:
+                    task_plan(self.j, task, None)
+                self.assertEqual(error.exception.code, "planner.direct_binding_unavailable")
+            grant_file.write_text("{}")
+            with patch("service.registry", return_value={cap["id"]:cap}), self.assertRaises(planning.Unavailable):
+                task_plan(self.j, task, None)
+            grant_file.unlink()
+            with self.assertRaises(planning.Unavailable):
+                task_plan(self.j, task, None)
+            other = self.j.create("unrelated-fb", "相机标定")
+            task_plan(self.j, other, None)
+            feedback.assert_called_once()
+            feedback.reset_mock()
+            policy.write_text("{}")
+            task_plan(self.j, task, None)
+            feedback.assert_called_once()
+            self.robot.run.assert_not_called()
+
+    def test_direct_operation_in_flight_polls_original_binding_during_drain(self):
+        root = Path(__file__).resolve().parents[1]
+        cap = json.loads((root / "capabilities/hardware-autonomy/tools/survey-area.json").read_bytes())
+        cap_path = self.root / "survey.json"
+        cap_path.write_text(json.dumps(cap))
+        policy = self.root / "site.policy"
+        policy.write_text(json.dumps({"commissioned_direct_tools":{cap["id"]:planning.binding(cap)}}))
+        task = self.j.create("direct-in-flight", "自主探索")
+        op = task["id"] + "/step/1"
+        self.robot.run.side_effect = lambda *args: Robot.run(self.robot, *args)
+        replies = [{"state":"RUNNING", "operation_id":op},
+                   {"state":"SUCCEEDED", "operation_id":op,"evidence":{"map_ref":"fixture-map"}}]
+        with patch.dict(os.environ, {"EDGE_FEEDBACK_POLICY":str(policy), "EDGE_SKILL_DIR":str(root / "plugins/skills")}), \
+                patch("service.http_json", side_effect=replies) as http:
+            self.tick(planning=True)
+            self.tick()
+            active = self.j.get(task["id"])
+            self.assertEqual(active["steps"][0]["operation_id"], op)
+            cap_path.write_text(json.dumps({**cap, "draining":True}))
+            policy.write_text("{}")
+            self.j.save(active, "WAITING", "poll original operation", delay=0)
+            self.tick()
+            ended = self.j.get(task["id"])
+            self.assertEqual(ended["state"], "SUCCEEDED")
+            args = [c.args for c in http.call_args_list]
+            self.assertEqual([(url, body["operation_id"],body["arguments"]) for url, body in args],
+                             [(cap["endpoint"],op,{"area":"当前区域"})] * 2)
+            events = self.j.event_page(task["id"])[0]
+            self.assertEqual(sum(event["kind"] == "dispatch" for event in events), 1)
 
     def test_mixed_read_and_movement_http_request_stops_before_freeze_and_dispatch(self):
         # Isolated, loopback-only Agent. The deliberately faulty model supplies

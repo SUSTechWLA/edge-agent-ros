@@ -44,6 +44,7 @@ services:
       - ./edge_contracts:/opt/edge/edge_contracts:ro
       - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
       - view-controller-tracking-state:/state
+      - view-stop-state:/guard-state
       - view-agent-socket:/sockets/agent
       - view-executor-socket:/sockets/executor
       - view-witness-socket:/sockets/verifier
@@ -79,6 +80,9 @@ services:
       - ./scripts/lingao_control/lingao-chassis-control.json:/opt/edge/scripts/lingao_control/lingao-chassis-control.json:ro
       - ./calibration/station/gazebo-fixed-rover.json:/opt/edge/calibration/station/gazebo-fixed-rover.json:ro
       - view-stop-state:/guard-state
+  calibration-session:
+    environment:
+      EDGE_MOTION_LOCK_URL: http://view-controller:8096
   agent:
     environment:
       EDGE_PHYSICAL_SOCKET: /run/view/physical.sock

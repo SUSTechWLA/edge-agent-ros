@@ -230,7 +230,12 @@ class CaptureTest(unittest.TestCase):
     def test_idle_capture_pauses_with_original_pose_count(self):
         self.register()
         self.task["poses"].append(dict(sha256="prior",video="prior-video"))
-        with patch("calibration.board_session.time.monotonic",side_effect=(0,0,181)):
+        clock = [0.0]
+        def wait_for_frame(*args, **kwargs):
+            clock[0] = 181.0
+            return {}
+        with patch("calibration.board_session.time.monotonic",side_effect=lambda: clock[0]), \
+             patch.object(self.station, "service", side_effect=wait_for_frame):
             result=self.station.capture_board("cal",self.task,"cal/step/3","record")
         self.assertTrue(result["paused_for_operator"])
         self.assertEqual(result["accepted_poses"],1)

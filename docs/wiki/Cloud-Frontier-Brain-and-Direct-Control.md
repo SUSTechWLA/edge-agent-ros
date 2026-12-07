@@ -24,30 +24,7 @@
 
 ## 二、架构全景：三道不可旁路的具身安全边界
 
-```mermaid
-flowchart TB
-    subgraph CLOUD["云端高智商慢脑 (model_provider · 0.2–1 Hz · 严格 JSON Schema)"]
-        CL["Anthropic Claude (claude-sonnet-4-5 / claude-opus-4-6)"]
-        OA["OpenAI GPT-Astra / GPT-4o (gpt-astra / gpt-*)"]
-        GM["Google Gemini Robotics (gemini-2.5-pro)"]
-        DS["DeepSeek (deepseek-reasoner / deepseek-flash)"]
-    end
-
-    subgraph HEAL["轨道 A · 边缘受阻升级与自主修复 (agent/cloud_escalation.py)"]
-        GATE["硬安全门禁 (NON_BYPASSABLE_FAULTS)<br/>E-Stop / 时钟失步 / 未停稳对账 严禁云端覆盖"]
-        PROP["5 类受控修复原语 (RepairProposal)<br/>REPLAN_SUBGOALS · ACTIVE_PERCEPTION_SCAN · ADAPT_TRAVERSABILITY · DELEGATE_CAPABILITY_AUTHOR · SAFE_ABORT"]
-    end
-
-    subgraph DIRECT["轨道 B · 前沿模型直接控制微步执行器 (ros_adapter/frontier_direct_control.py)"]
-        PRIM["3 类有界控制原语 (DirectControlCommand)<br/>BOUNDED_TWIST_PULSE (100–1500ms) · BODY_DELTA_POSE (≤0.6m) · MORPHOLOGY_ACTION"]
-        SHIELD["20 Hz 本地硬件安全护盾 (SafetyShield)<br/>里程计新鲜度 + 动态制动净空硬否决 (SHIELD_VETO_OBSTACLE) + 脉冲结束自动归零驻留"]
-    end
-
-    CHASSIS["5 类异构机器人本体 + 原厂 :7070 遥控器最高优先级抢占<br/>LingAo 轮式 · Unitree Go1 四足 · G1 人形 · Crazyflie 无人机 · 移动机械臂"]
-
-    CLOUD --> GATE --> PROP --> CHASSIS
-    CLOUD --> PRIM --> SHIELD --> CHASSIS
-```
+![云端前沿大模型协同与三道不可旁路具身安全边界](../architecture/wiki-cloud-frontier-safety.png)
 
 ---
 

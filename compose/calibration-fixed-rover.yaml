@@ -22,6 +22,7 @@ services:
     environment:
       <<: *sim-env
       EDGE_FIXED_CAL_BOARD_MODE: ${EDGE_FIXED_CAL_BOARD_MODE:-operator}
+      EDGE_FIXED_CAL_CORRIDOR: ${EDGE_FIXED_CAL_CORRIDOR:-open}
     volumes:
       - ./tests/system/fixed_rover_world.py:/fixture/fixed_rover_world.py:ro
       - ./artifacts/visualizations/lingao-sensor-layout/model/lingao_mid360.urdf.xacro:/fixture/lingao.urdf.xacro:ro

@@ -1,0 +1,91 @@
+# Local Docker resource-emulation overlay for Rockchip RK3588 / RK3588S (4xA76 + 4xA55, eMMC, no CUDA) (SDD-084 AC-5).
+# Models asymmetric big.LITTLE CPU quotas, strict 320 MiB zero-swap wall, 64 MiB /dev/shm,
+# eMMC write bandwidth/IOPS limits, and deterministic 0-LLM execution.
+name: edge-emulate-rk3588
+
+x-emulate-rk-common: &rk-common
+  image: ${EDGE_EMULATE_IMAGE:-edge-agent-ros/hardware:v0.1}
+  pull_policy: never
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &rk-env
+    ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:-88}
+    ROS_LOCALHOST_ONLY: "1"
+    RMW_IMPLEMENTATION: ${EDGE_RMW:-rmw_cyclonedds_cpp}
+    ROS_HOME: /tmp/ros
+    ROS_LOG_DIR: /tmp/ros/log
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MALLOC_ARENA_MAX: "2"
+    PYTHONDONTWRITEBYTECODE: "1"
+    EDGE_FAST_GRID_LIB: /opt/edge/install/lib/libedge_fast_grid.so
+    EDGE_SESSION_WAL_MODE: "1"
+    EDGE_MODEL_MODE: deterministic_only
+
+services:
+  realtime:
+    <<: *rk-common
+    network_mode: host
+    ipc: shareable
+    shm_size: "64m"
+    cpus: "${EDGE_RK_BIG_CPUS:-0.48}"
+    cpu_shares: 2048
+    mem_limit: "${EDGE_RK_RT_MEM:-128m}"
+    memswap_limit: "${EDGE_RK_RT_MEM:-128m}"
+    pids_limit: 64
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    volumes:
+      - rk-core-state:/var/lib/edge-agent
+      - rk-survey-maps:/var/lib/edge-survey-maps:ro
+    command:
+      - /opt/edge/install/lib/edge_gateway/edge_realtime_node
+      - --threads
+      - "2"
+      - --gateway-cmd-topic
+      - /edge/cmd_vel_raw
+      - --ros-args
+      - -p
+      - core_http_port:=8129
+
+  control-plane:
+    <<: *rk-common
+    network_mode: host
+    ipc: "service:realtime"
+    cpus: "${EDGE_RK_LITTLE_CPUS:-0.20}"
+    cpu_shares: 512
+    mem_limit: "${EDGE_RK_CTRL_MEM:-192m}"
+    memswap_limit: "${EDGE_RK_CTRL_MEM:-192m}"
+    pids_limit: 80
+    tmpfs:
+      - /tmp:size=24m,noexec,nosuid,nodev
+    environment:
+      <<: *rk-env
+      PYTHONPATH: /opt/edge
+      EDGE_CORE_BRIDGE_URL: http://127.0.0.1:8129
+      EDGE_AGENT_MAX_HTTP_WORKERS: "6"
+      EDGE_ENABLE_FACTS: "1"
+      EDGE_ENABLE_MODEL_PROVIDER: "0"
+      EDGE_SURVEY_MODE: attended_hardware
+      EDGE_HARDWARE_AUTONOMY_ACK: "1"
+      EDGE_SURVEY_CONFIG: /opt/edge/capabilities/hardware-autonomy/site-default.json
+      EDGE_SURVEY_STATE: /var/lib/survey/sessions.json
+      EDGE_SURVEY_REGISTRY: /opt/edge/capabilities/hardware-autonomy/runtime
+      EDGE_SURVEY_AGENT: http://127.0.0.1:8090
+      EDGE_MAPS_STATE: /var/lib/edge-survey-maps
+    volumes:
+      - rk-task-state:/var/lib/edge-tasks
+      - rk-survey-maps:/var/lib/edge-survey-maps
+      - rk-survey-state:/var/lib/survey
+    command:
+      - python3
+      - -B
+      - /opt/edge/scripts/embedded_control_plane.py
+
+volumes:
+  rk-core-state:
+  rk-task-state:
+  rk-survey-maps:
+  rk-survey-state:

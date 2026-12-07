@@ -15,6 +15,15 @@ def _positive_meter(value, lo, hi, label):
     return float(value)
 
 
+def _is_filtered_cloud_topic(topic: str) -> bool:
+    """Return True if a calibration LiDAR topic resolves to a SLAM-filtered stream instead of raw driver data."""
+    segments = [seg.lower() for seg in str(topic or "").split("/") if seg]
+    return any(
+        seg == "filtered" or seg.startswith("filtered_") or seg.endswith("_filtered")
+        for seg in segments
+    )
+
+
 def validate_board_metrics(profile):
     method = profile.get("calibration_method", "checkerboard")
     installed = {p.stem for p in METHODS_DIR.glob("*.json")} if METHODS_DIR.is_dir() else {"checkerboard", "four_hole_board"}
@@ -69,6 +78,13 @@ def validate_hardware_profile(profile, *, require_clock=True):
                           or not 0 < camera["clock_exposure_bound_ns"] <= 100_000_000):
         raise ValueError("set the measured exposure/readout bound in ns")
     for s in lidars:
+        if _is_filtered_cloud_topic(s["topic"]):
+            raise ValueError(
+                f"calibration LiDAR {s['id']!r} topic {s['topic']!r} is filtered; bind the raw sensor driver "
+                "stream so split-beam hole rims and low-reflectivity target returns are preserved for extrinsic solving"
+            )
+        if s.get("wire_frame") is not None and not name(s["wire_frame"]):
+            raise ValueError(f"invalid wire_frame for calibration LiDAR {s['id']!r}")
         kind = s.get("message_type", "sensor_msgs/msg/PointCloud2")
         if kind not in ("sensor_msgs/msg/PointCloud2", "livox_ros_driver2/msg/CustomMsg"):
             raise ValueError(f"unsupported calibration point message type: {kind}")
@@ -82,6 +98,39 @@ def validate_hardware_profile(profile, *, require_clock=True):
     if type(profile.get("max_skew_ns")) is not int or not 0 < profile["max_skew_ns"] <= 50_000_000:
         raise ValueError("time association budget must be positive and at most 50 ms")
     validate_board_metrics(profile)
+
+
+def validate_hardware_mobile_profile(profile, *, require_clock=False):
+    """Validate additional motion, IMU, and corridor bindings for attended autonomous relocation."""
+    validate_hardware_profile(profile, require_clock=require_clock)
+    if profile.get("base_frame") != "base_link":
+        raise ValueError("mobile calibration profile requires base_frame == 'base_link'")
+    imu = profile.get("imu")
+    if (not isinstance(imu, dict)
+            or any(not isinstance(imu.get(k), str) or not imu[k].strip() for k in ("id", "serial", "frame", "topic"))
+            or not imu["topic"].startswith("/")):
+        raise ValueError("mobile calibration profile requires commissioned imu {id, serial, frame, topic}")
+    extrinsics = profile.get("extrinsics") or {}
+    for role, sensor in (("rgbd", profile["camera"]), ("imu", imu)):
+        mount = extrinsics.get(role)
+        if (not isinstance(mount, dict)
+                or mount.get("robot_id") != profile["robot_id"]
+                or mount.get("serial") != sensor["serial"]
+                or mount.get("parent_frame") != profile["base_frame"]
+                or mount.get("child_frame") != sensor["frame"]
+                or not isinstance(mount.get("reference"), str) or not mount["reference"].strip()):
+            raise ValueError(f"mobile calibration profile requires surveyed {role} mount prior for viewpoint screening")
+    cap_nav = profile.get("capture_navigation")
+    if not isinstance(cap_nav, dict):
+        raise ValueError("mobile calibration profile requires capture_navigation")
+    _positive_meter(cap_nav.get("minimum_lateral_m"), 0.05, 1.5, "capture_navigation.minimum_lateral_m")
+    _positive_meter(cap_nav.get("swept_radius_m"), 0.20, 1.5, "capture_navigation.swept_radius_m")
+    tracking = profile.get("view_tracking")
+    if not isinstance(tracking, dict) or not isinstance(tracking.get("topic"), str) or not tracking["topic"].startswith("/"):
+        raise ValueError("mobile calibration profile requires view_tracking with absolute topic")
+    placement = profile.get("front_placement")
+    if not isinstance(placement, dict) or placement.get("lidar_role") not in profile["solver"]["lidar_frames"]:
+        raise ValueError("mobile calibration profile requires front_placement bound to an installed LiDAR role")
 
 
 if __name__ == "__main__":

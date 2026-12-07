@@ -47,6 +47,12 @@
 
 ## 验收与证据
 
+### AC-6 原厂联锁下的实车探索租约
+
+2026-12-03 隔离 ROS 验证采用实际 Adapter、守护及持久锁账本，原厂底盘输入替身。运行 `python3 tests/system/survey_native_guard.py`，异任务及历史代际提议均产生 0 次非零写入，限速为 0.18 m/s、0.25 rad/s。租约到时及守护被终止后均留下停车锁。该证据覆盖软件协议，现场仍须独立查看原厂接管、轮速、停止响应与唯一速度出口。
+
+现场探索使用现有 Core 任务心跳、Gateway BodyAuthority v1 和轮式 Adapter。Adapter 收到同一代际、递增序号的合法 drive 后，仅发布私有速度提议。唯一实车守护进程按同一工位清场回执绑定任务，核实 Core 心跳、原 Adapter 租约、独占 ROS 发布者、新鲜净空和原厂停车链后，才向 `/cmd_vel` 仲裁入口转发。停车、失联、旧代际、超限或其他任务的提议不能授权运动。原标定模式仍只允许原标定执行器；同一时间只能启用一种来源。
+
 | AC | 输入 / 故障 | 可独立观察的预期 | 测试入口 | 实测结果 / 证据 |
 |---|---|---|---|---|
 | AC-1 | 五种异构本体 `EmbodimentManifest` 校验、`LingAoWheeledAdapter` 速度/加速度钳位、`250 ms` 断联看门狗、激光近障拦截、急停锁存与 `BodyAuthority` v1 状态机 | 非法清单被拒；超限指令被精确钳位并计数；超时 `> 250 ms` 自动零速进入 `SAFE_HOLD` 且 `epoch` 递增；急停锁存后拒绝恢复运动直至显式复位 | `python tests/test_ros_control_adapter.py -v` | **通过（`5/5`）**：校验轮式、四足、多旋翼、机械臂、人形五类清单与 `aea5049d...` 底盘画像摘要，验证速度/加速度钳位、`250 ms` 断联 `SAFE_HOLD`、前向激光急停与 `ESTOP_LATCHED` 锁存恢复 |
@@ -76,3 +82,8 @@
   - **关键修复**：打通标定回执注入（`EDGE_SURVEY_CALIBRATION_RECEIPT`）、动态 `survey_area` 地图自动晋升活跃导航底图（`promoted_navigation_map`）、`Survey.poll` 多步 LLM 任务（`step/1..16`）支持、`provider` 来源归因、`campus-core.yaml` 独立挂载、多路牌同视场空间去重防冲刷，以及探索包络净距对齐（`explore_radius = 0.85 m`）+ `Return-to-Staging` 回撤驻车。
   - **复测命令与结果**：`python tests/system_suite.py --stages repository planner`、`node --test tests/map_semantic_workbench.test.mjs`、`python scripts/check_sdd.py --base main`、`git diff --check` 全部通过；隔离 Gazebo 连续实跑三阶段自然语言闭环（运行号 `sdd067-autocal-explore-nav-20261128`）全部达标。
   - **待验范围**：实车 `LingAo + Jetson Orin NX Super 16GB` 物理场地有人值守三阶段闭环复测。
+- **2026-12-02（局部地图连续轨迹跟踪、包络绕障与加减速斜率平滑合入）**：
+  - **原因**：将 `NavigatePath.action`、`edge_core` 连续折线派发与 `edge_gateway` 的 `FootprintGapFollow` + `regulated_pursuit` + 可配置室内走廊净距 `footprint_margin_m` + 梯形加减速斜率限幅正式合入主线源码并接入 `compose/hardware-autonomy.yaml` 与 `capabilities/hardware-autonomy/site-default.json`，消除局部地图导航逐段驻停与转向顿挫。
+  - **变更路径**：`src/edge_interfaces/**`、`src/edge_core/**`、`src/edge_gateway/**`、`src/edge_perception_cpp/src/perception_core.hpp`、`compose/hardware-autonomy.yaml`、`compose.hardware.yaml`、`capabilities/hardware-autonomy/site-default.json`、`exploration/survey_route.py`、`tests/test_autonomous_sim_fault_suite.py`。
+  - **复测命令与结果**：`colcon test --packages-select edge_perception_cpp edge_core edge_gateway`（`5/5` 套件 `0 errors, 0 failures`）、`python3 src/edge_gateway/test/watchdogs.py`（`3/3` 通过）、`edge_perception_node + edge_core_node + edge_gateway_node` 实时 ROS 2 多节点连续折线绕障闭环仿真 `SUCCEEDED`（终点误差 `0.0013 m`，障碍中心最小净距 `0.721 m`，中段连续速度 `min_mid_v = 0.148 m/s` 零驻停），以及 `tests.test_autonomous_sim_fault_suite`（`AC-5a..AC-5e` 全绿）。
+  - **待验范围**：实车 `192.168.0.144` 上电联网后同步镜像并复核室内局部地图点到点平滑导航。

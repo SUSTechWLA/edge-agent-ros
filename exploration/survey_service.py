@@ -3,11 +3,14 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import logging
 import os
+import hashlib
 from pathlib import Path
 import re
+import sqlite3
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
+from edge_contracts.service_directory import PluginUnavailable
 from exploration.survey_session import ID, Survey
 
 
@@ -58,12 +61,24 @@ def validate_survey_runtime_env(environ=None) -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send(self, code, value):
+    def log_message(self, format, *args):
+        if args and len(args) > 1 and str(args[1]) not in ("200", "304"):
+            super().log_message(format, *args)
+
+    def send(self, code, value, *, cache=False):
         raw = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+        tag = '"' + hashlib.sha256(raw).hexdigest() + '"' if cache else None
+        if tag and self.headers.get("If-None-Match") == tag:
+            self.send_response(304)
+            self.send_header("ETag",tag)
+            self.end_headers()
+            return
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "private, no-cache" if cache else "no-store")
+        if tag:
+            self.send_header("ETag",tag)
         self.end_headers()
         try:
             self.wfile.write(raw)
@@ -72,12 +87,36 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/scan-session":
+            q = parse_qs(url.query,keep_blank_values=True)
+            try:
+                if any(len(v)!=1 for v in q.values()) or set(q) not in (set(),{"id"},{"id","view"},{"id","tile_x","tile_y"}):
+                    raise ValueError("invalid_scan_query")
+                scan_id = q["id"][0] if "id" in q else None
+                if scan_id is not None and not ID.fullmatch(scan_id):
+                    raise ValueError("invalid_scan_id")
+                view = q.get("view",[None])[0]
+                if view not in (None,"local","overview"):
+                    raise ValueError("invalid_scan_view")
+                tile = tuple(int(q[k][0]) for k in ("tile_x","tile_y")) if "tile_x" in q else None
+                if tile and any(abs(v) >= 2**31 for v in tile):
+                    raise ValueError("invalid_tile")
+                return self.send(200,self.server.survey.scan_view(scan_id,tile=tile,view=view), cache=True)
+            except LookupError as error:
+                return self.send(404,{"error":str(error)})
+            except (ValueError,TypeError) as error:
+                return self.send(400,{"error":str(error)})
+            except sqlite3.Error:
+                return self.send(503,{"error":"scan_storage_unavailable"})
         if url.path != "/status":
             return self.send(404, {"error":"unknown_endpoint"})
         params = parse_qs(url.query, keep_blank_values=True)
         ids = params.get("task_id", [])
-        if params and (set(params)!={"task_id"} or len(ids)!=1 or not ID.fullmatch(ids[0])):
-            return self.send(400, {"error":"invalid_task_id"})
+        if (set(params) - {"task_id", "view"} or ("task_id" in params and (len(ids)!=1 or not ID.fullmatch(ids[0])))
+                or ("view" in params and params["view"] not in (["floor"],["scan"]))):
+            return self.send(400, {"error":"invalid_status_query"})
+        if params.get("view") in (["floor"],["scan"]):
+            return self.send(200, self.server.survey.show(ids[0] if ids else None, floor_view=True))
         return self.send(200, self.server.survey.show(ids[0] if ids else None))
 
     def do_POST(self):
@@ -90,19 +129,30 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body,dict):
                 raise ValueError("expected_object")
+            if self.path == "/scan-session":
+                return self.send(200,self.server.survey.scan_command(body))
+            if self.path == "/scan-session-tool":
+                op = body.get("operation_id","")
+                return self.send(200,self.server.survey.scan_tool(body))
             if self.path == "/intervene":
                 if set(body) != {"task_id","anomaly_id","decision"}:
                     raise ValueError("invalid_operator_decision")
                 return self.send(200, self.server.survey.intervene(body))
-            if self.path not in ("/survey", "/navigate"):
+            if self.path == "/register-hd-map":
+                return self.send(200, self.server.survey.register_hd_map(body))
+            if self.path == "/scene-availability":
+                return self.send(200, self.server.survey.set_scene_availability(body))
+            if self.path not in ("/survey", "/navigate", "/relocalize"):
                 return self.send(404, {"error":"unknown_endpoint"})
             op = body["operation_id"]
             return self.send(200, self.server.survey.poll(self.path[1:], body))
-        except (ValueError, TypeError, KeyError) as error:
-            if self.path == "/intervene":
+        except (ValueError, TypeError, KeyError, LookupError, PluginUnavailable) as error:
+            if self.path in ("/intervene", "/register-hd-map", "/scan-session", "/scene-availability"):
                 return self.send(409, {"error":str(error)})
             prefix = "实车任务准入失败：" if getattr(self.server, "environment", "simulation") == "hardware" else "仿真任务准入失败："
             return self.send(200, Survey.reply(op, "BLOCKED", prefix + str(error)))
+        except sqlite3.Error:
+            return self.send(503,{"error":"scan_storage_unavailable"})
         except (TimeoutError, OSError):
             return self.send(503, {"error":"survey_dependency_unavailable"})
 
@@ -129,6 +179,8 @@ def main():
         scan_frames=runtime_spec["scan_frames"],
         base_frames=runtime_spec["base_frames"],
         odom_frame=runtime_spec["odom_frame"],
+        pose_topic=os.environ.get("EDGE_SURVEY_POSE_TOPIC", "/edge/perception/pose"),
+        map_topic=os.environ.get("EDGE_SURVEY_MAP_TOPIC", "/edge/perception/map"),
         allow_soft_epoch_reset=runtime_spec["allow_soft_epoch_reset"],
     )
     survey = Survey(rover, config, os.environ["EDGE_SURVEY_STATE"], Path(os.environ["EDGE_SURVEY_REGISTRY"]),

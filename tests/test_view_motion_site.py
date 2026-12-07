@@ -1,6 +1,7 @@
 """Original task provenance, closed-loop commands and independent protection for fixed-board pose motions."""
 import math
 import hashlib
+import io
 import json
 from pathlib import Path
 import shutil
@@ -16,11 +17,69 @@ sys.path.insert(0,str(ROOT/"agent"))
 from physical_ledger import PhysicalError
 from navigation.view_motion_site import CONTROL, absolute_goal, guard_site, resolve_goal
 from navigation import target_tracking
-from navigation.view_motion_actors import Poses, command_to_goal, scan_clear
+from navigation.view_motion_actors import (
+    HardwareGuardDeadman, Poses, command_to_goal, hardware_command_route_ready,
+    native_outputs_fresh, observed_zero_marker, poll_hmi_takeover, scan_clear,
+)
 from navigation.wheel_gyro_odometry import WheelGyroOdometry
 
 
 class MotionTest(unittest.TestCase):
+    def test_hardware_guard_rejects_native_exit_bypass_missing_takeover_and_stale_feedback(self):
+        def ep(name, key):
+            return SimpleNamespace(node_name=name, node_namespace="/", topic_type=CONTROL[key]["type"])
+
+        proposal="/edge/calibration/cmd_vel_proposal"
+        cmd, selected, safe, stop=[CONTROL[key]["topic"] for key in ("command","selected","safe","stop")]
+        pubs={cmd:[ep("lingao_cal_body_arbiter","command")], selected:[ep("vehicle_mode_mux","selected")],
+              safe:[ep("vehicle_web_remote","safe")]}
+        subs={cmd:[ep("vehicle_mode_mux","command")], selected:[ep("vehicle_web_remote","selected")],
+              safe:[ep("lingao_base_driver","safe")], stop:[ep("vehicle_web_remote","stop")], proposal:[]}
+        node=SimpleNamespace(get_publishers_info_by_topic=pubs.__getitem__, get_subscriptions_info_by_topic=subs.__getitem__)
+        self.assertTrue(hardware_command_route_ready(node,proposal))
+        with patch.dict(pubs,{safe:[ep("edge_adapter_wheeled","safe")]}), patch.dict(subs,{selected:[]}):
+            self.assertFalse(hardware_command_route_ready(node,proposal))
+        for links, change in ((pubs,{safe:pubs[safe]*2}), (subs,{cmd:[]}), (subs,{stop:[]}),
+                              (pubs,{cmd:pubs[cmd]+[ep("other_driver","command")]}),
+                              (subs,{proposal:[ep("lingao_base_driver","command")]})):
+            with patch.dict(links,change):
+                self.assertFalse(hardware_command_route_ready(node,proposal))
+        self.assertEqual(poll_hmi_takeover(""),"unreachable")
+        with patch("navigation.view_motion_actors.urlopen",return_value=io.BytesIO(b'{"ok":true}')):
+            self.assertEqual(poll_hmi_takeover("fixture"),"unreachable")
+        zero=SimpleNamespace(x=0., y=0., z=0.)
+        msg=SimpleNamespace(linear=zero, angular=zero)
+        self.assertTrue(native_outputs_fresh({"selected":(10.,msg),"safe":(10.,msg)},10.1))
+        self.assertFalse(native_outputs_fresh({"selected":(10.,msg),"safe":(9.,msg)},10.1))
+        self.assertFalse(native_outputs_fresh({"selected":(10.,msg)},10.1))
+        self.assertFalse(observed_zero_marker({"selected":(10.,msg),"safe":(10.,msg)},9.))
+        zero.x=-0.
+        self.assertTrue(observed_zero_marker({"selected":(10.,msg),"safe":(10.,msg)},9.))
+        self.assertFalse(observed_zero_marker({"selected":(10.,msg),"safe":(8.,msg)},9.))
+        zero.y=.1
+        self.assertFalse(observed_zero_marker({"selected":(10.,msg),"safe":(10.,msg)},9.))
+        zero.x=float("nan")
+        self.assertFalse(native_outputs_fresh({"selected":(10.,msg),"safe":(10.,msg)},10.1))
+
+    def test_executor_latches_native_stop_on_lost_guard_once_after_motion(self):
+        stops=[]
+        monitor=HardwareGuardDeadman(lambda: stops.append("stop"))
+        monitor.check({},5.)
+        self.assertEqual(stops,[])
+        monitor.publish_motion(lambda: None)
+        monitor.check({"state":"ready","received":5.},5.1)
+        monitor.check({"state":"blocked","received":5.1},5.2)
+        self.assertEqual(stops,[])
+        monitor.check({"state":"ready","received":5.1},6.4)
+        monitor.check({},7.)
+        self.assertEqual(stops,["stop"])
+        with self.assertRaisesRegex(ValueError,"independent_clearance_unavailable"):
+            monitor.publish_motion(lambda: self.fail("motion after a tripped guard"))
+        replacement=HardwareGuardDeadman(lambda: stops.append("stop"))
+        replacement.publish_motion(lambda: None)
+        replacement.check({"state":"interlock_unavailable","received":8.},8.)
+        self.assertEqual(stops,["stop","stop"])
+
     def setUp(self):
         self.ref="view."+"a"*20
         self.goal={"reference_frame":"base_link","x_m":-.40,"y_m":.25,"yaw_rad":.18,"mount_reference":"fixture"}
@@ -182,3 +241,71 @@ class MotionTest(unittest.TestCase):
         fusion.push("gyro",t+500_000_000,0.)
         self.assertGreater(fusion.epoch,old)
         self.assertFalse(poses.rows)
+
+    def test_sim_to_real_mems_gyro_bias_cancelled_while_preserving_pivot_and_drive(self):
+        """Real MEMS IMU static gyro bias (~0.004 rad/s) must not trigger source_pose_has_changed during 15s standstill."""
+        poses = Poses()
+        fusion = WheelGyroOdometry(poses.put, poses.rows.clear)
+        bias = 0.0042  # realistic LingAo MEMS static gyro Z bias (rad/s)
+        t = 100_000_000
+        # 15 seconds stationary with static bias + small alternating sensor noise
+        for i in range(1501):
+            noise = 0.0004 if (i % 2 == 0) else -0.0004
+            fusion.push("gyro", t, bias + noise)
+            if i % 2 == 0:
+                fusion.push("wheel", t, 0.0)
+            t += 10_000_000
+        self.assertLess(abs(poses.rows[-1][2][2]), 0.005)
+        self.assertLess(abs(fusion.gyro_bias - bias), 0.001)
+
+        # In-place pivot turn (+0.10 rad/s true rate for 2.0 s -> +0.20 rad)
+        for i in range(200):
+            fusion.push("gyro", t, 0.10 + bias)
+            if i % 2 == 0:
+                fusion.push("wheel", t, 0.0)
+            t += 10_000_000
+        self.assertAlmostEqual(poses.rows[-1][2][2], 0.20, delta=0.012)
+
+        # Reverse drive (-0.08 m/s for 5.0 s -> -0.40 m along heading 0.20 rad)
+        for i in range(500):
+            fusion.push("gyro", t, bias)
+            if i % 2 == 0:
+                fusion.push("wheel", t, -0.08)
+            t += 10_000_000
+        x, y, yaw = poses.rows[-1][2]
+        self.assertAlmostEqual(yaw, 0.20, delta=0.015)
+        self.assertAlmostEqual(math.hypot(x, y), 0.40, delta=0.015)
+
+    def test_sim_to_real_wheeled_stiction_deadband_converges_to_arrived(self):
+        """Non-ideal wheeled chassis with static friction deadband (<0.045 m/s, <0.05 rad/s) must converge to arrived."""
+        from navigation.planar_pose import wrap_yaw
+        from navigation.view_motion_actors import hardware_motion_params
+
+        goal = (-0.57, 0.09, 0.13)
+        dt = 0.05
+
+        def simulate(hw_site):
+            pose = [0.0, 0.0, 0.0]
+            stage = "pivot"
+            params = hardware_motion_params(hw_site)
+            for _ in range(400):  # 20 s budget
+                v, w, stage = command_to_goal(tuple(pose), goal, stage, reverse_mps=0.10, **params)
+                if stage == "arrived":
+                    return stage, tuple(pose)
+                # Real chassis stiction deadband: sub-threshold commands produce zero wheel motion
+                v_eff = v if abs(v) >= 0.045 else 0.0
+                w_eff = w if abs(w) >= 0.050 else 0.0
+                pose[0] += v_eff * math.cos(pose[2]) * dt
+                pose[1] += v_eff * math.sin(pose[2]) * dt
+                pose[2] = wrap_yaw(pose[2] + w_eff * dt)
+            return stage, tuple(pose)
+
+        # Without hardware deadband compensation, pure proportional control stalls short of 3 cm threshold
+        sim_stage, _ = simulate(hw_site=False)
+        self.assertNotEqual(sim_stage, "arrived")
+
+        # With commissioned hardware deadband floors, robot converges cleanly within verify() tolerances
+        hw_stage, hw_pose = simulate(hw_site=True)
+        self.assertEqual(hw_stage, "arrived")
+        self.assertLessEqual(math.dist(hw_pose[:2], goal[:2]), 0.05)
+        self.assertLess(abs(wrap_yaw(hw_pose[2] - goal[2])), 0.035)

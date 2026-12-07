@@ -10,6 +10,7 @@ import sqlite3
 from urllib.parse import parse_qs
 
 from edge_contracts.trace_content import sanitized
+from .authorization import explicit_motion_request
 
 
 @contextmanager
@@ -284,7 +285,8 @@ def _cursor(params, default_limit, maximum):
 def _bounded_page(db, positions, limit, budget, source, load):
     # Apply SQLite's native length limit before materializing a corrupt/huge
     # row. Position lookups and data reads use the same read-only transaction.
-    db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, budget)
+    if hasattr(db, "setlimit") and hasattr(sqlite3, "SQLITE_LIMIT_LENGTH"):
+        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, budget)
     rows, used, last = [], 0, None
     for position, in positions:
         if len(rows) == limit:
@@ -319,13 +321,38 @@ def _task_events(db, source, after, limit, task_id=None, budget=MAX_PAGE_BYTES):
     return {"events":rows, "next_after":last if rows else after, "events_has_more":more}
 
 
+PAUSABLE_STATES = ("PLANNING", "RUNNING", "WAITING", "BLOCKED", "RECOVERY_REQUIRED")
+
+
+def feedback_block_retryable(task, code):
+    if code == "planner.observation_policy_invalid":
+        return False
+    if code != "planner.required_capability_unavailable":
+        return True
+    steps = task.get("steps") or []
+    if not steps or explicit_motion_request(task.get("text", "")):
+        return False
+    last = steps[-1]
+    feedback = last.get("feedback") or {}
+    evidence = last.get("evidence") or {}
+    pause_field = (feedback.get("goal") or {}).get("operator_pause_field")
+    grant = feedback.get("station_grant")
+    return bool(last.get("operation_id") == f"{task['id']}/step/{len(steps)}"
+                and not last.get("physical_pin") and last.get("status") == "SUCCEEDED"
+                and isinstance(grant, str) and re.fullmatch(r"[0-9a-f]{64}", grant)
+                and isinstance(pause_field, str) and evidence.get(pause_field) is True
+                and evidence.get("waiting_for_operator") is True
+                and evidence.get("operator_zone_clear_required") is True
+                and evidence.get("outcome") != "operator_zone_clear_required")
+
+
 def read_task(db, key, *, trigger_columns=("task_id", "context", "trace_id"), has_events=True):
     """The writer and both HTTP services project the original, persisted task."""
     join = "LEFT JOIN task_triggers tr ON tr.task_id=tasks.id" if "task_id" in trigger_columns else ""
     context = "tr.context" if join and "context" in trigger_columns else "NULL"
     trace = "tr.trace_id" if join and "trace_id" in trigger_columns else "tasks.id"
     latest = """(SELECT kind FROM events WHERE task_id=tasks.id AND
-        kind NOT IN ('settlement_deferred','settlement_recovered') ORDER BY seq DESC LIMIT 1)""" if has_events else "NULL"
+        kind NOT IN ('settlement_deferred','settlement_recovered','paused','resumed') ORDER BY seq DESC LIMIT 1)""" if has_events else "NULL"
     row = db.execute(f"""SELECT tasks.*, {context} AS context, {trace} AS trace_id, {latest} AS latest_event
                          FROM tasks {join} WHERE tasks.id=?""", (key,)).fetchone()
     if not row:
@@ -336,16 +363,16 @@ def read_task(db, key, *, trigger_columns=("task_id", "context", "trace_id"), ha
     item["trigger"] = json.loads(trigger) if trigger is not None else None
     item["trace_id"] = item["trace_id"] or key
     latest_event = item.pop("latest_event")
+    has_payload = has_events and any(col[1] == "payload" for col in db.execute("PRAGMA table_info(events)"))
     paused_feedback = (latest_event == "blocked" and item["state"] == "BLOCKED" and item["steps"]
                        and item["cursor"] == len(item["steps"])
                        and all(s.get("feedback") and s["status"]=="SUCCEEDED" for s in item["steps"]))
-    if paused_feedback and any(col[1] == "payload" for col in db.execute("PRAGMA table_info(events)")):
+    if paused_feedback and has_payload:
         # Old snapshots can lack event payloads. Preserve their operator-pause behavior.
         code = db.execute("""SELECT CASE WHEN json_valid(payload) THEN json_extract(payload,'$.diagnostic.code') END
                              FROM events WHERE task_id=? AND kind='blocked' ORDER BY seq DESC LIMIT 1""",
                           (key,)).fetchone()[0]
-        if code in ("planner.required_capability_unavailable", "planner.observation_policy_invalid"):
-            paused_feedback = False
+        paused_feedback = feedback_block_retryable(item, code)
     item["can_reconcile_motion"] = False
     cursor = item["cursor"]
     if latest_event == "error" and item["state"] == "RECOVERY_REQUIRED" and 0 <= cursor < len(item["steps"]):
@@ -354,12 +381,52 @@ def read_task(db, key, *, trigger_columns=("task_id", "context", "trace_id"), ha
         pin = step.get("physical_pin") or {}
         if (step.get("operation_id") == pin.get("reservation_id") == op and step.get("status") == "RUNNING"
                 and step.get("feedback", {}).get("motion_policy_sha256")
-                and "payload" in {col[1] for col in db.execute("PRAGMA table_info(events)")}):
+                and has_payload):
             code = db.execute("""SELECT CASE WHEN json_valid(payload) THEN json_extract(payload,'$.diagnostic.code') END
                                  FROM events WHERE task_id=? AND kind='error' ORDER BY seq DESC LIMIT 1""",(key,)).fetchone()[0]
             item["can_reconcile_motion"] = code == "planner.feedback_admission_unconfirmed"
     item["can_retry"] = bool(paused_feedback or item["can_reconcile_motion"] or (latest_event == "retry_exhausted" and
                                                 item["state"] in ("BLOCKED","RECOVERY_REQUIRED")))
+    item["can_pause"] = bool(item["state"] in PAUSABLE_STATES)
+    item["can_resume"] = bool(item["state"] == "PAUSED")
+    item["paused_from_state"] = None
+    item["pause_reason"] = None
+    item["resume_state"] = None
+    if item["state"] == "PAUSED":
+        default_resume = "RUNNING" if 0 <= cursor < len(item["steps"]) else "PLANNING"
+        if has_payload:
+            paused_row = db.execute(
+                """SELECT seq, payload FROM events WHERE task_id=? AND kind='paused' ORDER BY seq DESC LIMIT 1""",
+                (key,),
+            ).fetchone()
+            paused_seq = 0
+            if paused_row:
+                paused_seq = int(paused_row[0] or 0)
+                try:
+                    pdata = json.loads(paused_row[1]) if isinstance(paused_row[1], str) else {}
+                except (TypeError, ValueError):
+                    pdata = {}
+                if isinstance(pdata, dict):
+                    if isinstance(pdata.get("prior_state"), str):
+                        item["paused_from_state"] = pdata["prior_state"]
+                    if isinstance(pdata.get("reason"), str) and pdata["reason"]:
+                        item["pause_reason"] = pdata["reason"]
+                    if isinstance(pdata.get("resume_state"), str):
+                        item["resume_state"] = pdata["resume_state"]
+            after_rows = db.execute(
+                """SELECT payload FROM events WHERE task_id=? AND seq>? ORDER BY seq DESC LIMIT 16""",
+                (key, paused_seq),
+            ).fetchall()
+            for (raw_payload,) in after_rows:
+                try:
+                    adata = json.loads(raw_payload) if isinstance(raw_payload, str) else {}
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(adata, dict) and adata.get("held_paused") is True and isinstance(adata.get("resume_state"), str):
+                    item["resume_state"] = adata["resume_state"]
+                    break
+        if item["resume_state"] not in ("PLANNING", "RUNNING", "BLOCKED", "RECOVERY_REQUIRED"):
+            item["resume_state"] = default_resume
     return item
 
 

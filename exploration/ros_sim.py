@@ -13,15 +13,7 @@ import time
 from agent.module_journal import ModuleJournal
 from exploration.frontier import plan_frontier
 from exploration.map_artifact import save_map
-
-
-def checkpoint(path, value):
-    tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as stream:
-        json.dump(value, stream, ensure_ascii=False, allow_nan=False, indent=2)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(tmp, path)
+from exploration.checkpoint import checkpoint
 
 
 def factory_state(args):

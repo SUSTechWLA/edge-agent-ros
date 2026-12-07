@@ -1,0 +1,239 @@
+{
+  "captured_utc": "2026-12-07T03:30:15Z",
+  "topic_audit": {
+    "rates_hz": {
+      "/adapter_status": 1.99,
+      "/edge/perception/pose": 10.96,
+      "/livox/front_filt": 4.98,
+      "/localization_status": 1.66,
+      "/scan": 4.98,
+      "/viz_preview": 2.66
+    },
+    "scan_publishers": [
+      "edge_perception"
+    ],
+    "scan_publisher_count": 1,
+    "active_ros_nodes": [
+      "camera",
+      "edge_console",
+      "edge_core",
+      "edge_gateway",
+      "edge_mission_cli",
+      "edge_perception",
+      "edge_slam_gnss_bridge",
+      "lingao_base_driver",
+      "livox_driver_node",
+      "rtk_gnss_node",
+      "vehicle_mode_mux"
+    ]
+  },
+  "health_checks": {
+    "core_bridge": {
+      "status": 200,
+      "latency_ms": 6.13,
+      "ok": true
+    },
+    "core_odometry": {
+      "status": 200,
+      "latency_ms": 3.09,
+      "ok": true
+    },
+    "agent_health": {
+      "status": 200,
+      "latency_ms": 7.59,
+      "ok": true,
+      "engine": "python_zero_rclpy",
+      "transport": "http_bridge"
+    },
+    "agent_skills": {
+      "status": 200,
+      "latency_ms": 17.28,
+      "ok": true
+    },
+    "task_facts": {
+      "status": 200,
+      "latency_ms": 5.72,
+      "ok": true
+    },
+    "session": {
+      "status": 200,
+      "latency_ms": 2.56,
+      "ok": true
+    },
+    "survey_session": {
+      "status": 200,
+      "latency_ms": 2.05,
+      "ok": true
+    },
+    "console_state": {
+      "status": 200,
+      "latency_ms": 18.46,
+      "ok": true
+    },
+    "console_scene3d": {
+      "status": 200,
+      "latency_ms": 6.81,
+      "ok": true
+    },
+    "console_events": {
+      "status": 200,
+      "latency_ms": 3.69,
+      "ok": true
+    }
+  },
+  "map_publish_400x400_ms": 218.72,
+  "idle_steady_state": {
+    "mean_edge_cpu_pct": 120.03,
+    "max_edge_cpu_pct": 123.65,
+    "mean_edge_mem_mib": 208.87,
+    "max_edge_mem_mib": 209.03,
+    "edge_pids": 78,
+    "edge_containers": 4,
+    "loadavg_end": [
+      5.25,
+      4.51,
+      4.81
+    ],
+    "disk_write_kbps": 0.0,
+    "per_container_last": {
+      "edge-sdd085-live-control-plane-1": {
+        "cpu_pct": 23.7,
+        "mem_mib": 51.07,
+        "mem_raw": "51.07MiB / 256MiB",
+        "pids": 26,
+        "block_io": "0B / 139kB"
+      },
+      "edge-sdd085-live-console-1": {
+        "cpu_pct": 21.69,
+        "mem_mib": 69.74,
+        "mem_raw": "69.74MiB / 128MiB",
+        "pids": 16,
+        "block_io": "0B / 242MB"
+      },
+      "edge-sdd085-live-realtime-1": {
+        "cpu_pct": 67.12,
+        "mem_mib": 33.7,
+        "mem_raw": "33.7MiB / 224MiB",
+        "pids": 15,
+        "block_io": "0B / 32.8kB"
+      },
+      "edge-livox-driver2": {
+        "cpu_pct": 47.04,
+        "mem_mib": 94.52,
+        "mem_raw": "94.52MiB / 15.29GiB",
+        "pids": 21,
+        "block_io": "15.1MB / 4.1kB"
+      },
+      "edge-agent-hardware-native-remote-1": {
+        "cpu_pct": 11.14,
+        "mem_mib": 54.38,
+        "mem_raw": "54.38MiB / 15.29GiB",
+        "pids": 21,
+        "block_io": "12.5MB / 2.46MB"
+      }
+    }
+  },
+  "active_workload": {
+    "counters": {
+      "agent_tasks_succeeded": 97,
+      "routes_planned": 75,
+      "semantic_queries": 225,
+      "dynamic_yield_checks": 225,
+      "cockpit_polls": 276,
+      "errors": 150
+    },
+    "latencies_ms": {
+      "agent_nl_status_ms": {
+        "count": 97,
+        "mean": 339.67,
+        "p50": 349.08,
+        "p95": 494.4,
+        "max": 899.81
+      },
+      "console_cockpit_ms": {
+        "count": 276,
+        "mean": 20.45,
+        "p50": 9.16,
+        "p95": 87.63,
+        "max": 109.57
+      },
+      "console_state_ms": {
+        "count": 276,
+        "mean": 50.7,
+        "p50": 29.27,
+        "p95": 113.17,
+        "max": 924.78
+      },
+      "route_400x400_ms": {
+        "count": 75,
+        "mean": 20.88,
+        "p50": 19.56,
+        "p95": 32.08,
+        "max": 35.64
+      },
+      "semantic_resolve_ms": {
+        "count": 225,
+        "mean": 5.75,
+        "p50": 5.26,
+        "p95": 9.28,
+        "max": 14.32
+      },
+      "corridor_avoidance_ms": {
+        "count": 225,
+        "mean": 5.62,
+        "p50": 4.12,
+        "p95": 12.59,
+        "max": 31.22
+      }
+    },
+    "mean_edge_cpu_pct": 161.19,
+    "p95_edge_cpu_pct": 174.88,
+    "max_edge_cpu_pct": 174.88,
+    "mean_edge_mem_mib": 228.98,
+    "peak_edge_mem_mib": 232.86,
+    "edge_pids": 79,
+    "loadavg_end": [
+      3.99,
+      4.3,
+      4.72
+    ],
+    "disk_write_kbps": 0.0,
+    "per_container_last": {
+      "edge-sdd085-live-control-plane-1": {
+        "cpu_pct": 59.98,
+        "mem_mib": 72.04,
+        "mem_raw": "72.04MiB / 256MiB",
+        "pids": 27,
+        "block_io": "12.3kB / 22.9MB"
+      },
+      "edge-sdd085-live-console-1": {
+        "cpu_pct": 42.23,
+        "mem_mib": 72.71,
+        "mem_raw": "72.71MiB / 128MiB",
+        "pids": 16,
+        "block_io": "0B / 345MB"
+      },
+      "edge-sdd085-live-realtime-1": {
+        "cpu_pct": 60.97,
+        "mem_mib": 33.73,
+        "mem_raw": "33.73MiB / 224MiB",
+        "pids": 15,
+        "block_io": "0B / 32.8kB"
+      },
+      "edge-livox-driver2": {
+        "cpu_pct": 40.33,
+        "mem_mib": 94.52,
+        "mem_raw": "94.52MiB / 15.29GiB",
+        "pids": 21,
+        "block_io": "15.1MB / 4.1kB"
+      },
+      "edge-agent-hardware-native-remote-1": {
+        "cpu_pct": 11.7,
+        "mem_mib": 54.38,
+        "mem_raw": "54.38MiB / 15.29GiB",
+        "pids": 21,
+        "block_io": "12.5MB / 2.48MB"
+      }
+    }
+  }
+}
