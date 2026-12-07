@@ -128,7 +128,7 @@ journal.close()
 
 ## 6. 长程运行的故障边界
 
-当插件要根据事件创建工作，先把 HTTP 页存进自己的 `Sink`。源 URL、筛选器和输入库由部署方配置。作者订阅 `agent.blocked`，管理器同时限定 `plugin.author.proposed` 和 `journal:plugin.author`。每个消费者在创建自己的 ModuleJournal 后执行 `sink.bind_journal(journal, module_name)`。从下一次 `sink.copy()` 起，校验通过的事实和游标同事务提交。业务消费者再从本地镜像认领工作，独立保存其操作和授权。读到故障事件本身不触发设备动作。[消费者规格](specs/SDD-016-event-consumer-integrity.md)
+当插件要根据事件创建工作，先把 HTTP 页存进自己的 `Sink`。源 URL、筛选器和输入库由部署方配置。作者订阅 `agent.blocked`，管理器同时限定 `plugin.author.proposed` 和 `journal:plugin.author`。每个消费者在创建自己的 ModuleJournal 后执行 `sink.bind_journal(journal, module_name)`。从下一次 `sink.copy()` 起，校验通过的事实和游标同事务提交。业务消费者再从本地镜像认领工作，独立保存其操作和授权。读到故障事件本身不触发设备动作。[消费者规格](specs/SDD-007-module-eventbus.md)
 
 | 消费者记录的 kind | 含义与定位 |
 |---|---|
@@ -139,7 +139,7 @@ journal.close()
 
 这些诊断先写入消费者本地 `subscription_notices`，再用原事件 ID 写入消费者的 ModuleJournal。在向源日志写成功、私库还来不及确认时重启，重新投递使用同一身份。普通独立 Sink 未配置 ModuleJournal 时也可在本机查询 notices。公开查询示例为 `GET /api/events?kind=subscription.blocked&source=journal%3Aplugin.author`。消费者日志证明自己观测的故障，请结合网络、Console 与生产者账本判断根因。
 
-**发生缺样时，怎样读懂复盘结果？** 假设一次插件发布的源库下一条可用记录是 7，而归档从未见过该源。归档先写 `module.journal_gap`，标明 `missing_from=1, missing_to=6, next_source_seq=7`，随后导入第 7 条。第 7 条能证明其具体事实；“之前从未发生发布失败”则需要完整的源记录才能判定。检查缺口使用 `GET /api/events?source=edge_console&module=journal.ingress&code=module.journal_gap`，按缺口的 `source_id` 与实际行核对同一源世代。缺口诊断保留的 `source_seq` 是此次确认的缺失区间末位，诊断的作者为 Console。归档重启会从该位置继续读取。[SDD-011](specs/SDD-011-eventbus-coverage.md)
+**发生缺样时，怎样读懂复盘结果？** 假设一次插件发布的源库下一条可用记录是 7，而归档从未见过该源。归档先写 `module.journal_gap`，标明 `missing_from=1, missing_to=6, next_source_seq=7`，随后导入第 7 条。第 7 条能证明其具体事实；“之前从未发生发布失败”则需要完整的源记录才能判定。检查缺口使用 `GET /api/events?source=edge_console&module=journal.ingress&code=module.journal_gap`，按缺口的 `source_id` 与实际行核对同一源世代。缺口诊断保留的 `source_seq` 是此次确认的缺失区间末位，诊断的作者为 Console。归档重启会从该位置继续读取。[SDD-011](specs/SDD-007-module-eventbus.md)
 
 要追查插件的事件源是否始终可读，按 `trace_id=journal.health:<模块名>`、`source=edge_console`、`module=journal.ingress` 查询。首次读到的健康来源只记录一次基线。读库失败或目录消失时，Console 记录 `module.journal_unavailable`；恢复后记录 `module.journal_available` 并指向上一次状态变化。服务重启沿用归档中的最近状态。若整个挂载目录暂时不可读取，观察结果归在 `journal.health:@sources`。端点健康由实际请求或心跳另外验证。源库在最后一个可见序号之后丢失的事实，以及插件未曾记录的异常，超出了序号检测的覆盖范围。
 

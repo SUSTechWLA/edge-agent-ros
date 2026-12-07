@@ -4,7 +4,7 @@
 
 ## 背景与价值
 
-当前 Agent 已经能在“预授权、单步、只读、可机械验证”的范围内自己补能力：`plugin-author` 从 `planner.capability_missing` 的受阻任务生成派生声明，`plugin-manager` 在策略逐字匹配时发布并续办（[SDD-012](SDD-012-authored-software-tools.md)、[SDD-014](SDD-014-authored-software-provider.md)、[SDD-017](SDD-017-plugin-design-watch.md)）；文本作者能从设计草稿生成一个受限 Python 表达式，经部署者批准后热装（[software_author_watch.py](../../client/software_author_watch.py#L18-L37)）。这条链路证明“发现缺口→验收→发布→续办”是可行的，但产物形态只有两种：JSON 声明和单表达式，无法交付一个带依赖、入口、健康探测和独立验收的新提供者。
+当前 Agent 已经能在“预授权、单步、只读、可机械验证”的范围内自己补能力：`plugin-author` 从 `planner.capability_missing` 的受阻任务生成派生声明，`plugin-manager` 在策略逐字匹配时发布并续办（[SDD-012](SDD-012-authored-software-tools.md)、[SDD-014](SDD-014-authored-software-provider.md)、[SDD-017](SDD-013-plugin-design.md)）；文本作者能从设计草稿生成一个受限 Python 表达式，经部署者批准后热装（[software_author_watch.py](../../client/software_author_watch.py#L18-L37)）。这条链路证明“发现缺口→验收→发布→续办”是可行的，但产物形态只有两种：JSON 声明和单表达式，无法交付一个带依赖、入口、健康探测和独立验收的新提供者。
 
 一个可复现的输入：
 

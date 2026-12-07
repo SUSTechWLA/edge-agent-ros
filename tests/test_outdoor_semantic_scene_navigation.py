@@ -204,12 +204,12 @@ class TestOutdoorSemanticSceneNavigation(unittest.TestCase):
             raise AssertionError("LLM must not be called for deterministic semantic navigation skills")
 
         prov1, steps1 = planning.plan("帮我去最近的充电桩", caps, model_request=forbid_llm, use_skills=True)
-        self.assertEqual(prov1, "skill/semantic_navigation@1.4.0")
+        self.assertEqual(prov1, "skill/semantic_navigation@1.5.0")
         self.assertEqual(steps1[0]["tool"], "navigate_survey_place")
         self.assertEqual(steps1[0]["args"], {"place": "最近的充电桩"})
 
         prov2, steps2 = planning.plan("巡检外场所有消防栓", caps, model_request=forbid_llm, use_skills=True)
-        self.assertEqual(prov2, "skill/semantic_navigation@1.4.0")
+        self.assertEqual(prov2, "skill/semantic_navigation@1.5.0")
         self.assertEqual(steps2[0]["tool"], "navigate_survey_place")
         self.assertEqual(steps2[0]["args"], {"place": "巡检外场所有消防栓"})
         self.assertEqual(llm_calls, [])
@@ -231,6 +231,66 @@ class TestOutdoorSemanticSceneNavigation(unittest.TestCase):
                 use_skills=True,
             )
         self.assertEqual(len(llm_calls), 1)
+
+    def test_arbitrary_nl_scene_graph_and_planner_fixes(self):
+        import json
+        from exploration.survey_session import _parse_tour_queries
+
+        loaded, walk_graph = self._build_outdoor_scene_map()
+        ref = loaded["map_ref"]
+        sg = loaded["scene_graph"]
+        semantic = loaded["semantic"]
+
+        # 1) Numbered entity MUST NOT collide across categories (1号消防栓 != 1号充电桩)
+        res_fh1 = resolve_place({
+            "map_ref": ref, "query": "1号消防栓", "semantic": semantic,
+            "scene_graph": sg, "walk_graph": walk_graph, "robot_pose": [0.0, 0.0],
+        })
+        self.assertEqual(res_fh1["state"], "resolved")
+        self.assertEqual(res_fh1["name"], "1号消防栓")
+
+        res_ch2 = resolve_place({
+            "map_ref": ref, "query": "2号充电桩", "semantic": semantic,
+            "scene_graph": sg, "walk_graph": walk_graph, "robot_pose": [0.0, 0.0],
+        })
+        self.assertEqual(res_ch2["state"], "resolved")
+        self.assertEqual(res_ch2["name"], "2号充电桩")
+
+        # 2) Zone-scoped batch inspection resolves all facilities in that zone
+        res_zone_all = resolve_place({
+            "map_ref": ref, "query": "巡检中心广场区所有设施", "semantic": semantic,
+            "scene_graph": sg, "walk_graph": walk_graph, "robot_pose": [0.0, 0.0],
+        })
+        self.assertEqual(res_zone_all["state"], "resolved_set")
+        self.assertEqual(len(res_zone_all["entities"]), 2)
+
+        # 3) Planner colloquial, multi-stop, UI button compound, English, status, preview, and negation
+        nav = json.loads(Path("capabilities/hardware-autonomy/tools/navigate-survey-place.json").read_text(encoding="utf-8"))
+        prev = json.loads(Path("capabilities/hardware-autonomy/tools/preview-survey-place.json").read_text(encoding="utf-8"))
+        caps = {**planning.BASE, "navigate_survey_place": nav, "preview_survey_route": prev}
+
+        for q in ("现在速度多少？", "车停稳了吗？", "不要动，告诉我现在在哪", "Where is the robot?"):
+            _, steps = planning.plan(q, caps, use_skills=True)
+            self.assertEqual([s["tool"] for s in steps], ["status"], q)
+
+        for q in ("1号消防栓离这里多远？", "2号充电桩远不远？", "别走，算一下到1号充电桩有多远", "How far is CH-02?"):
+            _, steps = planning.plan(q, caps, use_skills=True)
+            self.assertEqual([s["tool"] for s in steps], ["preview_survey_route"], q)
+
+        _, steps_tour = planning.plan("先去1号充电桩，再去2号消防栓", caps, use_skills=True)
+        self.assertEqual([s["tool"] for s in steps_tour], ["navigate_survey_place"])
+        self.assertEqual(_parse_tour_queries(steps_tour[0]["args"]["place"]), ["1号充电桩", "2号消防栓"])
+
+        for q in ("靠近1号消防栓并查看报告现场状态", "巡检中心广场区并报告区域状态与障碍", "Go to CH-02 and report status"):
+            _, steps_c = planning.plan(q, caps, use_skills=True)
+            self.assertEqual([s["tool"] for s in steps_c], ["navigate_survey_place", "status"], q)
+
+        _, steps_sn = planning.plan("先汇报当前状态，再去1号消防栓", caps, use_skills=True)
+        self.assertEqual([s["tool"] for s in steps_sn], ["status", "navigate_survey_place"])
+
+        with self.assertRaises(planning.Refused) as err:
+            planning.plan("请不要去1号消防栓", caps, use_skills=True)
+        self.assertEqual(err.exception.code, "planner.negated_motion")
 
 
 if __name__ == "__main__":

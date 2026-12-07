@@ -368,21 +368,37 @@
         }
         if(planned.primary && planned.primary.points.length>=2){
           const pts=planned.primary.points;
-          ctx.strokeStyle='rgba(56, 232, 255, 0.25)';ctx.lineWidth=Math.max(6, 0.44*pp);ctx.lineCap='round';ctx.lineJoin='round';
+          const isPreview=planned.primary.kind==='route_preview';
+          ctx.strokeStyle=isPreview?'rgba(246, 190, 86, 0.28)':'rgba(56, 232, 255, 0.25)';ctx.lineWidth=Math.max(6, 0.44*pp);ctx.lineCap='round';ctx.lineJoin='round';
           ctx.beginPath();
           pts.forEach((pt,i)=>{const [x,y]=screen(pt.x,pt.y);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
           ctx.stroke();
-          ctx.strokeStyle='#38e8ff';ctx.lineWidth=2.5;ctx.setLineDash([8,5]);ctx.beginPath();
+          ctx.strokeStyle=isPreview?'#f6be56':'#38e8ff';ctx.lineWidth=isPreview?2.8:2.5;ctx.setLineDash(isPreview?[9,5]:[8,5]);ctx.beginPath();
           pts.forEach((pt,i)=>{const [x,y]=screen(pt.x,pt.y);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
           ctx.stroke();ctx.setLineDash([]);
           if(planned.primary.goal){
             const [gx,gy]=screen(planned.primary.goal.x,planned.primary.goal.y);
-            ctx.fillStyle='rgba(56, 232, 255, 0.24)';ctx.strokeStyle='#38e8ff';ctx.lineWidth=2;
-            ctx.beginPath();ctx.arc(gx,gy,6.5,0,2*Math.PI);ctx.fill();ctx.stroke();
+            ctx.fillStyle=isPreview?'rgba(246, 190, 86, 0.28)':'rgba(56, 232, 255, 0.24)';ctx.strokeStyle=isPreview?'#f6be56':'#38e8ff';ctx.lineWidth=2;
+            ctx.beginPath();ctx.arc(gx,gy,isPreview?7.5:6.5,0,2*Math.PI);ctx.fill();ctx.stroke();
             if(finite(planned.primary.goal.yaw)){
               const [hx,hy]=screen(planned.primary.goal.x+0.32*Math.cos(planned.primary.goal.yaw),
                                    planned.primary.goal.y+0.32*Math.sin(planned.primary.goal.yaw));
               ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(hx,hy);ctx.stroke();
+            }
+            if(isPreview && planned.primary.label){
+              ctx.font='600 11px "Segoe UI", "Microsoft YaHei", sans-serif';
+              const tag=planned.primary.label;
+              const tw=ctx.measureText(tag).width+12;
+              const tx=Math.min(Math.max(8, gx+10), Math.max(8, w-tw-8));
+              const ty=Math.max(24, gy-10);
+              ctx.fillStyle='rgba(42, 28, 7, 0.90)';
+              ctx.strokeStyle='rgba(246, 190, 86, 0.84)';
+              ctx.lineWidth=1;
+              ctx.beginPath();
+              if(ctx.roundRect)ctx.roundRect(tx, ty-14, tw, 20, 5); else ctx.rect(tx, ty-14, tw, 20);
+              ctx.fill();ctx.stroke();
+              ctx.fillStyle='#ffe8a8';
+              ctx.fillText(tag, tx+6, ty);
             }
           }
         }

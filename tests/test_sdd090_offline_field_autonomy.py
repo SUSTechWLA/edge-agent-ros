@@ -203,13 +203,13 @@ class TestSdd090OfflineFieldAutonomy(unittest.TestCase):
 
             # 3) Explicit motion execution ("去大厅" / "前往北纬31.2801, 东经121.5002")
             prov_m, steps_m = planning.plan("去大厅", caps_with_preview, model_request=forbid_llm, use_skills=True)
-            self.assertEqual(prov_m, "skill/semantic_navigation@1.4.0")
+            self.assertEqual(prov_m, "skill/semantic_navigation@1.5.0")
             self.assertEqual([(s["tool"], s["args"]) for s in steps_m], [("navigate_survey_place", {"place": "大厅"})])
 
             prov_g, steps_g = planning.plan(
                 "前往北纬31.2801, 东经121.5002", caps_with_preview, model_request=forbid_llm, use_skills=True
             )
-            self.assertEqual(prov_g, "skill/semantic_navigation@1.4.0")
+            self.assertEqual(prov_g, "skill/semantic_navigation@1.5.0")
             self.assertEqual(steps_g[0]["tool"], "navigate_survey_place")
 
             # 4) Execute + post-arrival report ("去大厅，到了以后报告状态") -> 2-step deterministic plan!

@@ -53,4 +53,4 @@
 python tests/system/campus_acceptance.py --image <镜像标签> --verify-reload --verify-texture --out artifacts/verification/unified-campus-repeat/final.json
 ```
 
-报告中的 `live_geometry.route` 保存生成场景与实际 Gazebo 的几何检查。`mission` 保存差速车穿门轨迹，`robot_forms` 保存各机体的任务与独立物理反馈，`station_probes` 保存各测站激光数据。`texture_browser` 记录桌面与手机视口中采样到的真实机体像素数、近景和各地点截图。浏览器使用与遮挡、坐标拾取相同的深度缓冲辨认机体像素。检验缩放后的细跑道线时，需同时查看运动场截图，颜色数量本身无法说明白线连续。[四机体规格](../specs/SDD-030-campus-robot-forms.md) · [校园连通性规格](../specs/SDD-029-unified-campus.md)
+报告中的 `live_geometry.route` 保存生成场景与实际 Gazebo 的几何检查。`mission` 保存差速车穿门轨迹，`robot_forms` 保存各机体的任务与独立物理反馈，`station_probes` 保存各测站激光数据。`texture_browser` 记录桌面与手机视口中采样到的真实机体像素数、近景和各地点截图。浏览器使用与遮挡、坐标拾取相同的深度缓冲辨认机体像素。检验缩放后的细跑道线时，需同时查看运动场截图，颜色数量本身无法说明白线连续。[四机体规格](../specs/SDD-025-large-campus-world.md) · [校园连通性规格](../specs/SDD-025-large-campus-world.md)

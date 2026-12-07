@@ -96,7 +96,7 @@
     minEl: 0.14,
     maxEl: 1.47,
     minDist: 1.25,
-    maxDist: 16.0,
+    maxDist: 26.0,
   };
 
   function createCamera3D(opts = {}) {
@@ -310,11 +310,30 @@
   }
 
   let activeCalibrationCorridor = null;
+  let activePreviewRoute = null;
   const calFrameAnchorCache = { key: null, dx: 0, dy: 0, dyaw: 0, cos: 1, sin: 0 };
 
   function setCalibrationCorridor(corridor) {
     activeCalibrationCorridor = corridor && corridor.visible ? corridor : null;
     if (!activeCalibrationCorridor) calFrameAnchorCache.key = null;
+    if (cam.mode === '3d' && lastSnapshot) draw3DScene();
+  }
+
+  function setPreviewRoute(route) {
+    const pts = Array.isArray(route?.points)
+      ? route.points
+        .map(p => (Array.isArray(p) && p.length >= 2
+          ? { x: Number(p[0]), y: Number(p[1]) }
+          : (p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: Number(p.x), y: Number(p.y) } : null)))
+        .filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))
+      : [];
+    activePreviewRoute = pts.length >= 2 ? {
+      points: pts,
+      frame: route?.frame || null,
+      label: route?.label || '试算路线（未派发）',
+      destinationName: route?.destinationName || '',
+      lengthM: Number.isFinite(route?.lengthM) ? Number(route.lengthM) : null,
+    } : null;
     if (cam.mode === '3d' && lastSnapshot) draw3DScene();
   }
 
@@ -484,6 +503,20 @@
           out.sourceLabel = '任务航点规划';
         }
       }
+    }
+    // 4. Read-only route preview overlay (SDD-092, amber-gold, lowest priority so live motion always wins)
+    if (!out.primary && activePreviewRoute && activePreviewRoute.points.length >= 2 &&
+        (!activePreviewRoute.frame || !frame || activePreviewRoute.frame === frame)) {
+      const pts = activePreviewRoute.points.map(p => ({ x: p.x, y: p.y, yaw: null }));
+      const last = pts[pts.length - 1];
+      out.primary = {
+        kind: 'route_preview',
+        label: activePreviewRoute.label || '试算路线（未派发）',
+        risk: 0.12,
+        points: pts,
+        goal: { x: last.x, y: last.y, yaw: null },
+      };
+      out.sourceLabel = '只读路线试算';
     }
     return out;
   }
@@ -1156,7 +1189,8 @@
           const wx = grid.origin_x + gCos * lx - gSin * ly;
           const wy = grid.origin_y + gSin * lx + gCos * ly;
           const dist = Math.hypot(wx - robot.x, wy - robot.y);
-          if (dist > 5.8) continue;
+          const gridCullR = Math.max(5.8, Math.min(22.0, (cam.dist || 4.05) * 2.1));
+          if (dist > gridCullR) continue;
           const cu = Math.min(grid.width - 1, u + Math.floor(stride * 0.5));
           const cv = Math.min(grid.height - 1, v + Math.floor(stride * 0.5));
           const cellIdx = cv * grid.width + cu;
@@ -1468,11 +1502,13 @@
       // Primary planned swept corridor + dashed path + directional chevrons + goal beacon
       if (planned.primary && planned.primary.points.length >= 2) {
         const prim = planned.primary;
-        const ribbon = buildCorridorRibbonWorld(prim.points, 0.24);
+        const isPreview = prim.kind === 'route_preview';
+        const ribbon = buildCorridorRibbonWorld(prim.points, isPreview ? 0.28 : 0.24);
         if (ribbon) {
           const rProj = ribbon.map(pt => project(pt.x, pt.y, 0.018)).filter(Boolean);
           if (rProj.length >= 4) {
-            const fillColor = prim.risk < 0.28 ? 'rgba(56, 232, 255, 0.13)'
+            const fillColor = isPreview ? 'rgba(246, 190, 86, 0.16)'
+              : prim.risk < 0.28 ? 'rgba(56, 232, 255, 0.13)'
               : prim.risk < 0.55 ? 'rgba(237, 180, 88, 0.16)' : 'rgba(232, 111, 88, 0.18)';
             ctx.fillStyle = fillColor;
             ctx.beginPath();
@@ -1481,9 +1517,9 @@
             ctx.fill();
           }
         }
-        // Glowing outer stroke + crisp cyan dashed planned path
-        ctx.strokeStyle = 'rgba(56, 232, 255, 0.28)';
-        ctx.lineWidth = 6.5;
+        // Glowing outer stroke + crisp dashed planned path (amber-gold for read-only preview, cyan for active motion)
+        ctx.strokeStyle = isPreview ? 'rgba(246, 190, 86, 0.30)' : 'rgba(56, 232, 255, 0.28)';
+        ctx.lineWidth = isPreview ? 7.2 : 6.5;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -1495,9 +1531,9 @@
         }
         ctx.stroke();
 
-        ctx.strokeStyle = '#38e8ff';
-        ctx.lineWidth = 2.8;
-        ctx.setLineDash([9, 6]);
+        ctx.strokeStyle = isPreview ? '#f6be56' : '#38e8ff';
+        ctx.lineWidth = isPreview ? 3.0 : 2.8;
+        ctx.setLineDash(isPreview ? [10, 6] : [9, 6]);
         ctx.beginPath();
         st = false;
         for (const pt of prim.points) {
@@ -1509,12 +1545,17 @@
         ctx.setLineDash([]);
 
         // Directional chevron arrows along planned segments
+        let totalLen = 0;
+        for (let i = 1; i < prim.points.length; i++) {
+          totalLen += Math.hypot(prim.points[i].x - prim.points[i - 1].x, prim.points[i].y - prim.points[i - 1].y);
+        }
+        const chevronStep = Math.max(0.30, totalLen / 18);
         let accumDist = 0;
         for (let i = 1; i < prim.points.length; i++) {
           const a = prim.points[i - 1], b = prim.points[i];
           const segLen = Math.hypot(b.x - a.x, b.y - a.y);
           accumDist += segLen;
-          if (accumDist >= 0.30 || i === prim.points.length - 1) {
+          if (accumDist >= chevronStep || i === prim.points.length - 1) {
             accumDist = 0;
             const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
             const pa = project(a.x, a.y, 0.048), pb = project(b.x, b.y, 0.048), pm = project(mx, my, 0.048);
@@ -1523,7 +1564,7 @@
               ctx.save();
               ctx.translate(pm.sx, pm.sy);
               ctx.rotate(ang);
-              ctx.fillStyle = '#9cf5ff';
+              ctx.fillStyle = isPreview ? '#ffe08c' : '#9cf5ff';
               ctx.beginPath();
               ctx.moveTo(6, 0);
               ctx.lineTo(-4, -4.2);
@@ -1540,17 +1581,17 @@
         if (prim.goal) {
           const gp = project(prim.goal.x, prim.goal.y, 0.05);
           if (gp) {
-            ctx.strokeStyle = '#38e8ff';
-            ctx.fillStyle = 'rgba(56, 232, 255, 0.22)';
+            ctx.strokeStyle = isPreview ? '#f6be56' : '#38e8ff';
+            ctx.fillStyle = isPreview ? 'rgba(246, 190, 86, 0.24)' : 'rgba(56, 232, 255, 0.22)';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.arc(gp.sx, gp.sy, 8.5, 0, Math.PI * 2);
+            ctx.arc(gp.sx, gp.sy, isPreview ? 9.5 : 8.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
             if (Number.isFinite(prim.goal.yaw)) {
               const hp = project(prim.goal.x + 0.34 * Math.cos(prim.goal.yaw), prim.goal.y + 0.34 * Math.sin(prim.goal.yaw), 0.05);
               if (hp) {
-                ctx.strokeStyle = '#aef7ff';
+                ctx.strokeStyle = isPreview ? '#ffe8a8' : '#aef7ff';
                 ctx.lineWidth = 2.2;
                 ctx.beginPath();
                 ctx.moveTo(gp.sx, gp.sy);
@@ -1561,14 +1602,14 @@
             ctx.font = '600 11px "Segoe UI", "Microsoft YaHei", sans-serif';
             const tag = prim.label || '规划路径';
             const tw = ctx.measureText(tag).width + 12;
-            ctx.fillStyle = 'rgba(8, 34, 42, 0.88)';
-            ctx.strokeStyle = 'rgba(56, 232, 255, 0.72)';
+            ctx.fillStyle = isPreview ? 'rgba(42, 28, 7, 0.90)' : 'rgba(8, 34, 42, 0.88)';
+            ctx.strokeStyle = isPreview ? 'rgba(246, 190, 86, 0.82)' : 'rgba(56, 232, 255, 0.72)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.roundRect(gp.sx + 10, gp.sy - 18, tw, 20, 5);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#a8f6ff';
+            ctx.fillStyle = isPreview ? '#ffe8a8' : '#a8f6ff';
             ctx.fillText(tag, gp.sx + 16, gp.sy - 4);
           }
         }
@@ -3407,6 +3448,7 @@
   global.EdgeCockpit = {
     update,
     setCalibrationCorridor,
+    setPreviewRoute,
     resolvePlannedPaths,
     openSensorPopover,
     openInfoPopover,

@@ -66,6 +66,7 @@ def run(las_dir, output, work, report, processes):
           dict(os.environ, EDGE_CONTRACT_DIR=str(work), EDGE_TASK_DIR=str(work / "tasks"),
                EDGE_AGENT_BIND="127.0.0.1", EDGE_PLUGIN_DIR=str(ROOT / "plugins"),
                EDGE_EXTRA_PLUGIN_DIR=str(registry.parent / "tools"), EDGE_SKILL_WORKFLOWS="1",
+               EDGE_INSPECT_MAX_COORD_M="150",
                EDGE_CORE_BRIDGE_URL="http://127.0.0.1:8190"))
     rclpy.init()
     plant = Plant(grid, START, field)

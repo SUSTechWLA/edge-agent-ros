@@ -53,4 +53,4 @@ python -m zipfile -e artifacts/verification/unknown-campus/mission-02/recording-
 python tests/system/unknown_campus_world.py artifacts/verification/replay-campus-02 --audit-recording campus-e7962f38e9
 ```
 
-下一台车可以直接使用通用录制插件；本次受控探索工具仍限定在独立 Gazebo 环境。接入真实运动前，应重新验证外参、时间同步、真实制动距离与定位丢失后的停机策略。[按任务启停录制](../../task_recorder/README.md) · [实验验收契约](../specs/SDD-043-unknown-campus.md)
+下一台车可以直接使用通用录制插件；本次受控探索工具仍限定在独立 Gazebo 环境。接入真实运动前，应重新验证外参、时间同步、真实制动距离与定位丢失后的停机策略。[按任务启停录制](../../task_recorder/README.md) · [实验验收契约](../specs/SDD-039-frontier-mapping.md)

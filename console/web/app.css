@@ -82,7 +82,11 @@
 .monitor-task-banner[data-tone="warn"]{border-color:var(--warn-border);background:var(--warn-soft);color:var(--warn-fg)}
 .monitor-task-banner-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .monitor-task-banner-actions button{padding:.26rem .62rem;font-size:.8rem}
-.popover-cta-note{margin:.42rem 0 0;font-size:.76rem;line-height:1.4;color:var(--warn-fg)}
+.monitor-task-result-slot:has(.trw-card){margin-bottom:.75rem}
+#monitor:has([data-plugin="task-result-workbench"] .trw-card) .monitor-task-banner{padding:.3rem .85rem;margin-bottom:.42rem;font-size:.78rem}
+.popover-cta-row{flex-wrap:wrap}
+.popover-cta-row>button{flex:1 0 100%}
+.popover-cta-note{flex:1 0 100%;margin:.42rem 0 0;font-size:.76rem;line-height:1.4;color:var(--warn-fg)}
 /* The module chip widens the connection cluster, so the tabs must not squeeze into vertical text. */
 .tabs a{white-space:nowrap}
 @media(max-width:1180px){.topbar{gap:1rem}.tabs{gap:1.05rem}.connection{font-size:.78rem}}

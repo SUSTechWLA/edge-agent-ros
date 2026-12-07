@@ -62,7 +62,11 @@ function syncMonitorTaskBanner(){
   if(!bar)return;
   const show=Boolean(!replay && section()==='monitor' && monitorTaskBannerId && taskRecord && taskRecord.id===monitorTaskBannerId);
   bar.hidden=!show;
-  if(!show)return;
+  const wb=svc('ui.task-result-workbench');
+  if(!show){
+    wb?.clear?.();
+    return;
+  }
   const st=taskRecord.state||'PLANNING';
   const tone=st==='SUCCEEDED'?'ok':['BLOCKED','FAILED','REJECTED','RECOVERY_REQUIRED'].includes(st)?'warn':'info';
   bar.dataset.tone=tone;
@@ -71,6 +75,25 @@ function syncMonitorTaskBanner(){
   if(textEl)textEl.textContent='任务 '+taskRecord.id+' · '+st+(summary?' · '+summary:'');
   const link=el('monitor-task-session');
   if(link)link.href='#sessions?'+new URLSearchParams({task:taskRecord.id});
+  wb?.update?.(taskRecord,{
+    snapshot:displayed(),
+    writesEnabled:taskWritesEnabled(),
+    onPrefill:text=>openPrefilledTaskDialog(text),
+    onOpenSensor:id=>svc('ui.cockpit')?.openSensorPopover?.(id),
+    onSwitchView:mode=>{
+      const ck=svc('ui.cockpit');
+      if(!ck)return;
+      if(mode==='2d'){ck.setViewMode?.('2d');if(displayed())svc('ui.map')?.update?.(displayed());}
+      else{ck.setViewMode?.('3d');ck.setCameraPreset?.(mode||'chase');}
+    },
+    onPause:id=>{if(taskWritesEnabled())pauseTaskById(id).catch(err=>setNotice('暂停未确认 · '+err.message));},
+    onResume:id=>{if(taskWritesEnabled())resumeTaskById(id).catch(err=>setNotice('恢复未确认 · '+err.message));},
+    onPreviewRoute:route=>{
+      svc('ui.cockpit')?.setPreviewRoute?.(route);
+      if(displayed())svc('ui.map')?.update?.(displayed());
+    },
+    onDismiss:()=>{monitorTaskBannerId=null;syncMonitorTaskBanner();},
+  });
 }
 function openPrefilledTaskDialog(text){
   const input=el('task-text'), modal=el('task-modal');

@@ -907,7 +907,7 @@ button.primary:not(:disabled):hover,
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
   }
-  #monitor > :is(.workspace, .panel) { grid-column: 1 / -1; }
+  #monitor > :is(.workspace, .panel, .monitor-task-banner, .monitor-task-result-slot) { grid-column: 1 / -1; }
   #monitor > .metrics, #monitor > .freshness-strip {
     margin: 0 0 .72rem;
     background: var(--surface-2);

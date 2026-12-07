@@ -304,11 +304,11 @@ class SkillWorkflowTests(unittest.TestCase):
 
             # 2. Semantic & topological loop navigation Skill + all-condition FAST-LIVO2+GPS relocalization Skill
             prov3, steps3 = planning.plan("顺时针绕着教学楼转一圈再回教学楼门厅", caps, model_request=forbid_llm, use_skills=True)
-            self.assertEqual(prov3, "skill/semantic_navigation@1.4.0")
+            self.assertEqual(prov3, "skill/semantic_navigation@1.5.0")
             self.assertEqual(steps3[0]["tool"], "navigate_survey_place")
 
             prov4, steps4 = planning.plan("前往右侧通行口", caps, model_request=forbid_llm, use_skills=True)
-            self.assertEqual(prov4, "skill/semantic_navigation@1.4.0")
+            self.assertEqual(prov4, "skill/semantic_navigation@1.5.0")
             self.assertEqual(steps4[0]["args"], {"place": "右侧通行口"})
 
             # Read-only location / GNSS query never triggers navigate_survey_place

@@ -96,13 +96,16 @@ CATEGORY_SYNONYMS: dict[str, str] = {
     "动态障碍": "dynamic_obstacle",
     # Static fungible facilities
     "charging_dock": "charging_dock",
+    "chargingdock": "charging_dock",
     "charger": "charging_dock",
     "charging_station": "charging_dock",
+    "chargingstation": "charging_dock",
     "充电桩": "charging_dock",
     "充电座": "charging_dock",
     "充电站": "charging_dock",
     "充电": "charging_dock",
     "exit": "exit",
+    "gate": "exit",
     "出口": "exit",
     "安全出口": "exit",
     "大门": "exit",
@@ -132,7 +135,10 @@ CATEGORY_SYNONYMS: dict[str, str] = {
     "conference_room": "meeting_room",
     "会议室": "meeting_room",
     "fire_hydrant": "fire_hydrant",
+    "firehydrant": "fire_hydrant",
+    "firehydrants": "fire_hydrant",
     "hydrant": "fire_hydrant",
+    "hydrants": "fire_hydrant",
     "消防栓": "fire_hydrant",
     "消火栓": "fire_hydrant",
     "fire_extinguisher": "fire_extinguisher",
@@ -181,7 +187,18 @@ _NEAREST_TOKENS: tuple[str, ...] = ("最近", "就近", "附近", "旁边", "nea
 
 _FLOOR_RE = re.compile(r"(?:(B\d+)|(\d{1,2})\s*[fF层楼]|(?:[fF])(\d{1,2})|(负一|负二|地下一|地下二|[一二三四五六七八九十])[层楼])")
 _BUILDING_RE = re.compile(r"([A-Za-z]\s*[栋座区馆]|[一二三四五六七八九十\d]+\s*号[楼栋区]|教学楼|实验楼|办公楼|宿舍楼|仓库[A-Za-z\d]?)")
-_OCR_RE = re.compile(r"(?:(?<![A-Za-z0-9])([A-Za-z]{1,2}[-]?\d{2,4})(?![A-Za-z0-9])|(\d{1,3})\s*号(?:桩|梯|门|位|架|室)?|#(\d{1,4}))")
+_CN_NUM_MAP: dict[str, str] = {
+    "一": "1", "二": "2", "两": "2", "三": "3", "四": "4", "五": "5",
+    "六": "6", "七": "7", "八": "8", "九": "9", "十": "10",
+}
+_GENERIC_ENTITY_NOUNS: tuple[str, ...] = ("设施", "设备", "地标", "点位", "目标", "站点", "地方", "区域", "facilities", "landmarks", "places")
+_OCR_RE = re.compile(
+    r"(?:(?<![A-Za-z0-9])([A-Za-z]{2,8}-[A-Za-z0-9]{1,4})(?![A-Za-z0-9])"
+    r"|(?<![A-Za-z0-9])([A-Za-z]{1,2}[-]?\d{2,4})(?![A-Za-z0-9])"
+    r"|(\d{1,3})\s*号(?:桩|梯|门|位|架|室|消防栓|充电桩)?"
+    r"|([一二三四五六七八九十])\s*号(?:桩|梯|门|位|架|室|消防栓|充电桩)?"
+    r"|#(\d{1,4}))"
+)
 _EXPLICIT_ENTITY_ID_RE = re.compile(
     r"(?:\[\s*#([A-Za-z0-9_.:-]{3,80})\s*\]|\b(poi-[a-f0-9]{8,32}|ent-[A-Za-z0-9_.-]{3,64})\b)",
     re.I,
@@ -444,7 +461,11 @@ def parse_natural_language_scene_query(
     ocr_code = None
     o_match = _OCR_RE.search(cleaned_for_slots)
     if o_match:
-        ocr_code = next((g for g in o_match.groups() if g), None)
+        cn_num = o_match.group(4)
+        if cn_num:
+            ocr_code = _CN_NUM_MAP.get(cn_num, cn_num)
+        else:
+            ocr_code = next((g for g in o_match.groups() if g), None)
         if ocr_code:
             ocr_code = ocr_code.upper()
 
@@ -636,16 +657,21 @@ def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool,
             return False, 0
 
     # 2. Entity identity / OCR / category match
-    labels = [_norm_text(ent.get("name") or ""), *(_norm_text(a) for a in ent.get("aliases") or [])]
+    e_ocr = str(ent.get("ocr_text") or "").upper()
+    labels = [
+        _norm_text(ent.get("name") or ""),
+        *(_norm_text(a) for a in ent.get("aliases") or []),
+        *([_norm_text(e_ocr)] if e_ocr else []),
+    ]
     e_cats = {
         c for c in (canonical_category(ent.get("category")), canonical_category(ent.get("name"))) if c
     }
-    e_ocr = str(ent.get("ocr_text") or "").upper()
 
     score = 0
     matched_core = False
 
-    if raw_norm and (q.get("raw_text") == ent.get("entity_id") or raw_norm in labels):
+    exact_label_match = bool(raw_norm and (q.get("raw_text") == ent.get("entity_id") or raw_norm in labels))
+    if exact_label_match:
         matched_core = True
         score += 100
     if q_ocr:
@@ -659,13 +685,25 @@ def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool,
         if q_cat in e_cats:
             matched_core = True
             score += 50
-        elif not matched_core:
+        elif not exact_label_match:
             return False, 0
     elif not matched_core and raw_norm:
-        # Substring fallback against name/aliases/zone_label
-        if any(raw_norm in lbl or (len(lbl) >= 2 and lbl in raw_norm) for lbl in labels):
+        # Substring fallback against name/aliases/ocr/zone_label
+        if any(raw_norm in lbl or (len(lbl) >= 2 and lbl in raw_norm) for lbl in labels if lbl):
             matched_core = True
             score += 40
+        else:
+            zone_norm = _norm_text(ent.get("zone_label") or "")
+            if q.get("policy") == "all" and (q_zone or q_bldg or q_floor) and any(tok in raw_norm for tok in _GENERIC_ENTITY_NOUNS):
+                matched_core = True
+                score += 35
+            elif zone_norm and (raw_norm == zone_norm or (q_zone and q_zone in zone_norm)):
+                if ent.get("category") in ("landmark", "exit", "entrance"):
+                    matched_core = True
+                    score += 45
+                elif not q.get("policy") or q.get("policy") == "all":
+                    matched_core = True
+                    score += 30
 
     if not matched_core:
         return False, 0
@@ -753,8 +791,10 @@ def resolve_scene_query(
     # Sort deterministically: if robot_pose is given and policy is nearest/fungible, prefer topological distance
     # within the highest specificity tier; otherwise sort by (-specificity, topo_distance, entity_id).
     best_spec = max(r[0] for r in confirmed_rows)
-    # Keep top specificity tier if exact OCR or exact name match clearly dominates generic category matches.
-    if best_spec >= 90:
+    # Keep top specificity tier if exact name/OCR match clearly dominates generic category matches.
+    if best_spec >= 150:
+        tier_rows = [r for r in confirmed_rows if r[0] >= 150]
+    elif best_spec >= 90:
         tier_rows = [r for r in confirmed_rows if r[0] >= 90]
     else:
         tier_rows = confirmed_rows

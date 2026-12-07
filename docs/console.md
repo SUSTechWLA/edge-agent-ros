@@ -112,7 +112,7 @@
 
 排障入口：控制台里执行 `edgePlugins.status()` 查看每个模块的 `kind`、`version`、`binding` 与 `source`，`edgePlugins.errors()` 查看 `ui.script_unavailable`、`ui.service_unregistered`、`ui.legacy_reload` 等稳定错误码。
 
-限制：legacy 模块**不支持运行时换版**（classic script 顶层 `const` 重复声明会抛错），换版需要刷新页面；模块之间的全局调用（如 `calibration.js` 调用 `SessionView`）仍是既有耦合，尚未清理。规格见 [SDD-087](specs/SDD-087-console-legacy-module-manifest.md)。
+限制：legacy 模块**不支持运行时换版**（classic script 顶层 `const` 重复声明会抛错），换版需要刷新页面；模块之间的全局调用（如 `calibration.js` 调用 `SessionView`）仍是既有耦合，尚未清理。规格见 [SDD-087](specs/SDD-086-console-plugin-host.md)。
 
 ## 仪表读数、链路健康与模块状态（SDD-088）
 

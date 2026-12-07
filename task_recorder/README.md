@@ -104,7 +104,7 @@ guide = {"showcase":{"signals":[{"source":"hash_progress", "field":"metrics.byte
 print(folder)
 ```
 
-用打印的目录作为 `--recording`，加入 `--guide <打印目录>/guide.json` 即可成片。展示配置最多选择三条数值通道。字段可以使用 `metrics.temperature_c` 等键路径；单位和超时阈值由来源提供方指定。选择过但没有收到样本会显示“等首样”。显式配置的未选来源会显示“未选录”。证据索引保留样本原值、消息时间和接收时间。[设计与验收](../docs/specs/SDD-046-showcase-recording.md)
+用打印的目录作为 `--recording`，加入 `--guide <打印目录>/guide.json` 即可成片。展示配置最多选择三条数值通道。字段可以使用 `metrics.temperature_c` 等键路径；单位和超时阈值由来源提供方指定。选择过但没有收到样本会显示“等首样”。显式配置的未选来源会显示“未选录”。证据索引保留样本原值、消息时间和接收时间。[设计与验收](../docs/specs/SDD-044-task-recorder.md)
 
 ## 插件怎样接入系统
 

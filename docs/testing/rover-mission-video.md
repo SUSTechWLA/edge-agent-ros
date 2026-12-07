@@ -33,4 +33,4 @@ Windows 可传入 `--font C:/Windows/Fonts/msyh.ttc --bold-font C:/Windows/Fonts
 - 源传感器按消息时间取样。宿主机上从接口观察到的任务记录，以采集器接收该记录时的 `/clock` 登记。多个事件可能落在同一帧，可对照逐条导读分析。
 - 每个播放时刻使用不晚于该时刻的最近真实观测。完整主片对应单个 `task_id`、一个仿真时钟周期和一次成功验收；独立的探索和撤销实验用 `--mode exploration` 另行生成。
 
-[实验录制规格](../specs/SDD-042-continuous-mission-recording.md) · [录制驱动](../../tests/system/record_long_mission.py) · [渲染工具](../../tests/system/render_rover_video.py)
+[实验录制规格](../specs/SDD-044-task-recorder.md) · [录制驱动](../../tests/system/record_long_mission.py) · [渲染工具](../../tests/system/render_rover_video.py)

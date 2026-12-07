@@ -46,11 +46,11 @@ python tests/system/field_observation_soak.py --seconds 300 --interval 5 --out a
 
 | 模块 | 此次升级及回归边界 |
 |---|---|
-| 校园机体和传感器桥 | 增加车载 RGB-D、两路车轮角速度、机载前视/向下测距、四足多线雷达和双足头部 RGB-D。Gazebo 生成原始读数，桥传输消息，固定外参通过 TF 提供。机载相机页面可以在运行中加装。[规格与话题验收](../specs/SDD-034-campus-onboard-sensors.md) |
+| 校园机体和传感器桥 | 增加车载 RGB-D、两路车轮角速度、机载前视/向下测距、四足多线雷达和双足头部 RGB-D。Gazebo 生成原始读数，桥传输消息，固定外参通过 TF 提供。机载相机页面可以在运行中加装。[规格与话题验收](../specs/SDD-025-large-campus-world.md) |
 | Sensor Health | 独立只读 ROS 订阅、仪表页、持久事件以及可注册的 `diagnose_sensors` 工具。撤下工具不影响网关本身的制动规则。不同传感器与匹配前端按部署配置接入。[插件与安装](../../perception/sensor_health/README.md) |
-| 巡检崩溃与恢复 | 1.1.0 把未结束故障指针和状态事件写入同一事务。进程崩溃后，Docker 拉起同一来源，插件接回原告警，重新采集三帧才能确认恢复。机体、话题或坐标配置变化会另开观测。停机时间保留为观测空窗。[重启契约与验收](../specs/SDD-037-sensor-incident-restart.md) |
+| 巡检崩溃与恢复 | 1.1.0 把未结束故障指针和状态事件写入同一事务。进程崩溃后，Docker 拉起同一来源，插件接回原告警，重新采集三帧才能确认恢复。机体、话题或坐标配置变化会另开观测。停机时间保留为观测空窗。[重启契约与验收](../specs/SDD-035-sensor-health.md) |
 | Agent、Session、Watchdog | Agent 调用只读诊断、管理任务重试预算并保存续办状态。Watchdog 巡检系统、补收事件，并在需要人工介入时给出原因。Session 从任务摘要链接到原始证据。诊断过去某次失败时，按机体、任务或操作 ID 核对相关记录。[工作台验收](../specs/SDD-031-campus-workbench-replay.md) · [巡检与恢复](../watchdog.md) |
-| 动作提供者、Gateway | 坏反馈和退出时的零控制由持有执行权的模块负责；终态事件新增停车测量窗口。两处均有源码改动和专项故障测试。[机体反馈](../specs/SDD-033-invalid-body-feedback.md) · [停车确认](../specs/SDD-036-stop-evidence.md) |
+| 动作提供者、Gateway | 坏反馈和退出时的零控制由持有执行权的模块负责；终态事件新增停车测量窗口。两处均有源码改动和专项故障测试。[机体反馈](../specs/SDD-033-invalid-body-feedback.md) · [停车确认](../specs/SDD-035-sensor-health.md) |
 | 现场部署 | `hardware observe` 仅开放观察，拒绝任务创建与重试。预检验证选择的话题、坐标系及连续采样。凭证、运行日志、镜像包按[目录约定](../README.md)管理。[部署与回退](../board-first-boot.md) |
 
 ## 自进化实验证明了什么

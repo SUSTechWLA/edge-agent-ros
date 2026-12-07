@@ -252,6 +252,18 @@ class CockpitGroundPointPlanning(unittest.TestCase):
         # must not hijack it into navigate_survey_place.
         self.assertIsNone(planning.local_plan("前往 (1.04, -1.52) 然后打开补光灯", caps))
 
+    def test_outdoor_field_inspect_coordinate_bound_configuration(self):
+        text = "前往 odom 坐标系下的 (-18.20, 30.00) 米，巡检周边环境并汇报传感器状态"
+        with self.assertRaises(planning.Refused):
+            planning.plan(text, dict(planning.BASE), use_skills=True)
+        with patch.dict(os.environ, {"EDGE_INSPECT_MAX_COORD_M": "150"}):
+            provider, steps = planning.plan(text, dict(planning.BASE), use_skills=True)
+        self.assertEqual(provider, "local")
+        self.assertEqual([(s["tool"], s["args"]) for s in steps], [
+            ("inspect", {"points": [[-18.2, 30.0]]}),
+            ("status", {}),
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

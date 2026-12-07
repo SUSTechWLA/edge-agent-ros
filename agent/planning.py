@@ -35,9 +35,16 @@ PAIR = re.compile(rf"\(\s*({NUMBER})\s*,\s*({NUMBER})\s*\)")
 OUTCOME_TERMS = {
     "image": r"拍照|拍摄.{0,6}(?:图|照)|拍.{0,8}(?:张|照)|照片|相片|拍图|photo(?:graph)?|picture|snapshot",
     "video": r"录像|录制.{0,6}视频|录视频|record.{0,8}video",
-    "grasp": r"抓取|抓住|抓起|拿起|夹取|拾起|pick up|grasp",
-    "temperature": r"温度|室温|测温|temperature",
+    "grasp": r"抓取|抓住|抓起|拿起|夹取|拾起|捡起|搬起|pick up|grasp",
+    "temperature": r"温度|室温|测温|红外热成像|热成像|temperature",
     "battery": r"电量|电池|剩余电|battery",
+    "audio": r"录音|录一段音|播放音乐|放首歌|放音乐|广播喊话|record.{0,8}audio|play.{0,8}music",
+    "recognition": r"识别车牌|车牌识别|人脸识别|识别人脸|仪表读数|读表|license\s+plate|face\s+recognition",
+    "actuation": r"(?:打开|关闭|开启|关掉|拉下|合上|拧开|拧紧|拔掉|插上).{0,10}(?:开关|电源|阀门|电闸|卷帘门|水阀|喷淋|照明|车门)|拧开阀门|喷水|灭火|插枪充电|拔枪",
+    "errand": r"买(?:一杯|杯|瓶|份|点)?.{0,8}(?:咖啡|奶茶|饮料|外卖|早饭|午饭|晚饭)|取快递|送快递|拿外卖|buy.{0,8}coffee",
+    "aerial": r"飞到|飞上|飞往|起飞|悬停|fly\s+to|take\s+off",
+    "communication": r"打电话|发短信|发微信|发邮件|拨打.{0,6}电话|send\s+(?:email|sms)",
+    "data_destruction": r"(?:删除|清空|格式化|销毁).{0,10}(?:所有|全部|历史)?(?:地图|数据库|账本|日志)|delete\s+all\s+maps|drop\s+database",
 }
 STATUS_TERMS = re.compile(r"状态|位姿|姿态|位置|坐标|朝向|方向|朝哪|停在哪|在哪里|在哪儿|速度|车速|航向|里程计|是否.{0,3}(?:移动|停|行驶)|status|position|pose|speed|heading|odometry|where", re.I)
 MOVE_TERMS = re.compile(r"巡检|巡查|巡视|前往|去|行驶|驶到|移动到|导航到|开到|挪到|到达|走到|绕|环绕|转一圈|跑一圈|遍历|inspect|visit|drive|navigate|move to|go to", re.I)
@@ -214,10 +221,11 @@ def match_utterances(request,caps, source_text=None):
     return matches or None
 
 
-ROUTE_ORIGIN = r"(?:(?:请问|请|麻烦|帮我|我想知道|问一下)\s*)*(?:从[^，,?？]{1,32}出发[,，\s]*|(?:从)?(?:这里|这儿|当前位置|当前地点|起点|我这儿)\s*)?"
+ROUTE_ORIGIN = r"(?:(?:请|麻烦|帮我|我想知道|问一下|不要动|别动|别走|原地不动)[，,\s]*)*(?:从[^，,?？]{1,32}出发[,，\s]*|(?:从)?(?:这里|这儿|当前位置|当前地点|起点|我这儿)\s*)?"
 ROUTE_VERB = r"(?:距离|离|前往|导航到|移动到|驶向|去|到达|抵达|走到|到)"
 ROUTE_QUESTION = (r"(?:的?(?:路线|路径|路程|距离|耗时)(?:是(?:什么|怎样的)|如何|怎样|怎么走|是多少|多少|多长)?|"
-                  r"该?怎么走|如何走|怎么去|该怎么去|还?有?多远|是不是很远|距离(?:是)?多少(?:米|公里)?|"
+                  r"(?:离(?:这里|这儿|我|当前位置))?还?有?多远|远不远|是不是很远|距离(?:是)?多少(?:米|公里)?|"
+                  r"该?怎么走|如何走|怎么去|该怎么去|"
                   r"(?:还|大概|大约)?(?:有|需要|要|需)?(?:几|多少)(?:米|公里|千米|分钟|小时)|"
                   r"(?:大概|大约)?(?:要|得|还要|需|需要)?多久|"
                   r"(?:需要|要|需)?(?:多少|多长)(?:时间|分钟)|(?:能不能|能否|可不可以)(?:到达|到|去|走|通行)|"
@@ -227,19 +235,23 @@ ROUTE_QUESTION = (r"(?:的?(?:路线|路径|路程|距离|耗时)(?:是(?:什么
 def route_preview_target(request):
     query = request.rstrip("?？").strip()
     patterns = (
-        r"(?:预览|试算)(?:一下)?(?:前往|去|到|导航到)?(?P<place>.+?)(?:的)?(?:路线|路径|走法)?",
+        r"(?:预览|试算|算一下|测一下)(?:一下)?(?:前往|去|到|导航到)?(?P<place>.+?)(?:的)?(?:路线|路径|走法|距离|有多远|多远)?",
         ROUTE_VERB + r"(?P<place>.+?)[,，\s]*(?:的路程)?" + ROUTE_QUESTION,
-        r"(?:到达|前往|去|到)?(?P<place>.+?)(?:的)?(?:距离|路程|路线|路径|耗时)(?:是)?(?:多少|多长)?",
+        r"(?:到达|前往|去|到)?(?P<place>[^，,?？]{1,64}?)(?:的)?(?:距离|路程|路线|路径|耗时)(?:是)?(?:多少|多长)?",
+        r"(?P<place>[^，,?？]{1,64}?)(?:离(?:这里|这儿|我|当前位置))?(?:还?有?多远|远不远|该?怎么走|如何走|怎么去|要多久|需要多久)",
         r"(?:是否可达|是否能到达|是否能到|能否到达|能否抵达)(?P<place>.+)",
         r"(?:路线|路径|距离|耗时)(?:预览|试算|查询)?\s*[:：]\s*(?:前往|去|到)?(?P<place>.+)",
         r"(?:能不能|可不可以|能否|是否可以|是否能|怎么|如何|怎样)(?:前往|去|到达|到|走到|导航到)(?P<place>.+)",
         r"(?:我|我们|机器人)?(?:可以|能)(?:前往|去|到达|到|走到)(?P<place>.+?)(?:吗|么)",
         r"(?P<place>[^，,?？]{1,64}?)(?:是否可达|可达吗|能到吗|能去吗)",
+        r"(?:how\s+far\s+is|distance\s+to|route\s+to|preview\s+route\s+to)\s+(?:the\s+)?(?P<place>.+)",
     )
     for pattern in patterns:
         match = re.fullmatch(ROUTE_ORIGIN + pattern, query, re.I)
         if match and match["place"].strip():
-            return match["place"].strip()
+            place = match["place"].strip()
+            if place not in ("现在", "当前", "这儿", "这里", "哪", "哪里", "哪儿"):
+                return place
     if request.endswith(("?", "？")):
         match = re.fullmatch(ROUTE_ORIGIN + ROUTE_VERB + r"(?P<place>.+?)(?:吗|么)?", query)
         if match:
@@ -249,9 +261,16 @@ def route_preview_target(request):
 
 GEO_COORDS = r"(?:经纬度|GPS(?:坐标|位置)?|WGS84(?:坐标)?)"
 STATUS_QUERY = re.compile(
-    r"(?:(?:请|麻烦|帮我)\s*)?(?:报告|汇报|查询|查看|查一下|查|读取|告诉我|看看)?(?:一下)?"
-    r"(?:机器人|本机|车辆|车|我)?(?:现在|当前)?(?:的)?(?:位置|状态|位姿|坐标|在哪(?:里|儿)?|停在哪(?:里|儿)?|"
-    + GEO_COORDS + r")|status", re.I)
+    r"(?:(?:(?:请|麻烦|帮我|不要动|别动|别走|不要移动|原地不动|只)\s*[，,]?\s*)*)"
+    r"(?:(?:报告|汇报|查询|查看|查一下|查|读取|告诉我|看看)(?:一下)?)?"
+    r"(?:机器人|本机|车辆|车|我)?(?:现在|当前)?(?:的)?"
+    r"(?:位置|状态|位姿|坐标|在哪(?:里|儿)?|停在哪(?:里|儿)?|在哪个区(?:域)?|速度(?:是?多少)?|车速(?:是?多少)?|"
+    r"航向(?:角)?(?:是?多少)?|朝哪(?:边|里)?|停稳了吗|是否停稳|位置和速度|位姿和速度|传感器状态|"
+    + GEO_COORDS + r")|"
+    r"(?:(?:please\s+)?(?:where\s+is\s+(?:the\s+)?robot|report\s+(?:current\s+)?(?:status|pose|position)|"
+    r"check\s+(?:current\s+)?(?:status|gps|position)|status))",
+    re.I,
+)
 
 
 def geographic_status_requested(request):
@@ -293,13 +312,13 @@ def local_plan(text, caps):
     coordinates = [] if is_gnss_utterance else points_in(request)
     skeleton = PAIR.sub("@",request)
     match = re.fullmatch(
-        r"(?:请)?(?:依次)?(?:巡检|巡视|前往|到达|去|移动到|导航到|inspect|visit)\s*"
+        r"(?:please\s+|请)?(?:依次)?(?:巡检|巡视|前往|到达|去|移动到|导航到|开到|走到|inspect|visit|navigate\s+to|move\s+to|go\s+to|drive\s+to)\s*"
         r"(?:(?P<frame>[A-Za-z0-9_./-]{1,64})\s*坐标系(?:下|中|内)?(?:的)?\s*)?"
         r"@(?:\s*(?:米|m))?(?:\s*(?:和|再到|再去|然后到|然后去|、|,|and|then)?\s*@(?:\s*(?:米|m))?)*"
-        r"(?:\s*[,、]?\s*(?:(?:然后|并|再|并且|then)\s*)?"
+        r"(?:\s*[,、]?\s*(?:(?:然后|并|再|并且|and|then)\s*)?"
         r"(?:巡检(?:周边环境|周围环境|周边|周围|附近|现场)?"
-        r"(?:\s*(?:并|然后|再|并且)\s*(?P<report_after>(?:报告|汇报|查询|查看)(?:传感器)?(?:状态|位置|位姿)|report status))?"
-        r"|(?P<report>(?:报告|汇报|查询|查看)(?:传感器)?(?:状态|位置|位姿)|report status)))?",
+        r"(?:\s*(?:并|然后|再|并且)\s*(?P<report_after>(?:报告|汇报|查询|查看)(?:传感器)?(?:状态|位置|位姿)|report\s+status))?"
+        r"|(?P<report>(?:报告|汇报|查询|查看)(?:传感器)?(?:状态|位置|位姿)|report\s+(?:current\s+)?status)))?",
         skeleton,re.I)
     if match and coordinates:
         req_frame = (match.group("frame") or "").strip()
@@ -311,18 +330,41 @@ def local_plan(text, caps):
         if match.group("report") or match.group("report_after"):
             steps.append({"tool":"status","args":{}})
         return steps
+    if re.match(r"^(?:请|麻烦)?(?:不要去|别去|不要前往|禁止前往|不要移动到)", request):
+        raise failure(Refused, "指令要求禁止或不要移动，未派发运动", "planner.negated_motion", "planner")
     if not coordinates and "navigate_survey_place" in caps and "status" in caps:
+        status_then_nav = re.fullmatch(
+            r"(?:(?:请|麻烦|帮我)\s*)?先(?:报告|查询|查看|汇报)(?:一下)?(?:当前)?(?:状态|位置|位姿|" + GEO_COORDS + r")"
+            r"[，,；;\s]+(?:再|然后|之后|接着)(?:前往|去|到|导航到|开到|走到|巡检)(?P<place>[^。；;?？]{1,160})",
+            request,
+            re.I,
+        )
+        if status_then_nav and status_then_nav.group("place").strip():
+            return [
+                {"tool": "status", "args": {}},
+                {"tool": "navigate_survey_place", "args": {"place": status_then_nav.group("place").strip()}},
+            ]
         nav_then_status = re.fullmatch(
             r"(?:(?:请|麻烦|帮我|带我)\s*)?(?:从[^，,。；;]{1,32}出发[，,\s]*)?(?:(?:请|麻烦|帮我|带我|先)\s*)?"
-            r"(?:前往|去|到|返回|回到|导航到)(?P<place>[^。；;?？]{1,160}?)"
-            r"[，,；;\s]+(?:到了?(?:以后|之后|后)?|到达(?:以后|之后|后)?|然后|之后|接着|并)\s*(?:请|帮我)?"
-            r"(?:报告|查询|查看|汇报)(?:一下)?(?:当前)?(?:状态|位置|位姿|" + GEO_COORDS + r")[?？]*",
+            r"(?:把车)?(?:前往|去|到|返回|回到|导航到|开到|走到|移动到|驶向|靠近|巡检|巡查|巡视)(?P<place>[^。；;?？]{1,180}?)"
+            r"(?:[，,；;\s]+(?:到了?(?:以后|之后|后)?|到达(?:以后|之后|后)?|然后|之后|接着|并)|并)"
+            r"\s*(?:请|帮我)?(?:查看)?(?:报告|查询|查看|汇报)(?:一下)?(?:当前|现场|区域|传感器)?(?:状态|位置|位姿|" + GEO_COORDS + r")(?:与障碍)?[?？]*",
             request,
             re.I,
         )
         if nav_then_status and nav_then_status.group("place").strip():
             return [
                 {"tool": "navigate_survey_place", "args": {"place": nav_then_status.group("place").strip()}},
+                {"tool": "status", "args": {}},
+            ]
+        en_nav_then_status = re.fullmatch(
+            r"(?:please\s+)?(?:go\s+to|navigate\s+to|drive\s+to|move\s+to|visit)\s+(?:the\s+)?(?P<place>[^.;?？]{1,120}?)\s+(?:and|then)\s+report\s+(?:current\s+)?(?:status|pose|position)",
+            request,
+            re.I,
+        )
+        if en_nav_then_status and en_nav_then_status.group("place").strip():
+            return [
+                {"tool": "navigate_survey_place", "args": {"place": en_nav_then_status.group("place").strip()}},
                 {"tool": "status", "args": {}},
             ]
     if re.search(r"[，,；;]\s*(?:然后|之后|接着|顺便|再(?:帮我|去|到|进行|做)?|并且|并).*(?:标定|校准|探索|建图|报告状态|查看状态)", request):
@@ -1305,11 +1347,18 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
             if kind == "xy_list":
                 if not isinstance(value,list) or not 1 <= len(value) <= 8:
                     raise Refused("每次巡检需要 1–8 个观测点")
+                raw_bound = os.getenv("EDGE_INSPECT_MAX_COORD_M", "4").strip()
+                try:
+                    coord_bound = float(raw_bound)
+                    if not (math.isfinite(coord_bound) and 0.5 <= coord_bound <= 500.0):
+                        coord_bound = 4.0
+                except ValueError:
+                    coord_bound = 4.0
                 for pt in value:
                     if (not isinstance(pt,list) or len(pt)!=2 or
-                            not all(type(v) in (float,int) and math.isfinite(v) and abs(v)<=4 for v in pt)
+                            not all(type(v) in (float,int) and math.isfinite(v) and abs(v)<=coord_bound for v in pt)
                             or pt not in coordinates):
-                        raise Refused("巡检点必须由请求明确给出并在 [-4,4] 米内")
+                        raise Refused(f"巡检点必须由请求明确给出并在 [-{coord_bound:g},{coord_bound:g}] 米内")
                 planned_coordinates.extend(value)
             elif not ((kind=="number" and type(value) in (int,float) and math.isfinite(value)) or
                       (kind=="string" and isinstance(value,str)) or (kind=="boolean" and type(value) is bool)):

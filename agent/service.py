@@ -25,6 +25,17 @@ from kernel.verification import finish_step
 from kernel.worker import event_diagnosis, task_plan as run_task_plan, worker as run_worker
 from edge_contracts.core_bridge import CoreBridgeClient, CoreBridgeError
 from edge_contracts.errors import OperationCanceled
+from edge_contracts.task_presentation import build_task_presentation
+
+
+def _with_presentation(task):
+    if not isinstance(task, dict):
+        return task
+    view = dict(task)
+    pres = build_task_presentation(view)
+    if pres is not None:
+        view["presentation"] = pres
+    return view
 
 
 def _process_rss_mib():
@@ -434,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
                     task["events"],task["events_has_more"]=self.server.journal.event_page(key,after,limit)
                 except ValueError:
                     return self.send(400,{"detail":"事件分页参数无效"})
-                return self.send(200,task)
+                return self.send(200,_with_presentation(task))
         self.send(404,{"detail":"未找到记录"})
 
     def do_POST(self):
@@ -453,20 +464,20 @@ class Handler(BaseHTTPRequestHandler):
                     not isinstance(key,str) or not re.fullmatch(r"[\w.-]{1,96}",key)):
                 raise ValueError("ID 格式无效")
             if self.path=="/agent/retry":
-                return self.send(202,self.server.journal.retry(key))
+                return self.send(202,_with_presentation(self.server.journal.retry(key)))
             if self.path=="/agent/pause":
                 reason = request.get("reason")
                 if reason is not None and (not isinstance(reason, str) or len(reason) > 512):
                     raise ValueError("暂停原因应为不超过 512 字符的文本")
-                return self.send(202,self.server.journal.pause(key, reason=reason))
+                return self.send(202,_with_presentation(self.server.journal.pause(key, reason=reason)))
             if self.path=="/agent/resume":
-                return self.send(202,self.server.journal.resume(key))
+                return self.send(202,_with_presentation(self.server.journal.resume(key)))
             if not isinstance(text,str) or not 1<=len(text.strip())<=4096:
                 raise ValueError("任务文本长度应为 1–4096 字符")
             kwargs = {"entity_binding": request["entity_binding"]} if "entity_binding" in request else {}
             if "entity_binding" in kwargs and kwargs["entity_binding"] is None:
                 raise ValueError("entity_binding_mismatch")
-            self.send(202,self.server.journal.create(key,text.strip(),request.get("trigger"),**kwargs))
+            self.send(202,_with_presentation(self.server.journal.create(key,text.strip(),request.get("trigger"),**kwargs)))
         except (TypeError,ValueError) as exc:
             self.send(400,{"detail":str(exc)})
         except Refused as exc:

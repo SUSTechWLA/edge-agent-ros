@@ -10,11 +10,11 @@
 }
 .hil-topbar-btn:hover{filter:brightness(1.08)}
 .hil-topbar-btn[data-state="active"]{
-  background:var(--nav-warn);color:var(--nav-warn);border-color:#e9a73b;
+  background:var(--nav-warn);color:var(--on-accent);border-color:#e9a73b;
   box-shadow:0 0 0 3px var(--glow);
 }
 .hil-topbar-btn[data-state="safety"]{
-  background:var(--nav-danger);color:var(--nav-danger);border-color:#e25c4c;
+  background:var(--nav-danger);color:var(--on-brand);border-color:#e25c4c;
   box-shadow:0 0 0 3px var(--glow);
 }
 .hil-topbar-btn[data-state="history"]{

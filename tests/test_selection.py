@@ -65,7 +65,8 @@ RULES = [
     (("client/soft_projection_evolution.py",), ("planner", "observations", "agent-faults", "board")),
     (("tests/test_reference_utterances.py",), ("planner",)),
     (("tests/system/navigation_recording_check.py",), ("board",)),
-    (("tests/test_package_boundaries.py","tests/test_kernel.py","tests/test_task_pause_resume.py"), (R,)),
+    (("tests/test_package_boundaries.py","tests/test_kernel.py","tests/test_task_pause_resume.py",
+      "tests/test_task_presentation.py"), (R,)),
     (("agent/kernel/feedback_admission.py",), (*AGENT,"observations","board","plugin-isolation","rover-commissioning")),
     (("agent/kernel/*",), (*AGENT,"observations","board","plugin-isolation")),
     (("agent/site_pack.py","profiles/*.json","capabilities/*/pack.json","scripts/robot-plugins.sh",
@@ -145,7 +146,9 @@ RULES = [
       "tests/system/sensor_health_restart.py","tests/test_sensor_incidents.py"),
      ("plugin-isolation",)),
     (("tests/system/known_map_acceptance.py", "tests/system/known_map_site.py", "tests/system/known_map_browser.mjs",
-      "tests/system/known_map_chromium.mjs", "tests/system/known_map_cdp_driver.mjs", "tests/system/chromium_cdp.mjs"),
+      "tests/system/known_map_chromium.mjs", "tests/system/known_map_cdp_driver.mjs", "tests/system/chromium_cdp.mjs",
+      "tests/system/field_browser_tasks.py", "tests/system/field_console_site.py",
+      "tests/system/prelaunch_field_las_site.py", "tests/system/prelaunch_field_browser.mjs"),
      ("planner", "agent-contracts", "core", "motion-world", "ui", "rover-commissioning")),
     (("tests/system/sdd090_native_intents.py","tests/fixtures/sdd090-route-questions.json"), ("planner", "core", "board")),
     (("tests/test_map_texture_pack.py","tests/system/campus_texture_browser.mjs"),("plugin-isolation","campus-world")),
@@ -263,7 +266,8 @@ RULES = [
     (("console/web/review.*","tests/system/review_browser.mjs"), ("ui","console-missions","places")),
     (("console/web/*", "tests/system/console_browser.mjs", "tests/map_console_scan.test.mjs",
       "tests/cockpit_semantics.test.mjs", "tests/human_interaction.test.mjs", "tests/calibration_studio.test.mjs",
-      "tests/console_task_dialog.test.mjs", "tests/console_motion_and_atlas.test.mjs"), ("ui","console-missions")),
+      "tests/console_task_dialog.test.mjs", "tests/console_motion_and_atlas.test.mjs",
+      "tests/console_task_result_workbench.test.mjs"), ("ui","console-missions")),
     (("console/web/theme.css", "console/web/theme.js", "scripts/console_theme_tokens.py",
       "scripts/console_theme_screenshots.mjs", "scripts/console_theme_probe.js",
       "tests/test_console_theme.py"), ("ui",)),
@@ -328,7 +332,9 @@ def selection(files=None):
 class TestSelection(unittest.TestCase):
     def test_known_map_acceptance_consumers(self):
         for filename in ("known_map_acceptance.py", "known_map_site.py", "known_map_browser.mjs", "known_map_chromium.mjs",
-                         "known_map_cdp_driver.mjs","chromium_cdp.mjs"):
+                         "known_map_cdp_driver.mjs", "chromium_cdp.mjs",
+                         "field_browser_tasks.py", "field_console_site.py",
+                         "prelaunch_field_las_site.py", "prelaunch_field_browser.mjs"):
             stages, _ = selection(["tests/system/"+filename])
             self.assertTrue({"planner", "agent-contracts", "core", "motion-world", "console-missions",
                              "places", "ui", "rover-commissioning"} <= set(stages))

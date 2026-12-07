@@ -840,6 +840,12 @@ const InteractionCenter = (() => {
     }
     const detail = rawDetail || '当前任务步骤受阻，需要人工确认现场情况或给出下一步方案。';
     const canRetry = task.can_retry !== undefined ? Boolean(task.can_retry) : true;
+    // Definitively refused pre-dispatch tasks (e.g. missing capability plugin, out-of-scope chat,
+    // negated motion, wrong frame) are presented gracefully by task-result-workbench without a
+    // redundant mid-mission HIL suspension alarm banner.
+    if (task.presentation?.kind === 'boundary' && task.presentation?.zero_motion === true && !canRetry && steps.length === 0) {
+      return null;
+    }
     const options = canRetry ? [{
       id: 'retry_task',
       label: '现场已处理，续办原步骤',
@@ -1637,10 +1643,12 @@ const InteractionCenter = (() => {
       }
       if (task.state === 'PAUSED') pausedTaskIds.add(task.id);
       else pausedTaskIds.delete(task.id);
+      const onMonitor = typeof location !== 'undefined' && /^#?monitor\b/i.test(String(location.hash || ''));
       if (
         !replayActive
         && LIVE_ACTIVE_STATES.has(task.state)
         && !calibrationTask
+        && !onMonitor
         && !autoOpenedTaskIds.has(task.id)
         && !dismissedLiveTaskIds.has(task.id)
       ) {

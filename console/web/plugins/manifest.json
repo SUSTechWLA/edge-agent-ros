@@ -190,6 +190,22 @@
       ],
       "requires": [],
       "styles": []
+    },
+    {
+      "id": "task-result-workbench",
+      "version": "2.0.0",
+      "module": "/task-result-workbench.js",
+      "root": "div",
+      "slots": [
+        "task-result"
+      ],
+      "provides": [
+        "ui.task-result-workbench"
+      ],
+      "requires": [],
+      "styles": [
+        "/task-result-workbench.css"
+      ]
     }
   ]
 }

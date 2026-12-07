@@ -97,3 +97,9 @@ K5 慢调用隔离补充。用同步屏障确认八个独立慢端点均已进�
 ### 2026-12-07 · K1 至 K6 连续签收
 
 第一阶段用同一站点和原始 SQLite 账本跑完五个阶段。标准 Agent 以语义导航 Skill 1.4.0、导航工具 6.2 与路线试算工具 1.1 完成桌面点选和执行。新增对真实浏览器重新输入、503 对账、未结算单帧零速、异步控制权释放的覆盖。现场相同运行方式可通过原任务/操作核对并回退配套组件。命令、每条 AC 对应的测试与未经实车验证的范围见[第一阶段签收报告](../testing/sdd090-known-map-acceptance.md)。[带源码摘要的五阶段原件](../../artifacts/verification/sdd090-known-map/acceptance.json)
+
+### 2026-12-07 · 真实外场 3.32 亿点 LAS 全自然语言与全前端上线前验收（合并原 SDD-091）
+
+- 将原独立外场验收单 `SDD-091` 合并至本规格：使用源自真实外场扫描（`D:\project\外场模型\0.las..3.las`，3.32 亿点 / 11.29 GB）的完整 `56m×56m` 四分区/11 设施地图与 `80,144` 真彩 3D RGB 体素（`3,840` 点/帧真彩点云 + D435 真彩投影 + 真实 WGS84 RTK + 360° 光线投射），在无头 Edge `158.0.4370.45` 中通过真实 CDP 事件执行全量端到端验收（`tests/system/prelaunch_field_las_site.py` + `tests/system/prelaunch_field_browser.mjs`）。
+- 本轮定位并修复 7 项生产缺陷：① `edge_contracts/scene_graph.py` 跨类编号冲突（`1号消防栓` vs `1号充电桩`）、`GATE-E/W` 字母数字 OCR、分区批量与分区名解析；② `plugins/skills/semantic-navigation.skill.json` 升版 `1.5.0`（多站逗号巡访、日常口语动词、英文指令与否定禁行守卫）；③ `agent/planning.py` 补齐口语状态/距离试算、先查状态再导航、前端推荐复合按钮、`planner.negated_motion` 与 `EDGE_INSPECT_MAX_COORD_M`；④ `exploration/survey_session.py` 多站切分与口语前后缀；⑤ `console/web/interaction-center.js` 取消非人工介入时的自动遮挡弹层；⑥ `console/web/app.css` 修复落点弹窗按钮挤压；⑦ `console/web/cockpit.js` 扩展外场 3D 视距与格网裁剪半径。
+- 实测结果：**32 / 32 PASS**（19/19 多样化自然语言任务 / 33 条指令 + 13/13 前端功能模块与真实子页，`0` 碰撞，`0` JS/Console 错误）；交付物见 [上线前完整验收报告](../testing/sdd091-prelaunch-field-acceptance.md)、[browser-acceptance-report.json](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/browser-acceptance-report.json) 与 97.00s H.264 视频 [prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)。

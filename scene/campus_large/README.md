@@ -44,7 +44,7 @@ Windows 也可直接传入带引号的绝对路径，例如 `"D:\robot-data\sim-
 
 先从[校园总览](http://127.0.0.1:8773/?view=3d&place=campus)辨认运动场、树林和教学楼，选择[实测街面](http://127.0.0.1:8773/?view=3d&place=campus_street)观察高层楼群，再切到[教学楼主入口](http://127.0.0.1:8773/?view=3d&place=teaching)、[一层教室](http://127.0.0.1:8773/?view=3d&place=teaching_interior)和[田径场](http://127.0.0.1:8773/?view=3d&place=track)检查局部细节。二维图用于核对道路和场区间距。“机器人附近”定位到当前 ROS 位姿。也可以将三维透视与 Gazebo 的对应固定相机图像并排比较。选择地点只改变相机。[校园二维地图](http://127.0.0.1:8773/?view=2d) · [Gazebo 相机总览](http://127.0.0.1:8780/)
 
-地图可与已有固定激光台站同时运行。给 `run.py map` 加 `--with-lidar` 即可在同一校园网络及 ROS 域启动 `map3d-sensor`。纹理来自仿真资产，局部占据、点云和位姿来自 ROS。两者的来源与范围可以通过图层开关、坐标和拾取读数核查。[设计与验收](../../docs/specs/SDD-027-campus-texture.md)
+地图可与已有固定激光台站同时运行。给 `run.py map` 加 `--with-lidar` 即可在同一校园网络及 ROS 域启动 `map3d-sensor`。纹理来自仿真资产，局部占据、点云和位姿来自 ROS。两者的来源与范围可以通过图层开关、坐标和拾取读数核查。[设计与验收](../../docs/specs/SDD-025-large-campus-world.md)
 
 | 在哪里看 | 读到的内容 | 适用的任务 |
 |---|---|---|

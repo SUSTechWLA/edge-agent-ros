@@ -1,6 +1,6 @@
 # 校园、感知与模型的插件边界
 
-现行世界把体育设施、教学楼和机器人广场放进同一处 TU Delft X 场地。开发者可以切换校园地点、跟随四种机体，并核对测绘道路、位置与关节。下文保留 SDD-025 至 SDD-028 各版的隔离与回退实验，历史尺寸和照片对应各自场景版本。[当前办实验的方法](campus-robot-view.md) · [连通路线规格](../specs/SDD-029-unified-campus.md) · [测绘来源与边界](../../scene/campus_large/real_site_data/README.md)
+现行世界把体育设施、教学楼和机器人广场放进同一处 TU Delft X 场地。开发者可以切换校园地点、跟随四种机体，并核对测绘道路、位置与关节。下文保留 SDD-025 至 SDD-028 各版的隔离与回退实验，历史尺寸和照片对应各自场景版本。[当前办实验的方法](campus-robot-view.md) · [连通路线规格](../specs/SDD-025-large-campus-world.md) · [测绘来源与边界](../../scene/campus_large/real_site_data/README.md)
 
 判断一个需求能否独立迭代，可以分别检查三件事。增加一种设备时要改哪些代码？停止它时哪些运行过程会随之结束？旧任务的结果与公共接口是否仍可验证？dsh 在 Cordis 上通过共享上下文注册服务、事件和可撤销的副作用。本项目把这些原则用在 ROS 订阅、独立容器、配置清单和事件回执上。[dsh 官方架构](https://github.com/deepseek-ai/deepseek-harness/blob/ca33fd6843b205e279c7ccb6cb73a472c78f5760/docs/architecture.md)
 

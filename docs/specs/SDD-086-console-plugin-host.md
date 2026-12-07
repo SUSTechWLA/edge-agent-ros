@@ -81,3 +81,4 @@
 - 2026-12-07 复测：`node --test tests/console_plugin_host.test.mjs` 13 项通过；`python -m unittest tests.test_selection` 28 项通过；`python scripts/check_sdd.py --base main` 通过；`git diff --check` 退出码 0。
 - 2026-12-07 线上实测查出三个单元测试覆盖不到的缺陷并已修复：`refresh()` 在隐藏标签页与清单失败时不重排轮询；`boot()` 创建宿主后未调用 `start()`；默认定时器对象脱离全局接收者，在浏览器内抛 `Illegal invocation`，导致轮询从未启动。已补三项回归测试（`boot` 自动发现、清单失败仍轮询、隐藏标签页仍发现）。
 - 2026-12-07 线上热插拔实测通过（AC-9），证据见 `artifacts/verification/console-plugin-host/`。
+- 2026-12-07 文档收敛并入 `SDD-087`（SDD-087 控制台大模块清单化装载与服务化调用）：SDD-086 交付了页面侧插件宿主，但清单里只有 1 个插件：`external-views`。`index.html` 仍然用 20 个 classic script 标签按固定顺序加载全部大模块，`app.js` 直接消费它们的全局绑定。 可复现输入：把 `console/web/cockpit.js` 的 URL 改成不存在的路径后刷新 `http://127.0.0.1:8921/`。实际结果：`app.js` 的 `ren… 核心条款：AC-1: `kind` 非法、legacy 条目同时给 `module` 与 `script`、legacy 条目带 `slots`、`script` 非根相对 `.js`、`after` 含自身或非法 id、插件数超过 32 | 抛 `ui.man；AC-2: `after` 顺序、`after` 成环、`after` 指向不存在的 id | 依赖先装；成环时剩余条目按声明顺序装载且不拒绝任何插件；未知 id 被忽略 | 同上 | 通过 |

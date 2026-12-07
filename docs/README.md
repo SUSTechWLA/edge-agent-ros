@@ -12,7 +12,7 @@
 | 执行全校数百米多站巡航、LLM 绕楼/跑圈拓扑推理或 `FAST-LIVO2 + RTK` 室内外导航 | [全校超长程多站导航](testing/campus-long-horizon-navigation.md) · [FAST-LIVO2 + 单天线 RTK 融合](testing/fastlivo2-rtk-semantic-fusion.md) · [LLM 拓扑巡圈闭环](testing/llm-topological-patrol.md) |
 | 让机器人在静止或自主换位工位完成相机与雷达标定、时间偏移估计 | [移动四孔板自标定](testing/fixed-rover-calibration.md) · [四孔板与实车采集](testing/four-hole-calibration.md) · [静止棋盘工位](testing/guided-calibration.md) · [软件时间标定](testing/sensor-time-calibration.md) |
 | 看教学楼连续轨迹跟踪、行人动态让行与 ROAM 语义空间代价规划 | [校园平滑导航与日用十服务站](testing/campus-smooth-navigation.md) · [语义场景子图契约](specs/SDD-060-semantic-scene-queries.md) · [ROAM 语义空间代价层](specs/SDD-061-semantic-costmap-corridor.md) |
-| 查看主栈与 49 个分层 Compose 覆盖文件、内核与公共契约边界 | [Docker Compose 分层索引](../compose/README.md) · [内核与契约边界规格](specs/SDD-049-kernel-plugin-boundaries.md) · [仓库结构与文档同步](specs/SDD-062-repo-layout-and-doc-sync.md) |
+| 查看主栈与 49 个分层 Compose 覆盖文件、内核与公共契约边界 | [Docker Compose 分层索引](../compose/README.md) · [内核与契约边界规格](specs/SDD-049-kernel-plugin-boundaries.md) · [仓库结构与文档同步](engineering-governance.md) |
 | 看机器人第一次进入陌生环境怎样选点、在哪儿复查、出故障怎样恢复 | [校园录像与逐步核验](testing/unknown-campus.md) |
 | 给仿真、真机或软件任务按需打开和关闭录制，导出时间线与视频 | [通用录制插件](../task_recorder/README.md) |
 | 看一条真实仿真任务如何下发、运动、遇错、恢复与停车 | [完整任务录像与可点击章节](../artifacts/verification/rover-long-mission/continuous-02/video/index.html) · [原始观测与复现方法](testing/rover-mission-video.md) |
@@ -25,7 +25,7 @@
 | 看懂任务执行、资源占用、停车与重启 | [ROS 接口](v1/interfaces.md) · [任务内核](v1/core.md) · [执行网关](v1/gateway.md) |
 | 给已有系统增加 Tool、Service 或事件消费者 | [插件开发指南](plugin-development.md) · [术语和已实现的扩展点](harness-extensions.md) |
 | 让 Agent 提出工具，检查谁能发布、如何续办原任务 | [插件作者](plugin-authoring.md) · [插件管理](plugin-manager.md) |
-| 让运行中的 Agent 把能力缺口交给设计与编码插件，查每一步为何继续或停止 | [Compose 安装、暂停与取证](plugin-evolution-operations.md) · [设计订阅](specs/SDD-017-plugin-design-watch.md) · [接口快照](specs/SDD-018-design-contracts.md) · [软件编码候选](specs/SDD-019-event-driven-software-author.md) |
+| 让运行中的 Agent 把能力缺口交给设计与编码插件，查每一步为何继续或停止 | [Compose 安装、暂停与取证](plugin-evolution-operations.md) · [设计订阅](specs/SDD-013-plugin-design.md) · [接口快照](specs/SDD-013-plugin-design.md) · [软件编码候选](specs/SDD-014-authored-software-provider.md) |
 | 让新插件记录异常和版本变化，按来源追查事实 | [模块事件总线](module-eventbus.md) · [ROS 消息与归档读取](module-events.md) |
 | 运行巡检、查看人工介入原因或核对失联后的补收 | [Watchdog 手册](watchdog.md) · [故障窗口的实际记录](evidence/watchdog-acceptance.json) |
 | 把 AI 提出的新算法做成可以热装的文本 Tool | [设计草案](specs/SDD-013-plugin-design.md) · [候选、验收和批准发布](specs/SDD-014-authored-software-provider.md) |

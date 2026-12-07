@@ -1,6 +1,6 @@
 # 从能力缺口到插件候选的单机运行手册
 
-用户下发本机暂时无法完成的任务时，`plugin-author` 检查是否能用现有声明表达目标。有依据的拒绝决定会触发 `plugin-design` 生成私有设计。设计选择了现场登记的 `text-transform` 且输入满足编码条件时，`software-author` 可再生成一个受限文本函数及其工具清单。**这条链的自动交付物是待验收的候选包。** 部署者用自己的测试样本核验并批准具体摘要后，才能向 Agent 注册这个工具。原用户任务、实际续办与最终结果各有独立记录。[设计作者](specs/SDD-017-plugin-design-watch.md) · [编码作者](specs/SDD-019-event-driven-software-author.md)
+用户下发本机暂时无法完成的任务时，`plugin-author` 检查是否能用现有声明表达目标。有依据的拒绝决定会触发 `plugin-design` 生成私有设计。设计选择了现场登记的 `text-transform` 且输入满足编码条件时，`software-author` 可再生成一个受限文本函数及其工具清单。**这条链的自动交付物是待验收的候选包。** 部署者用自己的测试样本核验并批准具体摘要后，才能向 Agent 注册这个工具。原用户任务、实际续办与最终结果各有独立记录。[设计作者](specs/SDD-013-plugin-design.md) · [编码作者](specs/SDD-014-authored-software-provider.md)
 
 ## 安装与启停
 
