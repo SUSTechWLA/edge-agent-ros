@@ -639,6 +639,66 @@ class TestAC5EventWakeupAndModuleSplit(unittest.TestCase):
         self.assertIn("if type(self).respond is Handler.respond:", src)
         self.assertIn("self.respond(200, _build_state_snapshot())", src)
 
+    def test_cockpit_cpp_viz_and_observer_snapshot_no_abba_deadlock(self) -> None:
+        """Real Orin NX live catch: _on_cpp_viz must bump_state_version outside cockpit._lock to prevent AB-BA deadlock."""
+        import threading
+        from types import SimpleNamespace
+
+        class FakeObserverNode:
+            def __init__(self) -> None:
+                self.lock = threading.RLock()
+                self._version_lock = threading.Lock()
+                self._state_version = 0
+
+            def bump_state_version(self) -> int:
+                with self._version_lock:
+                    self._state_version += 1
+                    return self._state_version
+
+        node = FakeObserverNode()
+        hub = cockpit_streams.CockpitStreamHub.__new__(cockpit_streams.CockpitStreamHub)
+        hub._node = node
+        hub._lock = threading.Lock()
+        hub._use_cpp_viz = True
+        hub._prefer_cpp_data_plane = True
+        hub._front_lidar_topic = "/livox/front"
+        hub._rear_lidar_topic = "/livox/rear"
+        hub._rgb_topic = ""
+        hub._depth_topic = ""
+        hub._cpp_reader = cockpit_shm.CppVizShmReader()
+
+        msg = SimpleNamespace(data=json.dumps({
+            "schema_version": 1,
+            "local_grid": {"width": 4, "height": 4, "resolution": 0.1, "origin": [0.0, 0.0, 0.0], "cells": [0] * 16},
+        }))
+        errors: list[BaseException] = []
+
+        def writer() -> None:
+            try:
+                for _ in range(400):
+                    hub._on_cpp_viz(msg)
+            except BaseException as exc:
+                errors.append(exc)
+
+        def reader() -> None:
+            try:
+                for _ in range(400):
+                    with node.lock:
+                        _ = hub.latest_cpp_local_grid()
+            except BaseException as exc:
+                errors.append(exc)
+
+        t1 = threading.Thread(target=writer, daemon=True)
+        t2 = threading.Thread(target=reader, daemon=True)
+        t1.start()
+        t2.start()
+        t1.join(timeout=3.0)
+        t2.join(timeout=3.0)
+        self.assertFalse(t1.is_alive(), "writer thread deadlocked in _on_cpp_viz")
+        self.assertFalse(t2.is_alive(), "reader thread deadlocked in latest_cpp_local_grid")
+        self.assertEqual(errors, [])
+        self.assertEqual(node._state_version, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

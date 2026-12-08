@@ -252,8 +252,8 @@ class CockpitStreamHub:
             with self._lock:
                 discovered = self._cpp_reader.ingest_payload(payload, now)
                 self._apply_cpp_topics_locked(discovered)
-                if hasattr(self._node, "bump_state_version"):
-                    self._node.bump_state_version()
+            if hasattr(self._node, "bump_state_version"):
+                self._node.bump_state_version()
 
     def _cpp_data_plane_active_locked(self, now: float) -> bool:
         return self._use_cpp_viz or (self._prefer_cpp_data_plane and self._cpp_reader.is_fresh(now))

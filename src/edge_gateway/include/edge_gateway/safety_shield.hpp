@@ -207,7 +207,7 @@ class SafetyShieldCpp {
         const double cur_dist = std::hypot(in.x_m - in.geofence_anchor_x, in.y_m - in.geofence_anchor_y);
         const double cy = std::cos(in.yaw_rad);
         const double sy = std::sin(in.yaw_rad);
-        const double pred_dt = std::max(0.05, dt);
+        const double pred_dt = std::max(dt, std::max(0.05, cfg_.reaction_time_s));
         const double pred_x = in.x_m + (cy * vx - sy * vy) * pred_dt;
         const double pred_y = in.y_m + (sy * vx + cy * vy) * pred_dt;
         const double pred_dist = std::hypot(pred_x - in.geofence_anchor_x, pred_y - in.geofence_anchor_y);

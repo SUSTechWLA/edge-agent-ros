@@ -112,6 +112,7 @@ class Observer(Node):
         self.moving = None
         self.mode = None
         self.sim_clock = None
+        self._version_lock = threading.Lock()
         self._state_version = 0
         self.state_cache = StateResponseCache()
         self.extra = Observations(self, os.environ.get("EDGE_OBSERVATIONS_DIR","/etc/edge/observations"))
@@ -161,7 +162,7 @@ class Observer(Node):
         return self._state_version
 
     def bump_state_version(self) -> int:
-        with self.lock:
+        with self._version_lock:
             self._state_version += 1
             return self._state_version
 
