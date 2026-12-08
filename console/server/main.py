@@ -261,7 +261,7 @@ class Handler(SimpleHTTPRequestHandler):
             if url.path=="/api/state":
                 cal_avail = bool(os.getenv("EDGE_CALIBRATION_URL"))
                 observe_only = os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1"
-                def _build_state_bytes():
+                def _build_state_snapshot():
                     snapshot = self.observer.snapshot()
                     if cal_avail:
                         snapshot["calibration_status_available"] = True
@@ -270,19 +270,22 @@ class Handler(SimpleHTTPRequestHandler):
                     if hasattr(self.observer, "interactions"):
                         snapshot["interactions"] = self.observer.interactions.summary()
                     snapshot["task_proxy_mode"] = "observe" if observe_only else "agent"
-                    return encode(snapshot).encode("utf-8")
-                cache = getattr(self.observer, "state_cache", None)
-                if cache is not None:
-                    version = getattr(self.observer, "state_version", 0)
-                    cursor = getattr(getattr(self.observer, "history", None), "cursor", None)
-                    body = cache.get_or_build(
-                        version=version,
-                        variant=(cal_avail, observe_only, cursor),
-                        builder=_build_state_bytes,
-                    )
+                    return snapshot
+                if type(self).respond is Handler.respond:
+                    cache = getattr(self.observer, "state_cache", None)
+                    if cache is not None:
+                        version = getattr(self.observer, "state_version", 0)
+                        cursor = getattr(getattr(self.observer, "history", None), "cursor", None)
+                        body = cache.get_or_build(
+                            version=version,
+                            variant=(cal_avail, observe_only, cursor),
+                            builder=lambda: encode(_build_state_snapshot()).encode("utf-8"),
+                        )
+                    else:
+                        body = encode(_build_state_snapshot()).encode("utf-8")
+                    self.send_payload(200, body)
                 else:
-                    body = _build_state_bytes()
-                self.send_payload(200, body)
+                    self.respond(200, _build_state_snapshot())
             elif url.path=="/api/interactions":
                 self.interactions_get(params)
             elif url.path=="/api/live-sensor-frame":

@@ -634,6 +634,50 @@ void test_sdd094_roam_frontier_and_calibration_kernels() {
   expect(max_err < 1e-12 && rms_err < 1e-12, "SDD-094 noiseless 4-hole residual < 1e-12 m");
 }
 
+void test_p14_cloud_coalesce_gate_prevents_period_doubling_and_deadtime() {
+  // 1. Sparse 10 Hz sweeps (< min_full_sweep_points=1200) must NOT halve to 5 Hz.
+  CloudCoalesceGate gate10;
+  std::size_t buffered = 0u;
+  int flushes_10hz = 0;
+  for (int i = 0; i < 20; ++i) {
+    const double t = 1.0 + i * 0.100;
+    if (gate10.should_flush(t, 900u, buffered, 10.0, 1200u, 24000u)) {
+      ++flushes_10hz;
+      buffered = 0u;
+    } else {
+      buffered += 900u;
+    }
+  }
+  expect(flushes_10hz >= 18, "P1-4 sparse 10 Hz sweeps sustain ~10 Hz instead of period-doubling to 5 Hz");
+
+  // 2. High-rate 250 Hz micro-packets with 35 ms processing dead-time still sustain ~10 Hz (not 5-7 Hz).
+  CloudCoalesceGate gate_micro;
+  buffered = 0u;
+  int flushes_micro = 0;
+  std::size_t min_pts_on_flush = 999999u;
+  double t = 0.0;
+  while (t < 2.0) {
+    if (gate_micro.should_flush(t, 100u, buffered, 10.0, 1200u, 24000u)) {
+      ++flushes_micro;
+      min_pts_on_flush = std::min(min_pts_on_flush, buffered + 100u);
+      buffered = 0u;
+      t += 0.035;  // simulate 35 ms single-thread filter + scan processing latency
+    } else {
+      buffered += 100u;
+      t += 0.004;  // 250 Hz micro-packet arrival
+    }
+  }
+  expect(flushes_micro >= 18 && flushes_micro <= 22,
+         "P1-4 250 Hz micro-packets with 35 ms proc time maintain ~10 Hz cadence");
+  expect(min_pts_on_flush >= 1000u,
+         "P1-4 coalescer preserves multi-packet sweep aggregation floor under load");
+
+  // 3. Full sweep (>= 1200 pts) passes through immediately with zero buffering.
+  CloudCoalesceGate gate_full;
+  expect(gate_full.should_flush(0.0, 2000u, 0u, 10.0, 1200u, 24000u),
+         "P1-4 full sweep passes through immediately");
+}
+
 }  // namespace
 
 int main() {
@@ -648,6 +692,7 @@ int main() {
   test_sdd078_cpp_viz_fusion_and_calibration_projection();
   test_sdd080_cpp_local_obstacles_rle_and_fast_astar();
   test_sdd094_roam_frontier_and_calibration_kernels();
+  test_p14_cloud_coalesce_gate_prevents_period_doubling_and_deadtime();
   if (failures > 0) {
     std::cerr << failures << " test(s) failed\n";
     return 1;

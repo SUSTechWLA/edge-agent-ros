@@ -111,6 +111,27 @@ def _extract_idle_totals(doc: dict[str, Any]) -> tuple[float, float]:
     return 0.0, 0.0
 
 
+EXPECTED_REFUSAL_ERROR_CLASSES = frozenset({
+    "expected_refusal",
+    "expected_boundary_refusal",
+    "expected_4xx_refusal",
+})
+
+
+def _extract_raw_and_filtered_lidar_hz(topic_audit: dict[str, Any]) -> tuple[float | None, float]:
+    rates = topic_audit.get("rates_hz") or {}
+    filtered = float(rates.get("/livox/front_filt") or rates.get("/livox/lidar_front/filtered") or 0.0)
+    raw = topic_audit.get("raw_lidar_hz")
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and math.isfinite(float(raw)) and float(raw) > 0:
+        return float(raw), filtered
+    for key, val in rates.items():
+        lk = str(key).lower()
+        if ("/livox/lidar" in lk or lk == "/livox/front_raw") and "filt" not in lk:
+            if isinstance(val, (int, float)) and not isinstance(val, bool) and float(val) > 0:
+                return float(val), filtered
+    return None, filtered
+
+
 def evaluate_orin_benchmark(
     baseline: dict[str, Any],
     candidate: dict[str, Any],
@@ -130,10 +151,26 @@ def evaluate_orin_benchmark(
     cpu_red_pct = round((1.0 - cand_cpu / base_cpu) * 100.0, 2) if base_cpu > 0 else 0.0
     mem_red_pct = round((1.0 - cand_mem / base_mem) * 100.0, 2) if base_mem > 0 else 0.0
 
-    rates = (candidate.get("topic_audit") or {}).get("rates_hz") or {}
+    topic_audit = candidate.get("topic_audit") or {}
+    rates = topic_audit.get("rates_hz") or {}
     scan_hz = float(rates.get("/scan", 0.0))
-    upstream_lidar_hz = float(rates.get("/livox/front_filt", 0.0))
-    scan_pub_cnt = int((candidate.get("topic_audit") or {}).get("scan_publisher_count", 0))
+    raw_lidar_hz, filtered_lidar_hz = _extract_raw_and_filtered_lidar_hz(topic_audit)
+    upstream_lidar_hz = filtered_lidar_hz
+    scan_pub_cnt = int(topic_audit.get("scan_publisher_count", 0))
+
+    if abs(scan_hz - target_scan_hz) <= scan_hz_tolerance:
+        scan_bottleneck = "none"
+    elif raw_lidar_hz is not None:
+        if raw_lidar_hz < (target_scan_hz - scan_hz_tolerance):
+            scan_bottleneck = "upstream_driver"
+        elif filtered_lidar_hz > 0 and filtered_lidar_hz < (target_scan_hz - scan_hz_tolerance):
+            scan_bottleneck = "coalesce_or_filter"
+        else:
+            scan_bottleneck = "scan_fusion"
+    elif filtered_lidar_hz > 0 and abs(scan_hz - filtered_lidar_hz) <= 0.25:
+        scan_bottleneck = "unobserved_raw_upstream_matched_filtered"
+    else:
+        scan_bottleneck = "scan_fusion"
 
     workload = candidate.get("active_workload") or {}
     counters = workload.get("counters") or {}
@@ -144,6 +181,19 @@ def evaluate_orin_benchmark(
     has_classified_errors = (isinstance(error_breakdown, dict)
                              and all(type(v) is int and v >= 0 for v in error_breakdown.values())
                              and sum(error_breakdown.values()) == raw_errors)
+    expected_refusal_count = (
+        sum(v for k, v in error_breakdown.items() if str(k) in EXPECTED_REFUSAL_ERROR_CLASSES)
+        if has_classified_errors else 0
+    )
+    real_failure_count = (raw_errors - expected_refusal_count) if (has_classified_errors and raw_errors is not None) else raw_errors
+    if raw_errors is None:
+        err_status = "NOT_RECORDED"
+    elif raw_errors == 0:
+        err_status = "PASS"
+    elif has_classified_errors and real_failure_count == 0:
+        err_status = "PARTIAL"
+    else:
+        err_status = "FAIL"
 
     route_p95 = float(((workload.get("latencies_ms") or {}).get("route_400x400_ms") or {}).get("p95", math.inf))
     tegra = summarize_tegrastats(tegrastats_lines or [])
@@ -169,8 +219,11 @@ def evaluate_orin_benchmark(
                 else ("PARTIAL" if upstream_lidar_hz > 0 and abs(scan_hz - upstream_lidar_hz) <= 0.25 else "FAIL")
             ),
             "observed_hz": scan_hz,
+            "raw_lidar_hz": raw_lidar_hz,
+            "filtered_lidar_hz": filtered_lidar_hz,
             "upstream_lidar_hz": upstream_lidar_hz,
             "target_hz": target_scan_hz,
+            "bottleneck_stage": scan_bottleneck,
             "note": (
                 "matches_upstream_1_to_1_but_below_target_hz"
                 if abs(scan_hz - target_scan_hz) > scan_hz_tolerance and upstream_lidar_hz > 0 and abs(scan_hz - upstream_lidar_hz) <= 0.25
@@ -199,10 +252,12 @@ def evaluate_orin_benchmark(
             "max_ms": max_route_p95_ms,
         },
         "workload_error_accounting": {
-            "status": ("NOT_RECORDED" if raw_errors is None else
-                       "PASS" if raw_errors == 0 else ("PARTIAL" if has_classified_errors else "FAIL")),
+            "status": err_status,
             "observed_errors": raw_errors,
             "classified": bool(raw_errors == 0 or has_classified_errors),
+            "expected_refusal_count": expected_refusal_count if has_classified_errors else 0,
+            "real_failure_count": real_failure_count,
+            "error_breakdown": dict(error_breakdown) if has_classified_errors else None,
         },
         "board_thermal_and_power": {
             "status": thermal_status,

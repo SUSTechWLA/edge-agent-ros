@@ -178,6 +178,7 @@ RULES = [
       "tests/test_outdoor_gnss_relocalization.py", "tests/system/outdoor_reloc_end_to_end_sim.py",
       "tests/test_orin_nx_consolidation_and_las_field.py", "tests/test_sdd085_edge_consolidation.py",
       "tests/test_sdd090_offline_field_autonomy.py", "tests/test_sdd094_optimizations.py",
+      "tests/test_orin_prelaunch_rectification.py", "scripts/orin_nx_board_benchmark.py",
       "tests/system/real_field_las_orin_nx_sim.py",
       "tests/test_outdoor_resource_accounting.py",
       "navigation/topological_patrol.py", "compose/campus-llm-patrol.yaml",
@@ -691,6 +692,13 @@ class TestSelection(unittest.TestCase):
             {"ui", "console-missions", "places"} <= set(selection(["tests/console_motion_and_atlas.test.mjs"])[0])
         )
         self.assertEqual(selection(["analysis/orin_benchmark_gate.py"])[0], [R])
+        self.assertEqual(selection(["analysis/field_braking_witness.py"])[0], [R])
+        self.assertTrue(
+            {"planner", "board", "rover-commissioning"} <= set(selection(["scripts/orin_nx_board_benchmark.py"])[0])
+        )
+        self.assertTrue(
+            {"planner", "board", "rover-commissioning"} <= set(selection(["tests/test_orin_prelaunch_rectification.py"])[0])
+        )
 
 
 if __name__=="__main__":

@@ -123,3 +123,20 @@ K5 慢调用隔离补充。用同步屏障确认八个独立慢端点均已进�
 五阶段验收保留一份任务账本。在第二个同名消防栓上，必须从结果卡真实点击、经弱网重读到恢复执行，逐项比对选择、HTTP 请求、持久任务、Survey 解析与到达回执的实体和地图修订。独立原生 Gateway 生成停车见证。默认 CI 同时运行全部前端契约，板端部署验证仅渲染配置。实际 Orin NX 的视觉链路、制动与整板负载另行记录。
 
 复测在 12 月 8 日完成。三条反例在默认 planner 与真实浏览器 LAS 站点的独立运动计数均为零。五阶段最终到达误差 0.0426 m，LAS 矩阵 32/32 通过。[验收命令、受理边界与回退](../testing/sdd090-known-map-acceptance.md)
+
+### 2026-12-08 · Orin NX 上车前整改（P1-1 至 P1-4 软件收口与板端门禁）
+
+在 `main@6918104`（含 `SDD-094`）干净基线上，围绕实车放行前的四项阻塞（P1-1～P1-4）补齐全部可在开发机实现并验证的软件契约、静态预检、错误归因与自动化门禁，同时严格区分“开发机回环/桌面已验”与“须在 Orin NX 实板/LingAo 实车完成的现场项”。全程保持 0-LLM 确定性路由、零新包边界违规，严禁手改 `deploy/robot`。
+
+| 编号 | 对应阻塞 | 稳定 AC 判据 | 验证入口 |
+|---|---|---|---|
+| **P1-1a** | 同版 ARM64 部署与恢复 | `scripts/robot.sh` 支持可选 `EDGE_HARDWARE_IMAGE_DIGEST`（`sha256:...`）校验（对照 `RepoDigests`/`Id`），并在 `orin preflight` 与 `orin start` 明确核验：镜像架构为 `linux/arm64`、源码修订 `org.opencontainers.image.revision == EDGE_REVISION`、`EDGE_HARDWARE_AUTONOMY_ACK=1`、6 个外部持久卷齐全，以及 `control-plane` 使用支持 `entity_binding` 的 Python Agent（显式阻断 `EDGE_USE_CPP_SUPERVISOR=1` 或将其静默降级为纯文本导航）。 | `tests/system/orin_deployment_contract.py` |
+| **P1-1b** | 重启/回退账本对账 | 重启并重开同一 `tasks.db` + `survey-maps` + `sessions.json` 卷目录后，可完整读回原任务与 `entity_binding`、已发布地图修订，并按原 `operation_id` 对账，重复提交或唤醒不触发重复底盘派发。 | `tests/system/orin_deployment_contract.py`、`tests/test_orin_prelaunch_rectification.py` |
+| **P1-2a** | 分任务类传感器前置矩阵 | `ros_adapter/graph_inspector.py::evaluate_ros_graph_readiness()` 输出结构化 `task_readiness` 矩阵，将 `known_map_read_query`、`known_map_navigation`、`gnss_wgs84_query` 与 `live_visual_facility_discovery` 的必需/可选传感器清晰拆离；不把 GNSS 或在线视觉检测误设为所有已知地图任务的前置条件；缺定位或 `odom/map` 配准失败时阻断试算与执行；GNSS 不可用时普通状态仍返回有来源且显式标明坐标系的局部坐标。 | `tests/test_orin_prelaunch_rectification.py`、`tests/test_hardware_autonomy_readiness.py` |
+| **P1-2b** | 已有地图导航 vs 现场视觉入图溯源 | 成对验证：① 消费已有发布地图（无 GNSS、无在线视觉提供者，默认 `NullVisualBackend`）完成试算与导航；② 现场视觉入图经 `OfflineFacilitySignBackend` 串联 `stamp_s` + 64 位 `image_sha256` → 多视角确认 → 发布地图 `entity_id` / `map_id` / `map_revision`；缺失图像摘要或单视角未确认时仅保留为未入图候选，绝不冒充已确认实体。 | `tests/test_orin_prelaunch_rectification.py`、`tests/test_sdd090_offline_field_autonomy.py` |
+| **P1-3a** | 暂停与停稳见证工作台对齐 | `console/web/app.js` 将权威 `describeTaskMotionState()` 产出的 `motionInfo` 传入 `task-result-workbench`；处于 `PAUSED` 的运动任务卡片在 5 类反例（单帧 `v=0,w=0` 无网关见证、缺角速度 `w`、里程计过期、控制权仍被占用、旧回执/跨段晚到）下绝不提前宣称“已停稳”，并与原运动面板展示一致的 `operation_id`、`legId` 与核验状态。 | `tests/console_task_result_workbench.test.mjs`、`tests/console_motion_and_atlas.test.mjs` |
+| **P1-3b** | 实车低速制动与原操作见证审计 | 新增确定性实车制动/暂停回执审计器 `analysis/field_braking_witness.py`，强制核验受控低速运行记录中的 `task_id`、`operation_id`、`motion_operation_id`、控制权释放、双轴里程计、物理制动距离、Gateway 停车回执及恢复后到达结果，并拒绝全部 5 类反例。真实 LingAo 物理制动采集留作现场待验。 | `tests/test_orin_prelaunch_rectification.py` |
+| **P1-4a** | 点云微包聚合与三段扫描频率诊断 | 修复 `edge_perception_node` 微包聚合器的周期翻倍与处理耗时死区叠加缺陷（抽离纯 C++20 `CloudCoalesceGate`）；`analysis/orin_benchmark_gate.py` 区分 `raw_lidar_hz`（上游驱动）与 `filtered_lidar_hz`（`/livox/front_filt`）及 `/scan` 三段频率，明确标注降频发生段。 | `src/edge_perception_cpp/test/perception_core_test.cpp`、`tests/test_orin_prelaunch_rectification.py` |
+| **P1-4b** | 并发错误严审与板端压测采集工具 | 收紧 `analysis/orin_benchmark_gate.py` 的 `workload_error_accounting`：仅 `expected_refusal` 归类为预期边界拒绝，任何 `timeout`、`http_503_backpressure`、`resource_starvation`、`connection_error` 或 `unexpected_5xx` 均须明确判 `FAIL` 并输出分类明细；新增零依赖板端压测与 `tegrastats` 同窗采集 CLI `scripts/orin_nx_board_benchmark.py`。实机 Orin NX 全栈同窗跑分留作上板待验。 | `tests/test_orin_prelaunch_rectification.py`、`tests/test_sdd090_offline_field_autonomy.py` |
+
+- **回退入口**：若上板部署需回退，先由运动所有者停稳并按原 `operation_id` 完成在途对账，随后还原上一版 `robot/v*` 镜像与原外部持久卷（`state`/`task-state`/`survey-maps`/`survey-state`/`model-journal`/`calibration-state`），无需迁移 SQLite 账本。

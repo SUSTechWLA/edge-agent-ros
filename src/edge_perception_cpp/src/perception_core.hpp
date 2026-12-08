@@ -1294,4 +1294,72 @@ class WheelGyroFuser {
   std::string reason_{"waiting for fresh wheel odometry"};
 };
 
+// Cadence-preserving point-cloud micro-packet coalescer gate (SDD-085 / P1-4).
+// Prevents both 10 Hz sparse-sweep period doubling (10 Hz -> 5 Hz) and additive
+// processing-time dead-time (window_s + proc_time -> 4.98 Hz) while maintaining
+// a minimum micro-packet accumulation window under heavy load.
+struct CloudCoalesceGate {
+  bool has_rx{false};
+  double last_rx_s{0.0};
+  bool has_emitted{false};
+  double last_emit_s{0.0};
+  double window_start_s{0.0};
+  double target_wait_s{0.0};
+
+  void reset() noexcept {
+    has_rx = false;
+    last_rx_s = 0.0;
+    has_emitted = false;
+    last_emit_s = 0.0;
+    window_start_s = 0.0;
+    target_wait_s = 0.0;
+  }
+
+  // Decide whether adding `msg_pts` onto `buffered_pts` at `now_s` should flush now.
+  // Returns true when the current packet (or buffer + packet) should be processed immediately.
+  bool should_flush(
+      double now_s,
+      std::size_t msg_pts,
+      std::size_t buffered_pts,
+      double coalesce_hz,
+      std::size_t min_full_sweep_points,
+      std::size_t max_coalesced_points) noexcept {
+    const double inter_pkt_s = has_rx ? std::max(0.0, now_s - last_rx_s) : 0.0;
+    last_rx_s = now_s;
+    has_rx = true;
+
+    if (coalesce_hz <= 0.0 || (buffered_pts == 0u && msg_pts >= min_full_sweep_points)) {
+      has_emitted = true;
+      last_emit_s = now_s;
+      return true;
+    }
+
+    const double window_s = 1.0 / coalesce_hz;
+    if (buffered_pts == 0u) {
+      // Discrete sweeps arriving near target rate (~10 Hz) with fewer than min_full_sweep_points
+      // must pass through instead of waiting an extra frame and halving rate to 5 Hz.
+      if (has_emitted && inter_pkt_s >= 0.5 * window_s && (now_s - last_emit_s) >= 0.88 * window_s) {
+        has_emitted = true;
+        last_emit_s = now_s;
+        return true;
+      }
+      window_start_s = now_s;
+      if (has_emitted) {
+        const double since_emit_s = std::max(0.0, now_s - last_emit_s);
+        target_wait_s = std::clamp(window_s - since_emit_s, 0.35 * window_s, 0.88 * window_s);
+      } else {
+        target_wait_s = 0.88 * window_s;
+      }
+    }
+
+    const std::size_t total_pts = buffered_pts + msg_pts;
+    if ((now_s - window_start_s) >= target_wait_s || total_pts >= max_coalesced_points) {
+      has_emitted = true;
+      last_emit_s = now_s;
+      return true;
+    }
+    return false;
+  }
+};
+
 }  // namespace edge_perception

@@ -26,6 +26,30 @@ check_image() {
     echo "Image/source revision mismatch ($actual vs $EDGE_REVISION). Build this release first." >&2
     exit 2
   fi
+  if [ -n "${EDGE_HARDWARE_IMAGE_DIGEST:-}" ]; then
+    digests=$(docker image inspect "$EDGE_HARDWARE_IMAGE" --format '{{.Id}} {{range .RepoDigests}}{{.}} {{end}}')
+    case " $digests " in
+      *"$EDGE_HARDWARE_IMAGE_DIGEST"*) ;;
+      *)
+        echo "Image digest mismatch ($digests vs $EDGE_HARDWARE_IMAGE_DIGEST). Refusing unverified image." >&2
+        exit 2
+        ;;
+    esac
+  fi
+}
+check_orin_agent_mode() {
+  agent_mode=${EDGE_AGENT_MODE:-python_embedded_control_plane}
+  if [ "${EDGE_USE_CPP_SUPERVISOR:-0}" = 1 ] || [ "$agent_mode" != python_embedded_control_plane ]; then
+    echo "Orin structured map entity_binding requires Python Agent (python_embedded_control_plane via scripts/embedded_control_plane.py); C++ Supervisor mode ($agent_mode) is blocked and will not silently degrade to text navigation." >&2
+    exit 2
+  fi
+}
+check_arm64_platform() {
+  platform=$(docker image inspect "$EDGE_HARDWARE_IMAGE" --format '{{.Os}}/{{.Architecture}}')
+  if [ "$platform" != linux/arm64 ]; then
+    echo "The Orin site requires a linux/arm64 image, found $platform." >&2
+    exit 2
+  fi
 }
 case "$action" in
   orin)
@@ -37,19 +61,35 @@ case "$action" in
         set -- config "$@" ;;
       status) set -- ps "$@" ;;
       stop) set -- stop ;;
+      preflight)
+        observe_only=0
+        if [ "${1:-}" = "--observe-only" ]; then
+          observe_only=1
+          shift
+        fi
+        if [ "$observe_only" != 1 ] && [ "${EDGE_HARDWARE_AUTONOMY_ACK:-0}" != 1 ]; then
+          echo 'Orin attended motion requires EDGE_HARDWARE_AUTONOMY_ACK=1 after handover. Pass --observe-only for static preflight without motion acknowledgement.' >&2
+          exit 2
+        fi
+        check_image
+        check_arm64_platform
+        check_orin_agent_mode
+        docker compose --project-directory . -f compose/orin-nx-embedded.yaml config --quiet
+        digest_checked=false
+        if [ -n "${EDGE_HARDWARE_IMAGE_DIGEST:-}" ]; then digest_checked=true; fi
+        printf '{"passed":true,"recipe":"compose/orin-nx-embedded.yaml","image":"%s","platform":"%s","revision":"%s","digest_checked":%s,"agent_mode":"python_embedded_control_plane","agent_entrypoint":"scripts/embedded_control_plane.py","entity_binding_supported":true,"ack":"%s"}\n' \
+          "$EDGE_HARDWARE_IMAGE" "$platform" "$EDGE_REVISION" "$digest_checked" "${EDGE_HARDWARE_AUTONOMY_ACK:-0}"
+        exit 0 ;;
       start)
         if [ "${EDGE_HARDWARE_AUTONOMY_ACK:-0}" != 1 ]; then
           echo 'Orin attended motion requires EDGE_HARDWARE_AUTONOMY_ACK=1 after handover. Use observe for read-only startup.' >&2
           exit 2
         fi
         check_image
-        platform=$(docker image inspect "$EDGE_HARDWARE_IMAGE" --format '{{.Os}}/{{.Architecture}}')
-        if [ "$platform" != linux/arm64 ]; then
-          echo "The Orin site requires a linux/arm64 image, found $platform." >&2
-          exit 2
-        fi
+        check_arm64_platform
+        check_orin_agent_mode
         set -- up -d ;;
-      *) echo 'Usage: sh scripts/robot.sh orin [config|status|start|stop]' >&2; exit 2 ;;
+      *) echo 'Usage: sh scripts/robot.sh orin [config|preflight|status|start|stop]' >&2; exit 2 ;;
     esac
     exec docker compose --project-directory . -f compose/orin-nx-embedded.yaml "$@" ;;
   plugins) check_image; exec sh scripts/robot-plugins.sh "$@" ;;

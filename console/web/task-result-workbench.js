@@ -281,6 +281,35 @@ function statusPresentationContradicted(rawPres, steps) {
   return false;
 }
 
+// Truth guard 4 (P1-3): A PAUSED motion task can NEVER claim "已停稳" unless authoritative describeTaskMotionState confirms stopped.
+function pausedMotionContradicted(rawPres, state, hasMotionTool, motionInfo) {
+  if (state !== 'PAUSED' || !hasMotionTool) return false;
+  if (motionInfo?.motionStatus === 'stopped') return false;
+  const serialized = JSON.stringify({ h: rawPres?.headline, b: rawPres?.blocks });
+  return /已停稳|底盘已静止停稳|安全停稳/.test(serialized);
+}
+
+function buildPauseWitnessBlock(motionInfo) {
+  const stopped = motionInfo?.motionStatus === 'stopped';
+  const moving = motionInfo?.motionStatus === 'moving';
+  const items = [
+    { key: '任务派发状态', value: motionInfo?.dispatchText || '已停止派发新步骤', tone: 'warn' },
+    {
+      key: '实时里程计状态',
+      value: motionInfo?.liveOdometryText || '当前物理运动状态未知，等待新鲜的线速度和角速度',
+      tone: moving ? 'danger' : (stopped ? 'ok' : 'warn'),
+    },
+    {
+      key: '原操作停稳见证',
+      value: motionInfo?.operationWitnessText || '停稳见证未知（以原运动面板与控制器为准）',
+      tone: stopped ? 'ok' : 'warn',
+    },
+  ];
+  if (motionInfo?.operationId) items.push({ key: '原操作 ID', value: motionInfo.operationId, mono: true });
+  if (motionInfo?.legId) items.push({ key: '关联运动段', value: motionInfo.legId, mono: true });
+  return { type: 'kv_list', title: '暂停与停稳核验（同源权威回执）', items };
+}
+
 // Compact single-owner legacy builders (used ONLY when server did not attach a valid edge.task_presentation.v1 payload).
 function buildStatusFallback(ev, snapshot) {
   const x = fin(ev.x) ? ev.x : null;
@@ -422,6 +451,7 @@ export function normalizePresentation(task, snapshot = null, opts = {}) {
   const defaultTitle = queryText ? `「${queryText}」` : `任务 ${taskId}`;
   const stepperBlock = buildStepperBlock(task, steps, isError);
   const liveCaps = opts?.capabilities || null;
+  const motionInfo = opts?.motionInfo || null;
 
   // 1. Authoritative server/plugin edge.task_presentation.v1 pass-through with lightweight truth guards.
   let rawPres = task.presentation?.schema === PRESENTATION_SCHEMA ? task.presentation : null;
@@ -437,8 +467,9 @@ export function normalizePresentation(task, snapshot = null, opts = {}) {
   const serverMotionValid = !isError || motionStatus === 'confirmed_zero' ||
     (['recovery_required', 'motion_fault'].includes(rawPres?.kind) && !rawPres?.zero_motion);
   const serverStatusValid = rawPres?.kind !== 'status_query' || !statusPresentationContradicted(rawPres, steps);
+  const serverPausedValid = !pausedMotionContradicted(rawPres, state, hasMotionTool, motionInfo);
 
-  if (rawPres && serverMotionValid && serverStatusValid) {
+  if (rawPres && serverMotionValid && serverStatusValid && serverPausedValid) {
     let blocks = (Array.isArray(rawPres.blocks) ? rawPres.blocks : []).slice(0, 12).map(b => ({ ...b }));
     // Truth guard 3: Strip stale capability suggestion chips when no live capabilities are verified.
     if (rawPres.kind === 'boundary' && blocks.some(b => b?.type === 'choice_chips')) {
@@ -448,6 +479,9 @@ export function normalizePresentation(task, snapshot = null, opts = {}) {
         : blocks.filter(b => b?.type !== 'choice_chips');
     }
     if (!blocks.some(b => b?.type === 'stepper')) blocks.unshift(stepperBlock);
+    if (state === 'PAUSED' && hasMotionTool && motionInfo) {
+      blocks.push(buildPauseWitnessBlock(motionInfo));
+    }
     const actions = (Array.isArray(rawPres.actions) ? rawPres.actions : []).slice(0, 8).map(sanitizeAction).filter(Boolean);
     const overlay = normalizeMapOverlay(rawPres.map_overlay, taskId);
     const safeZeroMotion = Boolean(rawPres.zero_motion) && motionStatus === 'confirmed_zero';
@@ -616,6 +650,14 @@ export function normalizePresentation(task, snapshot = null, opts = {}) {
     items.push({ label: '步骤进度', value: `${done} / ${steps.length} 步`, mono: true, tone: state === 'SUCCEEDED' ? 'ok' : 'info' });
     blocks.push({ type: 'metrics', columns: Math.min(4, Math.max(2, items.length)), items });
     if (steps.length >= 2) blocks.push({ type: 'gauge_list', items: [{ label: '任务步骤完成度', value_text: `${done} / ${steps.length} 步`, ratio: done / steps.length, tone: done === steps.length ? 'ok' : 'info' }] });
+    if (state === 'PAUSED' && hasMotionTool) {
+      blocks.push(buildPauseWitnessBlock(motionInfo));
+      if (motionInfo?.motionStatus !== 'stopped' && (!headline || /已停稳|底盘已静止停稳|安全停稳/.test(headline))) {
+        headline = motionInfo?.motionStatus === 'moving'
+          ? '已停止派发新步骤，但底盘仍在移动，请等待实时速度归零与控制器停稳见证'
+          : '已停止派发新步骤；底盘停稳状态待实时双分量速度与控制器原操作见证核实';
+      }
+    }
   } else if (steps.length) {
     blocks.push(...introspectEvidenceBlocks(steps.at(-1)?.evidence, category));
   }
@@ -986,7 +1028,10 @@ export function apply(ctx) {
     lastContext = context;
     if (!task) { clearPreview(false); lastModel = null; lastRenderSig = ''; root.replaceChildren(); root.hidden = true; return null; }
     if (lastModel?.taskId && lastModel.taskId !== task.id) { collapsed = false; showJson = false; dismissedPreviewTaskId = null; }
-    const model = normalizePresentation(task, context.snapshot || null, { capabilities: context.capabilities || null });
+    const model = normalizePresentation(task, context.snapshot || null, {
+      capabilities: context.capabilities || null,
+      motionInfo: context.motionInfo || null,
+    });
     lastModel = model;
     const expected = model?.map_overlay?.map_ref;
     const current = context.snapshot?.publication?.map_ref;

@@ -459,7 +459,7 @@ class TestAC4PresentationSlimming(unittest.TestCase):
         self.assertLess(len(js_lines), 1100, f"expected slimmed JS (<1100 lines vs prior 1356), got {len(js_lines)}")
         manifest = json.loads((ROOT / "console/web/plugins/manifest.json").read_text(encoding="utf-8"))
         trw = next(p for p in manifest["plugins"] if p["id"] == "task-result-workbench")
-        self.assertEqual(trw["version"], "2.3.0")
+        self.assertGreaterEqual(tuple(int(x) for x in trw["version"].split(".")), (2, 3, 0))
 
         # Verify authoritative server status_query & route_preview pass directly with source='server'
         probe = r"""
@@ -633,6 +633,11 @@ class TestAC5EventWakeupAndModuleSplit(unittest.TestCase):
                     self.assertFalse(any(a.name.startswith("rclpy") for a in node.names), rel)
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     self.assertFalse(node.module.startswith("rclpy"), rel)
+
+    def test_console_state_handler_preserves_subclass_respond_override(self) -> None:
+        src = (ROOT / "console/server/main.py").read_text(encoding="utf-8")
+        self.assertIn("if type(self).respond is Handler.respond:", src)
+        self.assertIn("self.respond(200, _build_state_snapshot())", src)
 
 
 if __name__ == "__main__":

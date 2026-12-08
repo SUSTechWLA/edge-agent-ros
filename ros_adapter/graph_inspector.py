@@ -308,6 +308,133 @@ def evaluate_ros_graph_readiness(
     if isinstance(loc_status, dict):
         normalized_loc = dict(loc_status, mode=normalize_localization_mode(loc_status.get("mode")))
 
+    semantic_topic = require_semantic_topic or "/edge/semantic/observation"
+    sem_info = topics.get(semantic_topic, {})
+    sem_pub_cnt = sem_info.get("publisher_count", 0)
+    sem_types = set(sem_info.get("types") or [])
+    semantic_provider_ready = sem_pub_cnt == 1 and (not sem_types or sem_types == {"std_msgs/msg/String"})
+
+    gnss_candidates = ("/rtk/gngga", "/fix", "/gps/fix", "/gnss/fix", "/navsat/fix")
+    active_gnss = [t for t in gnss_candidates if topics.get(t, {}).get("publisher_count", 0) > 0]
+    loc_gnss_valid = None
+    if isinstance(normalized_loc, dict):
+        if "gnss_valid" in normalized_loc:
+            loc_gnss_valid = bool(normalized_loc.get("gnss_valid"))
+        elif "fix_quality" in normalized_loc and isinstance(normalized_loc.get("fix_quality"), int):
+            loc_gnss_valid = normalized_loc["fix_quality"] >= 1
+    gnss_ready = bool(active_gnss) and (loc_gnss_valid is not False)
+
+    rgb_topics = [
+        t for t, meta in topics.items()
+        if meta.get("publisher_count", 0) > 0
+        and any(k in t.lower() for k in ("color/image", "rgb/image", "/camera/image"))
+    ]
+    depth_topics = [
+        t for t, meta in topics.items()
+        if meta.get("publisher_count", 0) > 0
+        and any(k in t.lower() for k in ("depth", "aligned_depth"))
+        and "camera_info" not in t.lower()
+    ]
+    cam_info_topics = [
+        t for t, meta in topics.items()
+        if meta.get("publisher_count", 0) > 0 and "camera_info" in t.lower()
+    ]
+    camera_provenance_ready = bool(rgb_topics) and bool(depth_topics) and bool(cam_info_topics)
+
+    aligned_flag = normalized_loc.get("aligned") if isinstance(normalized_loc, dict) and "aligned" in normalized_loc else None
+    qos_error_topics = {x.get("topic") for x in issues if x.get("category") == "qos_mismatch"}
+    odom_ok = bool(active_odom) and not any(t in qos_error_topics for t in active_odom)
+    scan_ok = scan_info.get("publisher_count", 0) > 0 and scan_topic not in qos_error_topics
+    grid_ok = (not require_map_topic) or (bool(topic_checks.get("local_grid", {}).get("active")) and not any(
+        t in qos_error_topics for t in (topic_checks.get("local_grid", {}).get("active") or ())
+    ))
+    tf_ok = (not require_tf) or (tf_pub_cnt > 0 or bool(tf_links))
+
+    read_missing: list[str] = []
+    if not odom_ok:
+        read_missing.append("fresh_odometry_pose")
+    if aligned_flag is False:
+        read_missing.append("odom_map_alignment")
+
+    nav_missing: list[str] = []
+    if not odom_ok:
+        nav_missing.append("fresh_odometry_pose")
+    if not scan_ok:
+        nav_missing.append("obstacle_scan")
+    if not grid_ok:
+        nav_missing.append("local_occupancy_grid")
+    if not tf_ok:
+        nav_missing.append("tf_extrinsics")
+    if aligned_flag is False:
+        nav_missing.append("odom_map_alignment")
+
+    gnss_missing: list[str] = []
+    if not active_gnss:
+        gnss_missing.append("gnss_topic_publisher")
+    if loc_gnss_valid is False:
+        gnss_missing.append("valid_gnss_fix")
+
+    visual_missing: list[str] = []
+    if not odom_ok:
+        visual_missing.append("fresh_odometry_pose")
+    if not rgb_topics:
+        visual_missing.append("camera_rgb_image")
+    if not depth_topics:
+        visual_missing.append("camera_aligned_depth")
+    if not cam_info_topics:
+        visual_missing.append("camera_calibration_info")
+    if not semantic_provider_ready:
+        visual_missing.append("unique_semantic_observation_provider")
+
+    task_readiness: dict[str, dict[str, Any]] = {
+        "known_map_read_query": {
+            "ready": len(read_missing) == 0,
+            "required_sensors": ["odometry"],
+            "optional_sensors": ["odom_map_alignment_if_map_frame"],
+            "not_required_sensors": ["gnss", "live_visual_detector", "scan"],
+            "missing": read_missing,
+        },
+        "known_map_navigation": {
+            "ready": len(nav_missing) == 0,
+            "required_sensors": ["odometry", "scan", "local_occupancy_grid"],
+            "optional_sensors": ["odom_map_alignment_if_map_frame", "gnss_outdoor_reloc"],
+            "not_required_sensors": ["gnss", "live_visual_detector"],
+            "missing": nav_missing,
+        },
+        "gnss_wgs84_query": {
+            "ready": gnss_ready,
+            "required_sensors": ["gnss_rtk_fix"],
+            "not_required_sensors": ["live_visual_detector"],
+            "active_topics": active_gnss,
+            "fallback_when_unavailable": "sourced_local_pose_with_explicit_frame" if odom_ok else "pose_unavailable",
+            "missing": gnss_missing,
+        },
+        "live_visual_facility_discovery": {
+            "ready": len(visual_missing) == 0,
+            "required_sensors": [
+                "odometry",
+                "camera_rgb_image",
+                "camera_aligned_depth",
+                "camera_calibration_info",
+                "unique_semantic_observation_provider",
+            ],
+            "not_required_sensors": ["gnss"],
+            "semantic_topic": semantic_topic,
+            "semantic_publisher_count": sem_pub_cnt,
+            "camera_provenance_ready": camera_provenance_ready,
+            "provenance_chain": [
+                "image_sha256",
+                "stamp_s",
+                "multi_view_confirmation",
+                "entity_id",
+                "map_id",
+                "map_revision",
+            ],
+            "fallback_when_unavailable": "unmapped_candidates_only",
+            "missing": visual_missing,
+        },
+    }
+
     blocking = [x for x in issues if x["severity"] == "error"]
     return {
         "schema_version": 1,
@@ -318,6 +445,7 @@ def evaluate_ros_graph_readiness(
         "slam_adapter": slam_adapter_summary,
         "localization_status": normalized_loc,
         "topic_checks": topic_checks,
+        "task_readiness": task_readiness,
         "readiness_scope": "ros_graph",
         "service_checks": service_checks,
         "tf_checks": tf_checks,

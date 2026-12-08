@@ -432,6 +432,7 @@ class EdgePerceptionNode final : public rclcpp::Node {
     uint32_t coalesce_point_step{0u};
     bool coalesce_bigendian{false};
     SteadyClock::time_point coalesce_start_mono{};
+    edge_perception::CloudCoalesceGate coalesce_gate{};
   };
 
   bool future_stamp(double t) const noexcept {
@@ -614,35 +615,47 @@ class EdgePerceptionNode final : public rclcpp::Node {
         (msg.point_step > 0u) ? (msg.data.size() / static_cast<std::size_t>(msg.point_step)) : 0u;
 
     std::span<const uint8_t> cloud_bytes(msg.data.data(), msg.data.size());
+    const double now_mono_s = std::chrono::duration<double>(t0.time_since_epoch()).count();
     if (cloud_coalesce_hz_ > 0.0 && msg.point_step > 0u &&
         (msg_pts < min_full_sweep_points_ || st.coalesce_points > 0u)) {
       if (st.coalesce_points > 0u &&
           (st.coalesce_point_step != msg.point_step || st.coalesce_bigendian != msg.is_bigendian)) {
         st.coalesce_bytes.clear();
         st.coalesce_points = 0u;
+        st.coalesce_gate.reset();
       }
-      if (st.coalesce_points == 0u) {
-        st.coalesce_start_mono = t0;
-        st.coalesce_point_step = msg.point_step;
-        st.coalesce_bigendian = msg.is_bigendian;
-        st.coalesce_bytes.reserve(max_coalesced_points_ * static_cast<std::size_t>(msg.point_step));
+      const std::size_t buffered_before = st.coalesce_points;
+      const bool flush_now = st.coalesce_gate.should_flush(
+          now_mono_s, msg_pts, buffered_before,
+          cloud_coalesce_hz_, min_full_sweep_points_, max_coalesced_points_);
+      if (buffered_before == 0u && flush_now) {
+        // Discrete sweep already at target cadence: zero-copy passthrough.
+      } else {
+        if (st.coalesce_points == 0u) {
+          st.coalesce_start_mono = t0;
+          st.coalesce_point_step = msg.point_step;
+          st.coalesce_bigendian = msg.is_bigendian;
+          st.coalesce_bytes.reserve(max_coalesced_points_ * static_cast<std::size_t>(msg.point_step));
+        }
+        const std::size_t room_pts =
+            (st.coalesce_points < max_coalesced_points_) ? (max_coalesced_points_ - st.coalesce_points) : 0u;
+        const std::size_t copy_pts = std::min(msg_pts, room_pts);
+        if (copy_pts > 0u) {
+          const std::size_t copy_bytes = copy_pts * static_cast<std::size_t>(msg.point_step);
+          st.coalesce_bytes.insert(st.coalesce_bytes.end(), msg.data.begin(),
+                                   msg.data.begin() + static_cast<std::ptrdiff_t>(copy_bytes));
+          st.coalesce_points += copy_pts;
+          st.packets_coalesced += 1u;
+        }
+        if (!flush_now) {
+          return;
+        }
+        cloud_bytes = std::span<const uint8_t>(st.coalesce_bytes.data(), st.coalesce_bytes.size());
       }
-      const std::size_t room_pts =
-          (st.coalesce_points < max_coalesced_points_) ? (max_coalesced_points_ - st.coalesce_points) : 0u;
-      const std::size_t copy_pts = std::min(msg_pts, room_pts);
-      if (copy_pts > 0u) {
-        const std::size_t copy_bytes = copy_pts * static_cast<std::size_t>(msg.point_step);
-        st.coalesce_bytes.insert(st.coalesce_bytes.end(), msg.data.begin(),
-                                 msg.data.begin() + static_cast<std::ptrdiff_t>(copy_bytes));
-        st.coalesce_points += copy_pts;
-        st.packets_coalesced += 1u;
-      }
-      const double window_s = 1.0 / cloud_coalesce_hz_;
-      if (elapsed_s(st.coalesce_start_mono, t0) < window_s &&
-          st.coalesce_points < max_coalesced_points_) {
-        return;
-      }
-      cloud_bytes = std::span<const uint8_t>(st.coalesce_bytes.data(), st.coalesce_bytes.size());
+    } else if (msg.point_step > 0u) {
+      // Keep gate cadence anchored during full-sweep zero-copy passthrough.
+      (void)st.coalesce_gate.should_flush(
+          now_mono_s, msg_pts, 0u, cloud_coalesce_hz_, min_full_sweep_points_, max_coalesced_points_);
     }
 
     std::vector<edge_perception::FieldDesc> fields;

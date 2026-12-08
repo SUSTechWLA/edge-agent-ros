@@ -84,6 +84,7 @@ function syncMonitorTaskBanner(){
   wb?.update?.(taskRecord,{
     snapshot:{...displayed(),publication:liveOk ? atlas?.getPublishedMap?.() : null},
     capabilities:liveOk && Date.now()-capabilitiesReadAt<15000 ? cachedCapabilities : null,
+    motionInfo:describeTaskMotionState(taskRecord, liveOk?displayed():null, motionMission),
     writesEnabled:taskWritesEnabled(),
     onPrefill:(text,binding)=>openPrefilledTaskDialog(text,binding),
     onOpenSensor:id=>svc('ui.cockpit')?.openSensorPopover?.(id),

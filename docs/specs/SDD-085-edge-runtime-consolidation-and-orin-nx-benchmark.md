@@ -90,3 +90,8 @@
 - 2026-12-07：补充 AC-4。整板热功耗判断需要有效温度与功耗观测；只有 RAM 或缺少其中一类时必须给出失败原因。缺样不生成虚拟温度或功耗读数。
 
 AC-4 复测覆盖仅 RAM、仅有温度、仅有输入功耗和正常完整样本。传入日志但缺少有效温度或输入功耗时，`board_thermal_and_power.status` 为 `FAIL`，`missing_fields` 给出 `peak_temp_c`、`peak_power_mw` 中的缺项。未提供板端日志的历史审计显示 `NOT_RECORDED`。本次使用可复跑样本，没有新增 Orin NX 随车温度或功耗测量。[门禁](../../analysis/orin_benchmark_gate.py) · [AC-6 回归](../../tests/test_sdd090_offline_field_autonomy.py)
+
+- **2026-12-08（P1-4 上车前性能与错误归因整改）**：
+  1. 定位并修复 `src/edge_perception_cpp/src/edge_perception_node.cpp` 中 `cloud_coalesce_hz` 的周期翻倍与处理耗时死区叠加缺陷（抽象为纯 C++20 `CloudCoalesceGate` 置于 `perception_core.hpp` 并补充单元测试 `perception_core_test.cpp`）：原实现在每次发送清空后以新包到达时刻 `t0` 重置 `coalesce_start_mono` 且无抖动容差，导致 10 Hz 稀疏帧必 2 帧并 1 帧掉至 `5.0 Hz`，高频微包在单线程处理耗时下叠加 `window_s + proc_time` 掉至 `2.99~4.98 Hz`；新实现基于 `last_emit_mono` 锚定节拍、识别已达标离散帧直通并在高频微包下保留 `0.35 * window_s` 最小聚合窗口，消除无谓翻倍降频；
+  2. 升级 `analysis/orin_benchmark_gate.py`：① 在 `scan_rate_hz` 中分离 `raw_lidar_hz`（如 `/livox/lidar_*`）、`filtered_lidar_hz`（`/livox/front_filt`）与 `/scan` 三段，精准判定降频段（上游驱动 vs 聚合滤波 vs `/scan` 融合）；② 收紧 `workload_error_accounting`，将 `error_breakdown` 划分为 `expected_refusal` 与真实故障类（`timeout`、`http_503_backpressure`、`resource_starvation`、`connection_error`、`unexpected_5xx`），任何真实故障计数 `> 0` 必须判 `FAIL` 而非 `PARTIAL`；
+  3. 新增确定性、零第三方依赖的板端压测与同窗 `tegrastats` 采集脚本 [scripts/orin_nx_board_benchmark.py](../../scripts/orin_nx_board_benchmark.py)，供 Orin NX 实板在同时运行 SLAM、视觉、Agent、导航与驾驶舱时一次性输出可由 `analysis/orin_benchmark_gate.py` 审计的原件。本轮在 Windows 开发机完成全部门禁与脚本回归，实机 Orin NX 同窗复测（含 `FAST-LIVO2` / 视觉 / 实采 `tegrastats`）标为上板待验。

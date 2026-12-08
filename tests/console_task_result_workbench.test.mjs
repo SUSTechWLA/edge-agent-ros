@@ -672,3 +672,69 @@ test('SDD-092 truthiness regressions: dispatched timeout != zero_motion, no cros
   assert.ok(derivedChips.some(c => c.label === '前往 实验室门口' && c.entity_binding?.entity_id === 'poi-lab'));
   assert.equal(derivedChips.some(c => /中心开阔广场|消防栓/.test(c.label)), false);
 });
+
+test('SDD-092 P1-3: PAUSED motion workbench card refuses premature stopped claim across all 5 counterexamples', async () => {
+  const { bootAppSandbox } = await import('./system/known_map_browser.mjs');
+  const { sandbox } = bootAppSandbox();
+  await new Promise(r => setImmediate(r));
+
+  const pausedTask = {
+    id: 'task-pause-p13',
+    state: 'PAUSED',
+    text: '前往东侧大门',
+    detail: '任务已安全停稳',
+    presentation: {
+      schema: 'edge.task_presentation.v1',
+      kind: 'navigation',
+      tone: 'ok',
+      category: '语义导航',
+      headline: '底盘已静止停稳',
+      blocks: [{ type: 'callout', tone: 'ok', text: '已停稳' }],
+      actions: [],
+    },
+    steps: [{ tool: 'navigate_survey_place', status: 'RUNNING', operation_id: 'task-pause-p13/step/1' }],
+  };
+  const leg = 'leg-p13/1';
+  const validWitness = {
+    source: 'edge.gateway', verified: true, task_id: pausedTask.id,
+    tool_operation_id: pausedTask.steps[0].operation_id, operation_id: leg,
+    gateway_operation_id: `${leg}/waypoint/1`, stamp_ns: '123456789', quiet_samples: 5,
+  };
+  const mission = {
+    task_id: pausedTask.id, operation_id: pausedTask.steps[0].operation_id,
+    motion_operation_id: leg, stop_witness: validWitness,
+  };
+  const quietSnap = {
+    sources: {
+      odom: { fresh: true, stamp_s: 127.4, data: { v: 0.0, w: 0.0 } },
+      operation: { fresh: true, data: { id: '' } },
+    },
+  };
+
+  // All 5 P1-3 counterexamples MUST prevent premature "已停稳" in task-result-workbench:
+  const counterexamples = [
+    ['single_frame_zero_without_witness', quietSnap, null],
+    ['missing_angular_velocity_w', { sources: { odom: { fresh: true, stamp_s: 127.4, data: { v: 0 } }, operation: { fresh: true, data: { id: '' } } } }, mission],
+    ['stale_odometry', { sources: { odom: { fresh: false, stamp_s: 120.0, data: { v: 0, w: 0 } }, operation: { fresh: true, data: { id: '' } } } }, mission],
+    ['authority_still_occupied', { ...quietSnap, sources: { ...quietSnap.sources, operation: { fresh: true, data: { id: `${leg}/waypoint/1` } } } }, mission],
+    ['late_or_mismatched_leg_receipt', quietSnap, { ...mission, motion_operation_id: 'leg-p13/2' }],
+  ];
+  for (const [label, snap, miss] of counterexamples) {
+    const motionInfo = sandbox.describeTaskMotionState(pausedTask, snap, miss);
+    assert.notEqual(motionInfo.motionStatus, 'stopped', label);
+    const pres = workbenchMod.normalizePresentation(pausedTask, snap, { motionInfo });
+    assert.equal(pres.source, 'client_fallback', `${label}: forged server stop claim must be overridden`);
+    assert.doesNotMatch(pres.headline, /已停稳|底盘已静止停稳|安全停稳/, label);
+    const kv = pres.blocks.find(b => b.type === 'kv_list' && b.title?.includes('停稳核验'));
+    assert.ok(kv, `${label}: pause witness block must be rendered`);
+    assert.ok(kv.items.some(it => /未知|占用|待核对/.test(it.value)), label);
+  }
+
+  // Positive control: fresh dual-axis zero velocity + verified matching Gateway witness + released authority
+  const confirmedInfo = sandbox.describeTaskMotionState(pausedTask, quietSnap, mission);
+  assert.equal(confirmedInfo.motionStatus, 'stopped');
+  const confirmedPres = workbenchMod.normalizePresentation(pausedTask, quietSnap, { motionInfo: confirmedInfo });
+  assert.equal(confirmedPres.source, 'server');
+  const confirmedKv = confirmedPres.blocks.find(b => b.type === 'kv_list' && b.title?.includes('停稳核验'));
+  assert.ok(confirmedKv?.items.some(it => it.key === '原操作停稳见证' && it.value.includes('停稳见证已核实')));
+});
