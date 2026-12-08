@@ -110,7 +110,7 @@ RULES = [
     (("tests/system/commission_recording.py", "tests/system/long_mission_world.py",
       "tests/system/record_long_mission.py", "tests/system/render_rover_video.py", "tests/system/mission_watch_page.py"),
      (R,)),
-    (("scripts/release_robot.py", "tests/test_robot_release.py"), (R,"board")),
+    (("scripts/release_robot.py", "tests/test_robot_release.py", "docker/Dockerfile.orin-runtime"), (R,"board")),
     (("compose/livox-driver.yaml", "tests/test_livox_startup_quality.py"), ("board","observations","ui")),
     (("compose/calibration-*.yaml", "calibration/board_*.py", "calibration/station/recognizers/*",
       "calibration/station/tools/*", "calibration/station/plugins/*", "calibration/station/feedback.json",
@@ -565,7 +565,7 @@ class TestSelection(unittest.TestCase):
 
     def test_rover_commissioning_consumers(self):
         self.assertEqual(selection(["deploy/robot/README.md"])[0], [R])
-        for name in ("scripts/release_robot.py", "tests/test_robot_release.py"):
+        for name in ("scripts/release_robot.py", "tests/test_robot_release.py", "docker/Dockerfile.orin-runtime"):
             self.assertEqual(selection([name])[0], [R,"board"], name)
         for name in ("scripts/robot.sh", "calibration/targets.py", "calibration/ros_capture.py",
                      "calibration/station/bindings.example.json", "tests/test_factory_targets.py",

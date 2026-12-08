@@ -121,7 +121,15 @@ class Release(unittest.TestCase):
                "deploy/robot/manual.pdf","deploy/robot/docs/start.html","deploy/robot/TIPS.txt",
                "agent/docs/guide.html","console/readme.html",
                "profiles/site-local.json","capabilities/soft-pilots/keys.json"}
-        local.update({"analysis/__main__.py","analysis/examples/expected.json","analysis/README.md"})
+        local.update({
+            "analysis/__main__.py", "analysis/examples/expected.json", "analysis/README.md",
+            "src/edge_gateway/test/local_planner_test.cpp", "src/edge_perception_cpp/test/strict_gnss_dds.py",
+            "perception/camera/simulator.py", "perception/rgbd/simulator.py", "perception/sim_station.py",
+            "perception/rgbd/config/simulation.json", "perception/rgbd/profiles/gazebo-rgbd-points.json",
+            "calibration/station/gazebo-board.json", "calibration/station/profile.example.json",
+            "scripts/record-task.ps1", "docker/Dockerfile.board-calibration",
+            "docker/Dockerfile.calibration-observer", "docker/Dockerfile.calibration-station-overlay",
+        })
         for name in shipped|local:
             self.write(name,"fixture")
         self.commit()

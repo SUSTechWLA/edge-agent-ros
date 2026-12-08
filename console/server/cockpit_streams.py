@@ -158,6 +158,7 @@ class CockpitStreamHub:
         self._cpp_viz_topic = os.environ.get("EDGE_CPP_VIZ_TOPIC", "/edge/perception/viz_preview")
         self._cpp_reader = CppVizShmReader()
         self._perimeter_cache = PerimeterSectorCache()
+        self._last_battery_probe_mono = float("-inf")
         self._subs: dict[str, Any] = {}
 
         if node is not None:
@@ -276,18 +277,23 @@ class CockpitStreamHub:
         from rclpy.qos import qos_profile_sensor_data
         from sensor_msgs.msg import BatteryState, CameraInfo, Image, PointCloud2
 
-        topics = dict(self._node.get_topic_names_and_types())
-
+        now = time.monotonic()
         with self._lock:
-            cpp_active = self._cpp_data_plane_active_locked(time.monotonic())
+            cpp_active = self._cpp_data_plane_active_locked(now)
+            has_battery = "battery" in self._subs
         if cpp_active:
             # SDD-078 / SDD-094: Python console MUST NOT subscribe to high-frequency raw RGB/Depth/PointCloud2 streams.
-            if "battery" not in self._subs:
-                for cand in ("/lingao/battery_state", "/battery_state"):
-                    if "sensor_msgs/msg/BatteryState" in topics.get(cand, []):
-                        self._subs["battery"] = self._node.create_subscription(BatteryState, cand, self._on_battery, 10)
-                        break
+            if has_battery or (now - self._last_battery_probe_mono) < 10.0:
+                return
+            self._last_battery_probe_mono = now
+            topics = dict(self._node.get_topic_names_and_types())
+            for cand in ("/lingao/battery_state", "/battery_state"):
+                if "sensor_msgs/msg/BatteryState" in topics.get(cand, []):
+                    self._subs["battery"] = self._node.create_subscription(BatteryState, cand, self._on_battery, 10)
+                    break
             return
+
+        topics = dict(self._node.get_topic_names_and_types())
 
         if "rgb" not in self._subs:
             for cand in (

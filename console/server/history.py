@@ -114,22 +114,43 @@ class History:
         # releases. SQLite automatically reuses the freed pages without a VACUUM.
         eligible = f"""{ORDINARY_SAMPLE} AND NOT EXISTS
             (SELECT 1 FROM events AS child WHERE child.cause_seq=events.seq)"""
-        def remove(condition,value):
-            rows=self.db.execute(f"DELETE FROM events WHERE {condition} AND {eligible} RETURNING seq",(value,))
-            cut=max((row[0] for row in rows),default=0)
-            if cut>self.pruned_through:
-                self.db.execute("UPDATE archive_identity SET pruned_through=? WHERE singleton=1",(cut,))
-                self.pruned_through=cut
+        removed_shas = set()
+        def remove(condition, value):
+            rows = self.db.execute(
+                f"DELETE FROM events WHERE {condition} AND {eligible} RETURNING seq, snapshot_sha256",
+                (value,),
+            ).fetchall()
+            cut = max((row[0] for row in rows), default=0)
+            for row in rows:
+                if row[1]:
+                    removed_shas.add(row[1])
+            if cut > self.pruned_through:
+                self.db.execute("UPDATE archive_identity SET pruned_through=? WHERE singleton=1", (cut,))
+                self.pruned_through = cut
+            return len(rows)
+
+        def gc_snapshots(shas):
+            if not shas:
+                return
+            for sha in shas:
+                self.db.execute(
+                    "DELETE FROM event_snapshots WHERE sha256=? AND NOT EXISTS "
+                    "(SELECT 1 FROM events WHERE snapshot_sha256=? LIMIT 1)",
+                    (sha, sha),
+                )
+            shas.clear()
+
         if self.days:
-            remove("observed_at<?",now-self.days*86400)
+            remove("observed_at<?", now - self.days * 86400)
         if self.max_samples:
             cutoff = self.db.execute(f"""SELECT seq FROM events WHERE {ORDINARY_SAMPLE}
                 ORDER BY seq DESC LIMIT 1 OFFSET ?""", (self.max_samples,)).fetchone()
             if cutoff:
-                remove("seq<=?",cutoff[0])
+                remove("seq<=?", cutoff[0])
         if self.max_mb:
             budget = self.max_mb * 1048576
             page_size = self.db.execute("PRAGMA page_size").fetchone()[0]
+            gc_snapshots(removed_shas)
             while True:
                 used = (self.db.execute("PRAGMA page_count").fetchone()[0]
                         - self.db.execute("PRAGMA freelist_count").fetchone()[0]) * page_size
@@ -139,11 +160,11 @@ class History:
                     SELECT seq FROM events WHERE {eligible} ORDER BY seq ASC LIMIT 256)""").fetchone()
                 if not batch or batch[0] is None:
                     break
-                remove("seq<=?", batch[0])
-                self.db.execute("""DELETE FROM event_snapshots WHERE NOT EXISTS
-                    (SELECT 1 FROM events WHERE snapshot_sha256=event_snapshots.sha256)""")
-        self.db.execute("""DELETE FROM event_snapshots WHERE NOT EXISTS
-            (SELECT 1 FROM events WHERE snapshot_sha256=event_snapshots.sha256)""")
+                deleted = remove("seq<=?", batch[0])
+                gc_snapshots(removed_shas)
+                if deleted == 0:
+                    break
+        gc_snapshots(removed_shas)
 
     def retention(self):
         with self.lock:

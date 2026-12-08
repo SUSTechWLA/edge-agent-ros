@@ -109,6 +109,17 @@ class Observer(Node):
         self.task_source_id, self.paired_core = self.history.fact_sources()
         self.last_baseline = 0
         self._last_hist_mono = 0.0
+        self._last_shm_hist_mono = 0.0
+        default_scan_mat = 0.09 if self.environment == "simulation" else 0.20
+        default_odom_mat = 0.05 if self.environment == "simulation" else 0.10
+        try:
+            self._scan_mat_s = max(0.0, float(os.environ.get("EDGE_CONSOLE_SCAN_MAT_S", str(default_scan_mat))))
+        except ValueError:
+            self._scan_mat_s = default_scan_mat
+        try:
+            self._odom_mat_s = max(0.0, float(os.environ.get("EDGE_CONSOLE_ODOM_MAT_S", str(default_odom_mat))))
+        except ValueError:
+            self._odom_mat_s = default_odom_mat
         self.moving = None
         self.mode = None
         self.sim_clock = None
@@ -208,19 +219,33 @@ class Observer(Node):
                     "angular_velocity_covariance":[num(v) for v in msg.angular_velocity_covariance],
                     "linear_acceleration_covariance":[num(v) for v in msg.linear_acceleration_covariance]}
         if key == "scan":
-            ranges = [num(x) for x in msg.ranges]
-            invalid_indices = {str(i):("NaN" if math.isnan(v) else "-Infinity")
-                               for i,v in enumerate(msg.ranges) if math.isnan(v) or v==float("-inf")}
+            ranges = []
+            invalid_indices = {}
+            no_return = 0
+            isfinite = math.isfinite
+            isnan = math.isnan
+            isinf = math.isinf
+            for i, x in enumerate(msg.ranges):
+                if isfinite(x):
+                    ranges.append(x)
+                else:
+                    ranges.append(None)
+                    if isnan(x):
+                        invalid_indices[str(i)] = "NaN"
+                    elif x < 0:
+                        invalid_indices[str(i)] = "-Infinity"
+                    elif isinf(x):
+                        no_return += 1
             return {"frame":msg.header.frame_id, "mounted_frame":self.base_frame,
                     "mount":self.mount if msg.header.frame_id==self.scan_frame else None,
                     "range_min":num(msg.range_min), "range_max":num(msg.range_max),
                     "angle_min":num(msg.angle_min), "angle_max":num(msg.angle_max),
                     "angle_increment":num(msg.angle_increment),
                     "time_increment":num(msg.time_increment),"scan_time":num(msg.scan_time),
-                    "ranges":ranges, "intensities":[num(v) for v in msg.intensities],
+                    "ranges":ranges, "intensities":[v if isfinite(v) else None for v in msg.intensities],
                     # JSON null with no exception denotes +Infinity (no return).
                     "invalid_indices":invalid_indices,
-                    "no_return":sum(math.isinf(x) and x>0 for x in msg.ranges),
+                    "no_return":no_return,
                     "invalid":len(invalid_indices)}
         if key == "map":
             info = msg.info
@@ -256,8 +281,8 @@ class Observer(Node):
                 if not regressed:
                     last_mat = prev.get("mat_mono", prev["recv"])
                     skip_imu = key == "imu" and (now - last_mat) < 0.05
-                    skip_scan = key == "scan" and (now - last_mat) < 0.09
-                    skip_odom = key in ("odom", "pose") and (now - last_mat) < 0.05
+                    skip_scan = key == "scan" and (now - last_mat) < self._scan_mat_s
+                    skip_odom = key in ("odom", "pose") and (now - last_mat) < self._odom_mat_s
                     skip_map = (key == "map" and (now - last_mat) < 0.22
                                 and len(getattr(msg, "data", ())) > 4096)
                     if skip_imu or skip_scan or skip_odom or skip_map:
@@ -629,47 +654,80 @@ class Observer(Node):
                 self.event("mission.baseline","edge_core/ledger","首次读取任务快照，之前的状态变化无采集记录",
                            mission_id=m["mission_id"],data={"state":m["state"]})
 
+    def _source_status(self, key, now):
+        topic, _, _, ttl = TOPICS[key]
+        item = self.sources.get(key)
+        if item is None:
+            return None
+        receive_age = now - item["recv"]
+        age = now - item["sample_recv"]
+        source_age = None
+        if item["stamp"] is not None and self.sim_clock is not None:
+            source_age = max(0, self.sim_clock - item["stamp"])
+            age = max(age, source_age)
+        return {
+            "topic": self.resolve_topic_name(topic),
+            "available": True,
+            "age_s": round(age, 4),
+            "receive_age_s": round(receive_age, 4),
+            "source_age_s": round(source_age, 4) if source_age is not None else None,
+            "fresh": age <= ttl,
+            "ttl_s": ttl,
+            "stamp_s": item["stamp"],
+            "data": item["data"],
+        }
+
     def tick(self):
         with self.lock:
             now = time.monotonic()
             self.extra.tick(now)
             refresh_hist = (now - self._last_hist_mono) >= 1.0 or not self.historical
-            frame = self.snapshot(include_shm_map=refresh_hist)
+            op_st = self._source_status("operation", now)
+            active_op = (op_st["data"]["id"] or None) if (op_st and op_st["fresh"]) else None
+            use_shm_map = getattr(self, "_use_cpp_map_shm", False)
             if refresh_hist:
+                shm_interval = 1.0 if (self.moving or active_op) else 5.0
+                include_shm = use_shm_map and ((now - self._last_shm_hist_mono) >= shm_interval or not self.historical)
+                frame = self.snapshot(include_shm_map=include_shm)
                 self._last_hist_mono = now
+                if include_shm:
+                    self._last_shm_hist_mono = now
                 self.historical.append(frame)
-            for key,s in frame["sources"].items():
-                if key == "map" and getattr(self, "_use_cpp_map_shm", False) and not refresh_hist:
+                sources_view = frame["sources"]
+            else:
+                sources_view = {key: self._source_status(key, now) for key in TOPICS}
+            for key, s in sources_view.items():
+                if key == "map" and use_shm_map and not refresh_hist:
                     continue
-                if not s["available"]:
+                if not s or not s["available"]:
                     continue
-                if self.health.get(key)!=s["fresh"]:
+                if self.health.get(key) != s["fresh"]:
                     previous = self.health.get(key)
-                    self.health[key]=s["fresh"]
+                    self.health[key] = s["fresh"]
                     detail = "采样恢复" if previous is False else "收到有效更新"
                     self.health_event[key] = self.event(
-                        "source.online" if s["fresh"] else "source.stale",s["topic"],
+                        "source.online" if s["fresh"] else "source.stale", s["topic"],
                         detail if s["fresh"] else "超过采样新鲜度阈值",
-                        "info" if s["fresh"] or key=="operation" else "warn",cause=self.health_event.get(key),
-                        data={field:s[field] for field in ("age_s","receive_age_s","source_age_s","ttl_s","stamp_s")})
-            pose = frame["sources"]["odom"]
-            if pose["fresh"]:
-                d=pose["data"]
+                        "info" if s["fresh"] or key == "operation" else "warn", cause=self.health_event.get(key),
+                        data={field: s[field] for field in ("age_s", "receive_age_s", "source_age_s", "ttl_s", "stamp_s")})
+            pose = sources_view.get("odom")
+            if pose and pose["fresh"]:
+                d = pose["data"]
                 if d["v"] is not None and d["w"] is not None:
-                    moving = abs(d["v"])>0.025 or abs(d["w"])>0.05
-                    if self.moving!=moving:
-                        self.moving=moving
-                        op=frame["active_operation"]
-                        self.event("motion.changed",pose["topic"],"里程计检测到运动" if moving else "里程计低于运动阈值",
-                                   mission_id=self.mission_for(op),operation_id=op,data={"moving":moving,"v":d["v"],"w":d["w"]})
-            perf=frame["sources"]["perception"]
-            mode=(perf["data"] or {}).get("mode") if perf["fresh"] else None
-            if mode!=self.mode:
-                self.mode=mode
-                detail = (perf["data"] or {}).get("reason") or mode if perf["fresh"] else "感知状态采样超时"
-                self.event("perception.mode",perf["topic"],str(detail),
-                           "info" if mode=="wheel_imu" else "warn",data={"mode":mode})
-            interval = 3 if self.moving or frame["active_operation"] else 60
+                    moving = abs(d["v"]) > 0.025 or abs(d["w"]) > 0.05
+                    if self.moving != moving:
+                        self.moving = moving
+                        self.event("motion.changed", pose["topic"], "里程计检测到运动" if moving else "里程计低于运动阈值",
+                                   mission_id=self.mission_for(active_op), operation_id=active_op,
+                                   data={"moving": moving, "v": d["v"], "w": d["w"]})
+            perf = sources_view.get("perception")
+            mode = (perf["data"] or {}).get("mode") if (perf and perf["fresh"]) else None
+            if mode != self.mode:
+                self.mode = mode
+                detail = (perf["data"] or {}).get("reason") or mode if (perf and perf["fresh"]) else "感知状态采样超时"
+                self.event("perception.mode", (perf["topic"] if perf else self.resolve_topic_name(TOPICS["perception"][0])),
+                           str(detail), "info" if mode == "wheel_imu" else "warn", data={"mode": mode})
+            interval = 3 if self.moving or active_op else 60
             if now - self.last_baseline >= interval:
-                self.last_baseline=now
-                self.event("telemetry.sample","edge_console","定时保存观测快照")
+                self.last_baseline = now
+                self.event("telemetry.sample", "edge_console", "定时保存观测快照")

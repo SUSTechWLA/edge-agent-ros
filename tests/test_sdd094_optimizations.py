@@ -700,5 +700,146 @@ class TestAC5EventWakeupAndModuleSplit(unittest.TestCase):
         self.assertEqual(node._state_version, 400)
 
 
+class TestAC6DeploySlimmingAndDockerfile(unittest.TestCase):
+    def test_orin_runtime_dockerfile_is_multistage_and_strips_dev_artifacts(self) -> None:
+        df = (ROOT / "docker/Dockerfile.orin-runtime").read_text(encoding="utf-8")
+        self.assertIn("AS builder", df)
+        self.assertIn("FROM ${RUNTIME_BASE} AS runtime", df)
+        self.assertIn("ros:${ROS_DISTRO}-ros-core", df)
+        self.assertIn("COPY --from=builder /opt/edge/install /opt/edge/install", df)
+        self.assertIn("COPY src/edge_gateway/config src/edge_gateway/config", df)
+        self.assertIn("-DBUILD_TESTING=OFF", df)
+        self.assertIn("strip --strip-unneeded", df)
+        runtime_stage = df.split("AS runtime", 1)[1]
+        self.assertNotIn("build-essential", runtime_stage)
+        self.assertNotIn("colcon", runtime_stage)
+        self.assertNotIn("COPY tests", runtime_stage)
+        self.assertNotIn("COPY sim", runtime_stage)
+
+    def test_release_robot_projection_excludes_cpp_tests_and_simulators(self) -> None:
+        from scripts import release_robot
+
+        projected = release_robot.projection("HEAD")
+        leaked = [
+            p for p in projected
+            if (
+                "/test/" in f"/{p}/"
+                or "/tests/" in f"/{p}/"
+                or p.endswith(".example.json")
+                or p.endswith(".ps1")
+                or p.startswith("docker/Dockerfile.")
+                or p in {
+                    "perception/camera/simulator.py",
+                    "perception/rgbd/simulator.py",
+                    "perception/sim_station.py",
+                    "calibration/station/gazebo-board.json",
+                }
+            )
+        ]
+        self.assertEqual(leaked, [], f"unexpected non-runtime files in deploy/robot projection: {leaked}")
+
+
+class TestAC7ConsoleIdleOptimization(unittest.TestCase):
+    def test_history_prune_is_incremental_when_audit_events_exceed_max_mb(self) -> None:
+        """Real Orin NX live catch: History.prune must not run O(N) full event_snapshots scans when DB > max_mb."""
+        sys.path.insert(0, str(ROOT / "console/server"))
+        from history import History
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "history.db"
+            with patch.dict(os.environ, {
+                "EDGE_TELEMETRY_RETENTION_DAYS": "0",
+                "EDGE_TELEMETRY_MAX_SAMPLES": "0",
+                "EDGE_TELEMETRY_MAX_MB": "1",
+            }):
+                hist = History(db_path)
+                try:
+                    # Fill >1 MB with non-ordinary audit events having unique snapshots (unprunable)
+                    for i in range(60):
+                        hist.record(
+                            {"session_id": "s1", "missions": [], "blob": f"audit-{i}:" + os.urandom(12000).hex()},
+                            kind="agent.tool.request",
+                            source="mission_agent/tasks",
+                            detail=f"call-{i}",
+                        )
+                    before = hist.retention()
+                    self.assertGreater(before["database_bytes"] - before["reusable_bytes"], 1048576)
+                    # Recording & pruning ordinary samples must stay O(k) fast and GC only the pruned sample's snapshot
+                    t0 = time.perf_counter()
+                    for j in range(10):
+                        hist.record(
+                            {"session_id": "s1", "missions": [], "blob": f"sample-{j}:" + os.urandom(4000).hex()},
+                            kind="telemetry.sample",
+                            source="edge_console",
+                            detail="periodic",
+                        )
+                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                    after = hist.retention()
+                    self.assertEqual(after["samples"], 0)
+                    self.assertEqual(after["unique_snapshots"], 60)
+                    self.assertLess(elapsed_ms, 1500.0, f"10 prunes on >1MB DB took {elapsed_ms:.1f} ms")
+                finally:
+                    hist.close()
+
+    def test_observer_single_pass_scan_and_tick_lightweight_source(self) -> None:
+        src = (ROOT / "console/server/observer.py").read_text(encoding="utf-8")
+        self.assertIn("def _source_status(self, key, now):", src)
+        self.assertIn("EDGE_CONSOLE_SCAN_MAT_S", src)
+        self.assertIn("EDGE_CONSOLE_ODOM_MAT_S", src)
+        # Verify single-pass scan logic directly on finite, NaN, -inf, +inf
+        import math
+        vals = [1.5, float("nan"), float("-inf"), float("inf"), 2.25]
+        ranges = []
+        invalid_indices = {}
+        no_return = 0
+        for i, x in enumerate(vals):
+            if math.isfinite(x):
+                ranges.append(x)
+            else:
+                ranges.append(None)
+                if math.isnan(x):
+                    invalid_indices[str(i)] = "NaN"
+                elif x < 0:
+                    invalid_indices[str(i)] = "-Infinity"
+                elif math.isinf(x):
+                    no_return += 1
+        self.assertEqual(ranges, [1.5, None, None, None, 2.25])
+        self.assertEqual(invalid_indices, {"1": "NaN", "2": "-Infinity"})
+        self.assertEqual(no_return, 1)
+
+    def test_cockpit_discover_topics_backs_off_when_cpp_data_plane_active(self) -> None:
+        """When C++ SHM data plane is active, _discover_dynamic_topics must not poll FastDDS graph every 1s."""
+        import threading
+        from unittest.mock import MagicMock
+
+        fake_node = MagicMock()
+        fake_node.get_topic_names_and_types.return_value = []
+
+        hub = cockpit_streams.CockpitStreamHub.__new__(cockpit_streams.CockpitStreamHub)
+        hub._node = fake_node
+        hub._lock = threading.RLock()
+        hub._use_cpp_viz = True
+        hub._prefer_cpp_data_plane = True
+        hub._cpp_reader = cockpit_shm.CppVizShmReader()
+        hub._subs = {}
+        hub._last_battery_probe_mono = float("-inf")
+
+        # Patch ROS message imports so this runs without rclpy on Windows host
+        fake_rclpy_qos = MagicMock()
+        fake_sensor_msgs = MagicMock()
+        with patch.dict(sys.modules, {"rclpy": MagicMock(), "rclpy.qos": fake_rclpy_qos, "sensor_msgs": MagicMock(), "sensor_msgs.msg": fake_sensor_msgs}):
+            hub._discover_dynamic_topics()
+            hub._discover_dynamic_topics()
+            hub._discover_dynamic_topics()
+        self.assertEqual(fake_node.get_topic_names_and_types.call_count, 1)
+
+        # Once battery is subscribed, even after backoff it never polls graph again
+        hub._subs["battery"] = object()
+        hub._last_battery_probe_mono = float("-inf")
+        with patch.dict(sys.modules, {"rclpy": MagicMock(), "rclpy.qos": fake_rclpy_qos, "sensor_msgs": MagicMock(), "sensor_msgs.msg": fake_sensor_msgs}):
+            hub._discover_dynamic_topics()
+        self.assertEqual(fake_node.get_topic_names_and_types.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

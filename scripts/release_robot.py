@@ -18,7 +18,7 @@ FILES = {"compose.hardware.yaml", "compose/hardware-observe.yaml", "compose/hard
          "compose/camera.yaml", "compose/camera-hardware.yaml", "compose/rgbd.yaml",
          "compose/rgbd-hardware.yaml", "compose/model-provider.yaml", "compose/model-provider-hardware.yaml",
          "compose/model-provider-cloud.yaml", "compose/ollama-hardware.yaml", "docker/entrypoint.sh", "scripts/deploy.sh", "scripts/robot.sh",
-         "compose/task-recorder.yaml", "scripts/record-task.sh", "scripts/record-task.ps1", ".dockerignore", "LICENSE"}
+         "compose/task-recorder.yaml", "scripts/record-task.sh", ".dockerignore", "LICENSE"}
 FILES.update({"compose/soft-runtime.yaml","compose/soft-runtime-hardware.yaml","compose/physical-camera.yaml",
               "scripts/prepare_soft_pilots.py","scripts/prepare_physical_camera.py","scripts/robot-plugins.sh","scripts/check_board_plugins.py",
               "capabilities/soft-pilots/pack.json","capabilities/camera/pack.json",
@@ -41,8 +41,7 @@ FILES.update({"compose/calibration-board.yaml", "compose/calibration-console.yam
               "compose/calibration-passive-livox.yaml", "compose/calibration-extra-source.yaml",
               "compose/calibration-model.yaml", "compose/field-plugin-author.yaml",
               "compose/perception-autostart.yaml", "compose/review-comparison.yaml",
-              "docker/Dockerfile.board-calibration", "docker/Dockerfile.calibration-observer",
-              "docker/Dockerfile.calibration-station-overlay", "docker/calibration-entrypoint.sh",
+              "docker/calibration-entrypoint.sh",
               "profiles/field-read-families.json", "scripts/calibration_station.py",
               "scripts/edge-agent-console-online.service", "scripts/ensure-console-gateway.sh",
               "scripts/field-perception-compose.sh", "scripts/prepare_review_site.py",
@@ -96,7 +95,19 @@ def projection(source, *, legacy=False, fmt=None):
         elif name not in FILES:
             if not name.startswith(DIRS) or path.suffix in {".md", ".pyc"} or path.name.startswith("test_"):
                 continue
-            if "tests" in path.parts or name in {"exploration/ros_sim.py", "perception/sim_lingao_twin.py"}:
+            if ("tests" in path.parts or "test" in path.parts
+                    or name in {
+                        "exploration/ros_sim.py",
+                        "perception/sim_lingao_twin.py",
+                        "perception/sim_station.py",
+                        "perception/camera/simulator.py",
+                        "perception/rgbd/simulator.py",
+                        "perception/rgbd/config/simulation.json",
+                        "perception/rgbd/profiles/gazebo-rgbd-points.json",
+                        "calibration/station/gazebo-board.json",
+                        "calibration/station/gazebo-fixed-rover.json",
+                    }
+                    or path.name.endswith(".example.json")):
                 continue
             if mode_fmt != "v1" and (any(p.lower() in {"docs", "doc", "manuals"} for p in path.parts)
                                      or path.stem.lower() == "readme"):
