@@ -841,5 +841,47 @@ class TestAC7ConsoleIdleOptimization(unittest.TestCase):
         self.assertEqual(fake_node.get_topic_names_and_types.call_count, 1)
 
 
+class TestAC8ImmutableOciRelease(unittest.TestCase):
+    def test_render_and_verify_zero_source_immutable_release(self) -> None:
+        from scripts import orin_oci_release
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rel_dir = Path(tmp) / "v1.2.2-test"
+            fake_sha = "sha256:" + "a" * 64
+            rc = orin_oci_release.main([
+                "render-site",
+                "--out-dir", str(rel_dir),
+                "--image-ref", "edge-agent-ros/orin-runtime:v1.2.2-test",
+                "--image-id", fake_sha,
+                "--revision", "a6b346d32189add9e5b32d03c454dfcc0683d051",
+                "--release-id", "v1.2.2-test",
+                "--size-bytes", "810000000",
+            ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(orin_oci_release.verify_immutable_release_dir(rel_dir), [])
+
+            # Injecting a host source mount or repo dir must be rejected
+            (rel_dir / "repo").mkdir()
+            errs = orin_oci_release.verify_immutable_release_dir(rel_dir)
+            self.assertTrue(any("host source tree" in e for e in errs), errs)
+            (rel_dir / "repo").rmdir()
+
+            compose_p = rel_dir / "compose.orin.yaml"
+            compose_p.write_text(
+                compose_p.read_text(encoding="utf-8") + "\n# /opt/edge-rel/repo\n",
+                encoding="utf-8",
+            )
+            errs2 = orin_oci_release.verify_immutable_release_dir(rel_dir)
+            self.assertTrue(any("forbidden host source mount" in e for e in errs2), errs2)
+
+    def test_orin_site_deploy_script_enforces_arch_digest_and_rollback(self) -> None:
+        script = (ROOT / "scripts/orin_site_deploy.sh").read_text(encoding="utf-8")
+        self.assertIn("aarch64", script)
+        self.assertIn("image digest mismatch", script)
+        self.assertIn("rolling back", script)
+        self.assertIn("load-bundle", script)
+        self.assertIn("http://127.0.0.1:8765/api/state", script)
+
+
 if __name__ == "__main__":
     unittest.main()
