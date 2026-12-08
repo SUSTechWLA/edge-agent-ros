@@ -4,9 +4,30 @@
 
 | 平台 | 入口 | 运行方式 |
 |---|---|---|
+| Jetson Orin NX 实机生产交付（推荐） | `python3 scripts/orin_oci_release.py` + `scripts/orin_site_deploy.sh` | 构建多阶段 `779 MB` ARM64 不可变镜像（[`docker/Dockerfile.orin-runtime`](../docker/Dockerfile.orin-runtime)），板端零源码克隆，仅保留 `/home/cas/edge-site/` 配置与 8 个持久化数据卷 |
 | Windows x86-64 开发机 | `.\scripts\start.ps1` | Docker Desktop 的 Linux 容器，浏览器打开 localhost:8765 |
 | macOS Intel / Apple Silicon、Linux 开发机或服务器 | `sh scripts/deploy.sh sim up` | 按 Docker Engine 本机架构构建 Gazebo 环境；无桌面服务器同样可通过浏览器访问 |
-| RK3588、Jetson Orin 等 ARM64 Linux 边缘机及 x86-64 Linux 工控机 | `hardware build` 后运行 `sh scripts/deploy.sh hardware observe` | 首次启动工作台、感知和只读任务事实服务。感知以 host 网络接入现有 ROS，驱动和机体执行器单独部署 |
+| RK3588、Jetson Orin 等 ARM64 Linux 边缘机及 x86-64 Linux 工控机（旧版源码模式） | `hardware build` 后运行 `sh scripts/deploy.sh hardware observe` | 首次启动工作台、感知和只读任务事实服务。感知以 host 网络接入现有 ROS，驱动和机体执行器单独部署 |
+
+## Jetson Orin NX 不可变 OCI 零源码交付（终态推荐，`SDD-094`）
+
+生产实机不再克隆 Git 源码仓或依赖历史 `deploy/robot` 分支，而是在构建机产出不可变 `linux/arm64` 多阶段运行镜像与离线压缩包，在板端按摘要原子切换：
+
+```sh
+# 1. 构建机 / CI：构建 779 MB 零编译器、零测试的多阶段 ARM64 镜像并导出离线包
+python3 scripts/orin_oci_release.py build --platform linux/arm64 --export-dir ./dist
+
+# 2. 生成零宿主机源码挂载的站点清单并执行门禁校验
+python3 scripts/orin_oci_release.py render-site \
+  --out-dir ./releases/v1.2.2 --image-ref edge-agent-ros/orin-runtime:v1.2.2 \
+  --image-id sha256:<digest> --revision <git-sha> --release-id v1.2.2
+python3 scripts/orin_oci_release.py verify ./releases/v1.2.2
+
+# 3. Orin NX 板端：校验 SHA256 导入镜像并原子激活（失败自动回滚）
+/home/cas/edge-site/bin/orin_site_deploy.sh load-bundle ./dist/edge-orin-v1.2.2-arm64.tar.gz
+/home/cas/edge-site/bin/orin_site_deploy.sh activate /home/cas/edge-site/releases/v1.2.2
+/home/cas/edge-site/bin/orin_site_deploy.sh status
+```
 
 ## 仿真或工作站
 

@@ -56,12 +56,12 @@ git diff --check
 
 ## 分支、评审和回移
 
-日常使用同一个 `edge-agent-ros` 目录。长期保留以下两条分支。需要独立评审时，在该目录用 `git switch -c` 创建临时分支，合入开发线后删除。部署生成器直接更新 Git 引用。查看板端版本及手册来源可运行 `git show deploy/robot:ROBOT_SOURCE`。本地运行日志进入 `.ci-results/`，可共享的证据和复测入口留在开发分支。
+日常使用同一个 `edge-agent-ros` 目录。远端仅长期保留唯一主干分支 `main`。需要独立评审时，在该目录用 `git switch -c` 创建临时分支，合入开发线后删除。实机边缘交付采用不可变多阶段 OCI 镜像制品（`docker/Dockerfile.orin-runtime` + `scripts/orin_oci_release.py` + `scripts/orin_site_deploy.sh`），板端不再克隆源码仓或依赖已退役的 `deploy/robot` 源码分支；`scripts/release_robot.py` 仅保留作为离线源码投影校验工具。本地运行日志进入 `.ci-results/`，可共享的证据和复测入口留在 `main`。
 
-| 引用 | 职责 | 合入方式 |
+| 引用 / 制品 | 职责 | 更新方式 |
 |---|---|---|
-| `main` | 源码、研发文档、仿真、测试、验收记录和板端手册 | 在此集成，自已验收的开发提交生成部署版本和发行标签 |
-| `deploy/robot` | 板端运行文件和 `ROBOT_SOURCE` 来源指针 | 在开发分支运行 `python scripts/release_robot.py HEAD`，保留上一版部署提交作为父提交 |
+| `main` | 唯一常驻研发真源主干：完整源码、研发文档、仿真、测试与精选验收证据 | 短期特性分支通过 PR 与门禁后合入，合入后删除短期分支 |
+| `vMAJOR.MINOR.PATCH` + OCI 镜像 | 不可变边缘交付制品（`edge-agent-ros/orin-runtime:vX.Y.Z` `@sha256`）与离线 `.tar.gz+.sha256` 包 | 从已验收的 `main` 附注 Tag 构建多阶段 `linux/arm64` 镜像并由 `scripts/orin_site_deploy.sh` 原子切换 |
 
 2026-11-19 整理前的分支头与独立验收快照保存在 `archive/2026-11-19/` 标签下。使用 `git tag -l 'archive/2026-11-19/*'` 查找，用 `git show <标签>:<路径>` 读取当时的文件。
 
@@ -69,7 +69,7 @@ git diff --check
 
 ## 连接 GitHub 与启用保护
 
-将项目推至组织或个人指定的仓库后，设置默认分支为 `main`，推送生成的 `deploy/robot`，并在仓库中启用 Actions。先让两个检查在正常 PR 或手工运行中出现，再启用保护。[GitHub rulesets API](https://docs.github.com/en/rest/repos/rules)
+将项目推至组织或个人指定的仓库后，设置默认分支为 `main`，并在仓库中启用 Actions。先让两个检查在正常 PR 或手工运行中出现，再启用保护。[GitHub rulesets API](https://docs.github.com/en/rest/repos/rules)
 
 具有仓库管理权限的维护者可以在 **Settings → Rules → Rulesets** 导入下列两份 JSON，也可用已认证的 GitHub CLI 调用 API。先用 `gh repo view --json nameWithOwner` 核对目标仓库。以下命令在项目根目录执行一次。后续更新相应规则时对其现有 ID 用 `PUT` 以避免重复创建。
 
@@ -82,7 +82,7 @@ gh api 'repos/{owner}/{repo}/rules/branches/main'
 
 [分支保护配置](.github/rulesets/branches.json)固定两个来自 GitHub Actions 应用的检查，限制删除及强推。[标签保护配置](.github/rulesets/tags.json)限制修改和删除发布标签。公开发布前由项目所有者确定适用的许可证与数据分发范围。机器人现场消息、真实运行卷和密钥均应留在部署环境。
 
-主代码仓位于 `ChaosOrderAI/dsh-edge-agent-ros`（保留 `main` 与纯净边缘端分支 `deploy/robot`）。若所在组织或私有仓套餐暂不支持规则集 API 或云端账单运行器受限，维护者应在本地及镜像验证仓完成 `SDD and contracts` 与 `ROS and Gazebo` 两项检查后再合并；拥有受支持套餐时，可应用上面两份配置启用服务器强制约束。
+主代码仓位于 `ChaosOrderAI/dsh-edge-agent-ros`（同步镜像 `SUSTechWLA/edge-agent-ros`，均保持唯一常驻分支 `main`）。若所在组织或私有仓套餐暂不支持规则集 API 或云端账单运行器受限，维护者应在本地及镜像验证仓完成 `SDD and contracts` 与 `ROS and Gazebo` 两项检查后再合并；拥有受支持套餐时，可应用上面两份配置启用服务器强制约束。
 
 ## 版本号与 Git Tag 里程碑治理（Major / Minor / Patch）
 

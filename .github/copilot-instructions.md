@@ -15,7 +15,7 @@ All AI coding assistants operating in this repository **MUST** strictly follow [
    - Keep upper Agent/Exploration/Navigation layers agnostic of concrete SLAM nodes (`BaseSlamAdapter`, `INDOOR_ODOM_HOLD`) and robot chassis drivers (`BaseRosControlAdapter`).
    - Keep pure algorithmic logic free of top-level `import rclpy` so host unit tests run without ROS containers.
 5. **Branch & SemVer Tag Governance**:
-   - Never commit directly to `main` or hand-edit `deploy/robot` (which is generated exclusively via `python3 scripts/release_robot.py <commit>`). Use short-lived `feat/sdd-NNN-slug`, `fix/sdd-NNN-slug`, or `docs/slug` branches with Conventional Commit messages referencing `Spec: SDD-NNN`.
+   - Maintain `main` as the single permanent branch; deploy edge boards via immutable multi-stage ARM64 OCI releases (`docker/Dockerfile.orin-runtime`, `scripts/orin_oci_release.py`, `scripts/orin_site_deploy.sh`) instead of the retired `deploy/robot` source branch. Use short-lived `feat/sdd-NNN-slug`, `fix/sdd-NNN-slug`, or `docs/slug` branches with Conventional Commit messages referencing `Spec: SDD-NNN`.
    - Annotated release tags `vMAJOR.MINOR.PATCH` MUST match `<version>` across all `src/**/package.xml` (`python3 scripts/check_release.py vX.Y.Z`). Major updates require Major tags (`v1.0.0`, `v2.0.0`, ...).
 6. **Mandatory Verification & Handoff**:
    - Update `tests/test_selection.py` whenever adding new modules or cross-module dependencies.

@@ -81,7 +81,7 @@ flowchart TB
 
 ## 三、分支管理规范（Branch Governance）
 
-代码仓采用 **“双常驻分支 + 短期特性分支 PR 合入”** 的精简拓扑，拒绝多套长生命周期并行开发分支造成的合并漂移。
+代码仓采用 **“单常驻主干（`main`）+ 短期特性分支 PR 合入 + 不可变 OCI 制品发布”** 的精简拓扑，拒绝多套长生命周期并行开发分支造成的合并漂移（历史 `deploy/robot` 远端源码投影分支已于 `SDD-094` 退役，实机端改用多阶段不可变 ARM64 OCI 镜像零源码交付）。
 
 ```mermaid
 gitGraph
@@ -91,22 +91,19 @@ gitGraph
    commit id: "feat(ros_adapter): slam & hw ready (SDD-069)"
    checkout main
    merge feat/sdd-069-hw-ready id: "PR merge" tag: "v1.0.0"
-   branch deploy/robot
-   checkout deploy/robot
-   commit id: "release_robot.py v1.0.0 (ROBOT_SOURCE)" tag: "robot/v1.0.0"
+   branch feat/sdd-094-oci-runtime
+   checkout feat/sdd-094-oci-runtime
+   commit id: "feat(deploy): immutable Orin OCI release (SDD-094)"
    checkout main
-   branch fix/sdd-069-field-tuning
-   commit id: "fix(gateway): tune Humble scan tol"
-   checkout main
-   merge fix/sdd-069-field-tuning tag: "v1.0.1"
+   merge feat/sdd-094-oci-runtime tag: "v1.2.2"
 ```
 
-### 3.1 常驻分支职责与写权限边界
+### 3.1 常驻分支与不可变交付边界
 
-| 常驻分支 | 定位与包含内容 | 允许的更新方式 | 严禁操作 |
+| 交付对象 | 定位与包含内容 | 允许的更新方式 | 严禁操作 |
 |---|---|---|---|
-| **`main`** | **唯一研发真源主干**：完整源码、全部 SDD 规格、Gazebo 仿真、自动化测试、精选验证证据（`artifacts/verification/`）、项目展示页与 GitHub Wiki 源稿（`docs/wiki/`） | 仅通过短期分支发起 Pull Request，通过 `SDD and contracts` 等门禁审查后合入（Squash 或 Merge Commit 保留清晰历史），合入后删除短期分支 | 严禁向 `main` 强推（`git push -f`）、直接提交未经 SDD 覆盖的代码或签入 `.ci-results/` 大体积临时运行产物 |
-| **`deploy/robot`** | **纯净边缘板端运行分支**（`Robot-Format: runtime-only-v3`）：仅包含车端运行必需的源码、配置、唯一根 `README.md`（源自 `deploy/robot/README.md`）与 `ROBOT_SOURCE` 40 位研发 SHA 指针 | **仅允许**在已合入验收的研发提交上运行 `python3 scripts/release_robot.py <commit>` 自动投影生成，保留上一版 `deploy/robot` 提交为父节点 | **严禁在 `deploy/robot` 分支上直接手改代码、直接修实车 Bug 或合入研发文档/仿真资产**（实车现场发现问题须回 `main` 走 `fix/sdd-NNN-*` 修复后再重新投影！） |
+| **`main`（唯一常驻分支）** | **唯一研发真源主干**：完整源码、全部 SDD 规格、Gazebo 仿真、自动化测试、精选验证证据（`artifacts/verification/`）、项目展示页与 GitHub Wiki 源稿（`docs/wiki/`） | 仅通过短期分支发起 Pull Request，通过 `SDD and contracts` 等门禁审查后合入（Squash 或 Merge Commit 保留清晰历史），合入后删除短期分支 | 严禁向 `main` 强推（`git push -f`）、直接提交未经 SDD 覆盖的代码或签入 `.ci-results/` 大体积临时运行产物 |
+| **不可变 OCI 镜像制品（替代原 `deploy/robot` 分支）** | 由 `docker/Dockerfile.orin-runtime` 构建的自包含 `linux/arm64` 镜像（实测 `779 MB`，零编译器/测试/仿真）与 `release-manifest.json`（含 `sha256` 摘要与 `source_revision`） | 仅从已验收的 `main` 提交运行 `scripts/orin_oci_release.py` 构建/导出，并由 `scripts/orin_site_deploy.sh` 在板端 `/home/cas/edge-site/` 原子激活与回退（`scripts/release_robot.py` 仅保留作离线源码投影兼容校验） | 严禁在实机板端克隆开发源码、挂载宿主机 `repo/` 覆盖运行代码，或绕过 `main` 直接在线热修容器内文件 |
 
 ### 3.2 短期工作分支命名规范
 
