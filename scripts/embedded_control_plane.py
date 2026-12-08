@@ -66,6 +66,11 @@ def parse_args(argv=None):
 
     parser.add_argument("--enable-gnss-bridge", action="store_true",
                         default=os.getenv("EDGE_ENABLE_GNSS_BRIDGE", "0") == "1")
+    parser.add_argument("--slam-bridge-backend",
+                        default=os.getenv("EDGE_SLAM_BRIDGE_BACKEND", "auto"),
+                        choices=("auto", "cpp", "python"),
+                        help="High-freq SLAM/GNSS bridge owner: cpp (edge_perception_cpp/slam_gnss_bridge_node) "
+                             "or python compatibility fallback.")
     parser.add_argument("--gnss-bridge-args", default=os.getenv("EDGE_GNSS_BRIDGE_ARGS", ""))
     return parser.parse_known_args(argv)
 
@@ -189,7 +194,17 @@ def main(argv=None):
             bg_nodes.append(getattr(robot, "ros_node", robot))
             keep_running = rclpy.ok
 
-        if args.enable_gnss_bridge:
+        use_python_gnss_bridge = (
+            args.enable_gnss_bridge
+            and args.slam_bridge_backend != "cpp"
+            and not (args.slam_bridge_backend == "auto" and os.getenv("EDGE_USE_CPP_VIZ") == "1")
+        )
+        if args.enable_gnss_bridge and not use_python_gnss_bridge:
+            logging.info(
+                "Skipping legacy Python slam_gnss_bridge because C++20 slam_gnss_bridge_node is primary "
+                "(set EDGE_SLAM_BRIDGE_BACKEND=python to force compatibility fallback)."
+            )
+        if use_python_gnss_bridge:
             from perception.slam_gnss_bridge import create_slam_gnss_bridge_node
 
             gnss_node = create_slam_gnss_bridge_node(shlex.split(args.gnss_bridge_args))

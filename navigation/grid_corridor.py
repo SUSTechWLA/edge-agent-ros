@@ -96,7 +96,31 @@ def route_admission(published_grid, live_grid, bounds, radius, deferred, *, sema
         x, y = published.center(i)
         return (x0+radius <= x <= x1-radius and y0+radius <= y <= y1-radius
                 and all(math.dist((x, y), region["center"]) > region["radius"]+radius for region in deferred))
-    if not deferred and (semantic is None or semantic["stale"]) and abs(published.yaw) < 1e-9:
+    from edge_contracts.fast_grid_native import native_roam_admit_mask
+    sem_active = semantic is not None and not semantic["stale"]
+    native_mask = native_roam_admit_mask(
+        clear_mask=clear,
+        live_mask=live,
+        w=published.width,
+        h=published.height,
+        resolution=published.resolution,
+        ox=published.ox,
+        oy=published.oy,
+        yaw=published.yaw,
+        bounds=bounds,
+        radius=radius,
+        sem_risk=semantic["risk"] if sem_active else None,
+        sem_traversable=semantic["traversable"] if sem_active else None,
+        sem_steppable=semantic.get("steppable") if sem_active else None,
+        sem_active=sem_active,
+        risk_block=semantic["risk_block"] if sem_active else 0.80,
+        min_traversable=semantic["min_traversable"] if sem_active else 0.35,
+        min_steppable=semantic.get("min_steppable", 0.0) if sem_active else 0.0,
+        deferred=deferred or (),
+    )
+    if native_mask is not None:
+        safe.fast_mask = native_mask
+    elif not deferred and (semantic is None or semantic["stale"]) and abs(published.yaw) < 1e-9:
         n_cells = published.width * published.height
         # Fast C-speed bitwise AND over bytearrays via arbitrary-precision int (0.02 ms for 57,600 cells)
         comb = bytearray(

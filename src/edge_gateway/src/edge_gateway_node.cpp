@@ -21,6 +21,7 @@
 #include "vehicle_profile.hpp"
 #include "wheeled_clamp.hpp"
 #include <edge_gateway/gateway_component.hpp>
+#include <edge_gateway/safety_shield.hpp>
 #include "edge_interfaces/action/navigate_to.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "nav_msgs/msg/odometry.hpp"
@@ -141,6 +142,18 @@ public:
               wheeled_clamp_->clear_estop();
             }
           });
+    }
+    if (declare_parameter<bool>("enable_safety_shield", false)) {
+      edge::safety::SafetyShieldConfig scfg{};
+      scfg.max_linear_x_mps = max_linear_mps_;
+      scfg.max_reverse_x_mps = std::min(max_linear_mps_, 0.25);
+      scfg.max_angular_z_radps = max_angular_radps_;
+      scfg.max_linear_accel_mps2 = max_linear_accel_mps2_;
+      scfg.max_angular_accel_radps2 = max_angular_accel_radps2_;
+      scfg.radius_m = declare_parameter<double>("safety_shield_radius_m", 0.22);
+      scfg.estop_margin_m = declare_parameter<double>("safety_shield_estop_margin_m", 0.16);
+      scfg.reaction_time_s = declare_parameter<double>("safety_shield_reaction_time_s", 0.35);
+      safety_shield_.emplace(scfg);
     }
     if (declare_parameter<bool>("body_runtime", false)) {
       body_.emplace();
@@ -447,6 +460,28 @@ private:
   }
 
   void publish_velocity(double linear, double angular) {
+    if (safety_shield_) {
+      edge::safety::ShieldTickInput sin{};
+      sin.desired_vx = linear;
+      sin.desired_wz = angular;
+      const auto now_tp = Clock::now();
+      const double now_s = std::chrono::duration<double>(now_tp.time_since_epoch()).count();
+      sin.now_monotonic_s = now_s;
+      sin.telemetry_valid = pose_.has_value();
+      if (pose_) {
+        sin.telemetry_monotonic_s = std::chrono::duration<double>(pose_->arrived.time_since_epoch()).count();
+        sin.x_m = pose_->x;
+        sin.y_m = pose_->y;
+        sin.yaw_rad = pose_->yaw;
+      }
+      sin.sector_front_m = front_;
+      sin.min_perimeter_range_m = front_;
+      sin.dt_s = 0.05;
+      sin.estop_latched = wheeled_clamp_ && wheeled_clamp_->estop_latched();
+      const auto dec = safety_shield_->evaluate_tick(sin);
+      linear = dec.admitted ? dec.vx : 0.0;
+      angular = dec.admitted ? dec.wz : 0.0;
+    }
     if (wheeled_clamp_) {
       const auto safe = wheeled_clamp_->step(linear, angular, front_, 0.05);
       linear = safe.linear_x_mps;
@@ -465,6 +500,7 @@ private:
   void stop_output() {
     cmd_linear_ = 0.0;
     cmd_angular_ = 0.0;
+    if (safety_shield_) safety_shield_->reset_slew();
     if (body_) publish_body(body_->stop());
     else publish_velocity(0.0, 0.0);
   }
@@ -703,6 +739,7 @@ private:
   uint64_t scan_seq_=0;
   std::optional<uint64_t> last_plan_seq_;
   std::optional<BodyAuthority> body_;
+  std::optional<edge::safety::SafetyShieldCpp> safety_shield_;
   std::optional<edge::wheeled::WheeledKinematicClamp> wheeled_clamp_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr adapter_status_pub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr wheeled_stop_sub_;

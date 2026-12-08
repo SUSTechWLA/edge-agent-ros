@@ -36,6 +36,7 @@ from .contract import (
     TelemetrySample,
     validate_embodiment_manifest,
 )
+from .safety_shield_native import create_native_shield
 
 
 DIRECT_SYSTEM_PROMPT = (
@@ -88,12 +89,22 @@ class SafetyShield:
         self._prev_vy = 0.0
         self._prev_vz = 0.0
         self._prev_wz = 0.0
+        self._native = create_native_shield(
+            radius_m=self.radius_m,
+            estop_margin_m=self.estop_margin_m,
+            max_telemetry_age_s=self.max_telemetry_age_s,
+            reaction_time_s=self.reaction_time_s,
+            limits=self.limits,
+        )
+        self.engine = "cpp20_native" if self._native is not None else "python_fallback"
 
     def reset_slew(self) -> None:
         self._prev_vx = 0.0
         self._prev_vy = 0.0
         self._prev_vz = 0.0
         self._prev_wz = 0.0
+        if self._native is not None:
+            self._native.reset_slew()
 
     def evaluate_tick(
         self,
@@ -109,6 +120,45 @@ class SafetyShield:
         geofence_anchor_xy: tuple[float, float] | None = None,
         max_spatial_radius_m: float | None = None,
     ) -> ShieldDecision:
+        if self._native is not None:
+            if any(type(raw_v) not in (int, float) for raw_v in (desired_vx, desired_vy, desired_vz, desired_wz)):
+                self.reset_slew()
+                return ShieldDecision(
+                    admitted=False,
+                    veto_code="SHIELD_VETO_UNREASONABLE_COMMAND",
+                    actuation=SafeActuation(False, True, 0.0, 0.0, 0.0, 0.0, "nonfinite_command"),
+                    stop_clearance_m=self.radius_m + self.estop_margin_m,
+                )
+            res = self._native.evaluate_tick(
+                desired_vx=desired_vx,
+                desired_vy=desired_vy,
+                desired_vz=desired_vz,
+                desired_wz=desired_wz,
+                telemetry=telemetry,
+                now_monotonic_s=now_monotonic_s,
+                dt_s=dt_s,
+                estop_latched=estop_latched,
+                geofence_anchor_xy=geofence_anchor_xy,
+                max_spatial_radius_m=max_spatial_radius_m,
+            )
+            self._prev_vx = res["vx"] if res["admitted"] else 0.0
+            self._prev_vy = res["vy"] if res["admitted"] else 0.0
+            self._prev_vz = res["vz"] if res["admitted"] else 0.0
+            self._prev_wz = res["wz"] if res["admitted"] else 0.0
+            return ShieldDecision(
+                admitted=res["admitted"],
+                veto_code=res["veto_code"],
+                actuation=SafeActuation(
+                    res["admitted"],
+                    res["clamped"],
+                    res["vx"],
+                    res["vy"],
+                    res["vz"],
+                    res["wz"],
+                    res["reason"],
+                ),
+                stop_clearance_m=res["stop_clearance_m"],
+            )
         if estop_latched:
             self.reset_slew()
             return ShieldDecision(

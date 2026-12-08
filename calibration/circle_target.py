@@ -655,13 +655,33 @@ def _holes(plane, spacing):
 
 
 def _paired(obs, role, r, t, spacing):
+    sources = [_holes(o["lidars"][role], spacing) for o in obs]
+    targets = [_holes(o["camera"], spacing) for o in obs]
+    max_pair_err = min(.09, float(min(spacing)) * .4)
+    from edge_contracts.fast_grid_native import native_calib_match_four_holes
+    if sources:
+        native_res = native_calib_match_four_holes(
+            src_flat=np.asarray(sources, dtype=np.float64).ravel().tolist(),
+            dst_flat=np.asarray(targets, dtype=np.float64).ravel().tolist(),
+            n_views=len(sources),
+            rot_flat=np.asarray(r, dtype=np.float64).reshape(9).tolist(),
+            trans_flat=np.asarray(t, dtype=np.float64).reshape(3).tolist(),
+            max_pair_err_m=max_pair_err,
+        )
+        if native_res is not None:
+            rc, order_indices, _, _ = native_res
+            if rc != 0:
+                raise ValueError("hole correspondence unresolved")
+            matched, expected = [], []
+            for source, target, ord_idx in zip(sources, targets, order_indices):
+                matched.extend(source[ORDERS[ord_idx]])
+                expected.extend(target)
+            return np.array(matched), np.array(expected)
     matched, expected = [], []
-    for o in obs:
-        source = _holes(o["lidars"][role], spacing)
-        target = _holes(o["camera"], spacing)
+    for source, target in zip(sources, targets):
         residuals = np.linalg.norm((source@r.T+t)[ORDERS]-target, axis=2)
         order = np.argmin(np.mean(residuals**2, axis=1))
-        if max(residuals[order]) > min(.09, min(spacing)*.4):
+        if max(residuals[order]) > max_pair_err:
             raise ValueError("hole correspondence unresolved")
         matched.extend(source[ORDERS[order]])
         expected.extend(target)

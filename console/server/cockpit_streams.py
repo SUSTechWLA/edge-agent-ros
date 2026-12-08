@@ -29,8 +29,44 @@ from edge_contracts.mid360_filter import LIVOX_NOISE_TAG_MASK, is_clean_livox_ta
 from edge_contracts.spatial_facts import rotation
 if __package__:
     from .cockpit_semantics import SemanticObservations
+    from .cockpit_shm import (
+        CppVizShmReader,
+        _coprime_select,
+        _in_forward_target_corridor,
+        _voxel_hash_select,
+        backproject_depth_points_3d,
+        build_live_records_fallback,
+        downsample_depth_image,
+        downsample_rgb_image,
+        encode_points_3d_i16_b64,
+        encode_rgb24_bmp_base64,
+        encode_tagged_points_3d_i16_b64,
+        prefer_cpp_data_plane,
+        registered_cloud_preview,
+        stratified_downsample_3d,
+        summarize_pointcloud_polar,
+    )
+    from .cockpit_state_cache import PerimeterSectorCache
 else:
     from cockpit_semantics import SemanticObservations
+    from cockpit_shm import (
+        CppVizShmReader,
+        _coprime_select,
+        _in_forward_target_corridor,
+        _voxel_hash_select,
+        backproject_depth_points_3d,
+        build_live_records_fallback,
+        downsample_depth_image,
+        downsample_rgb_image,
+        encode_points_3d_i16_b64,
+        encode_rgb24_bmp_base64,
+        encode_tagged_points_3d_i16_b64,
+        prefer_cpp_data_plane,
+        registered_cloud_preview,
+        stratified_downsample_3d,
+        summarize_pointcloud_polar,
+    )
+    from cockpit_state_cache import PerimeterSectorCache
 
 try:
     import numpy as _np
@@ -39,777 +75,6 @@ except ImportError:  # pragma: no cover - pure-stdlib host environments
 
 VALID_SENSORS = frozenset({"d435", "front_mid360", "rear_mid360", "rtk", "imu", "chassis", "scene3d"})
 RGBD_CLOUD_TTL_S = 2.5
-
-
-def encode_rgb24_bmp_base64(width: int, height: int, rgb_bytes: bytes) -> str:
-    """Encode a compact RGB24 buffer (top-down) into a standard 24-bit BMP data-URI base64 string."""
-    if width <= 0 or height <= 0 or len(rgb_bytes) < width * height * 3:
-        return ""
-    row_stride = (width * 3 + 3) & ~3
-    pad = b"\x00" * (row_stride - width * 3)
-    pixel_size = row_stride * height
-    file_size = 54 + pixel_size
-    header = struct.pack(
-        "<2sIHHI IiiHHIIIIII",
-        b"BM",
-        file_size,
-        0,
-        0,
-        54,
-        40,
-        width,
-        -height,  # top-down DIB so browser renders without vertical flip
-        1,
-        24,
-        0,
-        pixel_size,
-        2835,
-        2835,
-        0,
-        0,
-    )
-    rows = bytearray()
-    mv = memoryview(rgb_bytes)
-    for y in range(height):
-        base = y * width * 3
-        for x in range(width):
-            p = base + x * 3
-            # BMP 24-bit stores B, G, R
-            rows.extend((mv[p + 2], mv[p + 1], mv[p]))
-        if pad:
-            rows.extend(pad)
-    return base64.b64encode(bytes(header) + bytes(rows)).decode("ascii")
-
-
-def downsample_rgb_image(
-    data: bytes | memoryview,
-    *,
-    width: int,
-    height: int,
-    step: int,
-    encoding: str,
-    max_w: int = 128,
-    max_h: int = 96,
-) -> dict[str, Any] | None:
-    """Downsample a ROS sensor_msgs/Image (rgb8/bgr8/rgba8/bgra8/mono8) into a <40 KB BMP preview."""
-    if width <= 0 or height <= 0 or step <= 0 or len(data) < height * step:
-        return None
-    enc = str(encoding).lower()
-    if enc not in ("rgb8", "bgr8", "rgba8", "bgra8", "mono8"):
-        return None
-    scale = max(width / max_w, height / max_h, 1.0)
-    out_w = max(1, int(round(width / scale)))
-    out_h = max(1, int(round(height / scale)))
-    if _np is not None:
-        sy = _np.minimum(height - 1, (_np.arange(out_h, dtype=_np.int64) * height) // out_h)
-        sx = _np.minimum(width - 1, (_np.arange(out_w, dtype=_np.int64) * width) // out_w)
-        raw_2d = _np.frombuffer(data, dtype=_np.uint8, count=height * step).reshape(height, step)
-        rows = raw_2d[sy]
-        if enc == "rgb8":
-            p = sx * 3
-            bgr = _np.stack((rows[:, p + 2], rows[:, p + 1], rows[:, p]), axis=2)
-        elif enc == "bgr8":
-            p = sx * 3
-            bgr = _np.stack((rows[:, p], rows[:, p + 1], rows[:, p + 2]), axis=2)
-        elif enc == "rgba8":
-            p = sx * 4
-            bgr = _np.stack((rows[:, p + 2], rows[:, p + 1], rows[:, p]), axis=2)
-        elif enc == "bgra8":
-            p = sx * 4
-            bgr = _np.stack((rows[:, p], rows[:, p + 1], rows[:, p + 2]), axis=2)
-        else:
-            v = rows[:, sx]
-            bgr = _np.stack((v, v, v), axis=2)
-        row_bytes = out_w * 3
-        row_stride = (row_bytes + 3) & ~3
-        pixel_size = row_stride * out_h
-        header = struct.pack(
-            "<2sIHHI IiiHHIIIIII",
-            b"BM", 54 + pixel_size, 0, 0, 54, 40, out_w, -out_h, 1, 24, 0, pixel_size, 2835, 2835, 0, 0,
-        )
-        if row_stride == row_bytes:
-            body = _np.ascontiguousarray(bgr, dtype=_np.uint8).tobytes()
-        else:
-            padded = _np.zeros((out_h, row_stride), dtype=_np.uint8)
-            padded[:, :row_bytes] = bgr.reshape(out_h, row_bytes)
-            body = padded.tobytes()
-        return {
-            "width": out_w,
-            "height": out_h,
-            "source_width": width,
-            "source_height": height,
-            "encoding": encoding,
-            "bmp_base64": base64.b64encode(header + body).decode("ascii"),
-        }
-    mv = memoryview(data)
-    rgb = bytearray(out_w * out_h * 3)
-    idx = 0
-    for oy in range(out_h):
-        sy = min(height - 1, int(oy * height / out_h))
-        row_off = sy * step
-        for ox in range(out_w):
-            sx = min(width - 1, int(ox * width / out_w))
-            if enc == "rgb8":
-                p = row_off + sx * 3
-                r, g, b = mv[p], mv[p + 1], mv[p + 2]
-            elif enc == "bgr8":
-                p = row_off + sx * 3
-                b, g, r = mv[p], mv[p + 1], mv[p + 2]
-            elif enc == "rgba8":
-                p = row_off + sx * 4
-                r, g, b = mv[p], mv[p + 1], mv[p + 2]
-            elif enc == "bgra8":
-                p = row_off + sx * 4
-                b, g, r = mv[p], mv[p + 1], mv[p + 2]
-            else:
-                v = mv[row_off + sx]
-                r = g = b = v
-            rgb[idx] = r
-            rgb[idx + 1] = g
-            rgb[idx + 2] = b
-            idx += 3
-    b64 = encode_rgb24_bmp_base64(out_w, out_h, bytes(rgb))
-    return {
-        "width": out_w,
-        "height": out_h,
-        "source_width": width,
-        "source_height": height,
-        "encoding": encoding,
-        "bmp_base64": b64,
-    }
-
-
-def downsample_depth_image(
-    data: bytes | memoryview,
-    *,
-    width: int,
-    height: int,
-    step: int,
-    encoding: str,
-    grid_w: int = 80,
-    grid_h: int = 60,
-    reject_flying_pixels: bool = True,
-) -> dict[str, Any] | None:
-    """Downsample 16UC1 (mm) or 32FC1 (m) depth with 3x3 spatial median & flying-pixel rejection (SDD-071 AC-16)."""
-    if width <= 0 or height <= 0 or step <= 0 or len(data) < height * step:
-        return None
-    enc = str(encoding).lower()
-    if enc not in ("16uc1", "mono16", "32fc1"):
-        return None
-    use_3x3 = reject_flying_pixels and width >= 3 and height >= 3
-    if _np is not None:
-        sy = ((_np.arange(grid_h, dtype=_np.float64) + 0.5) * height / grid_h).astype(_np.int64)
-        sx = ((_np.arange(grid_w, dtype=_np.float64) + 0.5) * width / grid_w).astype(_np.int64)
-        if use_3x3:
-            sy = _np.clip(sy, 1, height - 2)
-            sx = _np.clip(sx, 1, width - 2)
-        else:
-            sy = _np.minimum(height - 1, sy)
-            sx = _np.minimum(width - 1, sx)
-        raw_2d = _np.frombuffer(data, dtype=_np.uint8, count=height * step).reshape(height, step)
-        if enc in ("16uc1", "mono16"):
-            img = raw_2d[:, : width * 2].copy().view("<u2").reshape(height, width).astype(_np.float32)
-        else:
-            raw_f = raw_2d[:, : width * 4].copy().view("<f4").reshape(height, width)
-            img = _np.where(_np.isfinite(raw_f), raw_f * 1000.0, 0.0).astype(_np.float32)
-
-        if use_3x3:
-            # Vectorized 3x3 neighborhood spatial median + depth discontinuity flying-pixel rejection.
-            patches = _np.stack(
-                [img[_np.ix_(sy + dy, sx + dx)] for dy in (-1, 0, 1) for dx in (-1, 0, 1)],
-                axis=0,
-            )
-            valid = (patches >= 120.0) & (patches <= 8000.0)
-            valid_cnt = _np.sum(valid, axis=0)
-            high_sentinel = 1e6
-            sorted_hi = _np.sort(_np.where(valid, patches, high_sentinel), axis=0)
-            med_idx = _np.clip(valid_cnt // 2, 0, 8)
-            gy_i, gx_i = _np.ogrid[:grid_h, :grid_w]
-            med = sorted_hi[med_idx, gy_i, gx_i]
-            p_min = sorted_hi[0]
-            p_max = sorted_hi[_np.clip(valid_cnt - 1, 0, 8), gy_i, gx_i]
-            center_raw = patches[4]
-            max_jump = _np.maximum(180.0, 0.14 * med)
-            spike_tol = _np.maximum(55.0, 0.045 * med)
-            keep = (valid_cnt >= 5) & ((p_max - p_min) <= max_jump) & (_np.abs(center_raw - med) <= spike_tol)
-            mm_arr = _np.where(keep, _np.rint(med), 0).astype(_np.int32)
-        else:
-            sampled = img[_np.ix_(sy, sx)]
-            valid = (sampled >= 120.0) & (sampled <= 8000.0)
-            mm_arr = _np.where(valid, _np.rint(sampled), 0).astype(_np.int32)
-
-        ry_idx = _np.minimum(2, (_np.arange(grid_h) * 3) // grid_h)
-        rx_idx = _np.minimum(2, (_np.arange(grid_w) * 3) // grid_w)
-        sectors_3x3: list[list[float | None]] = []
-        for r in range(3):
-            row_summary: list[float | None] = []
-            rmask = ry_idx == r
-            for c in range(3):
-                sub = mm_arr[rmask][:, rx_idx == c]
-                pos = sub[sub > 0]
-                if pos.size:
-                    pos.sort()
-                    row_summary.append(round(float(pos[max(0, int(pos.size * 0.15))]) * 0.001, 2))
-                else:
-                    row_summary.append(None)
-            sectors_3x3.append(row_summary)
-        mid_row = sectors_3x3[1]
-        return {
-            "grid_w": grid_w,
-            "grid_h": grid_h,
-            "source_width": width,
-            "source_height": height,
-            "cells_mm": mm_arr.ravel().tolist(),
-            "matrix_3x3_m": sectors_3x3,
-            "sectors_m": {"left": mid_row[0], "center": mid_row[1], "right": mid_row[2]},
-        }
-    mv = memoryview(data)
-
-    def _read_mm(px: int, py: int) -> int:
-        row_off = py * step
-        if enc in ("16uc1", "mono16"):
-            p = row_off + px * 2
-            if p + 2 <= len(mv):
-                raw = struct.unpack_from("<H", mv, p)[0]
-                if 120 <= raw <= 8000:
-                    return int(raw)
-        else:
-            p = row_off + px * 4
-            if p + 4 <= len(mv):
-                val = struct.unpack_from("<f", mv, p)[0]
-                if math.isfinite(val) and 0.12 <= val <= 8.0:
-                    return int(round(val * 1000.0))
-        return 0
-
-    cells_mm: list[int] = []
-    grid_3x3: list[list[list[float]]] = [[[], [], []] for _ in range(3)]
-    for gy in range(grid_h):
-        sy_i = int((gy + 0.5) * height / grid_h)
-        sy_i = max(1, min(height - 2, sy_i)) if use_3x3 else min(height - 1, sy_i)
-        ry = min(2, int(gy * 3 / grid_h))
-        for gx in range(grid_w):
-            sx_i = int((gx + 0.5) * width / grid_w)
-            sx_i = max(1, min(width - 2, sx_i)) if use_3x3 else min(width - 1, sx_i)
-            rx = min(2, int(gx * 3 / grid_w))
-            if use_3x3:
-                vals_patch = []
-                for dy in (-1, 0, 1):
-                    for dx in (-1, 0, 1):
-                        v = _read_mm(sx_i + dx, sy_i + dy)
-                        if v > 0:
-                            vals_patch.append(v)
-                if len(vals_patch) >= 5:
-                    center_mm = _read_mm(sx_i, sy_i)
-                    vals_patch.sort()
-                    med_mm = vals_patch[len(vals_patch) // 2]
-                    if ((vals_patch[-1] - vals_patch[0]) <= max(180.0, 0.14 * med_mm)
-                            and abs(center_mm - med_mm) <= max(55.0, 0.045 * med_mm)):
-                        mm_val = med_mm
-                    else:
-                        mm_val = 0
-                else:
-                    mm_val = 0
-            else:
-                mm_val = _read_mm(sx_i, sy_i)
-            cells_mm.append(mm_val)
-            if mm_val > 0:
-                grid_3x3[ry][rx].append(mm_val * 0.001)
-
-    sectors_3x3: list[list[float | None]] = []
-    for r in range(3):
-        row_summary: list[float | None] = []
-        for c in range(3):
-            vals = sorted(grid_3x3[r][c])
-            row_summary.append(round(vals[max(0, int(len(vals) * 0.15))], 2) if vals else None)
-        sectors_3x3.append(row_summary)
-
-    mid_row = sectors_3x3[1]
-    return {
-        "grid_w": grid_w,
-        "grid_h": grid_h,
-        "source_width": width,
-        "source_height": height,
-        "cells_mm": cells_mm,
-        "matrix_3x3_m": sectors_3x3,
-        "sectors_m": {"left": mid_row[0], "center": mid_row[1], "right": mid_row[2]},
-    }
-
-
-def _coprime_select(items: list[Any], limit: int) -> list[Any]:
-    """Select up to `limit` items using a coprime golden-ratio stride to eliminate scanline/ring aliasing."""
-    n = len(items)
-    if n <= limit or limit <= 0:
-        return items[: max(0, limit)]
-    stride = max(1, int(round(n * 0.6180339887498949)))
-    while math.gcd(stride, n) != 1:
-        stride += 1
-    return [items[(i * stride) % n] for i in range(limit)]
-
-
-def _in_forward_target_corridor(bx: float, by: float, bz: float) -> bool:
-    """Return True for forward calibration/near-obstacle corridor voxels prioritized over walls/floor."""
-    return 0.40 <= bx <= 4.0 and abs(by) <= 1.05 and 0.04 <= bz <= 1.45
-
-
-def _voxel_hash_select(
-    voxels: dict[tuple[int, int, int], list[float]],
-    limit: int,
-) -> list[list[float]]:
-    """Deterministic spatial voxel-hash selection prioritizing the forward target corridor."""
-    if not voxels or limit <= 0:
-        return []
-    ranked = [
-        (
-            0 if _in_forward_target_corridor(pt[0], pt[1], pt[2]) else 1,
-            ((kx * 73856093) ^ (ky * 19349663) ^ (kz * 83492791)) & 0xFFFF,
-            pt,
-        )
-        for (kx, ky, kz), pt in voxels.items()
-    ]
-    ranked.sort(key=lambda item: (item[0], item[1]))
-    return [pt for _, _, pt in ranked[:limit]]
-
-
-def stratified_downsample_3d(
-    pts_raw: list[tuple[float, float, float]],
-    *,
-    max_points: int = 3200,
-    voxel_m: float = 0.05,
-) -> list[list[float]]:
-    """Preserve uniform 3D spatial coverage via true voxel centroids and deterministic spatial hashing."""
-    if not pts_raw:
-        return []
-    inv = 1.0 / max(0.01, voxel_m)
-    accum: dict[tuple[int, int, int], list[float]] = {}
-    for bx, by, bz in pts_raw:
-        key = (int(math.floor(bx * inv)), int(math.floor(by * inv)), int(math.floor(bz * inv)))
-        entry = accum.get(key)
-        if entry is None:
-            accum[key] = [bx, by, bz, 1.0]
-        else:
-            entry[0] += bx
-            entry[1] += by
-            entry[2] += bz
-            entry[3] += 1.0
-    voxels = {
-        k: [round(v[0] / v[3], 3), round(v[1] / v[3], 3), round(v[2] / v[3], 3)]
-        for k, v in accum.items()
-    }
-    return _voxel_hash_select(voxels, max_points)
-
-
-def encode_points_3d_i16_b64(pts_xyz: list[list[float]]) -> str:
-    """Pack 3D [x, y, z] meter coordinates as compact little-endian int16 millimeters (6 bytes/pt)."""
-    if not pts_xyz:
-        return ""
-    buf = bytearray(len(pts_xyz) * 6)
-    off = 0
-    for pt in pts_xyz:
-        xm = max(-32760, min(32760, int(round(pt[0] * 1000.0))))
-        ym = max(-32760, min(32760, int(round(pt[1] * 1000.0))))
-        zm = max(-32760, min(32760, int(round(pt[2] * 1000.0))))
-        struct.pack_into("<hhh", buf, off, xm, ym, zm)
-        off += 6
-    return base64.b64encode(bytes(buf)).decode("ascii")
-
-
-def encode_tagged_points_3d_i16_b64(pts_xyzs: list[list[float | int]]) -> str:
-    """Pack [x, y, z, srcCode] into little-endian int16 (8 bytes/pt) for multi-source 3D rendering."""
-    if not pts_xyzs:
-        return ""
-    if _np is not None:
-        arr = _np.empty((len(pts_xyzs), 4), dtype=_np.float64)
-        for i, pt in enumerate(pts_xyzs):
-            arr[i, 0] = pt[0]
-            arr[i, 1] = pt[1]
-            arr[i, 2] = pt[2]
-            arr[i, 3] = pt[3] if len(pt) >= 4 else 0
-        out = _np.empty((len(pts_xyzs), 4), dtype="<i2")
-        out[:, :3] = _np.clip(_np.rint(arr[:, :3] * 1000.0), -32760, 32760).astype("<i2")
-        out[:, 3] = arr[:, 3].astype("<i2")
-        return base64.b64encode(out.tobytes()).decode("ascii")
-    buf = bytearray(len(pts_xyzs) * 8)
-    off = 0
-    for pt in pts_xyzs:
-        xm = max(-32760, min(32760, int(round(float(pt[0]) * 1000.0))))
-        ym = max(-32760, min(32760, int(round(float(pt[1]) * 1000.0))))
-        zm = max(-32760, min(32760, int(round(float(pt[2]) * 1000.0))))
-        sc = int(pt[3]) if len(pt) >= 4 else 0
-        struct.pack_into("<hhhh", buf, off, xm, ym, zm, sc)
-        off += 8
-    return base64.b64encode(bytes(buf)).decode("ascii")
-
-
-def registered_cloud_preview(msg: Any, matrix: tuple, *, lidar_color: bool = False) -> dict | None:
-    """Read XYZ and optional packed RGB from the same sampled PointCloud2 records."""
-    width, height = msg.width, msg.height
-    step, row_step = msg.point_step, msg.row_step
-    raw = memoryview(msg.data).cast("B")
-    if (min(width, height, step) <= 0 or row_step < width * step or
-            len(raw) != height * row_step or len(raw) > 32 * 1024 * 1024):
-        return None
-    order = ">" if msg.is_bigendian else "<"
-    axes = {}
-    colors = {}
-    extra_offsets = {}
-    axis_bytes = set()
-    for field in msg.fields:
-        if field.name in ("x", "y", "z"):
-            fmt = {7: "f", 8: "d"}.get(field.datatype)
-            if not fmt or field.count != 1 or field.name in axes:
-                return None
-            reader = struct.Struct(order + fmt)
-            occupied = range(field.offset, field.offset + reader.size)
-            if not 0 <= field.offset <= step - reader.size or not axis_bytes.isdisjoint(occupied):
-                return None
-            axis_bytes.update(occupied)
-            axes[field.name] = (field.offset, reader.unpack_from)
-        elif (field.name in ("rgb", "rgba") and field.count == 1 and
-              field.datatype in (6, 7) and 0 <= field.offset <= step - 4):
-            colors[field.name] = field.offset if field.name not in colors else None
-        elif lidar_color and field.name in ("lidar_id", "u", "v") and field.count == 1:
-            datatype, size = (2, 1) if field.name == "lidar_id" else (4, 2)
-            if field.datatype == datatype and 0 <= field.offset <= step - size:
-                extra_offsets[field.name] = field.offset if field.name not in extra_offsets else None
-    if len(axes) != 3:
-        return None
-    readers = [axes[axis] for axis in ("x", "y", "z")]
-    rgb_offset = colors.get("rgb", colors.get("rgba"))
-    if rgb_offset is not None and not axis_bytes.isdisjoint(range(rgb_offset, rgb_offset + 4)):
-        rgb_offset = None
-    if lidar_color and rgb_offset is None:
-        return None
-    read_packed = struct.Struct(order + "I").unpack_from
-    valid = []
-    total = width * height
-    for index in range(0, total, max(1, math.ceil(total / 4096))):
-        row, col = divmod(index, width)
-        offset = row * row_step + col * step
-        x, y, z = (read(raw, offset + start)[0] for start, read in readers)
-        if (x == 0 and y == 0 and z == 0) or not all(math.isfinite(v) for v in (x, y, z)):
-            continue
-        point = [a*x + b*y + c*z + t for a, b, c, t in matrix]
-        if not all(math.isfinite(v) and abs(v) <= 32.76 for v in point):
-            continue
-        rgb = read_packed(raw, offset + rgb_offset)[0] if rgb_offset is not None else None
-        valid.append((point, rgb, offset))
-    if not valid:
-        return None
-    selected = _coprime_select(valid, 3072 if lidar_color else 768)
-    xyz = [record[0] for record in selected]
-    rgb_bytes = bytearray()
-    if rgb_offset is not None:
-        for _, value, _ in selected:
-            rgb_bytes.extend(((value >> 16) & 255, (value >> 8) & 255, value & 255))
-    preview = {"count": len(xyz), "xyz_mm_b64": encode_points_3d_i16_b64(xyz),
-               "rgb8_b64": base64.b64encode(rgb_bytes).decode("ascii")}
-    if lidar_color:
-        used = axis_bytes | set(range(rgb_offset, rgb_offset + 4))
-        for name, size in (("lidar_id", 1), ("u", 2), ("v", 2)):
-            offset = extra_offsets.get(name)
-            if offset is not None:
-                area = range(offset, offset + size)
-                if used.isdisjoint(area):
-                    used.update(area)
-                else:
-                    extra_offsets[name] = None
-        lidar_id = extra_offsets.get("lidar_id")
-        if lidar_id is not None:
-            ids = bytes(raw[offset + lidar_id] for _, _, offset in selected)
-            preview["lidar_id_b64"] = base64.b64encode(ids).decode("ascii")
-        u, v = extra_offsets.get("u"), extra_offsets.get("v")
-        if u is not None and v is not None:
-            uint16 = struct.Struct(order + "H").unpack_from
-            uv = bytearray()
-            for _, _, offset in selected:
-                uv.extend(struct.pack("<HH", uint16(raw, offset + u)[0], uint16(raw, offset + v)[0]))
-            preview["pixel_uv_b64"] = base64.b64encode(uv).decode("ascii")
-    return preview
-
-
-def summarize_pointcloud_polar(
-    msg: Any,
-    *,
-    num_bins: int = 120,
-    max_range_m: float = 12.0,
-    pitch_rad: float = 0.0,
-    yaw_rad: float = 0.0,
-    mount_xyz: tuple[float, float, float] = (0.0, 0.0, 0.22),
-    max_3d_points: int = 3200,
-) -> dict[str, Any]:
-    """Project a 3D PointCloud2 or CustomMsg into polar bins and high-density 3D base_link points."""
-    bins = [None] * num_bins
-    pts_3d_raw: list[tuple[float, float, float]] = []
-    pts_sensor_raw: list[tuple[float, float, float]] = []
-    cp, sp = math.cos(pitch_rad), math.sin(pitch_rad)
-    cy, sy = math.cos(yaw_rad), math.sin(yaw_rad)
-    mx, my, mz = mount_xyz
-    count = 0
-
-    def _accumulate(px: float, py: float, pz: float, tag: int = 0) -> None:
-        nonlocal count
-        if tag and not is_clean_livox_tag(tag):
-            return
-        if px == 0.0 and py == 0.0 and pz == 0.0:
-            return
-        # Apply pitch then yaw into body frame
-        x1 = cp * px + sp * pz
-        z1 = -sp * px + cp * pz
-        bx = cy * x1 - sy * py + mx
-        by = sy * x1 + cy * py + my
-        bz = z1 + mz
-        dist = math.hypot(bx - mx, by - my)
-        if not (0.16 <= dist <= max_range_m):
-            return
-        # Reject self-body chassis/mast reflections
-        if -0.25 <= bx <= 0.25 and -0.18 <= by <= 0.18 and bz <= 0.42:
-            return
-        if -0.15 <= bz <= 2.75:
-            pts_3d_raw.append((bx, by, bz))
-            if len(pts_sensor_raw) < 6000:
-                pts_sensor_raw.append((px, py, pz))
-        # Only genuine above-ground obstacle heights enter 2D polar clearance bins
-        if not (0.08 <= bz <= 1.45):
-            return
-        count += 1
-        ang = math.atan2(by - my, bx - mx)
-        idx = int(((ang + math.pi) / (2.0 * math.pi)) * num_bins) % num_bins
-        cur = bins[idx]
-        if cur is None or dist < cur:
-            bins[idx] = round(dist, 2)
-
-    max_inspect = 20000
-    if hasattr(msg, "points"):
-        pts = msg.points
-        total = len(pts)
-        if total <= max_inspect:
-            for p in pts:
-                if all(math.isfinite(v) for v in (p.x, p.y, p.z)):
-                    _accumulate(float(p.x), float(p.y), float(p.z), int(getattr(p, "tag", 0)))
-        elif total > 0:
-            stride = max(1, int(round(total * 0.6180339887498949)))
-            while math.gcd(stride, total) != 1:
-                stride += 1
-            for i in range(max_inspect):
-                p = pts[(i * stride) % total]
-                if all(math.isfinite(v) for v in (p.x, p.y, p.z)):
-                    _accumulate(float(p.x), float(p.y), float(p.z), int(getattr(p, "tag", 0)))
-    elif hasattr(msg, "fields") and hasattr(msg, "data"):
-        offsets = {f.name: (int(f.offset), int(f.datatype)) for f in msg.fields}
-        pstep = int(msg.point_step)
-        is_big = bool(getattr(msg, "is_bigendian", False))
-        if (_np is not None and not is_big and {"x", "y", "z"} <= set(offsets) and pstep >= 12
-                and all(offsets[k][1] == 7 for k in ("x", "y", "z"))):
-            ox, oy, oz = offsets["x"][0], offsets["y"][0], offsets["z"][0]
-            otag = offsets["tag"][0] if ("tag" in offsets and offsets["tag"][1] in (1, 2)) else -1
-            raw_len = len(msg.data)
-            total = raw_len // pstep
-            if total > 0:
-                names = ["x", "y", "z"]
-                fmts = ["<f4", "<f4", "<f4"]
-                offs = [ox, oy, oz]
-                if otag >= 0:
-                    names.append("tag")
-                    fmts.append("u1")
-                    offs.append(otag)
-                dt = _np.dtype({"names": names, "formats": fmts, "offsets": offs, "itemsize": pstep})
-                arr = _np.frombuffer(msg.data, dtype=dt, count=total)
-                if total > max_inspect:
-                    stride = max(1, int(round(total * 0.6180339887498949)))
-                    while math.gcd(stride, total) != 1:
-                        stride += 1
-                    idx = (_np.arange(max_inspect, dtype=_np.int64) * stride) % total
-                    arr = arr[idx]
-                px = arr["x"].astype(_np.float64, copy=False)
-                py = arr["y"].astype(_np.float64, copy=False)
-                pz = arr["z"].astype(_np.float64, copy=False)
-                valid = _np.isfinite(px) & _np.isfinite(py) & _np.isfinite(pz) & ((px != 0.0) | (py != 0.0) | (pz != 0.0))
-                if otag >= 0:
-                    valid &= (arr["tag"] & LIVOX_NOISE_TAG_MASK) == 0
-                px, py, pz = px[valid], py[valid], pz[valid]
-                x1 = cp * px + sp * pz
-                z1 = -sp * px + cp * pz
-                bx = cy * x1 - sy * py + mx
-                by = sy * x1 + cy * py + my
-                bz = z1 + mz
-                dist = _np.hypot(bx - mx, by - my)
-                in_rng = (dist >= 0.16) & (dist <= max_range_m)
-                not_self = ~((bx >= -0.25) & (bx <= 0.25) & (by >= -0.18) & (by <= 0.18) & (bz <= 0.42))
-                keep = in_rng & not_self
-                bx, by, bz, dist = bx[keep], by[keep], bz[keep], dist[keep]
-                px_k, py_k, pz_k = px[keep], py[keep], pz[keep]
-                vis = (bz >= -0.15) & (bz <= 2.75)
-                if _np.any(vis):
-                    bx_v, by_v, bz_v = bx[vis], by[vis], bz[vis]
-                    inv = 1.0 / 0.03
-                    vx = _np.floor(bx_v * inv).astype(_np.int64)
-                    vy = _np.floor(by_v * inv).astype(_np.int64)
-                    vz = _np.floor(bz_v * inv).astype(_np.int64)
-                    bias = 1 << 20
-                    vkeys = ((vx + bias) << 42) | ((vy + bias) << 21) | (vz + bias)
-                    _, first_idx, inv_idx, counts = _np.unique(
-                        vkeys, return_index=True, return_inverse=True, return_counts=True
-                    )
-                    n_vox = counts.size
-                    cx_v = _np.bincount(inv_idx, weights=bx_v, minlength=n_vox) / counts
-                    cy_v = _np.bincount(inv_idx, weights=by_v, minlength=n_vox) / counts
-                    cz_v = _np.bincount(inv_idx, weights=bz_v, minlength=n_vox) / counts
-                    vxh = vx[first_idx]
-                    vyh = vy[first_idx]
-                    vzh = vz[first_idx]
-                    vhash = ((vxh * 73856093) ^ (vyh * 19349663) ^ (vzh * 83492791)) & 0xFFFF
-                    in_corridor = (
-                        (cx_v >= 0.40) & (cx_v <= 4.0) & (_np.abs(cy_v) <= 1.05) & (cz_v >= 0.04) & (cz_v <= 1.45)
-                    )
-                    priority = _np.where(in_corridor, vhash, vhash + 0x10000)
-                    order = _np.argsort(priority, kind="stable")[:max_3d_points]
-                    pts_hi = [
-                        [round(float(cx_v[i]), 3), round(float(cy_v[i]), 3), round(float(cz_v[i]), 3)]
-                        for i in order
-                    ]
-                    sn = min(6000, int(px_k[vis].size))
-                    if sn > 0:
-                        pxs, pys, pzs = px_k[vis][:sn], py_k[vis][:sn], pz_k[vis][:sn]
-                        pts_sensor_raw = list(zip(pxs.tolist(), pys.tolist(), pzs.tolist()))
-                else:
-                    pts_hi = []
-                obs = (bz >= 0.08) & (bz <= 1.45)
-                count = int(_np.count_nonzero(obs))
-                if count > 0:
-                    ang = _np.arctan2(by[obs] - my, bx[obs] - mx)
-                    bidx = (_np.floor(((ang + math.pi) / (2.0 * math.pi)) * num_bins).astype(_np.int64)) % num_bins
-                    min_bins = _np.full(num_bins, _np.inf, dtype=_np.float64)
-                    _np.minimum.at(min_bins, bidx, dist[obs])
-                    bins = [round(float(v), 2) if math.isfinite(v) else None for v in min_bins]
-                pts_compat = [[round(p[0], 2), round(p[1], 2), round(p[2], 2)] for p in _coprime_select(pts_hi, min(600, max_3d_points))]
-                valid_bins = [v for v in bins if v is not None]
-                return {
-                    "num_bins": num_bins,
-                    "bins_m": bins,
-                    "range_max_m": max_range_m,
-                    "valid_points": count,
-                    "nearest_m": min(valid_bins) if valid_bins else None,
-                    "points_3d": pts_compat,
-                    "points_3d_count": len(pts_hi),
-                    "points_3d_b64": encode_points_3d_i16_b64(pts_hi),
-                    "_pts_hi": pts_hi,
-                    "_pts_sensor": pts_sensor_raw,
-                }
-        if {"x", "y", "z"} <= set(offsets) and pstep >= 12:
-            endian = ">" if getattr(msg, "is_bigendian", False) else "<"
-            ox, oy, oz = offsets["x"][0], offsets["y"][0], offsets["z"][0]
-            otag = offsets["tag"][0] if ("tag" in offsets and offsets["tag"][1] in (1, 2)) else -1
-            mv = memoryview(msg.data)
-            total = len(mv) // pstep
-            if total <= max_inspect:
-                for idx in range(total):
-                    base = idx * pstep
-                    px = struct.unpack_from(endian + "f", mv, base + ox)[0]
-                    py = struct.unpack_from(endian + "f", mv, base + oy)[0]
-                    pz = struct.unpack_from(endian + "f", mv, base + oz)[0]
-                    if math.isfinite(px) and math.isfinite(py) and math.isfinite(pz):
-                        _accumulate(px, py, pz, mv[base + otag] if otag >= 0 else 0)
-            elif total > 0:
-                stride = max(1, int(round(total * 0.6180339887498949)))
-                while math.gcd(stride, total) != 1:
-                    stride += 1
-                for i in range(max_inspect):
-                    base = ((i * stride) % total) * pstep
-                    px = struct.unpack_from(endian + "f", mv, base + ox)[0]
-                    py = struct.unpack_from(endian + "f", mv, base + oy)[0]
-                    pz = struct.unpack_from(endian + "f", mv, base + oz)[0]
-                    if math.isfinite(px) and math.isfinite(py) and math.isfinite(pz):
-                        _accumulate(px, py, pz, mv[base + otag] if otag >= 0 else 0)
-
-    pts_hi = stratified_downsample_3d(pts_3d_raw, max_points=max_3d_points, voxel_m=0.03)
-    pts_compat = [[round(p[0], 2), round(p[1], 2), round(p[2], 2)] for p in _coprime_select(pts_hi, min(600, max_3d_points))]
-
-    valid = [v for v in bins if v is not None]
-    return {
-        "num_bins": num_bins,
-        "bins_m": bins,
-        "range_max_m": max_range_m,
-        "valid_points": count,
-        "nearest_m": min(valid) if valid else None,
-        "points_3d": pts_compat,
-        "points_3d_count": len(pts_hi),
-        "points_3d_b64": encode_points_3d_i16_b64(pts_hi),
-        "_pts_hi": pts_hi,
-        "_pts_sensor": pts_sensor_raw,
-    }
-
-
-def backproject_depth_points_3d(
-    depth_summary: dict[str, Any] | None,
-    *,
-    mount_xyz: tuple[float, float, float] = (0.225, 0.0, 0.165),
-    hfov_deg: float = 86.0,
-    vfov_deg: float = 57.0,
-    max_points: int = 1500,
-    min_range_mm: int = 200,
-    max_range_mm: int = 2800,
-) -> list[list[float]]:
-    """Back-project filtered D435 depth grid within its high-precision near-field [0.20, 2.80] m."""
-    if not depth_summary:
-        return []
-    gw = int(depth_summary.get("grid_w") or 0)
-    gh = int(depth_summary.get("grid_h") or 0)
-    cells = depth_summary.get("cells_mm") or []
-    if gw <= 0 or gh <= 0 or len(cells) < gw * gh:
-        return []
-    mx, my, mz = mount_xyz
-    tan_h = math.tan(math.radians(hfov_deg * 0.5))
-    tan_v = math.tan(math.radians(vfov_deg * 0.5))
-    pts_raw: list[tuple[float, float, float]] = []
-    for gy in range(1, gh - 1):
-        ny = 0.5 - ((gy + 0.5) / gh)
-        for gx in range(1, gw - 1):
-            mm = cells[gy * gw + gx]
-            if not mm or mm < min_range_mm or mm > max_range_mm:
-                continue
-            z_cam = mm * 0.001
-            nx = 0.5 - ((gx + 0.5) / gw)  # +Y left in ROS base_link
-            bx = mx + z_cam
-            by = my + nx * 2.0 * tan_h * z_cam
-            bz = mz + ny * 2.0 * tan_v * z_cam
-            if -0.04 <= bz <= 2.10:
-                pts_raw.append((bx, by, bz))
-    return stratified_downsample_3d(pts_raw, max_points=max_points, voxel_m=0.045)
-
-
-def build_live_records_fallback(observer: Any) -> dict[str, Any]:
-    """Return a clean HTTP 200 manifest for field-review.html when no archived task record exists yet."""
-    snap = observer.snapshot()
-    cockpit = observer.cockpit.summary(snap) if hasattr(observer, "cockpit") else {}
-    recent_page = observer.history.page(None, None, 12, {})
-    events = []
-    for ev in reversed(recent_page.get("events", [])):
-        utc_val = ev.get("utc")
-        utc_iso = (
-            datetime.fromtimestamp(utc_val, tz=timezone.utc).isoformat().replace("+00:00", "Z")
-            if isinstance(utc_val, (int, float))
-            else str(utc_val or "")
-        )
-        events.append(
-            {
-                "phase": str(ev.get("kind") or "现场状态"),
-                "title": str(ev.get("kind") or "实时事件"),
-                "detail": str(ev.get("detail") or ev.get("source") or ""),
-                "utc": utc_iso,
-                "source": {"module": str(ev.get("source") or "edge_console")},
-            }
-        )
-    cal_label = "未精标定 · 标称外参实时融合" if cockpit.get("calibration_state") != "calibrated" else "已精标定外参融合"
-    return {
-        "schema_version": 1,
-        "live_fallback": True,
-        "robot_id": snap.get("robot_id", "edge-rover"),
-        "environment": snap.get("environment", "hardware"),
-        "calibration_state": cockpit.get("calibration_state", "uncalibrated_nominal"),
-        "summary": f"当前尚无历史录制包 · 已自动切换至实时本体感知与局部融合地图（{cal_label}）",
-        "runs": [],
-        "events": events,
-    }
 
 
 class CockpitStreamHub:
@@ -889,14 +154,38 @@ class CockpitStreamHub:
         self._cal_colored_lidar: tuple[float, dict[str, Any], dict[str, Any] | None] | None = None
         self._cal_fusion_mono = 0.0
         self._use_cpp_viz = os.environ.get("EDGE_USE_CPP_VIZ", "0") == "1"
+        self._prefer_cpp_data_plane = prefer_cpp_data_plane()
         self._cpp_viz_topic = os.environ.get("EDGE_CPP_VIZ_TOPIC", "/edge/perception/viz_preview")
-        self._cpp_viz: tuple[float, dict[str, Any]] | None = None
-        self._cpp_viz_shm_ref: tuple[float, str, int] | None = None
-        self._cpp_viz_shm_seq: int = -1
+        self._cpp_reader = CppVizShmReader()
+        self._perimeter_cache = PerimeterSectorCache()
         self._subs: dict[str, Any] = {}
 
         if node is not None:
             self._attach_ros(node)
+
+    @property
+    def _cpp_viz(self) -> tuple[float, dict[str, Any]] | None:
+        return self._cpp_reader.payload_entry
+
+    @_cpp_viz.setter
+    def _cpp_viz(self, value: tuple[float, dict[str, Any]] | None) -> None:
+        self._cpp_reader.payload_entry = value
+
+    @property
+    def _cpp_viz_shm_ref(self) -> tuple[float, str, int] | None:
+        return self._cpp_reader.shm_ref
+
+    @_cpp_viz_shm_ref.setter
+    def _cpp_viz_shm_ref(self, value: tuple[float, str, int] | None) -> None:
+        self._cpp_reader.shm_ref = value
+
+    @property
+    def _cpp_viz_shm_seq(self) -> int:
+        return self._cpp_reader.shm_seq
+
+    @_cpp_viz_shm_seq.setter
+    def _cpp_viz_shm_seq(self, value: int) -> None:
+        self._cpp_reader.shm_seq = int(value)
 
     def reset_time(self) -> None:
         """Clear observations registered in the previous ROS clock epoch."""
@@ -938,10 +227,20 @@ class CockpitStreamHub:
         node.create_subscription(String, "/edge/localization/status", self._on_loc_status, 10)
         node.create_subscription(String, "/edge/perception/lidar_quality", self._on_lidar_quality, 10)
         node.create_subscription(String, os.environ.get("EDGE_RTK_TOPIC", "/rtk/gngga"), self._on_rtk, 10)
-        if self._use_cpp_viz and self._cpp_viz_topic:
+        if (self._use_cpp_viz or self._prefer_cpp_data_plane) and self._cpp_viz_topic:
             viz_qos = QoSProfile(depth=2, reliability=ReliabilityPolicy.RELIABLE, history=HistoryPolicy.KEEP_LAST)
             self._subs["cpp_viz"] = node.create_subscription(String, self._cpp_viz_topic, self._on_cpp_viz, viz_qos)
         node.create_timer(1.0, self._discover_dynamic_topics)
+
+    def _apply_cpp_topics_locked(self, discovered: dict[str, str]) -> None:
+        if "front_topic" in discovered:
+            self._front_lidar_topic = discovered["front_topic"]
+        if "rear_topic" in discovered:
+            self._rear_lidar_topic = discovered["rear_topic"]
+        if "rgb_topic" in discovered:
+            self._rgb_topic = discovered["rgb_topic"]
+        if "depth_topic" in discovered:
+            self._depth_topic = discovered["depth_topic"]
 
     def _on_cpp_viz(self, msg: Any) -> None:
         try:
@@ -950,70 +249,28 @@ class CockpitStreamHub:
             return
         if isinstance(payload, dict) and payload.get("schema_version") == 1:
             now = time.monotonic()
-            if payload.get("transport") == "shm" and isinstance(payload.get("shm_path"), str):
-                shm_path = payload["shm_path"]
-                seq = int(payload.get("seq") or 0)
-                with self._lock:
-                    self._cpp_viz_shm_ref = (now, shm_path, seq)
-                    if self._cpp_viz is not None:
-                        self._cpp_viz = (now, self._cpp_viz[1])
-                return
             with self._lock:
-                self._cpp_viz_shm_ref = None
-                self._cpp_viz = (now, payload)
-                if isinstance(payload.get("front_topic"), str) and payload["front_topic"]:
-                    self._front_lidar_topic = payload["front_topic"]
-                if isinstance(payload.get("rear_topic"), str) and payload["rear_topic"]:
-                    self._rear_lidar_topic = payload["rear_topic"]
-                if isinstance(payload.get("rgb_topic"), str) and payload["rgb_topic"]:
-                    self._rgb_topic = payload["rgb_topic"]
-                if isinstance(payload.get("depth_topic"), str) and payload["depth_topic"]:
-                    self._depth_topic = payload["depth_topic"]
+                discovered = self._cpp_reader.ingest_payload(payload, now)
+                self._apply_cpp_topics_locked(discovered)
+                if hasattr(self._node, "bump_state_version"):
+                    self._node.bump_state_version()
+
+    def _cpp_data_plane_active_locked(self, now: float) -> bool:
+        return self._use_cpp_viz or (self._prefer_cpp_data_plane and self._cpp_reader.is_fresh(now))
 
     def latest_cpp_local_grid(self, now: float | None = None) -> tuple[float, dict[str, Any]] | None:
         """Return `(recv_mono, local_grid_dict)` from C++20 /dev/shm snapshot (SDD-080)."""
-        if not self._use_cpp_viz:
-            return None
         ts = time.monotonic() if now is None else now
         with self._lock:
-            payload = self._resolve_cpp_viz_locked(ts)
-            if not isinstance(payload, dict):
+            if not self._cpp_data_plane_active_locked(ts):
                 return None
-            lg = payload.get("local_grid")
-            if not isinstance(lg, dict) or not lg.get("width") or not lg.get("height"):
-                return None
-            ref = self._cpp_viz_shm_ref
-            recv_mono = ref[0] if ref is not None else (self._cpp_viz[0] if self._cpp_viz is not None else ts)
-            return recv_mono, lg
+            return self._cpp_reader.latest_local_grid(ts)
 
     def _resolve_cpp_viz_locked(self, now: float) -> dict[str, Any] | None:
-        ref = self._cpp_viz_shm_ref
-        if ref is not None:
-            ref_mono, shm_path, seq = ref
-            if (now - ref_mono) > 3.5:
-                return None
-            if seq != self._cpp_viz_shm_seq or self._cpp_viz is None:
-                norm = os.path.abspath(shm_path)
-                allowed = norm.startswith("/dev/shm/") or os.environ.get("EDGE_ALLOW_LOCAL_VIZ_SHM") == "1"
-                if allowed:
-                    try:
-                        with open(norm, "rb") as fh:
-                            loaded = json.loads(fh.read().decode("utf-8"))
-                        if isinstance(loaded, dict) and loaded.get("schema_version") == 1:
-                            self._cpp_viz = (ref_mono, loaded)
-                            self._cpp_viz_shm_seq = seq
-                            if isinstance(loaded.get("front_topic"), str) and loaded["front_topic"]:
-                                self._front_lidar_topic = loaded["front_topic"]
-                            if isinstance(loaded.get("rear_topic"), str) and loaded["rear_topic"]:
-                                self._rear_lidar_topic = loaded["rear_topic"]
-                            if isinstance(loaded.get("rgb_topic"), str) and loaded["rgb_topic"]:
-                                self._rgb_topic = loaded["rgb_topic"]
-                            if isinstance(loaded.get("depth_topic"), str) and loaded["depth_topic"]:
-                                self._depth_topic = loaded["depth_topic"]
-                    except (OSError, ValueError):
-                        pass
-            return self._cpp_viz[1] if (self._cpp_viz is not None and (now - self._cpp_viz[0]) <= 3.5) else None
-        return self._cpp_viz[1] if (self._cpp_viz is not None and (now - self._cpp_viz[0]) <= 3.5) else None
+        payload, discovered = self._cpp_reader.resolve(now)
+        if discovered:
+            self._apply_cpp_topics_locked(discovered)
+        return payload
 
     def _discover_dynamic_topics(self) -> None:
         from rclpy.qos import qos_profile_sensor_data
@@ -1021,8 +278,10 @@ class CockpitStreamHub:
 
         topics = dict(self._node.get_topic_names_and_types())
 
-        if self._use_cpp_viz:
-            # SDD-078: Python console MUST NOT subscribe to high-frequency raw RGB/Depth/PointCloud2 streams.
+        with self._lock:
+            cpp_active = self._cpp_data_plane_active_locked(time.monotonic())
+        if cpp_active:
+            # SDD-078 / SDD-094: Python console MUST NOT subscribe to high-frequency raw RGB/Depth/PointCloud2 streams.
             if "battery" not in self._subs:
                 for cand in ("/lingao/battery_state", "/battery_state"):
                     if "sensor_msgs/msg/BatteryState" in topics.get(cand, []):
@@ -1652,38 +911,12 @@ class CockpitStreamHub:
         """Compact summary embedded into /api/state for instant robot digital-twin rendering."""
         now = time.monotonic()
         src = snap.get("sources") or {}
-        scan = src.get("scan") or {}
-        scan_data = (scan.get("data") or {}) if scan.get("fresh") else {}
-        ranges = scan_data.get("ranges") or []
-        rmin = scan_data.get("range_min") or 0.10
-        rmax = scan_data.get("range_max") or 16.0
-        amin = scan_data.get("angle_min", -math.pi)
-        ainc = scan_data.get("angle_increment") or ((2.0 * math.pi) / max(1, len(ranges)))
-
-        perimeter = {"front": None, "left": None, "right": None, "rear": None}
-        buckets: dict[str, list[float]] = {"front": [], "left": [], "right": [], "rear": []}
-        for i, v in enumerate(ranges):
-            if v is None or not math.isfinite(v) or v < rmin or v >= rmax:
-                continue
-            ang = math.atan2(math.sin(amin + i * ainc), math.cos(amin + i * ainc))
-            deg = math.degrees(ang)
-            if -45.0 <= deg <= 45.0:
-                buckets["front"].append(v)
-            elif 45.0 < deg <= 135.0:
-                buckets["left"].append(v)
-            elif -135.0 <= deg < -45.0:
-                buckets["right"].append(v)
-            else:
-                buckets["rear"].append(v)
-        for k, vals in buckets.items():
-            if vals:
-                vals.sort()
-                perimeter[k] = round(vals[max(0, int(len(vals) * 0.05))], 2)
+        perimeter = self._perimeter_cache.compute(src.get("scan") or {})
 
         active_cal = self.refresh_active_calibration()
         with self._lock:
             loc = (self._loc_status or {}) if now - self._loc_mono <= 3.0 else {}
-            if self._use_cpp_viz:
+            if self._cpp_data_plane_active_locked(now):
                 cpp_payload = self._resolve_cpp_viz_locked(now)
                 rgb_fresh = bool(cpp_payload and cpp_payload.get("rgb_fresh"))
                 depth_fresh = bool(cpp_payload and cpp_payload.get("depth_fresh"))
@@ -1963,18 +1196,19 @@ class CockpitStreamHub:
                 }
             if sensor_id == "d435":
                 d435 = summary["hotspots"]["d435"]
-                rgb_out = (summary.get("rgb_preview") if self._use_cpp_viz else self._rgb) if d435["rgb_fresh"] else None
-                viz_age = round(now - self._cpp_viz[0], 2) if (self._use_cpp_viz and self._cpp_viz is not None) else None
+                cpp_active = self._cpp_data_plane_active_locked(now)
+                rgb_out = (summary.get("rgb_preview") if cpp_active else self._rgb) if d435["rgb_fresh"] else None
+                viz_age = round(now - self._cpp_viz[0], 2) if (cpp_active and self._cpp_viz is not None) else None
                 return {
                     "sensor": "d435",
                     "label": "Intel RealSense D435 · RGB-D 视觉深度",
                     **d435,
                     "rgb_topic": self._rgb_topic or "/camera/camera/color/image_raw",
                     "depth_topic": self._depth_topic or "/camera/camera/aligned_depth_to_color/image_raw",
-                    "rgb_age_s": viz_age if self._use_cpp_viz else (round(now - self._rgb_mono, 2) if self._rgb else None),
-                    "depth_age_s": viz_age if self._use_cpp_viz else (round(now - self._depth_mono, 2) if self._depth else None),
+                    "rgb_age_s": viz_age if cpp_active else (round(now - self._rgb_mono, 2) if self._rgb else None),
+                    "depth_age_s": viz_age if cpp_active else (round(now - self._depth_mono, 2) if self._depth else None),
                     "rgb": rgb_out,
-                    "depth": self._depth if (not self._use_cpp_viz and d435["depth_fresh"]) else None,
+                    "depth": self._depth if (not cpp_active and d435["depth_fresh"]) else None,
                     "calibration_state": summary["calibration_state"],
                 }
             if sensor_id in ("front_mid360", "rear_mid360"):

@@ -5,11 +5,11 @@ import math
 from edge_contracts.occupancy import Grid, clearance_mask, finite
 
 
-def _masks(grid, bounds, radius):
+def _masks(grid, bounds, radius, *, precomputed=None):
     """Also exclude cells whose footprint crosses the exploration region."""
     w, h = grid.width, grid.height
     inside = bytearray(w*h)
-    safe, pad = clearance_mask(grid, radius)
+    safe, pad = (bytearray(precomputed[0]), precomputed[1]) if precomputed is not None else clearance_mask(grid, radius)
     unknown = bytearray(w*h)
     x0, y0, x1, y1 = bounds
     for y in range(h):
@@ -51,31 +51,56 @@ def plan_frontier(grid, pose_xy, *, bounds, footprint_radius=0.28, min_step=0, m
     except (KeyError,TypeError,ValueError,OverflowError) as exc:
         return {**result, "reason": str(exc)}
 
-    inside, unknown, safe, pad = _masks(g,bounds,footprint_radius)
-    total = sum(inside)
-    result.update(known_cells=total-sum(unknown), total_cells=total, frame=g.frame)
+    from edge_contracts.fast_grid_native import native_frontier_candidates
+    raw_safe, pad = clearance_mask(g, footprint_radius)
+    native_res = native_frontier_candidates(
+        cells=g.cells,
+        safe_mask=raw_safe,
+        w=g.width,
+        h=g.height,
+        pad=pad,
+        resolution=g.resolution,
+        ox=g.ox,
+        oy=g.oy,
+        yaw=g.yaw,
+        bounds=bounds,
+        radius=footprint_radius,
+    )
+    if native_res is not None:
+        inside, unknown, safe, cand_mask, native_gains, total, unknown_count = native_res
+    else:
+        inside, unknown, safe, pad = _masks(g, bounds, footprint_radius, precomputed=(raw_safe, pad))
+        total = sum(inside)
+        unknown_count = sum(unknown)
+        cand_mask = None
+        native_gains = None
+    result.update(known_cells=total-unknown_count, total_cells=total, frame=g.frame)
     if not (x0+footprint_radius <= px <= x1-footprint_radius and
             y0+footprint_radius <= py <= y1-footprint_radius):
         return {**result, "reason": "pose_without_clearance"}
     start = g.index(pose_xy)
     if start < 0 or not safe[start]:
         return {**result, "reason": "pose_without_clearance"}
-    if not any(unknown):
+    if unknown_count == 0:
         return {**result, "state": "COMPLETE", "reason": "roi_observed"}
 
-    # Approach the free side of the frontier through free cells. A wall must not
-    # create a candidate simply because unknown cells lie close on its far side.
-    ring = {i for i,v in enumerate(g.cells) if inside[i] and v == 0
-            and any(unknown[j] for j in g.neighbors(i))}
-    seen = set(ring)
-    candidates = set()
-    for _ in range(2*pad+2):
-        candidates.update(i for i in ring if safe[i])
-        if not ring:
-            break
-        ring = {j for i in ring for j in g.neighbors(i)
-                if inside[j] and g.cells[j] == 0 and j not in seen}
-        seen.update(ring)
+    if cand_mask is None:
+        # Approach the free side of the frontier through free cells. A wall must not
+        # create a candidate simply because unknown cells lie close on its far side.
+        ring = {i for i,v in enumerate(g.cells) if inside[i] and v == 0
+                and any(unknown[j] for j in g.neighbors(i))}
+        seen = set(ring)
+        candidates = set()
+        for _ in range(2*pad+2):
+            candidates.update(i for i in ring if safe[i])
+            if not ring:
+                break
+            ring = {j for i in ring for j in g.neighbors(i)
+                    if inside[j] and g.cells[j] == 0 and j not in seen}
+            seen.update(ring)
+        is_candidate = candidates.__contains__
+    else:
+        is_candidate = lambda idx: bool(cand_mask[idx])
 
     # Path admission and frontier discovery are independent. Never cross an unknown gap.
     # Exclude the current stop and already observed vantages within one position tolerance.
@@ -95,21 +120,25 @@ def plan_frontier(grid, pose_xy, *, bounds, footprint_radius=0.28, min_step=0, m
         return any(math.dist(point,p)<min_advance
                    for x in range(bx-1,bx+2) for y in range(by-1,by+2)
                    for p in stop_bins.get((x,y),()))
-    # Estimate potential new observations, not visibility through obstacles.
-    # A prefix sum keeps ranking independent of the pixel area of the lookahead window.
-    stride = g.width+1
-    summed = [0]*(stride*(g.height+1))
-    for y in range(g.height):
-        acc = 0
-        for x in range(g.width):
-            acc += unknown[y*g.width+x]
-            summed[(y+1)*stride+x+1] = summed[y*stride+x+1]+acc
     look = 2*pad+3
-    def gain(i):
-        y,x = divmod(i,g.width)
-        top, bottom = max(0,y-look)*stride, min(g.height,y+look+1)*stride
-        left, right = max(0,x-look), min(g.width,x+look+1)
-        return summed[bottom+right]-summed[top+right]-summed[bottom+left]+summed[top+left]
+    if native_gains is not None:
+        def gain(i):
+            return native_gains[i]
+    else:
+        # Estimate potential new observations, not visibility through obstacles.
+        # A prefix sum keeps ranking independent of the pixel area of the lookahead window.
+        stride = g.width+1
+        summed = [0]*(stride*(g.height+1))
+        for y in range(g.height):
+            acc = 0
+            for x in range(g.width):
+                acc += unknown[y*g.width+x]
+                summed[(y+1)*stride+x+1] = summed[y*stride+x+1]+acc
+        def gain(i):
+            y,x = divmod(i,g.width)
+            top, bottom = max(0,y-look)*stride, min(g.height,y+look+1)*stride
+            left, right = max(0,x-look), min(g.width,x+look+1)
+            return summed[bottom+right]-summed[top+right]-summed[bottom+left]+summed[top+left]
     # Seed the BFS with straight rays. A ray becomes a normal search path once
     # its first leg is long enough to move the controller. Short ray prefixes
     # do not mark a cell visited: another admissible path may reach that cell.
@@ -121,7 +150,7 @@ def plan_frontier(grid, pose_xy, *, bounds, footprint_radius=0.28, min_step=0, m
     best = None
     while queue:
         i, distance, heading, first_end, admitted = queue.popleft()
-        if admitted and i in candidates and not already_seen(i):
+        if admitted and is_candidate(i) and not already_seen(i):
             new_area = gain(i)
             rank = (new_area/(distance+look),new_area,-distance,-i)
             if best is None or rank > best:

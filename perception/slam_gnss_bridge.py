@@ -1,4 +1,10 @@
-"""SLAM-agnostic Odometry + single-antenna /rtk/gngga dual-frame bridge & dual-MID360 /scan fusion."""
+"""SLAM-agnostic Odometry + single-antenna /rtk/gngga dual-frame bridge & dual-MID360 /scan fusion.
+
+Note (SDD-077 / SDD-094): On Jetson Orin NX and Linux real-time deployments, the C++20
+``edge_perception_cpp/slam_gnss_bridge_node`` (compiled into ``edge_realtime_node``) is the
+primary high-frequency data-plane runtime. This module provides the pure-Python reference
+implementation and compatibility fallback (selectable via ``EDGE_SLAM_BRIDGE_BACKEND=python``).
+"""
 from __future__ import annotations
 
 import argparse

@@ -7,8 +7,10 @@
 #include <vector>
 
 #include "perception_core.hpp"
+#include <edge_perception_cpp/calibration_kernel.hpp>
 #include <edge_perception_cpp/fast_local_planner.hpp>
 #include <edge_perception_cpp/local_obstacles.hpp>
+#include <edge_perception_cpp/roam_frontier_kernel.hpp>
 #include <edge_perception_cpp/slam_gnss_bridge_core.hpp>
 #include <edge_perception_cpp/viz_fusion.hpp>
 
@@ -563,6 +565,75 @@ void test_sdd080_cpp_local_obstacles_rle_and_fast_astar() {
             << " us, astar_240x240=" << astar_ms << " ms (len=" << plen << ")\n";
 }
 
+void test_sdd094_roam_frontier_and_calibration_kernels() {
+  // 1. ROAM 4-channel admission mask with deferred keepout
+  const int W = 40, H = 40;
+  std::vector<uint8_t> clear(static_cast<std::size_t>(W * H), 1u);
+  std::vector<uint8_t> live(static_cast<std::size_t>(W * H), 1u);
+  std::vector<float> risk(static_cast<std::size_t>(W * H), 0.1f);
+  std::vector<float> trav(static_cast<std::size_t>(W * H), 0.9f);
+  std::vector<float> step(static_cast<std::size_t>(W * H), 0.95f);
+  risk[static_cast<std::size_t>(10 * W + 10)] = 0.85f;  // >= risk_block 0.80 -> blocked
+  step[static_cast<std::size_t>(12 * W + 12)] = 0.40f;  // < min_steppable 0.70 -> blocked
+  const double dcx = 2.05, dcy = 2.05, dr = 0.30;
+  std::vector<uint8_t> admit(static_cast<std::size_t>(W * H), 0u);
+  roam_admit_mask_cpp(
+      clear.data(), live.data(), W, H, 0.1, 0.0, 0.0, 0.0,
+      0.0, 0.0, 4.0, 4.0, 0.2,
+      risk.data(), trav.data(), step.data(), 1, 0.80f, 0.35f, 0.70f,
+      &dcx, &dcy, &dr, 1, admit.data());
+  expect(admit[static_cast<std::size_t>(10 * W + 10)] == 0u, "SDD-094 high risk blocked by ROAM kernel");
+  expect(admit[static_cast<std::size_t>(12 * W + 12)] == 0u, "SDD-094 low steppable blocked by ROAM kernel");
+  expect(admit[static_cast<std::size_t>(20 * W + 20)] == 0u, "SDD-094 deferred keepout blocks center cell");
+  expect(admit[static_cast<std::size_t>(5 * W + 5)] == 1u, "SDD-094 clean interior cell admitted");
+
+  // 2. Frontier candidates + gain box sum
+  std::vector<int8_t> cells(static_cast<std::size_t>(W * H), 0);
+  for (int y = 0; y < H; ++y) {
+    for (int x = 25; x < W; ++x) cells[static_cast<std::size_t>(y * W + x)] = -1;
+  }
+  std::vector<uint8_t> safe(static_cast<std::size_t>(W * H), 0u);
+  clearance_mask_cpp(cells.data(), W, H, 2, safe.data());
+  std::vector<uint8_t> inside(static_cast<std::size_t>(W * H), 0u);
+  std::vector<uint8_t> unknown(static_cast<std::size_t>(W * H), 0u);
+  std::vector<uint8_t> safe_roi(static_cast<std::size_t>(W * H), 0u);
+  std::vector<uint8_t> cands(static_cast<std::size_t>(W * H), 0u);
+  std::vector<int32_t> gains(static_cast<std::size_t>(W * H), 0);
+  int32_t counts[2] = {0, 0};
+  frontier_candidates_cpp(
+      cells.data(), safe.data(), W, H, 2, 0.1, 0.0, 0.0, 0.0,
+      0.0, 0.0, 4.0, 4.0, 0.2,
+      inside.data(), unknown.data(), safe_roi.data(), cands.data(), gains.data(), counts);
+  expect(counts[0] == W * H && counts[1] == 15 * H, "SDD-094 frontier counts exact");
+  expect(cands[static_cast<std::size_t>(20 * W + 22)] == 1u, "SDD-094 safe cell near unknown ring is a frontier candidate");
+  expect(gains[static_cast<std::size_t>(20 * W + 22)] > 0, "SDD-094 frontier candidate has positive unknown gain");
+
+  // 3. Four-hole calibration correspondence kernel (exact permutation recovery + 25 mm residual)
+  const double src[12] = {
+      0.0, 0.0, 1.0,
+      0.4, 0.0, 1.0,
+      0.4, 0.3, 1.0,
+      0.0, 0.3, 1.0,
+  };
+  // Permute order {2, 0, 3, 1} + shift by t=(0.1, -0.2, 0.05)
+  const double dst[12] = {
+      0.5, 0.1, 1.05,
+      0.1, -0.2, 1.05,
+      0.1, 0.1, 1.05,
+      0.5, -0.2, 1.05,
+  };
+  const double rot[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+  const double trans[3] = {0.1, -0.2, 0.05};
+  int32_t ord_idx = -1;
+  double max_err = 1.0, rms_err = 1.0;
+  const int32_t rc = calib_match_four_holes_cpp(src, dst, 1, rot, trans, 0.09, &ord_idx, &max_err, &rms_err);
+  expect(rc == 0 && ord_idx >= 0 && ord_idx < 24, "SDD-094 4-hole permutation matched");
+  expect(kFourHoleOrders[ord_idx][0] == 2 && kFourHoleOrders[ord_idx][1] == 0 &&
+         kFourHoleOrders[ord_idx][2] == 3 && kFourHoleOrders[ord_idx][3] == 1,
+         "SDD-094 4-hole permutation recovered {2,0,3,1}");
+  expect(max_err < 1e-12 && rms_err < 1e-12, "SDD-094 noiseless 4-hole residual < 1e-12 m");
+}
+
 }  // namespace
 
 int main() {
@@ -576,6 +647,7 @@ int main() {
   test_gnss_tracking_regressions();
   test_sdd078_cpp_viz_fusion_and_calibration_projection();
   test_sdd080_cpp_local_obstacles_rle_and_fast_astar();
+  test_sdd094_roam_frontier_and_calibration_kernels();
   if (failures > 0) {
     std::cerr << failures << " test(s) failed\n";
     return 1;

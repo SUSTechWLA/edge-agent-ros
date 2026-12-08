@@ -1,6 +1,6 @@
 # SDD 规格总索引
 
-本目录保留当前活跃与核心架构演进规格共 **62 份**；写作模板见 [TEMPLATE.md](TEMPLATE.md)。
+本目录保留当前活跃与核心架构演进规格共 **63 份**；写作模板见 [TEMPLATE.md](TEMPLATE.md)。
 
 ## 活跃核心规格
 
@@ -68,6 +68,7 @@
 | [SDD-089](SDD-089-console-task-submit-feedback.md) | 控制台任务弹窗的只读反馈 |
 | [SDD-090](SDD-090-offline-field-autonomy-closing-gaps.md) | 真实场地离线自主导航闭环补齐（询问/试算/执行分离、自建图多实例重用、运动停稳回执、叠图与换版容错） |
 | [SDD-092](SDD-092-console-query-task-result-workbench.md) | Console 声明式任务响应展示协议（`edge.task_presentation.v1`）与可热插拔交互工作台 |
+| [SDD-094](SDD-094-cpp20-data-plane-safety-shield-and-orchestration-optimization.md) | C++20 数据面收敛、20 Hz SafetyShield 微核与零轮询编排优化 |
 
 ## 已合并与清理的过渡规格映射（28 份）
 

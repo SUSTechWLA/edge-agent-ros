@@ -64,6 +64,8 @@ class Journal:
                 import fcntl
                 fcntl.flock(self.owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
             self.lock = threading.RLock()
+            self._work_cond = threading.Condition(self.lock)
+            self._work_gen = 0
             self.db = sqlite3.connect(directory / "tasks.db", check_same_thread=False)
             on_failure.callback(self.db.close)
             self._initialize_schema()
@@ -192,7 +194,9 @@ class Journal:
                 (key,trigger["kind"],trigger["source"],trigger["id"],json.dumps(trigger),trace_id))
             task=self.get(key)
             self.append(task,"accepted","已受理任务",{"request":artifact(text)},step=0)
-            return self.get(key)
+            created = self.get(key)
+        self.notify_work()
+        return created
 
     def append(self,task,kind,detail,payload,*,step,op=None,trace=None):
         """Caller owns the transaction, so state and causal event commit together."""
@@ -226,6 +230,12 @@ class Journal:
         return {"trace_id":task["trace_id"],"task_id":task["id"],"parent_event_id":row[0] if row else None,
                 "trigger":task.get("trigger") or {}}
 
+    def notify_work(self):
+        """Wake waiting planning/execution/verification workers immediately on ledger transitions (SDD-094)."""
+        with self._work_cond:
+            self._work_gen += 1
+            self._work_cond.notify_all()
+
     def due(self, planning, verifying=False):
         states = ("PLANNING","PLANNING") if planning else ("RUNNING","WAITING")
         # One executor and one verifier consume disjoint durable step states. Slow evidence
@@ -239,6 +249,37 @@ class Journal:
                                 " ORDER BY due,created LIMIT 1",
                                 (*states,time.time())).fetchone()
             return self.get(row[0]) if row else None
+
+    def wait_due(self, planning, verifying=False, timeout=0.2, keep_running=None):
+        """Block on Condition until a due task is ready or timeout expires, eliminating 200 ms poll latency."""
+        states = ("PLANNING", "PLANNING") if planning else ("RUNNING", "WAITING")
+        queue = ""
+        if not planning:
+            condition = "IS" if verifying else "IS NOT"
+            queue = f" AND json_extract(steps,'$[' || cursor || '].status') {condition} 'VERIFYING'"
+        deadline = time.monotonic() + max(0.005, float(timeout))
+        with self._work_cond:
+            while True:
+                now = time.time()
+                row = self.db.execute(
+                    "SELECT id FROM tasks WHERE state IN (?,?) AND due<=?" + queue + " ORDER BY due,created LIMIT 1",
+                    (*states, now),
+                ).fetchone()
+                if row:
+                    return self.get(row[0])
+                if keep_running is not None and not keep_running():
+                    return None
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0:
+                    return None
+                nxt = self.db.execute(
+                    "SELECT MIN(due) FROM tasks WHERE state IN (?,?) AND due>?" + queue,
+                    (*states, now),
+                ).fetchone()
+                wait_s = remaining
+                if nxt and nxt[0] is not None:
+                    wait_s = min(wait_s, max(0.002, float(nxt[0]) - now))
+                self._work_cond.wait(timeout=wait_s)
 
     def retry(self,key):
         with self.lock:
@@ -297,7 +338,9 @@ class Journal:
                 "can_retry_before_pause": bool(task.get("can_retry")),
             }
             self.append(task, "paused", detail, payload, step=task["cursor"], op=op)
-            return self.get(key)
+            paused = self.get(key)
+        self.notify_work()
+        return paused
 
     def resume(self, key):
         with self.lock, self.db:
@@ -413,6 +456,7 @@ class Journal:
                     trace={"layer":layer,"code":diagnostic["code"],
                            "diagnosis":payload["diagnostic"]}
                 self.append(t,kind,detail,payload,step=index,op=op,trace=trace)
+        self.notify_work()
 
     def soft_intent(self, task, candidate=None):
         with self.lock,self.db:

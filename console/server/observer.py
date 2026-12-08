@@ -26,6 +26,7 @@ from journal_ingress import JournalIngress
 from module_events import parse_event
 from observations import Observations
 from cockpit_streams import CockpitStreamHub
+from cockpit_state_cache import StateResponseCache
 from interaction_hub import InteractionHub
 
 
@@ -111,6 +112,8 @@ class Observer(Node):
         self.moving = None
         self.mode = None
         self.sim_clock = None
+        self._state_version = 0
+        self.state_cache = StateResponseCache()
         self.extra = Observations(self, os.environ.get("EDGE_OBSERVATIONS_DIR","/etc/edge/observations"))
         self.cockpit = CockpitStreamHub(self)
         self.interactions = InteractionHub(self)
@@ -153,6 +156,15 @@ class Observer(Node):
                          "ros_distro":os.environ.get("ROS_DISTRO"),"rmw":os.environ.get("RMW_IMPLEMENTATION"),
                          "ros_domain_id":os.environ.get("ROS_DOMAIN_ID"),"schema_version":1})
 
+    @property
+    def state_version(self) -> int:
+        return self._state_version
+
+    def bump_state_version(self) -> int:
+        with self.lock:
+            self._state_version += 1
+            return self._state_version
+
     def clock_update(self, msg):
         now = stamp_s(msg.clock)
         with self.lock:
@@ -160,6 +172,8 @@ class Observer(Node):
             self.sim_clock = now
             if previous is None or now >= previous:
                 return
+            self._state_version += 1
+            self.state_cache.invalidate()
             self.sources.clear()
             self.health.clear()
             self.health_event.clear()
@@ -285,6 +299,7 @@ class Observer(Node):
                     self.trail.clear()
             sample_recv = prev["sample_recv"] if prev and stamp is not None and prev["stamp"]==stamp else now
             self.sources[key] = {"data":data,"recv":now,"mat_mono":now,"sample_recv":sample_recv,"wall":time.time(),"stamp":stamp,"rate":rate}
+            self._state_version += 1
             if key == "pose" and all(data[k] is not None for k in ("x","y")):
                 last = self.trail[-1] if self.trail else None
                 if prev and data["frame"] != prev["data"]["frame"]:
@@ -335,6 +350,7 @@ class Observer(Node):
                 "recv": time.monotonic(),
                 "points": pts,
             }
+            self._state_version += 1
 
     def mission_for(self, op):
         if not op:
@@ -471,6 +487,7 @@ class Observer(Node):
                                  odom_stamp_ns=data["odom_stamp_ns"])
                     break
         self.mission_data = {mid:current, **{k:v for k,v in self.mission_data.items() if k!=mid}}
+        self._state_version += 1
         while len(self.mission_data)>64:
             self.mission_data.pop(next(reversed(self.mission_data)))
         snapshot = self.at_source_time(row["utc"])

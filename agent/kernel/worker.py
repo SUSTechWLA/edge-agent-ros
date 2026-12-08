@@ -106,10 +106,15 @@ def task_plan(journal, task, trace, *, registry, planner, read_only_planner, fre
 
 def worker(journal, robot, planning, verifying=False, *, keep_running, plan_task, registry, services):
     while keep_running():
-        t=journal.due(planning, verifying)
-        if not t:
-            time.sleep(0.2)
-            continue
+        if hasattr(journal, "wait_due"):
+            t = journal.wait_due(planning, verifying, timeout=0.2, keep_running=keep_running)
+            if not t:
+                continue
+        else:
+            t = journal.due(planning, verifying)
+            if not t:
+                time.sleep(0.2)
+                continue
         op=f"{t['id']}/step/{t['cursor']+1}"
         def trace(kind, fields):
             journal.exchange_event(t,kind,fields,None if planning else op)

@@ -259,15 +259,30 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError("view must be all, changes or issues")
                 filters["view"]=view
             if url.path=="/api/state":
-                snapshot = self.observer.snapshot()
-                if os.getenv("EDGE_CALIBRATION_URL"):
-                    snapshot["calibration_status_available"] = True
-                if hasattr(self.observer, "cockpit"):
-                    snapshot["cockpit"] = self.observer.cockpit.summary(snapshot)
-                if hasattr(self.observer, "interactions"):
-                    snapshot["interactions"] = self.observer.interactions.summary()
-                snapshot["task_proxy_mode"] = "observe" if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY")=="1" else "agent"
-                self.respond(200,snapshot)
+                cal_avail = bool(os.getenv("EDGE_CALIBRATION_URL"))
+                observe_only = os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1"
+                def _build_state_bytes():
+                    snapshot = self.observer.snapshot()
+                    if cal_avail:
+                        snapshot["calibration_status_available"] = True
+                    if hasattr(self.observer, "cockpit"):
+                        snapshot["cockpit"] = self.observer.cockpit.summary(snapshot)
+                    if hasattr(self.observer, "interactions"):
+                        snapshot["interactions"] = self.observer.interactions.summary()
+                    snapshot["task_proxy_mode"] = "observe" if observe_only else "agent"
+                    return encode(snapshot).encode("utf-8")
+                cache = getattr(self.observer, "state_cache", None)
+                if cache is not None:
+                    version = getattr(self.observer, "state_version", 0)
+                    cursor = getattr(getattr(self.observer, "history", None), "cursor", None)
+                    body = cache.get_or_build(
+                        version=version,
+                        variant=(cal_avail, observe_only, cursor),
+                        builder=_build_state_bytes,
+                    )
+                else:
+                    body = _build_state_bytes()
+                self.send_payload(200, body)
             elif url.path=="/api/interactions":
                 self.interactions_get(params)
             elif url.path=="/api/live-sensor-frame":
