@@ -33,7 +33,7 @@ function installProbe() {
   document.addEventListener('click',event=>{
     const b=event.target.closest?.('button');
     if(b)probe.clicks.push({trusted:event.isTrusted,id:b.id,key:b.dataset.entityKey,
-      entity_id:b.dataset.entityId,revision:b.dataset.mapRevision,atlas:b.dataset.monitorAtlas});
+      entity_id:b.dataset.entityId || b.dataset.trwEntityId,revision:b.dataset.mapRevision,atlas:b.dataset.monitorAtlas});
   },true);
   document.addEventListener('input',event=>{
     if(event.target.id==='task-text')probe.inputs.push({trusted:event.isTrusted,text:event.target.value});
@@ -196,6 +196,17 @@ async function run(cmd) {
     await ready(previous);
   }else if(cmd.action==='pick'){
     await pick(cmd.entity_binding);
+  }else if(cmd.action==='candidate'){
+    await refresh();
+    await closeDrawer();
+    const buttons='.trw-card[data-kind="ambiguous"] button[data-trw-entity-id]';
+    const bindings=await evaluate(`Array.from(document.querySelectorAll(${expr(buttons)}), b=>b.dataset.trwEntityId)`);
+    if(bindings.length!==2 || new Set(bindings).size!==2)throw new Error('expected two distinct candidate IDs: '+expr(bindings));
+    const sel=cmd.entity_binding;
+    await click(element(buttons+'[data-trw-entity-id="'+sel.entity_id+'"]'));
+    const selected=await evaluate(`(()=>{const d=${field}.dataset;return [d.entityId,d.entityLabel,d.mapId,d.mapRevision];})()`);
+    if(!await evaluate(modal+'.open') || expr(selected)!==expr([sel.entity_id,sel.label,sel.map_id,sel.map_revision]))
+      throw new Error('workbench selection does not preserve the published binding: '+expr(selected));
   }else if(cmd.action==='submit'){
     if(cmd.entity_binding)await pick(cmd.entity_binding);
     if(!await evaluate(modal+'.open')){

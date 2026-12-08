@@ -100,6 +100,26 @@ K5 慢调用隔离补充。用同步屏障确认八个独立慢端点均已进�
 
 ### 2026-12-07 · 真实外场 3.32 亿点 LAS 全自然语言与全前端上线前验收（合并原 SDD-091）
 
+#### 离线导航复审的追加 AC（2026-12-08）
+
+- **K1a** Python Agent 与可选原生 Supervisor 对“开到东侧大门了吗”、历史到达疑问、要求先等人工确认的句子均返回可区分的受阻码，运动工具调用为零；带问号或省略标点同样适用。未授权的原子运动也不得通过备用模型计划执行。明确的同地点出发命令与到达后报告保持可用。
+- **K1b** “去最近的灭火器有多远”进入只读路线试算；“操作灭火器灭火”仍须核对实际作业能力。
+- **K3a** 使用已发布图谱核对完整设备号及目标名。验证同区域未知设施、缺失的十一号、真实存在的一号及十一号。在提供走廊图且已知起点时，就近或同类自动选取优先考虑有连通路线的端点，已知断连目标不得用直线距离参与就近派发；旧图无拓扑时继续由栅格路线服务复核。
+- **版本与回退** 解析服务升级到 1.1.0；原在途 Survey 使用已经绑定的服务身份，新请求读取新版本。若回退则先完成或交接在途操作，再还原对应清单与代码。原生路由通过独立来源标识记录自己的执行身份。
+- **实测记录** 同一已发布地图、真实规划及 Survey 工具入口、计数底盘的五条输入（到达询问、等待确认、区域内无该设施、编号不存在、明确前往大门）对应新增运动次数 0、0、0、0、1。测试入口为 `test_language_admission_through_survey_to_counted_rover`。原生签收用只读挂载源码的 Linux x86_64 容器重新编译 C++20 Supervisor，以三种试算工具清单执行 146 项。Windows 的十组 Python 专项收集 97 项，95 项通过，两项依赖 NumPy 的投影测试另在容器完整通过。上车行驶与板端制动本轮待验。
+
 - 将原独立外场验收单 `SDD-091` 合并至本规格：使用源自真实外场扫描（`D:\project\外场模型\0.las..3.las`，3.32 亿点 / 11.29 GB）的完整 `56m×56m` 四分区/11 设施地图与 `80,144` 真彩 3D RGB 体素（`3,840` 点/帧真彩点云 + D435 真彩投影 + 真实 WGS84 RTK + 360° 光线投射），在无头 Edge `158.0.4370.45` 中通过真实 CDP 事件执行全量端到端验收（`tests/system/prelaunch_field_las_site.py` + `tests/system/prelaunch_field_browser.mjs`）。
 - 本轮定位并修复 7 项生产缺陷：① `edge_contracts/scene_graph.py` 跨类编号冲突（`1号消防栓` vs `1号充电桩`）、`GATE-E/W` 字母数字 OCR、分区批量与分区名解析；② `plugins/skills/semantic-navigation.skill.json` 升版 `1.5.0`（多站逗号巡访、日常口语动词、英文指令与否定禁行守卫）；③ `agent/planning.py` 补齐口语状态/距离试算、先查状态再导航、前端推荐复合按钮、`planner.negated_motion` 与 `EDGE_INSPECT_MAX_COORD_M`；④ `exploration/survey_session.py` 多站切分与口语前后缀；⑤ `console/web/interaction-center.js` 取消非人工介入时的自动遮挡弹层；⑥ `console/web/app.css` 修复落点弹窗按钮挤压；⑦ `console/web/cockpit.js` 扩展外场 3D 视距与格网裁剪半径。
 - 实测结果：**32 / 32 PASS**（19/19 多样化自然语言任务 / 33 条指令 + 13/13 前端功能模块与真实子页，`0` 碰撞，`0` JS/Console 错误）；交付物见 [上线前完整验收报告](../testing/sdd091-prelaunch-field-acceptance.md)、[browser-acceptance-report.json](../../artifacts/verification/prelaunch-field-20261207/live-acceptance/browser-acceptance-report.json) 与 97.00s H.264 视频 [prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)。
+- **2026-12-08**：修复外场自然语言复审发现的 3 项零误动作 P1 缺陷及提供者运动事实回执：
+  1. `agent/planning.py` 新增 `is_arrival_status_question()` 与非只读能力疑问句守卫，确保「开到东侧大门了吗？」等到达询问返回 `planner.arrival_status_unknown`（0 运动，不再派发导航或路线试算）；
+  2. `edge_contracts/scene_graph.py` 扩展多字中文编号解析 `_parse_cn_number()` 与整数边界匹配（修复「巡检十一号消防栓」截断为 1 号误选 `FH-01`），并增加 `_residual_target_after_scope()` 阻止区域匹配吞掉未识别设施名（修复「前往连廊建筑区的图书馆」误选 `建筑连廊入口`）；
+  3. `exploration/survey_session.py` 在 `finish()` 中显式落账 `evidence.motion_dispatched` 布尔事实以区分前置拦截与已派发运动。复测：`python -m unittest tests.test_sdd090_offline_field_autonomy tests.test_skill_workflows tests.planning_contract -v`。
+
+### 2026-12-08 · 默认门禁与连续会话
+
+默认 `planner` 阶段执行 SDD-090 的离线专项、场景导航及工作台协议测试。在同一个发布地图上分别提交“开到东侧大门了吗？”“前往连廊建筑区的图书馆”“巡检十一号消防栓”。每条都记录底盘提交数前后值，要求增量为零。地图有大门、区域入口及一号消防栓，但未登记图书馆或十一号消防栓。对照的合法目标须能派发。LAS 浏览器矩阵须再次记录这三个案例的独立计数。
+
+五阶段验收保留一份任务账本。在第二个同名消防栓上，必须从结果卡真实点击、经弱网重读到恢复执行，逐项比对选择、HTTP 请求、持久任务、Survey 解析与到达回执的实体和地图修订。独立原生 Gateway 生成停车见证。默认 CI 同时运行全部前端契约，板端部署验证仅渲染配置。实际 Orin NX 的视觉链路、制动与整板负载另行记录。
+
+复测在 12 月 8 日完成。三条反例在默认 planner 与真实浏览器 LAS 站点的独立运动计数均为零。五阶段最终到达误差 0.0426 m，LAS 矩阵 32/32 通过。[验收命令、受理边界与回退](../testing/sdd090-known-map-acceptance.md)

@@ -58,6 +58,8 @@ AC-LIO-4（位姿适配器 v1.0.1）：已锚定的同一进程发现任一采�
 
 ## 验收与证据
 
+**AC-4 现场语义预检补充（2026-12-08）**。基础 ROS 图预检保持现有就绪含义。设施发现可显式要求指定的观察话题具有唯一 `std_msgs/msg/String` 发布者，未接入、类型不符或多发布者须返回未就绪。探针报告检查范围。图拓扑只覆盖注册状态；从新鲜图像、有效深度与现场标定，经识别到地图接纳的位置及来源，另由设施任务验收。外部感知提供者继续拥有其发布、切换和停止生命周期。
+
 ### AC-11 实车两种控制来源的停稳切换
 
 2026-12-03 在隔离 Docker 实际构建 Core，2 项 CTest 通过。用 `python3 tests/system/survey_native_guard.py --core <built_edge_core_node>` 观测空账本为 idle，已受理操作为 occupied。强制中止 Core、用同一数据库重启，状态为 RECOVERY_REQUIRED，未发出错误的 idle。Gazebo 身体租约验收旁证在 `.ci-results/field-survey-native-20261203/body-runtime-gazebo.json`。本轮隔离测试使用 amd64，现场 Orin 编译与实车切换以独立证据归档。
@@ -101,6 +103,8 @@ AC-LIO-4（位姿适配器 v1.0.1）：已锚定的同一进程发现任一采�
    - 执行 `docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml down`，随后按原只读流程运行 `sh scripts/deploy.sh hardware observe`（此时 `gateway`、`edge-adapter-wheeled`、`survey-session` 全部下线，`/cmd_vel_safe` 零发布者，`:8765` 恢复只读观察站）。
 
 ## 变更记录
+
+- 2026-12-08 · 为 `ros_adapter.graph_inspector` 增加可选设施观察话题拓扑检查，并令 HTTP 图探针遵守同一 TF 配置。通过 `python -m unittest tests.test_hardware_autonomy_readiness` 验证缺发布者、歧义发布者、错误类型和唯一正确类型。只读隔离 Linux ROS 进程在无设备与合成发布者场景均返回实际拓扑。真实 D435 像素到多视角设施入图待站点验证。
 
 - `2026-12-03（AC-11）` 在独立 ROS 2 port 源副本提供 [Orin LIO 补丁](../../capabilities/hardware-autonomy/fast-livo2-00fc6e-orin-perf1.patch)。ARM64 原生 CTest 覆盖 14 项，私域 164 静止录包回放对比 1、2、4 线程。在无稠密云用户的现场配置下，2 线程候选三轮发送到校正里程计 p95 为 45–53 ms，原 4 线程为 57–116 ms。实车前 MID-360 的同窗只读试验还验证了显式本地 UDP 接收缓冲可从 307 帧提升至 400 帧。整条运动、图像参与的视觉 LIVO 及各图像消费者仍待独立验收。复跑命令、工件身份、日志限制、回退和完整适用范围见 [板端交付记录](../../artifacts/verification/sdd069-orin-lio-perf-20261203/README.md)。
 

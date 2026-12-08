@@ -302,7 +302,8 @@ def select_feedback_step(task, goals, tools, values_by_tool, history, skills, *,
 
 def match_direct_skill(text, caps, skills, *, fullmatch_only=False):
     """Match a direct Skill. With caps=None this identifies intent without admitting any tool."""
-    req = normalize_text(text)
+    raw_text = unicodedata.normalize("NFKC", str(text or "")).strip()
+    req = normalize_text(raw_text)
     if not req or not skills:
         return None
     for skill in skills:
@@ -311,7 +312,7 @@ def match_direct_skill(text, caps, skills, *, fullmatch_only=False):
         if caps is not None and any(tool not in caps for tool in skill["atomic_tools"]):
             continue
         block_pat = skill.get("compound_block_pattern")
-        if block_pat and re.search(block_pat, req, re.I):
+        if block_pat and (re.search(block_pat, raw_text, re.I) or re.search(block_pat, req, re.I)):
             continue
         for pat in skill.get("patterns", ()):
             regex = re.compile(pat["regex"], re.I)

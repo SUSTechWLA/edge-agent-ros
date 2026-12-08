@@ -104,6 +104,9 @@ def run(binary, preview_effect):
             assert task("查询当前GPS坐标", "SUCCEEDED")["result"]["rtk"]["latitude"] == 31.27
             coordinates["fresh"] = False
             assert task("查一下当前经纬度", "BLOCKED")["result"]["code"] == "tool.gnss_unavailable"
+            for text, code in json.loads((root / "tests/fixtures/sdd090-navigation-admission.json").read_text(encoding="utf-8")):
+                assert task(text, "BLOCKED")["result"]["code"] == code, text
+                assert not calls, (text, calls)
             for text, place in json.loads((root / "tests/fixtures/sdd090-route-questions.json").read_text(encoding="utf-8")):
                 if preview_effect == "read":
                     count = len(calls)
@@ -114,7 +117,7 @@ def run(binary, preview_effect):
                     assert not calls, calls
             if preview_effect != "read":
                 return {"tasks": tasks, "consumer_calls": calls, "preview_effect": preview_effect}
-            task("前往大厅", "SUCCEEDED")
+            assert task("开到大厅", "SUCCEEDED")["provider"] == "cpp20/navigation_intent@1.1.0"
             post = task("去大厅，到了以后报告状态", "SUCCEEDED")
             assert len(post["steps"]) == 2 and post["result"]["status"]["source"] == "/odom", post
             geo_place = "北纬31.2801,东经121.5002"
@@ -154,7 +157,8 @@ if __name__ == "__main__":
              "src/edge_core/src/core_http_bridge.hpp", "exploration/survey_session.py",
              "capabilities/hardware-autonomy/tools/navigate-survey-place.json",
              "capabilities/hardware-autonomy/tools/preview-survey-place.json", "plugins/skills/semantic-navigation.skill.json",
-             "tests/system/sdd090_native_intents.py", "tests/fixtures/sdd090-route-questions.json"]
+             "tests/system/sdd090_native_intents.py", "tests/fixtures/sdd090-route-questions.json",
+             "tests/fixtures/sdd090-navigation-admission.json"]
     result["identity"] = {
         "architecture": platform.machine(),
         "compiled_binary_sha256": hashlib.sha256(args.binary.read_bytes()).hexdigest(),

@@ -285,7 +285,7 @@ def main() -> None:
         assert t_cpp_status["state"] == "SUCCEEDED" and abs(t_cpp_status["result"]["x"] - 3.5) < 1e-4, t_cpp_status
 
         t_cpp_nav = run_cpp_task("cpp-nav", "前往中心开阔广场")
-        assert t_cpp_nav["state"] == "SUCCEEDED" and t_cpp_nav["provider"] == "skill/semantic_navigation@1.4.0", t_cpp_nav
+        assert t_cpp_nav["state"] == "SUCCEEDED" and t_cpp_nav["provider"] == "cpp20/navigation_intent@1.1.0", t_cpp_nav
         assert any(c["body"]["arguments"].get("place") == "中心开阔广场" for c in mock_nav.calls), mock_nav.calls
 
         t_cpp_comp = run_cpp_task("cpp-compound", "先自主探索建图再前往充电桩")

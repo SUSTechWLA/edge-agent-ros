@@ -385,7 +385,7 @@ export function createHost(env) {
           return fetchImpl(url, { cache: 'no-store', credentials: 'omit', ...rest, signal });
         },
       };
-      const module = await loadModule(entry.module);
+      const module = await loadModule(entry.module + '?v=' + encodeURIComponent(entry.version));
       if (typeof module?.apply !== 'function') throw fail('ui.module_invalid', 'the module must export apply(ctx)', entry.id);
       for (const name of entry.requires) {
         const resolved = services.get(name);

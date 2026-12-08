@@ -63,6 +63,39 @@ sh scripts/deploy.sh hardware preflight
 
 ## 3　启用任务与退回观察
 
+### LingAo / Orin NX 的现场接线与任务范围
+
+当前发布投影的根 README 来自 `deploy/robot/README.md`。其中“启动完整 Agent 与实车自主闭环”描述的是基础多服务组合，段落内的 `ready: true` 只覆盖基础图检查。它没有安装从 D435 图像识别语义设施的来源，也没有核对新旧控制权和账本卷。“空白场地自主探索与六层语义地图晋升”仍须通过下列现场见证。已部署的旧版本保留原手册，按 `cat ROBOT_SOURCE` 对照同版源代码与镜像，再选择对应入口。
+
+只读检查继续使用 `sh scripts/robot.sh observe`。基础自主组合 `compose.hardware.yaml` 加 `compose/hardware-autonomy.yaml` 启动独立服务。已交接的收敛站点使用下面的双容器入口。两种配置均依赖现场底盘驱动、感知、定位和停稳见证的正确归属；双容器还由外部站点提供 Console、传感器、融合位姿及既有控制保护链。工作台与 Survey 的启动成功只证明服务在监听。
+
+**设施识别。** 基础图探针检查里程计、扫描、地图等 ROS 拓扑。新建场地语义图还需要已部署的视觉识别源。当前公开组合没有启动从 D435 图像识别设施的提供者。`perception.semantic_local_bridge` 默认关闭视觉后端，其 `offline_facility_sign` 后端接收上游检测/OCR/标签、时间与图像来源，结合深度及标定定位目标。配置完成后，在同一 ROS 域和镜像内运行以下只读检查；自定义话题应替换命令中的话题名。
+
+```sh
+python3 -B -m ros_adapter.graph_inspector --require-tf --require-semantic-topic /edge/semantic/observation
+```
+
+基础多服务站点可通过 `docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml exec -T ros-graph-probe python3 -B -m ros_adapter.graph_inspector --require-tf --require-semantic-topic /edge/semantic/observation` 在其镜像内执行。收敛站点在下述启动和交接完成后，使用 `docker compose --project-directory . -f compose/orin-nx-embedded.yaml exec -T control-plane python3 -B -m ros_adapter.graph_inspector --require-tf --require-semantic-topic /edge/semantic/observation`。新版选项可先通过 `python3 -B -m ros_adapter.graph_inspector --help` 核对。
+
+输出 `readiness_scope=ros_graph` 且 `ready=true` 代表所选图拓扑满足要求。现场再以独立辨认的设施，检查新鲜观察的图像来源、标定、深度、多个视角和地图中确认的实体与入口；该步骤通过后才开放“自主发现设施并导航”。既有已发布地图上的只读试算可以独立验收。
+
+**Orin 收敛站点。** 在板端包根目录导出既有站点环境。使用与 `ROBOT_SOURCE` 一致的 ARM64 `EDGE_HARDWARE_IMAGE`、已核准的 `EDGE_SURVEY_CALIBRATION_ID`、`EDGE_SURVEY_SITE_DIR`（含 `site.json`）、`EDGE_PLUGINS_DIR`、`EDGE_HARDWARE_AUTONOMY_DIR`、`EDGE_MODEL_ROUTES_DIR`。外部卷由该站点原部署交接，核对 `EDGE_CORE_STATE_VOLUME`、`EDGE_TASK_STATE_VOLUME`、`EDGE_SURVEY_STATE_VOLUME`、`EDGE_SURVEY_MAP_VOLUME`、`EDGE_MODEL_JOURNAL_VOLUME` 和 `EDGE_CALIBRATION_STATE_VOLUME` 对应原卷。先执行配置检查：
+
+```sh
+sh scripts/robot.sh orin config --services
+```
+
+应只列出 `realtime`、`control-plane`。保存旧 Compose 配置、镜像摘要、原卷名、停车锁及在途 operation ID。由原控制器停稳并交接账本，确认端口及运动出口各有唯一所有者，外部感知、GNSS、Body Runtime、guard、mux、原厂遥控和急停按本站配置在线。现场负责人批准有人值守切换后执行：
+
+```sh
+EDGE_HARDWARE_AUTONOMY_ACK=1 sh scripts/robot.sh orin start
+sh scripts/robot.sh orin status
+```
+
+回退时先由原运动所有者停车、核对原操作与双轴零速见证，再用同一环境运行 `sh scripts/robot.sh orin stop`。恢复备份镜像与配置，绑定同一组账本和地图卷，再检查原任务终态与停车锁。恢复只读观察前先交接该模式所需的端口与设备。容器停止命令保留外部卷。需要诊断进程内调用时，在原站点环境设置 `EDGE_DISABLE_INPROCESS_PROVIDERS=1` 或 `EDGE_DISABLE_BINARY_GRID=1`，停稳并按上述步骤重建控制面后生效。
+
+### 其他板端配置
+
 1. 核对机器人 ID、在途任务账本和实际 ROS 域。保持机体执行器未使能，运行 `sh scripts/deploy.sh hardware start`，向工作台下发“报告当前位置”。比对 ROS 里程计与任务 Session 的采样时间、frame、位置和 trace。
 2. 真机移动需另行安装与机体匹配的控制驱动，实现 `edge_interfaces/action/NavigateTo` 的网关，接入机体侧限速、通信失联停车和物理急停。在批准的现场条件验证取消、停稳和人工接管，再开放短距离运动。上板包没有为所有底盘提供通用运动控制器。
 3. 退回观察时，先用机体控制器取消运动并独立确认停稳，再执行 `sh scripts/deploy.sh hardware stop core agent` 和 `sh scripts/deploy.sh hardware observe`。设备制动及急停由机体负责；关闭容器只会停止软件进程。

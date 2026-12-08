@@ -72,6 +72,10 @@
 
 ## 迁移与回退
 
+**部署契约 AC-R4a（2026-12-08）**。经交接的站点独立渲染 `compose/orin-nx-embedded.yaml`，服务集合须严格为 `realtime`、`control-plane`。实际配置须保留原 Core、Agent、Survey、地图与模型账本的外部卷和站点标定，且每个端口与运动出口仅有一个所有者。默认未授予运动许可时使用既有只读观察配置。切换和回退均先验原操作的停稳与交接，再使用同一份站点环境与原卷。部署契约检查在开发机渲染，不连接设备。
+
+隔离停车验收须在 Fast DDS 与 Cyclone DDS 均可产生错类型对照，然后用正确类型产生真实停车见证。夹具依次注册两个不同类型的发送端，避免同一 DDS Participant 同时注册同名异型话题；保持原生 Gateway 的停止订阅、底盘模式及运动前后判据。
+
 **AC-R1/R4（2026-12-04，实车运动交接）**。实车 Gateway 只向 Body Runtime 提交带原 operation、boot、epoch 的命令，独立 guard、原厂 mux、HMI 和驱动继续拥有各自出口。停车必须使用原厂 `std_msgs/String stop`。隔离试验先见证真实 ROS 非零线速度及角速度，再验证停车、持续双轴零速、锁内拒新目标、原动作终止和四组件存活，复位不会复播旧动作。错误消息类型和空闲零速不足以通过。实车启动保留原任务、Core 与 Survey 账本卷，要求现场来源、标定和额定限速，使用唯一已交接的控制与定位发布者。缺少现场接线不能获得底盘租约。宿主合并与 GNSS/感知/控制权的接管分别验收，回退复用原账本与停车锁。
 
 1. **Jetson Orin NX 双容器极简启动命令**：
@@ -81,15 +85,18 @@
      --las-dir /path/to/field_las \
      --output-dir /var/lib/edge-survey-maps/real-field-hd-map
 
-   # 2. 在 Orin NX 板端以双容器极简模式（1 个 C++20 实时容器 + 1 个 Python 控制面容器）启动全栈
-   EDGE_ROS_DOMAIN_ID=61 EDGE_HARDWARE_AUTONOMY_ACK=1 \
-     docker compose -f compose.hardware.yaml -f compose/orin-nx-embedded.yaml up -d
+   # 2. 使用本站已核验的镜像、标定及原卷，检查服务集合
+   sh scripts/robot.sh orin config --services
+   # 3. 完成外部驱动、观测、控制权与任务账本交接后，有人值守启动
+   EDGE_ROS_DOMAIN_ID=61 EDGE_HARDWARE_AUTONOMY_ACK=1 sh scripts/robot.sh orin start
    ```
 2. **回退入口**：
-   - 若需单独调试某个微服务，直接切回 `compose/hardware-autonomy.yaml` 多容器编排即可，各独立可执行文件（`edge_core_node`、`edge_gateway_node`、`edge_perception_node`、`slam_gnss_bridge.py`、`edge_adapter_wheeled`）与 JSON 栅格输入均保持 100% 原地兼容；
-   - 设置 `EDGE_DISABLE_INPROCESS_PROVIDERS=1` 或 `EDGE_DISABLE_BINARY_GRID=1` 可在单进程宿主内即时回退至标准 HTTP JSON 传输路径以便抓包排障。
+   - 原控制器停稳并核对原 operation 后，以同一环境运行 `sh scripts/robot.sh orin stop`。恢复原镜像、配置和外部卷，核对原任务、停车锁以及端口和控制权唯一归属。[部署与回退手册](../board-first-boot.md)
+   - 原站点环境设置 `EDGE_DISABLE_INPROCESS_PROVIDERS=1` 或 `EDGE_DISABLE_BINARY_GRID=1` 后按交接流程重建控制面，分别切换回 HTTP 或 JSON 栅格传输。
 
 ## 变更记录
+
+- 2026-12-08 · 修正双容器公开启动入口与回退说明，发布投影内的 `scripts/robot.sh orin` 直接使用独立 Compose。AC-R4a 用 `python tests/system/orin_deployment_contract.py -v` 渲染服务集、核对既有外部卷与开关并验证启动拒绝条件。板端物理停稳、设备交接及负载仍需在同版 ARM64 站点验收。
 
 - **2026-12-04（独立复审及实车准入判据补充）**：
   - **原因**：用户要求在大更新后重新评价，再决定是否上电开展当前环境自主探索建图。

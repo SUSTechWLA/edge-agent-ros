@@ -31,6 +31,7 @@ struct BridgeOdomSnapshot {
   double yaw = 0.0;
   double speed = 0.0;
   bool fresh = false;
+  std::optional<double> yaw_rate;
 };
 
 struct BridgeSubmitResult {
@@ -387,7 +388,9 @@ class CoreHttpBridge {
           << ",\"x\":" << bridge_detail::fmt_double(o.x)
           << ",\"y\":" << bridge_detail::fmt_double(o.y)
           << ",\"yaw\":" << bridge_detail::fmt_double(o.yaw)
-          << ",\"speed\":" << bridge_detail::fmt_double(o.speed) << "}";
+          << ",\"speed\":" << bridge_detail::fmt_double(o.speed);
+      if (o.yaw_rate) out << ",\"yaw_rate\":" << bridge_detail::fmt_double(*o.yaw_rate);
+      out << "}";
       send_json(cfd, 200, "OK", out.str());
       return;
     }

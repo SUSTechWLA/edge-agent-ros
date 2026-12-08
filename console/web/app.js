@@ -75,10 +75,17 @@ function syncMonitorTaskBanner(){
   if(textEl)textEl.textContent='任务 '+taskRecord.id+' · '+st+(summary?' · '+summary:'');
   const link=el('monitor-task-session');
   if(link)link.href='#sessions?'+new URLSearchParams({task:taskRecord.id});
+  const atlas=svc('ui.roam-atlas');
+  const boundary=['BLOCKED','REJECTED','FAILED'].includes(taskRecord.state);
+  if(wb && liveOk && boundary && Date.now()-capabilitiesAttemptAt>=10000)capabilities();
+  if(wb && liveOk && (boundary || taskRecord.presentation?.map_overlay || taskRecord.steps?.some(s=>s.tool==='preview_survey_route'))){
+    atlas?.refreshPublishedMap?.()?.then?.(updated=>{if(updated)syncMonitorTaskBanner();});
+  }
   wb?.update?.(taskRecord,{
-    snapshot:displayed(),
+    snapshot:{...displayed(),publication:liveOk ? atlas?.getPublishedMap?.() : null},
+    capabilities:liveOk && Date.now()-capabilitiesReadAt<15000 ? cachedCapabilities : null,
     writesEnabled:taskWritesEnabled(),
-    onPrefill:text=>openPrefilledTaskDialog(text),
+    onPrefill:(text,binding)=>openPrefilledTaskDialog(text,binding),
     onOpenSensor:id=>svc('ui.cockpit')?.openSensorPopover?.(id),
     onSwitchView:mode=>{
       const ck=svc('ui.cockpit');
@@ -95,11 +102,20 @@ function syncMonitorTaskBanner(){
     onDismiss:()=>{monitorTaskBannerId=null;syncMonitorTaskBanner();},
   });
 }
-function openPrefilledTaskDialog(text){
+function openPrefilledTaskDialog(text,binding=null){
   const input=el('task-text'), modal=el('task-modal');
   if(input){
     clearSelectedEntity();
     if(typeof text==='string')input.value=text;
+    if(binding && typeof binding==='object' && ['entity_id','label','map_id','map_revision'].every(k=>typeof binding[k]==='string' && binding[k].trim())){
+      Object.assign(input.dataset,{
+        entityId:binding.entity_id.trim(),
+        entityLabel:binding.label.trim(),
+        mapId:binding.map_id.trim(),
+        mapRevision:binding.map_revision.trim(),
+        boundText:input.value.trim(),
+      });
+    }
   }
   if(modal && modal.showModal && !modal.open)modal.showModal();
   syncTaskDialog();
@@ -677,18 +693,23 @@ async function resumeTaskById(id){
 }
 window.pauseTaskById=pauseTaskById;
 let motionMission=null;
-let motionReadAt=0,motionReadId='';
+let motionReadAt=0,motionReadId='',motionReadSequence=0;
+function motionTaskContext(task){
+  const legs=(task?.steps||[]).filter(s=>s?.tool==='navigate_survey_place').map(s=>[s.operation_id,s.status||s.state]);
+  return JSON.stringify([task?.id, task?.state, legs]);
+}
 async function refreshMotionWitness(force=false){
   const id=taskRecord?.id;
   if(!id || !taskRecord.steps?.some(step=>step?.tool==='navigate_survey_place'))return;
   if(!force && id===motionReadId && Date.now()-motionReadAt<1200)return;
   motionReadId=id;motionReadAt=Date.now();
+  const sequence=++motionReadSequence;
   try{
     const data=await api('/api/exploration-mission?'+new URLSearchParams({task_id:id}));
-    if(taskRecord?.id!==id)return;
-    motionMission=data?.mission?.task_id===id?data.mission:null;
+    if(taskRecord?.id!==id || sequence!==motionReadSequence)return;
+    motionMission=data?.mission?.task_id===id && data?.projection?.stale!==true?data.mission:null;
   }catch{
-    if(taskRecord?.id!==id)return;
+    if(taskRecord?.id!==id || sequence!==motionReadSequence)return;
     motionMission=null;
   }
   syncTaskMotionReadout();
@@ -724,9 +745,12 @@ function describeTaskMotionState(task, stateSnap, mission=null){
     /^\d*[1-9]\d*$/.test(String(receipt.stamp_ns)) && receipt.quiet_samples>=3);
   const moving=fresh && (Math.abs(speed)>0.02 || Math.abs(yawRate)>0.05);
   const authority=stateSnap?.sources?.operation;
-  const holder=authority?.fresh===true?(authority.data?.id || stateSnap?.active_operation):null;
-  const occupied=Boolean(holder && holder!=='idle');
-  const motionStatus=moving?'moving':fresh && verified && !occupied?'stopped':'unknown';
+  const channelId=authority?.data?.id;
+  const holder=[stateSnap?.active_operation,channelId].find(value=>typeof value==='string' && value && value!=='idle');
+  const authorityReceived=seconds(authority?.received_at),authorityTtl=Number.isFinite(authority?.ttl_s)?authority.ttl_s:1.5;
+  const authorityCurrent=authority?.fresh===true && (!(authorityReceived>0 && now>0) || (now>=authorityReceived && now-authorityReceived<=authorityTtl));
+  const idle=authorityCurrent && (channelId==='' || channelId==='idle') && !holder;
+  const motionStatus=moving?'moving':fresh && verified && idle?'stopped':'unknown';
   const liveOdometryStatus=fresh?(moving?'moving':'low'):'unknown';
   const stamp=fresh?String(sample>0?sample:received>0?received:now):'';
   const liveOdometryText=fresh
@@ -737,7 +761,7 @@ function describeTaskMotionState(task, stateSnap, mission=null){
   const operationWitnessText=[verified?'停稳见证已核实':'停稳见证未知',
     opId?'原操作 '+opId:'',leg?'运动段 '+leg:'',
     verified?receipt.gateway_operation_id+' · '+receipt.stamp_ns+' ns':'',
-    occupied?'控制权仍被占用 '+holder:'',
+    holder?(authorityCurrent?'控制权仍被占用 ':'控制权待核对，最近操作 ')+holder:!idle?'控制权空闲状态待核对':'',
   ].filter(Boolean).join(' · ');
   return {dispatchStatus,dispatchText,motionStatus,motionText:liveOdometryText+' ｜ '+operationWitnessText,
     liveOdometryStatus,liveOdometryText,operationWitnessStatus,operationWitnessText,
@@ -759,6 +783,11 @@ function renderMotionReadout(box,info){
 }
 window.resumeTaskById=resumeTaskById;
 function renderTask(task){
+  if(motionTaskContext(taskRecord)!==motionTaskContext(task)){
+    ++motionReadSequence;motionReadAt=0;
+    // A pause can still be decelerating on the last observed leg. Its prior stop receipt must be read again.
+    motionMission=task.state==='PAUSED' && motionMission?.task_id===task.id ? {...motionMission,stop_witness:null} : null;
+  }
   taskRecord=task;el('task-panel').hidden=!!replay;
   svc('ui.interaction-center')?.observeTask(task,taskWritesEnabled());
   const steps=Array.isArray(task.steps)?task.steps:[];
@@ -865,10 +894,18 @@ function renderTask(task){
     el('task-status').append(row);
   }
 }
+let cachedCapabilities=null;
+let capabilitiesReadAt=0,capabilitiesAttemptAt=0,capabilitiesLoading=false;
 async function capabilities(){
+  if(capabilitiesLoading)return;
+  capabilitiesLoading=true;capabilitiesAttemptAt=Date.now();
   try{const r=await api('/agent/capabilities');
+    cachedCapabilities=Array.isArray(r.capabilities)?r.capabilities:null;
+    capabilitiesReadAt=Date.now();
     el('cap-list').textContent='可用能力　'+(r.capabilities||[]).map(x=>x.id).join(' · ');
-  }catch(e){el('cap-list').textContent='能力目录暂不可用 · '+e.message;}
+    if(monitorTaskBannerId && taskRecord)syncMonitorTaskBanner();
+  }catch(e){cachedCapabilities=null;capabilitiesReadAt=0;el('cap-list').textContent='能力目录暂不可用 · '+e.message;}
+  finally{capabilitiesLoading=false;}
 }
 el('open-task').onclick=()=>{if(!taskWritesEnabled() || el('task-modal').open)return;el('task-modal').showModal();syncTaskDialog();el('task-text').focus();capabilities();};
 el('close-task').onclick=()=>el('task-modal').close();
@@ -1178,6 +1215,7 @@ async function reconcilePendingTask(){
       clearPending(id);
       recoveredDraft=taskDraft;
       taskDraft=null;
+      if(section()==='monitor')monitorTaskBannerId=id;
       renderTask(found);
       if(el('task-text').value===text){
         el('task-text').value='';clearSelectedEntity();
@@ -1200,4 +1238,7 @@ setInterval(()=>{
   pollTick=(pollTick+1)%3;
   if(section()==='monitor' || pollTick===0)poll();
 },360);
-setInterval(()=>{if(modulesMounted && !document.hidden && !replay && taskRecord && !['SUCCEEDED','CANCELED','FAILED','REJECTED','BLOCKED','RECOVERY_REQUIRED','PAUSED'].includes(taskRecord.state))refreshTask(taskRecord.id,true);},1800);
+function refreshTrackedTask(){
+  if(modulesMounted && !document.hidden && !replay && taskRecord && !['SUCCEEDED','CANCELED','FAILED','REJECTED'].includes(taskRecord.state))return refreshTask(taskRecord.id,true);
+}
+setInterval(refreshTrackedTask,1800);

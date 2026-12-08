@@ -21,7 +21,10 @@ def candidate(result, op, step, cap):
     if result.get("state")=="CANCELED":
         raise OperationCanceled(str(result.get("detail","操作已取消")))
     if result.get("state") in ("FAILED","BLOCKED"):
-        raise remote_failure(Refused,result,"tool.provider_failed")
+        error = remote_failure(Refused, result, "tool.provider_failed")
+        if isinstance(result.get("evidence"), dict):
+            error.evidence = result["evidence"]
+        raise error
     if result.get("state")!="SUCCEEDED" or not result.get("evidence"):
         raise remote_failure(OutcomeUnknown,result,"tool.receipt_invalid")
     evidence = result["evidence"]

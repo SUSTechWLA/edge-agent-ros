@@ -226,3 +226,16 @@ def evaluate_artifact_files(baseline_path: str | Path, candidate_path: str | Pat
     cand_doc = json.loads(Path(candidate_path).read_text(encoding="utf-8-sig"))
     lines = Path(tegrastats_path).read_text(encoding="utf-8-sig").splitlines() if tegrastats_path is not None else None
     return evaluate_orin_benchmark(base_doc, cand_doc, tegrastats_lines=lines)
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("--tegrastats", type=Path, help="Raw log from the same board and workload window")
+    args = parser.parse_args()
+    report = evaluate_artifact_files(args.baseline, args.candidate, args.tegrastats)
+    print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+    raise SystemExit(0 if report["overall_verdict"] == "PASS" else 1)

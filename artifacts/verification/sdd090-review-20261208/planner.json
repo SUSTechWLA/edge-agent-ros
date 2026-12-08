@@ -1,0 +1,190 @@
+{
+  "map_ref": {
+    "id": "field",
+    "revision": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e",
+    "frame": "odom",
+    "digest": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e"
+  },
+  "samples": [
+    {
+      "text": "开到东侧大门了吗？",
+      "dispatch_before": 0,
+      "dispatch_after": 0,
+      "state": "REJECTED",
+      "code": "planner.arrival_status_unknown"
+    },
+    {
+      "text": "走到东侧大门之前先等我确认",
+      "dispatch_before": 0,
+      "dispatch_after": 0,
+      "state": "REJECTED",
+      "code": "planner.confirmation_required"
+    },
+    {
+      "text": "前往连廊建筑区的图书馆",
+      "dispatch_before": 0,
+      "dispatch_after": 0,
+      "state": "BLOCKED",
+      "task_id": "test-nav-2",
+      "operation_id": "test-nav-2/step/1",
+      "destination": {
+        "query": "连廊建筑区的图书馆",
+        "map_ref": {
+          "id": "field",
+          "revision": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e",
+          "frame": "odom",
+          "digest": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e"
+        },
+        "candidates": [],
+        "state": "unknown"
+      }
+    },
+    {
+      "text": "巡检十一号消防栓",
+      "dispatch_before": 0,
+      "dispatch_after": 0,
+      "state": "BLOCKED",
+      "task_id": "test-nav-3",
+      "operation_id": "test-nav-3/step/1",
+      "destination": {
+        "query": "十一号消防栓",
+        "map_ref": {
+          "id": "field",
+          "revision": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e",
+          "frame": "odom",
+          "digest": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e"
+        },
+        "candidates": [],
+        "state": "unknown"
+      }
+    },
+    {
+      "text": "开到东侧大门",
+      "dispatch_before": 0,
+      "dispatch_after": 1,
+      "state": "RUNNING",
+      "task_id": "test-nav-4",
+      "operation_id": "test-nav-4/step/1",
+      "destination": {
+        "query": "东侧大门",
+        "parsed_query": {
+          "raw_text": "东侧大门",
+          "explicit_entity_id": null,
+          "category": "exit",
+          "scope_building": null,
+          "scope_floor": null,
+          "scope_zone": null,
+          "environment": null,
+          "ocr_code": null,
+          "attributes": [
+            "大",
+            "东侧"
+          ],
+          "policy": "auto",
+          "robot_pose": [
+            0.0,
+            0.0
+          ],
+          "unavailable_entity_ids": []
+        },
+        "map_ref": {
+          "id": "field",
+          "revision": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e",
+          "frame": "odom",
+          "digest": "334137f0037be36bfa482919b16a97bfc468ca5859e361fd7a56b372510b981e"
+        },
+        "llm_used": false,
+        "state": "resolved",
+        "selection_reason": "unique_match",
+        "entity_id": "poi-8ff78f1334a99481",
+        "name": "东侧大门",
+        "category": "exit",
+        "ocr_text": null,
+        "building": null,
+        "floor": null,
+        "zone": null,
+        "zone_label": null,
+        "environment": null,
+        "source_kind": "offline_facility_ocr",
+        "evidence_ref": "5a1047ca82e1bf91290de04237c6e9878da22a4bcc8267b30f7b48da057aef93",
+        "observation_sources": [
+          {
+            "evidence_ref": "5a1047ca82e1bf91290de04237c6e9878da22a4bcc8267b30f7b48da057aef93",
+            "source_id": "camera",
+            "source_kind": "offline_facility_ocr",
+            "stamp_s": 10.0
+          },
+          {
+            "evidence_ref": "0aa5b50b183acf22aa5151b948c2100031039a33b1c0f0019826d465fd3d6e5b",
+            "source_id": "camera",
+            "source_kind": "offline_facility_ocr",
+            "stamp_s": 11.0
+          }
+        ],
+        "entrance_pose": [
+          0.9500000000000002,
+          -1.3499999999999999,
+          -0.06656816377582388
+        ],
+        "topo_distance_m": 1.651,
+        "topo_connected": false,
+        "candidates": [
+          {
+            "entity_id": "poi-8ff78f1334a99481",
+            "name": "东侧大门",
+            "category": "exit",
+            "ocr_text": null,
+            "building": null,
+            "floor": null,
+            "zone": null,
+            "zone_label": null,
+            "environment": null,
+            "fungible": true,
+            "attributes": [],
+            "anchor": [
+              1.7,
+              -1.4
+            ],
+            "entrance_pose": [
+              0.9500000000000002,
+              -1.3499999999999999,
+              -0.06656816377582388
+            ],
+            "state": "confirmed",
+            "source_kind": "offline_facility_ocr",
+            "evidence_ref": "5a1047ca82e1bf91290de04237c6e9878da22a4bcc8267b30f7b48da057aef93",
+            "observation_sources": [
+              {
+                "evidence_ref": "5a1047ca82e1bf91290de04237c6e9878da22a4bcc8267b30f7b48da057aef93",
+                "source_id": "camera",
+                "source_kind": "offline_facility_ocr",
+                "stamp_s": 10.0
+              },
+              {
+                "evidence_ref": "0aa5b50b183acf22aa5151b948c2100031039a33b1c0f0019826d465fd3d6e5b",
+                "source_id": "camera",
+                "source_kind": "offline_facility_ocr",
+                "stamp_s": 11.0
+              }
+            ],
+            "topo_distance_m": 1.651,
+            "topo_connected": false
+          }
+        ],
+        "fallback_candidates": [],
+        "skipped_unavailable_ids": []
+      }
+    }
+  ],
+  "scope": "production planner, map registry, Survey admission and routing; fixture Agent ledger view and counted rover",
+  "python": "3.13.17 (tags/v3.13.17:64e080d, Oct 21 2026, 14:08:53) [MSC v.1944 64 bit (AMD64)]",
+  "source_sha256": {
+    "agent/planning.py": "8d3589b5301e664190a7d4da7e6cd0e160bbf06f721a3fe6adb25cd6e2660745",
+    "agent/kernel/authorization.py": "a1fb98b9058613fa11f383340dc711a227f4cde0c0e267f78a9896f3f6cb080b",
+    "edge_contracts/skill_workflow.py": "1cbd18dd5b07e24d0cc9d97396ef9fe13d321a50d7558e061a3465aa40187944",
+    "edge_contracts/scene_graph.py": "724fa3d28b6f18c385533fb10f67b57a5db25ea92ac09ab77f63f396a198f748",
+    "exploration/survey_session.py": "26e62ef486b957b8289f13924f0d82e04ae5f23d9acd0de2269dfb106b93078d",
+    "plugins/skills/semantic-navigation.skill.json": "a11b54473bab573bb38f819940b21f8f9d646b96fa0f91940cc2eae929dfbd70",
+    "tests/test_sdd090_offline_field_autonomy.py": "1cfd52aaccecfc5a721b32c2432d49c447c1aea5d366c08864c2af7d69a87207"
+  }
+}

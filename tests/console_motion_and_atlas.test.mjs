@@ -43,6 +43,45 @@ test('a late refresh of the previous task cannot replace the newly accepted task
   assert.equal(runInNewContext('taskRecord.id',sandbox),current.id);
 });
 
+test('a second operator sees the owner resume PAUSED, BLOCKED and RECOVERY_REQUIRED tasks',async()=>{
+  let calls=0;
+  const owner={id:'remote-task',state:'RUNNING',steps:[]};
+  const {sandbox}=bootAppSandbox({fetchImpl:async path=>{
+    if(String(path).startsWith('/agent/tasks?')){calls++;return Response.json(owner);}
+    return Response.json({task_proxy_mode:'agent',sources:{},events:[]});
+  }});
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const state of ['PAUSED','BLOCKED','RECOVERY_REQUIRED']){
+    sandbox.renderTask({...owner,state});
+    await sandbox.refreshTrackedTask();
+    assert.equal(runInNewContext('taskRecord.state',sandbox),'RUNNING');
+  }
+  sandbox.renderTask({...owner,state:'SUCCEEDED'});
+  await sandbox.refreshTrackedTask();
+  assert.equal(calls,3);
+});
+
+test('older same-task Survey responses cannot overwrite a newer leg or a new pause cycle',async()=>{
+  const reads=[];
+  const {sandbox}=bootAppSandbox({fetchImpl:async path=>{
+    if(String(path).includes('exploration-mission?task_id='))return new Promise(resolve=>reads.push(resolve));
+    return Response.json({task_proxy_mode:'agent',sources:{},events:[]});
+  }});
+  await new Promise(resolve=>setImmediate(resolve));
+  const task={id:'race',state:'RUNNING',steps:[{tool:'navigate_survey_place',status:'RUNNING',operation_id:'race/1'}]};
+  const body=leg=>Response.json({mission:{task_id:task.id,operation_id:'race/1',motion_operation_id:leg}});
+  sandbox.renderTask(task);
+  const old=sandbox.refreshMotionWitness(true),latest=sandbox.refreshMotionWitness(true);
+  assert.equal(reads.length,2);
+  reads[1](body('leg/2'));await latest;
+  reads[0](body('leg/1'));await old;
+  assert.equal(runInNewContext('motionMission.motion_operation_id',sandbox),'leg/2');
+  const beforePause=sandbox.refreshMotionWitness(true);
+  sandbox.renderTask({...task,state:'PAUSED'});
+  reads[2](body('leg/before-pause'));await beforePause;
+  assert.notEqual(runInNewContext('motionMission?.motion_operation_id',sandbox),'leg/before-pause');
+});
+
 test('SDD-090 AC-3: motion stop readout distinguishes dispatch pause, decelerating motion, observed stop, and unknown state', async () => {
   assert.doesNotMatch(hilSource, /\?\s*'任务已安全暂停，进度已保存/,
     'generic non-calibration pause must not claim physical vehicle stop without witness');
@@ -79,7 +118,7 @@ test('SDD-090 AC-3: motion stop readout distinguishes dispatch pause, decelerati
   assert.match(stopping.motionText, /底盘正在移动.*0\.190 m\/s.*原操作 task-nav-pause-1\/step\/1/);
 
   // 3) Fresh odom with zero linear & angular velocity -> observed stopped with op ID, speed, and timestamp
-  const quiet={sources:{odom:{fresh:true,stamp_s:127.4,data:{v:0.004,w:0.008}}}};
+  const quiet={sources:{odom:{fresh:true,stamp_s:127.4,data:{v:0.004,w:0.008}},operation:{fresh:true,data:{id:''}}}};
   const toolOp=pausedTask.steps[0].operation_id,leg='nav-leg/5';
   const witness={source:'edge.gateway',verified:true,task_id:pausedTask.id,tool_operation_id:toolOp,
     operation_id:leg,gateway_operation_id:leg+'/waypoint/1',stamp_ns:'1234500000',quiet_samples:5};
@@ -100,6 +139,12 @@ test('SDD-090 AC-3: motion stop readout distinguishes dispatch pause, decelerati
   assert.equal(stopped.operationWitnessStatus,'verified');
   const occupied={...quiet,sources:{...quiet.sources,operation:{fresh:true,data:{id:leg+'/waypoint/1'}}}};
   assert.equal(sandbox.describeTaskMotionState(pausedTask,occupied,mission).motionStatus,'unknown');
+  for(const control of [{fresh:false,data:{id:'other-op'}},{fresh:false,data:{id:''}},null,{fresh:true,data:{}}]){
+    const state={...quiet,active_operation:'other-op',sources:{...quiet.sources,operation:control}};
+    assert.equal(sandbox.describeTaskMotionState(pausedTask,state,mission).motionStatus,'unknown');
+    assert.equal(sandbox.describeTaskMotionState(pausedTask,{...state,active_operation:null},mission).motionStatus,'unknown');
+  }
+  assert.equal(sandbox.describeTaskMotionState(pausedTask,{...quiet,active_operation:'different-op'},mission).motionStatus,'unknown');
   assert.equal(stopped.liveOdometryStatus,'low');
   assert.match(stopped.motionText, /0\.004 m\/s.*采样 127.4.*停稳见证已核实.*原操作 task-nav-pause-1\/step\/1/);
   const legacy={now:124,sources:{odom:{fresh:true,received_at:123.8,data:{speed:0,yaw_rate:0.2}}}};

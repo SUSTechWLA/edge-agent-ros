@@ -304,12 +304,19 @@ class SkillWorkflowTests(unittest.TestCase):
 
             # 2. Semantic & topological loop navigation Skill + all-condition FAST-LIVO2+GPS relocalization Skill
             prov3, steps3 = planning.plan("顺时针绕着教学楼转一圈再回教学楼门厅", caps, model_request=forbid_llm, use_skills=True)
-            self.assertEqual(prov3, "skill/semantic_navigation@1.5.0")
+            self.assertEqual(prov3, "skill/semantic_navigation@1.6.0")
             self.assertEqual(steps3[0]["tool"], "navigate_survey_place")
 
             prov4, steps4 = planning.plan("前往右侧通行口", caps, model_request=forbid_llm, use_skills=True)
-            self.assertEqual(prov4, "skill/semantic_navigation@1.5.0")
+            self.assertEqual(prov4, "skill/semantic_navigation@1.6.0")
             self.assertEqual(steps4[0]["args"], {"place": "右侧通行口"})
+
+            # Arrival-check questions MUST NEVER trigger navigate_survey_place
+            for arrival_q in ("开到东侧大门了吗？", "开到东侧大门了吗", "到东侧大门了吗？", "有没有到达东侧大门", "Have we arrived at GATE-E?"):
+                self.assertIsNone(skill_workflows.match_direct_request(arrival_q, caps), arrival_q)
+                with self.assertRaises(planning.Refused) as arr_ctx:
+                    planning.plan(arrival_q, caps, model_request=forbid_llm, use_skills=True)
+                self.assertEqual(arr_ctx.exception.code, "planner.arrival_status_unknown", arrival_q)
 
             # Read-only location / GNSS query never triggers navigate_survey_place
             prov_q, steps_q = planning.plan("查一下当前经纬度", caps, model_request=forbid_llm, use_skills=True)

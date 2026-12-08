@@ -131,6 +131,7 @@ def evaluate_ros_graph_readiness(
     slam_manifest: dict | None = None,
     require_map_topic: bool = True,
     require_tf: bool = False,
+    require_semantic_topic: str | None = None,
 ) -> dict:
     """Evaluate a normalized ROS 2 graph snapshot against Edge Agent's adapter & SLAM contracts."""
     nodes = list(snapshot.get("nodes") or [])
@@ -195,6 +196,14 @@ def evaluate_ros_graph_readiness(
             "detail": f"避障激光话题 {scan_topic} 无活跃发布者（实车双 MID-360 请确认 slam-gnss-bridge --fuse-mid360-scan 已启动）",
         })
     topic_checks["scan"] = {"topic": scan_topic, "publisher_count": scan_info.get("publisher_count", 0)}
+
+    if require_semantic_topic:
+        info = topics.get(require_semantic_topic, {})
+        count, types = info.get("publisher_count", 0), info.get("types", [])
+        topic_checks["semantic_observation"] = {"topic": require_semantic_topic, "publisher_count": count, "types": types}
+        if count != 1 or set(types) != {"std_msgs/msg/String"}:
+            issues.append({"severity": "error", "category": "semantic_observation_source_unavailable",
+                           "topic": require_semantic_topic, "detail": "语义观测话题需要唯一的 std_msgs/msg/String 发布者"})
 
     if require_map_topic:
         map_candidates = list(dict.fromkeys([c for c in ("/edge/perception/map", slam_ep.get("occupancy_grid")) if c]))
@@ -309,6 +318,7 @@ def evaluate_ros_graph_readiness(
         "slam_adapter": slam_adapter_summary,
         "localization_status": normalized_loc,
         "topic_checks": topic_checks,
+        "readiness_scope": "ros_graph",
         "service_checks": service_checks,
         "tf_checks": tf_checks,
         "issues": issues,
@@ -376,6 +386,8 @@ def serve_graph_probe(
     port: int = 8137,
     manifest: dict | None = None,
     require_map_topic: bool = True,
+    require_tf: bool = False,
+    require_semantic_topic: str | None = None,
 ) -> None:
     """Serve read-only /health and /graph endpoints exposing live SLAM-agnostic ROS graph checks."""
 
@@ -397,6 +409,8 @@ def serve_graph_probe(
                 snap,
                 manifest=manifest,
                 require_map_topic=require_map_topic,
+                require_tf=require_tf,
+                require_semantic_topic=require_semantic_topic,
             )
             if self.path == "/health":
                 return self._send(
@@ -406,6 +420,7 @@ def serve_graph_probe(
                         "node_count": report["node_count"],
                         "slam_backend": report["slam_backend"],
                         "issue_count": len(report["issues"]),
+                        "readiness_scope": report["readiness_scope"],
                     },
                 )
             return self._send(200, report)
@@ -423,6 +438,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--settle-s", type=float, default=0.5)
     parser.add_argument("--no-require-map", action="store_true")
     parser.add_argument("--require-tf", action="store_true")
+    parser.add_argument("--require-semantic-topic", metavar="TOPIC",
+                        help="Require one std_msgs/msg/String publisher for this site's semantic observations")
     parser.add_argument("--serve", action="store_true", help="Serve read-only HTTP /health and /graph probe")
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8137)
@@ -441,6 +458,8 @@ def main(argv: list[str] | None = None) -> int:
                 port=args.port,
                 manifest=manifest,
                 require_map_topic=not args.no_require_map,
+                require_tf=args.require_tf,
+                require_semantic_topic=args.require_semantic_topic,
             )
             return 0
         snap = inspect_live_ros_graph(node, settle_s=args.settle_s)
@@ -452,6 +471,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest=manifest,
         require_map_topic=not args.no_require_map,
         require_tf=args.require_tf,
+        require_semantic_topic=args.require_semantic_topic,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["ready"] else 2

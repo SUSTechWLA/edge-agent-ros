@@ -187,18 +187,126 @@ _NEAREST_TOKENS: tuple[str, ...] = ("最近", "就近", "附近", "旁边", "nea
 
 _FLOOR_RE = re.compile(r"(?:(B\d+)|(\d{1,2})\s*[fF层楼]|(?:[fF])(\d{1,2})|(负一|负二|地下一|地下二|[一二三四五六七八九十])[层楼])")
 _BUILDING_RE = re.compile(r"([A-Za-z]\s*[栋座区馆]|[一二三四五六七八九十\d]+\s*号[楼栋区]|教学楼|实验楼|办公楼|宿舍楼|仓库[A-Za-z\d]?)")
-_CN_NUM_MAP: dict[str, str] = {
-    "一": "1", "二": "2", "两": "2", "三": "3", "四": "4", "五": "5",
-    "六": "6", "七": "7", "八": "8", "九": "9", "十": "10",
+_CN_DIGIT_MAP: dict[str, int] = {
+    "零": 0, "〇": 0,
+    "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
+    "六": 6, "七": 7, "八": 8, "九": 9,
 }
 _GENERIC_ENTITY_NOUNS: tuple[str, ...] = ("设施", "设备", "地标", "点位", "目标", "站点", "地方", "区域", "facilities", "landmarks", "places")
 _OCR_RE = re.compile(
     r"(?:(?<![A-Za-z0-9])([A-Za-z]{2,8}-[A-Za-z0-9]{1,4})(?![A-Za-z0-9])"
     r"|(?<![A-Za-z0-9])([A-Za-z]{1,2}[-]?\d{2,4})(?![A-Za-z0-9])"
-    r"|(\d{1,3})\s*号(?:桩|梯|门|位|架|室|消防栓|充电桩)?"
-    r"|([一二三四五六七八九十])\s*号(?:桩|梯|门|位|架|室|消防栓|充电桩)?"
-    r"|#(\d{1,4}))"
+    r"|(?<!\d)(\d+)\s*号(?:桩|梯|门|位|架|室|消防栓|充电桩)?"
+    r"|([零〇一二两三四五六七八九十百千万亿]+)\s*号(?:桩|梯|门|位|架|室|消防栓|充电桩)?"
+    r"|#(\d{1,4})(?!\d))"
 )
+
+
+def _parse_cn_number(token: str) -> str | None:
+    """Parse Chinese numerals up to 999 (e.g. '一'->'1', '十'->'10', '十一'->'11', '二十三'->'23', '一百零五'->'105')."""
+    s = str(token or "").strip()
+    if not s:
+        return None
+    if all(ch in _CN_DIGIT_MAP for ch in s):
+        if len(s) == 1:
+            return str(_CN_DIGIT_MAP[s])
+        # Positional digits like '一一' -> 11, '一零二' -> 102
+        return str(int("".join(str(_CN_DIGIT_MAP[ch]) for ch in s)))
+    total = 0
+    rest = s
+    if "百" in rest:
+        left, rest = rest.split("百", 1)
+        if left == "":
+            hundreds = 1
+        elif len(left) == 1 and left in _CN_DIGIT_MAP:
+            hundreds = _CN_DIGIT_MAP[left]
+        else:
+            return None
+        total += hundreds * 100
+        rest = rest.lstrip("零〇")
+    if "十" in rest:
+        left, rest = rest.split("十", 1)
+        if left == "":
+            tens = 1
+        elif len(left) == 1 and left in _CN_DIGIT_MAP:
+            tens = _CN_DIGIT_MAP[left]
+        else:
+            return None
+        total += tens * 10
+        rest = rest.lstrip("零〇")
+    if rest:
+        if len(rest) == 1 and rest in _CN_DIGIT_MAP:
+            total += _CN_DIGIT_MAP[rest]
+        else:
+            return None
+    return str(total) if total > 0 else None
+
+
+def _entity_numeric_codes(ent: dict[str, Any]) -> set[int]:
+    nums = {int(d) for d in re.findall(r"\d+", str(ent.get("ocr_text") or "")) if len(d) <= 8}
+    parts = [str(ent.get("ocr_text") or ""), str(ent.get("name") or ""), *(str(a or "") for a in (ent.get("aliases") or []))]
+    for text in parts:
+        for m in _OCR_RE.finditer(text):
+            digits = m.group(3) or m.group(5)
+            if digits and len(digits) <= 8:
+                nums.add(int(digits))
+            if m.group(4):
+                parsed = _parse_cn_number(m.group(4))
+                if parsed and parsed.isdigit():
+                    nums.add(int(parsed))
+    return nums
+
+
+def _ocr_matches_entity(q_ocr: str, ent: dict[str, Any]) -> bool:
+    e_ocr = str(ent.get("ocr_text") or "").upper()
+    if q_ocr.isdigit():
+        return len(q_ocr) <= 8 and int(q_ocr) in _entity_numeric_codes(ent)
+    if e_ocr == q_ocr:
+        return True
+    ocr_hay = " ".join(str(x or "") for x in (e_ocr, ent.get("name"), *(ent.get("aliases") or []))).upper()
+    return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(q_ocr)}(?![A-Za-z0-9])", ocr_hay))
+
+
+_NAV_PREFIX_STRIP_RE = re.compile(
+    r"^(?:请|麻烦|帮我|请你|带我|我要|我想|先|把车|依次|"
+    r"前往|去往|去看看|过去看看|去|到|返回|回到|导航到|开到|开去|走到|移动到|驶向|驶到|巡航|巡访|巡查一下|巡检一下|巡查|巡视|巡检|靠近查看|靠近)+"
+)
+_SPATIAL_TAIL_RE = re.compile(r"^(?:附近|旁边|周边|门口|入口|处|边上|前面|后面|左侧|右侧|东侧|西侧|南侧|北侧|内|里|中|区域|地区|区)*$")
+
+
+def _residual_target_after_scope(
+    raw_norm: str,
+    *,
+    zone_norm: str,
+    q_zone: str,
+    q_bldg: str,
+    q_floor: str | None,
+    q_env: str | None,
+    q_attrs: list[str],
+) -> str:
+    """Return any unresolved target noun left after removing navigation verbs and matched scope tokens."""
+    rem = _NAV_PREFIX_STRIP_RE.sub("", raw_norm)
+    scope_tokens = [zone_norm]
+    if q_zone:
+        scope_tokens.extend([q_zone + "区", q_zone])
+    if q_bldg:
+        scope_tokens.append(q_bldg)
+    if q_floor:
+        scope_tokens.append(_norm_text(q_floor))
+        rem = _FLOOR_RE.sub("", rem)
+    if q_env == "indoor":
+        scope_tokens.append("室内")
+    elif q_env == "outdoor":
+        scope_tokens.append("室外")
+    elif q_env == "transition":
+        scope_tokens.append("过渡区")
+    scope_tokens.extend(q_attrs)
+    for tok in sorted({t for t in scope_tokens if t}, key=len, reverse=True):
+        rem = rem.replace(tok, "")
+    rem = re.sub(r"(?:所有|全部|每个|各个|逐个|遍历|最近|就近|附近|旁边|周边|里面|内部|的|里|内|中|处)", "", rem)
+    return rem.strip()
+
+
 _EXPLICIT_ENTITY_ID_RE = re.compile(
     r"(?:\[\s*#([A-Za-z0-9_.:-]{3,80})\s*\]|\b(poi-[a-f0-9]{8,32}|ent-[A-Za-z0-9_.-]{3,64})\b)",
     re.I,
@@ -340,7 +448,7 @@ def topological_distance_m(
 
     raw_nodes = walk_graph.get("nodes")
     raw_edges = walk_graph.get("edges")
-    if not raw_nodes or not raw_edges:
+    if not raw_nodes or not isinstance(raw_edges, (list, tuple)):
         return round(euclid, 3), False
 
     # Support both dict-keyed nodes ({id: {x, y}}) and list-of-dicts ([{id, x, y}] or [{id, xy}]).
@@ -463,7 +571,7 @@ def parse_natural_language_scene_query(
     if o_match:
         cn_num = o_match.group(4)
         if cn_num:
-            ocr_code = _CN_NUM_MAP.get(cn_num, cn_num)
+            ocr_code = _parse_cn_number(cn_num) or cn_num
         else:
             ocr_code = next((g for g in o_match.groups() if g), None)
         if ocr_code:
@@ -562,7 +670,11 @@ def build_scene_graph_from_markers(
         if not ocr_val:
             m_ocr = _OCR_RE.search(str(row.get("name") or ""))
             if m_ocr:
-                ocr_val = next((g.upper() for g in m_ocr.groups() if g), None)
+                cn_num = m_ocr.group(4)
+                if cn_num:
+                    ocr_val = (_parse_cn_number(cn_num) or cn_num).upper()
+                else:
+                    ocr_val = next((g.upper() for g in m_ocr.groups() if g), None)
         fungible = bool(row["fungible"]) if "fungible" in row else is_fungible_category(cat)
         ent = {
             "entity_id": eid,
@@ -671,12 +783,20 @@ def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool,
     matched_core = False
 
     exact_label_match = bool(raw_norm and (q.get("raw_text") == ent.get("entity_id") or raw_norm in labels))
+    if q_cat and "的" in raw_norm and not exact_label_match:
+        # A category in the reference landmark ("充电桩旁边的图书馆") cannot authorize going to that landmark.
+        prefix, child = raw_norm.rsplit("的", 1)
+        if child and not _SPATIAL_TAIL_RE.fullmatch(child) and any(
+                token in prefix and category == q_cat for token, category in CATEGORY_SYNONYMS.items()):
+            child_matches = any(label and label in child for label in labels) or any(
+                token in child and category in e_cats for token, category in CATEGORY_SYNONYMS.items())
+            if not child_matches:
+                return False, 0
     if exact_label_match:
         matched_core = True
         score += 100
     if q_ocr:
-        ocr_hay = " ".join(str(x or "") for x in (e_ocr, ent.get("name"), *ent.get("aliases", []))).upper()
-        if e_ocr == q_ocr or q_ocr in ocr_hay:
+        if _ocr_matches_entity(q_ocr, ent):
             matched_core = True
             score += 90
         else:
@@ -688,16 +808,40 @@ def _entity_matches_query(ent: dict[str, Any], q: dict[str, Any]) -> tuple[bool,
         elif not exact_label_match:
             return False, 0
     elif not matched_core and raw_norm:
-        # Substring fallback against name/aliases/ocr/zone_label
-        if any(raw_norm in lbl or (len(lbl) >= 2 and lbl in raw_norm) for lbl in labels if lbl):
+        # Substring fallback against name/aliases/ocr, refusing to swallow an unmatched child noun (e.g. "建筑连廊入口的图书馆")
+        label_matched = False
+        for lbl in labels:
+            if not lbl:
+                continue
+            if raw_norm in lbl:
+                label_matched = True
+                break
+            if len(lbl) >= 2 and lbl in raw_norm:
+                tail = raw_norm.split(lbl, 1)[1]
+                if tail.startswith("的"):
+                    child = tail[1:]
+                    if child and not _SPATIAL_TAIL_RE.fullmatch(child):
+                        continue
+                label_matched = True
+                break
+        if label_matched:
             matched_core = True
             score += 40
         else:
             zone_norm = _norm_text(ent.get("zone_label") or "")
-            if q.get("policy") == "all" and (q_zone or q_bldg or q_floor) and any(tok in raw_norm for tok in _GENERIC_ENTITY_NOUNS):
+            residual = _residual_target_after_scope(
+                raw_norm,
+                zone_norm=zone_norm,
+                q_zone=q_zone,
+                q_bldg=q_bldg,
+                q_floor=q_floor,
+                q_env=q_env,
+                q_attrs=q_attrs,
+            )
+            if q.get("policy") == "all" and (q_zone or q_bldg or q_floor) and residual in _GENERIC_ENTITY_NOUNS:
                 matched_core = True
                 score += 35
-            elif zone_norm and (raw_norm == zone_norm or (q_zone and q_zone in zone_norm)):
+            elif not residual and zone_norm and (raw_norm == zone_norm or (q_zone and q_zone in zone_norm)):
                 if ent.get("category") in ("landmark", "exit", "entrance"):
                     matched_core = True
                     score += 45
@@ -808,6 +952,15 @@ def resolve_scene_query(
     # Filter out runtime-unavailable (e.g., occupied charging dock) instances while preserving audit trail.
     skipped_unavail = [str(r[3]["entity_id"]) for r in tier_rows if str(r[3]["entity_id"]) in unavailable]
     avail_rows = [r for r in tier_rows if str(r[3]["entity_id"]) not in unavailable]
+    nearest = q.get("policy") == "nearest" or (
+        q.get("policy") == "auto" and not q.get("ocr_code") and not q.get("explicit_entity_id")
+        and all(r[3].get("fungible") for r in avail_rows)
+    )
+    if (nearest and _finite_xy(r_pose) and isinstance(wg, dict) and wg.get("nodes")
+            and isinstance(wg.get("edges"), (list, tuple))):
+        # Disconnected graph components otherwise contribute deceptively short straight-line distances.
+        skipped_unavail.extend(str(r[3]["entity_id"]) for r in avail_rows if not r[2])
+        avail_rows = [r for r in avail_rows if r[2]]
 
     if not avail_rows:
         cands = [_public_candidate(ent, dist_m, topo_ok) for _, dist_m, topo_ok, ent in tier_rows[:cap]]
@@ -832,8 +985,7 @@ def resolve_scene_query(
         return _resolved_single(base_out, winner, dist_m, topo_ok, "unique_match", [], skipped_unavail)
 
     # Policy 3: Fungible resource OR explicit "nearest" -> auto-select topologically closest available
-    all_fungible = all(bool(r[3].get("fungible")) for r in avail_rows)
-    if q.get("policy") == "nearest" or (q.get("policy") == "auto" and all_fungible and not q.get("ocr_code")):
+    if nearest:
         _, dist_m, topo_ok, winner = avail_rows[0]
         fallbacks = [_public_candidate(ent, d, t) for _, d, t, ent in avail_rows[1 : 1 + min(5, cap)]]
         reason = "nearest_requested" if q.get("policy") == "nearest" else "nearest_fungible_available"

@@ -52,6 +52,7 @@ struct Observation {
   Position position;
   double yaw = 0.0;
   double speed = 0.0;
+  double yaw_rate;
   std::string frame;
   std::int64_t stamp = 0;
   std::int32_t sec = 0;
@@ -153,6 +154,7 @@ private:
     snap.y = observation_->position.y;
     snap.yaw = observation_->yaw;
     snap.speed = observation_->speed;
+    if (std::isfinite(observation_->yaw_rate)) snap.yaw_rate = observation_->yaw_rate;
     return snap;
   }
 
@@ -374,7 +376,7 @@ private:
         || msg.header.frame_id.empty()) return;
     if (observation_ && stamp<=observation_->stamp) return;
     const double yaw = std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
-    observation_=Observation{{p.x,p.y},yaw,msg.twist.twist.linear.x,msg.header.frame_id,
+    observation_=Observation{{p.x,p.y},yaw,msg.twist.twist.linear.x,msg.twist.twist.angular.z,msg.header.frame_id,
                              stamp,msg.header.stamp.sec,msg.header.stamp.nanosec,Clock::now()};
     if (!active_ || active_->phase!=Phase::verifying || stamp<=active_->verification_stamp) return;
     auto &a=*active_;

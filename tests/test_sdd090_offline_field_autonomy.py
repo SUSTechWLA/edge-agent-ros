@@ -201,15 +201,56 @@ class TestSdd090OfflineFieldAutonomy(unittest.TestCase):
                     planning.plan(p_text, caps_no_preview, model_request=forbid_llm, use_skills=True)
                 self.assertEqual(ctx.exception.code, "planner.route_preview_only")
 
+            # 2b) Arrival-check questions must NEVER dispatch motion (0 motion, honest unknown refusal)
+            for utterance, code in json.loads((ROOT / "tests/fixtures/sdd090-navigation-admission.json").read_text(encoding="utf-8")):
+                self.assertIsNone(skill_workflows.match_direct_request(utterance, caps_with_preview), utterance)
+                self.assertFalse(skill_workflows.station_direct_matches(utterance), utterance)
+                with self.assertRaises(Refused) as arr_ctx:
+                    planning.plan(utterance, caps_with_preview, model_request=forbid_llm, use_skills=True)
+                self.assertEqual(arr_ctx.exception.code, code, utterance)
+
+            _, steps = planning.plan("请问去最近的灭火器有多远？", caps_with_preview, model_request=forbid_llm, use_skills=True)
+            self.assertEqual([(s["tool"], s["args"]) for s in steps], [("preview_survey_route", {"place":"最近的灭火器"})])
+            with self.assertRaisesRegex(Refused, "actuation"):
+                planning.plan("操作灭火器灭火", caps_with_preview, model_request=forbid_llm, use_skills=True)
+            # An unrecognized question may use a read-only model planner; a model cannot grant a motion.
+            proposal = {"steps":[{"tool":"navigate_survey_place", "args":{"place":"东侧大门"}}]}
+            with patch.object(planning, "model_proposal", return_value=("test-model", proposal)) as model:
+                with self.assertRaises(Refused) as blocked:
+                    planning.plan("开到东侧大门安全不安全", caps_with_preview, use_skills=False)
+                self.assertEqual(blocked.exception.code, "planner.query_read_only")
+                offered = model.call_args.args[0]["capabilities"]
+                self.assertTrue(offered)
+                self.assertTrue(all(caps_with_preview[c["id"]]["effect"] == "read" for c in offered))
+
+            # 2c) Scene-graph regressions: zone must NOT swallow unknown facility nouns, and multi-char Chinese numerals must NOT truncate
+            from edge_contracts import scene_graph as sg
+            field_graph = sg.build_scene_graph_from_markers(
+                {"id": "field-las", "revision": "r1", "frame": "odom"},
+                [
+                    {"entity_id": "poi-fh1", "name": "1号消防栓", "category": "fire_hydrant", "ocr_text": "FH-01", "zone_label": "中心广场区", "state": "confirmed", "anchor": [-10.0, 48.0], "entrance_pose": [-10.0, 48.0, 0.0]},
+                    {"entity_id": "poi-fh2", "name": "2号消防栓", "category": "fire_hydrant", "ocr_text": "FH-02", "zone_label": "林荫主干道区", "state": "confirmed", "anchor": [0.0, 48.0], "entrance_pose": [0.0, 48.0, 0.0]},
+                    {"entity_id": "poi-fh3", "name": "3号消防栓", "category": "fire_hydrant", "ocr_text": "FH-03", "zone_label": "北区枢纽区", "state": "confirmed", "anchor": [10.0, 48.0], "entrance_pose": [10.0, 48.0, 0.0]},
+                    {"entity_id": "poi-gw", "name": "建筑连廊入口", "category": "entrance", "ocr_text": "GATE-W", "zone_label": "连廊建筑区", "state": "confirmed", "anchor": [-13.6, 11.4], "entrance_pose": [-13.6, 11.4, 0.0]},
+                ],
+            )
+            self.assertEqual(sg.resolve_scene_query(field_graph, "前往连廊建筑区的图书馆")["state"], "unknown")
+            self.assertEqual(sg.resolve_scene_query(field_graph, "前往建筑连廊入口的图书馆")["state"], "unknown")
+            self.assertEqual(sg.resolve_scene_query(field_graph, "巡检连廊建筑区所有图书馆设施")["state"], "unknown")
+            self.assertEqual(sg.resolve_scene_query(field_graph, "前往连廊建筑区")["entity_id"], "poi-gw")
+            self.assertEqual(sg.resolve_scene_query(field_graph, "巡检十一号消防栓")["state"], "unknown")
+            self.assertEqual(sg.resolve_scene_query(field_graph, "去二十三号消防栓")["state"], "unknown")
+            self.assertEqual(sg.resolve_scene_query(field_graph, "去一号消防栓")["entity_id"], "poi-fh1")
+
             # 3) Explicit motion execution ("去大厅" / "前往北纬31.2801, 东经121.5002")
             prov_m, steps_m = planning.plan("去大厅", caps_with_preview, model_request=forbid_llm, use_skills=True)
-            self.assertEqual(prov_m, "skill/semantic_navigation@1.5.0")
+            self.assertEqual(prov_m, "skill/semantic_navigation@1.6.0")
             self.assertEqual([(s["tool"], s["args"]) for s in steps_m], [("navigate_survey_place", {"place": "大厅"})])
 
             prov_g, steps_g = planning.plan(
                 "前往北纬31.2801, 东经121.5002", caps_with_preview, model_request=forbid_llm, use_skills=True
             )
-            self.assertEqual(prov_g, "skill/semantic_navigation@1.5.0")
+            self.assertEqual(prov_g, "skill/semantic_navigation@1.6.0")
             self.assertEqual(steps_g[0]["tool"], "navigate_survey_place")
 
             # 4) Execute + post-arrival report ("去大厅，到了以后报告状态") -> 2-step deterministic plan!
@@ -232,6 +273,114 @@ class TestSdd090OfflineFieldAutonomy(unittest.TestCase):
             with self.assertRaises(Refused) as unavailable:
                 planning.plan("查一下当前经纬度", no_geographic_status, model_request=forbid_llm, use_skills=True)
             self.assertEqual(unavailable.exception.code, "tool.gnss_unavailable")
+
+    def test_language_admission_through_survey_to_counted_rover(self):
+        caps = self._hardware_caps()
+        grid = dict(width=60, height=60, resolution=0.1, frame="odom", origin=[-3.,-3.,0.], cells=[0]*3600)
+        bounds = [-2.8,-2.8,2.8,2.8]
+        zone = dict(zone_id="hall", name="连廊建筑区", bounds=[-2.8,-2.8,0.,2.8])
+        config = dict(robot_id="test-site", calibration_id="test-cal", radius=.20, max_step=.85,
+                      area=dict(aliases=["外场"], bounds=bounds), execution_mode="continuous_path",
+                      observed_prefix=False, max_goals=12, timeout_s=120)
+        rover = FakeRover(grid)
+        ledger = {}
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            root = Path(tmp)
+            directory = root / "runtime"
+            _write_runtime_descriptors(directory)
+            endpoints = build_provider_endpoints(root / "maps", role="all")
+            register_inprocess_endpoints("http://127.0.0.1:8138", endpoints, directory=directory)
+            survey = Survey(rover, config, root / "survey.json", directory, "http://test-agent")
+            if survey._wal_store:
+                stack.callback(survey._wal_store.close)
+            samples = []
+            for label, category, point in (("东侧大门","exit",[1.7,-1.4]), ("建筑连廊入口","entrance",[-1.7,.4]),
+                                           ("1号消防栓","fire_hydrant",[1.7,1.2])):
+                for idx, pose in enumerate(([point[0]-1.,point[1],0.], [point[0],point[1]-1.,1.57])):
+                    samples.append(dict(label=label, category=category, point=point, pose=pose, frame="odom",
+                                        source_id="camera", source_kind="offline_facility_ocr", confidence=.95,
+                                        evidence_ref=_sha64(f"{label}-{idx}"), stamp_s=10.+idx))
+            assessed = endpoints["/semantic"](dict(grid=grid,map_id="field",frame="odom",observations=samples,
+                multi_instance=True,pose=[0.,0.],bounds=bounds,footprint_radius=.20,zones=[zone]))
+            self.assertEqual({m["name"] for m in assessed["candidates"] if m["state"]=="confirmed"},
+                             {"东侧大门","建筑连廊入口","1号消防栓"})
+            published = endpoints["/publish"](dict(map_id="field",operation_id="publish-field",state="COMPLETE",
+                robot_id="test-site",calibration_id="test-cal",stamp_ns=20_000_000_000,reason="test-site",
+                grid=grid,semantic=assessed["candidates"],scene_graph=assessed["scene_graph"],bounds=bounds))
+            survey.register_hd_map(dict(map_ref=published["map_ref"],promote=True))
+
+            def site_request(url, *args, **kwargs):
+                if url.startswith("http://test-agent/agent/tasks?"):
+                    return ledger
+                return survey_request(url, *args, **kwargs)
+
+            stack.enter_context(patch("exploration.survey_session.request", side_effect=site_request))
+            cases = (("开到东侧大门了吗？","planner.arrival_status_unknown"),
+                     ("走到东侧大门之前先等我确认","planner.confirmation_required"),
+                     ("前往连廊建筑区的图书馆","BLOCKED"), ("巡检十一号消防栓","BLOCKED"),
+                     ("开到东侧大门","RUNNING"))
+            readings = []
+            for index,(text,expected) in enumerate(cases):
+                with self.subTest(text=text):
+                    before = len(rover.dispatched)
+                    if expected.startswith("planner."):
+                        with self.assertRaises(Refused) as refused:
+                            planning.plan(text, caps, use_skills=True)
+                        self.assertEqual(refused.exception.code, expected)
+                        receipt = dict(state="REJECTED", code=refused.exception.code)
+                    else:
+                        provider, steps = planning.plan(text, caps, use_skills=True)
+                        step, = steps
+                        self.assertEqual(step["tool"],"navigate_survey_place")
+                        key=f"test-nav-{index}"
+                        op=key+"/step/1"
+                        ledger.update(id=key,text=text,state="RUNNING",provider=provider,steps=[dict(step,operation_id=op)])
+                        wire=dict(operation_id=op,version=step["version"],arguments=step["args"],
+                                  trace=dict(task_id=key,parent_event_id="test-request"))
+                        self.assertEqual(survey.poll("navigate",wire)["state"],"RUNNING")
+                        survey.nav_step(survey.rows[key], rover.snapshot())
+                        result=survey.poll("navigate",wire)
+                        self.assertEqual(result["state"],expected,result)
+                        receipt = dict(state=result["state"], task_id=key, operation_id=op,
+                                       destination=survey.rows[key].get("destination"))
+                        if expected=="BLOCKED":
+                            self.assertEqual(result["evidence"]["destination"]["state"],"unknown")
+                        else:
+                            self.assertEqual(survey.rows[key]["destination"]["name"],"东侧大门")
+                    self.assertEqual(len(rover.dispatched)-before, int(expected=="RUNNING"))
+                    readings.append(dict(text=text, dispatch_before=before, dispatch_after=len(rover.dispatched), **receipt))
+            if report_path := os.getenv("SDD090_NAVIGATION_ADMISSION_EVIDENCE"):
+                sources = ("agent/planning.py","agent/kernel/authorization.py","edge_contracts/skill_workflow.py",
+                           "edge_contracts/scene_graph.py","exploration/survey_session.py",
+                           "plugins/skills/semantic-navigation.skill.json","tests/test_sdd090_offline_field_autonomy.py")
+                Path(report_path).write_text(json.dumps(dict(map_ref=published["map_ref"], samples=readings,
+                    scope="production planner, map registry, Survey admission and routing; fixture Agent ledger view and counted rover",
+                    python=sys.version, source_sha256={p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in sources}),
+                    ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+
+    def test_numbered_entities_and_nearest_connected_entrance(self):
+        from edge_contracts.scene_graph import resolve_scene_query
+        def marker(key, name, x, ocr):
+            return dict(entity_id=key, name=name, category="charging_dock", state="confirmed", fungible=True,
+                        anchor=[x,0.], entrance_pose=[x,0.,0.], ocr_text=ocr)
+        island = marker("island", "1号充电桩", 1., "CH-01")
+        reachable = marker("connected", "11号充电桩", 3., "CH-11")
+        walk_graph = dict(nodes={"start":[0.,0.],"island":[1.,0.],"connected":[3.,0.]},
+                          edges=[{"from":"start","to":"connected","length_m":3.}])
+        graph=dict(entities=[island,reachable], walk_graph=walk_graph)
+        for name in ("最近的充电桩", "找一个充电桩"):
+            selected=resolve_scene_query(graph, name, robot_pose=[0.,0.])
+            self.assertEqual(selected["entity_id"],"connected")
+            self.assertTrue(selected["topo_connected"])
+            self.assertIn("island", selected["skipped_unavailable_ids"])
+        for name in ("去十一号充电桩", "前往11号充电桩"):
+            self.assertEqual(resolve_scene_query(graph,name)["entity_id"],"connected")
+        self.assertEqual(resolve_scene_query(graph, "去一千零一号充电桩")["state"],"unknown")
+        blocked=resolve_scene_query(graph,"最近的充电桩",robot_pose=[0.,0.],unavailable_entity_ids=["connected"])
+        self.assertEqual(blocked["state"],"all_unavailable")
+        disconnected=dict(graph, walk_graph=dict(walk_graph, edges=[]))
+        self.assertEqual(resolve_scene_query(disconnected,"最近的充电桩",robot_pose=[0.,0.])["state"],"all_unavailable")
+        self.assertEqual(resolve_scene_query(dict(entities=[island,reachable]),"最近的充电桩",robot_pose=[0.,0.])["entity_id"],"island")
 
     def test_ac2_self_built_map_save_restart_offline_multi_instance_navigation_and_preview(self) -> None:
         """AC-2: Routine Survey builds multi-instance map -> saves -> restarts offline -> navigates nearest, all, and by explicit ID."""

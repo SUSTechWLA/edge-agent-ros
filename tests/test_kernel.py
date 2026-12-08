@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from agent.kernel.ledger import Journal
 from agent.kernel.verification import save_candidate
+from edge_contracts import invoke
+from edge_contracts.errors import OutcomeUnknown, Refused, remote_failure
 
 
 @contextmanager
@@ -30,6 +32,16 @@ def isolated_python(source, *args):
 
 
 class StandaloneKernel(unittest.TestCase):
+    def test_failure_evidence_belongs_to_original_provider_operation(self):
+        receipt = {"operation_id": "original", "state": "BLOCKED", "evidence": {"motion_dispatched": False}}
+        with self.assertRaises(Refused) as blocked:
+            invoke.candidate(receipt, "original", {}, {})
+        self.assertEqual(blocked.exception.evidence, receipt["evidence"])
+        with self.assertRaises(OutcomeUnknown) as unknown:
+            invoke.candidate(receipt, "different", {}, {})
+        self.assertFalse(hasattr(unknown.exception, "evidence"))
+        self.assertFalse(hasattr(remote_failure(OutcomeUnknown, receipt, "http.unavailable"), "evidence"))
+
     def test_package_imports_without_apps_or_planner(self):
         result = isolated_python("""
 from agent.kernel import authorization, catalog, host, ledger, verification, worker

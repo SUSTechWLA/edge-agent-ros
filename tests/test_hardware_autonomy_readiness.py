@@ -319,6 +319,15 @@ class HardwareAutonomyReadinessTests(unittest.TestCase):
         }
         report = evaluate_ros_graph_readiness(healthy_graph, manifest=manifest)
         self.assertTrue(report["ready"], report["issues"])
+        semantic_topic = "/site/observations"
+        self.assertEqual(report["readiness_scope"], "ros_graph")
+        for count, types, ready in ((0, [], False), (2, ["std_msgs/msg/String"], False),
+                                    (1, ["sensor_msgs/msg/Image"], False), (1, ["std_msgs/msg/String"], True)):
+            topics = dict(healthy_graph["topics"], **{semantic_topic: {"publisher_count": count, "types": types}})
+            required = evaluate_ros_graph_readiness(dict(healthy_graph, topics=topics), manifest=manifest,
+                                                    require_semantic_topic=semantic_topic)
+            self.assertEqual(required["ready"], ready, required)
+            self.assertEqual(required["topic_checks"]["semantic_observation"]["publisher_count"], count)
         self.assertEqual(report["slam_backend"]["backend"], "fast_livo2")
 
         # Swap SLAM node to rtabmap without changing anything else -> still ready, SLAM-agnostic!

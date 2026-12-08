@@ -28,6 +28,30 @@ check_image() {
   fi
 }
 case "$action" in
+  orin)
+    mode=${1:-config}
+    if [ "$#" -gt 0 ]; then shift; fi
+    case "$mode" in
+      config)
+        echo 'Orin config checks the two-service topology. The base board README graph check does not verify a fresh visual facility observation; validate the site source and map receipt separately.' >&2
+        set -- config "$@" ;;
+      status) set -- ps "$@" ;;
+      stop) set -- stop ;;
+      start)
+        if [ "${EDGE_HARDWARE_AUTONOMY_ACK:-0}" != 1 ]; then
+          echo 'Orin attended motion requires EDGE_HARDWARE_AUTONOMY_ACK=1 after handover. Use observe for read-only startup.' >&2
+          exit 2
+        fi
+        check_image
+        platform=$(docker image inspect "$EDGE_HARDWARE_IMAGE" --format '{{.Os}}/{{.Architecture}}')
+        if [ "$platform" != linux/arm64 ]; then
+          echo "The Orin site requires a linux/arm64 image, found $platform." >&2
+          exit 2
+        fi
+        set -- up -d ;;
+      *) echo 'Usage: sh scripts/robot.sh orin [config|status|start|stop]' >&2; exit 2 ;;
+    esac
+    exec docker compose --project-directory . -f compose/orin-nx-embedded.yaml "$@" ;;
   plugins) check_image; exec sh scripts/robot-plugins.sh "$@" ;;
   build) exec sh scripts/deploy.sh hardware build ;;
   observe)
@@ -36,7 +60,10 @@ case "$action" in
     fi
     check_image
     exec sh scripts/deploy.sh hardware observe ;;
-  preflight|status|logs) exec sh scripts/deploy.sh hardware "$action" "$@" ;;
+  preflight)
+    echo 'Base preflight checks configured sensor inputs. For new facility discovery verify the site visual source, fresh observation and map receipt (docs/board-first-boot.md in the source checkout).' >&2
+    exec sh scripts/deploy.sh hardware "$action" "$@" ;;
+  status|logs) exec sh scripts/deploy.sh hardware "$action" "$@" ;;
   start)
     check_image
     exec sh scripts/deploy.sh hardware start ;;
@@ -63,5 +90,5 @@ case "$action" in
       -e ROS_LOG_DIR=/tmp/ros-logs -e PYTHONDONTWRITEBYTECODE=1 \
       --mount "type=bind,src=$station,dst=/station,readonly" --mount "type=volume,src=edge-factory-$EDGE_ROBOT_ID,dst=/factory" \
       "$image" "$@" ;;
-  *) echo 'Usage: sh scripts/robot.sh [build|observe|sensors|preflight|plugins|status|logs|fit-targets|factory|calibration-status|start|stop]' >&2; exit 2 ;;
+  *) echo 'Usage: sh scripts/robot.sh [build|observe|sensors|preflight|plugins|status|logs|fit-targets|factory|calibration-status|start|stop|orin]' >&2; exit 2 ;;
 esac

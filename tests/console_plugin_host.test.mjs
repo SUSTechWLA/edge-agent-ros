@@ -2,7 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHost, boot, parseManifest, plan, bindingOf } from '../console/web/plugin-host.js';
 
 function element(tag) {
@@ -49,7 +52,7 @@ function makeHost(modules, options = {}) {
   const host = createHost({
     document,
     loadModule: async path => {
-      const module = modules[path];
+      const module = modules[path.split('?')[0]];
       if (!module) throw new Error('unknown module ' + path);
       return module;
     },
@@ -62,6 +65,31 @@ function makeHost(modules, options = {}) {
 
 const entry = (id, extra = {}) => ({
   id, version: '1.0.0', module: '/' + id + '.js', slots: ['map'], provides: [], requires: [], ...extra,
+});
+
+test('same page imports new ESM code when the manifest changes version and original code on rollback', async () => {
+  const dir = await mkdtemp(join(tmpdir(),'edge-console-esm-'));
+  const file = join(dir,'provider.mjs');
+  const declared = version => parseManifest({schema_version:1,plugins:[entry('provider',{version,provides:['svc.code']})]});
+  const host = createHost({document:fakeDocument(),loadModule: url => {
+    const target=pathToFileURL(file);
+    target.search=new URL(url,'http://console.test').search;
+    return import(target.href);
+  }});
+  const write = value => writeFile(file,`export function apply(ctx){ctx.provide('svc.code', '${value}');}`);
+  try {
+    await write('first');
+    await host.apply(declared('1.0.0'));
+    assert.equal(host.service('svc.code'),'first');
+    await write('second');
+    await host.apply(declared('1.1.0'));
+    assert.equal(host.service('svc.code'),'second');
+    await host.apply(declared('1.0.0'));
+    assert.equal(host.service('svc.code'),'first');
+  } finally {
+    await unlink(file);
+    await rmdir(dir);
+  }
 });
 
 test('parseManifest rejects malformed entries', () => {

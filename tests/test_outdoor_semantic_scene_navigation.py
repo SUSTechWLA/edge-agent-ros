@@ -204,12 +204,12 @@ class TestOutdoorSemanticSceneNavigation(unittest.TestCase):
             raise AssertionError("LLM must not be called for deterministic semantic navigation skills")
 
         prov1, steps1 = planning.plan("帮我去最近的充电桩", caps, model_request=forbid_llm, use_skills=True)
-        self.assertEqual(prov1, "skill/semantic_navigation@1.5.0")
+        self.assertEqual(prov1, "skill/semantic_navigation@1.6.0")
         self.assertEqual(steps1[0]["tool"], "navigate_survey_place")
         self.assertEqual(steps1[0]["args"], {"place": "最近的充电桩"})
 
         prov2, steps2 = planning.plan("巡检外场所有消防栓", caps, model_request=forbid_llm, use_skills=True)
-        self.assertEqual(prov2, "skill/semantic_navigation@1.5.0")
+        self.assertEqual(prov2, "skill/semantic_navigation@1.6.0")
         self.assertEqual(steps2[0]["tool"], "navigate_survey_place")
         self.assertEqual(steps2[0]["args"], {"place": "巡检外场所有消防栓"})
         self.assertEqual(llm_calls, [])

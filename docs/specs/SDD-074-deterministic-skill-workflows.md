@@ -85,6 +85,8 @@ AC-V1 图像请求只经固定观察角色和已配置服务商，按图像、�
 
 ## 迁移与回退
 
+到达和待确认语句的准入遵守 SDD-090 K1a。部署站点直达匹配、普通 Skill 匹配及备用模型计划共用同一运动授权边界，待确认语句不能出现在运动步骤中。原生内建路由记录 `cpp20/navigation_intent@1.1.0`。可用 `tests/fixtures/sdd090-navigation-admission.json` 在两种实现复测，并以同地点的明确移动命令作正对照。
+
 - **零迁移**：新增纯标准库契约与 `plugins/skills/` 声明清单，不修改历史任务账本、不重启底层 `edge_core` 即可热启用。
 - **一键回退**：运行期设置 `EDGE_SKILL_WORKFLOWS=0` 即可立即关闭 Skill 快路径并完全恢复原有逐轮 LLM 决策；代码层面 `git revert` 本次提交即可完整回退。
 
@@ -100,3 +102,4 @@ AC-V1 图像请求只经固定观察角色和已配置服务商，按图像、�
   - **变更路径**：`calibration/{circle_target.py,board_provider.py,board_session.py,front_placement.py,view_planner.py}`、`calibration/station/{autonomous-board-motion.json,lingao-orin-nx-mobile.example.json}`、`plugins/skills/sensor-calibration.skill.json`、`navigation/{view_motion_site.py,view_motion_actors.py}`、`exploration/survey_route.py`、`capabilities/hardware-autonomy/site-default.json`、`compose/hardware-autonomy.yaml`、`compose.hardware.yaml`、`src/{edge_interfaces,edge_core,edge_gateway,edge_perception_cpp}/**`、`console/web/{app.js,calibration-studio.html,interaction-center.js,interaction-center.css,index.html}`、`console/server/main.py`、`edge_contracts/human_interaction.py`、`tests/test_autonomous_sim_fault_suite.py`、`tests/test_selection.py`。
   - **复测命令与结果**：Docker `python3 -m unittest tests.test_autonomous_sim_fault_suite tests.test_lingao_autonomous_calibration tests.test_front_placement tests.test_circle_target tests.test_board_solver tests.test_capture_views tests.test_view_motion_site tests.test_survey_providers tests.test_survey_session tests.test_ros_control_adapter -v`（`82/82` OK）；宿主 `python -m unittest tests.test_package_boundaries tests.test_selection tests.repository_contract tests.test_skill_workflows tests.test_feedback_planner -v`（`56/56` OK）；前端 `node --test tests/human_interaction.test.mjs tests/calibration_studio.test.mjs tests/map_semantic_workbench.test.mjs`（`20/20` OK）；C++ `colcon test --packages-select edge_perception_cpp edge_core edge_gateway`（`5/5` 套件 `0` 失败）及 `watchdogs.py`（`3/3` 通过）。
   - **待验范围**：实车 `192.168.0.144` 当前离线，待上电联网后一键执行热部署与现场实测复核。
+- **2026-12-08**：修复到达问句误触发移动（P1）：`edge_contracts/skill_workflow.py` 在执行 `compound_block_pattern` 时同时校验保留末尾问号的原始 NFKC 文本；`plugins/skills/semantic-navigation.skill.json` 升级至 `1.6.0`，在 `compound_block_pattern` 与 `nav.named_place` / `nav.gnss_target` 规则中拦截疑问句、到达状态问句（`开到东侧大门了吗？` 等）及路线试算问句。复测：`python -m unittest tests.test_skill_workflows tests.test_sdd090_offline_field_autonomy -v`。

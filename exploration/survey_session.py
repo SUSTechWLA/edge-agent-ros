@@ -2130,6 +2130,8 @@ class Survey:
         for key in ("entity_binding", "stop_witness", "motion_operation_id"):
             if row.get(key):
                 evidence[key] = deepcopy(row[key])
+        if "motion_dispatched" not in evidence:
+            evidence["motion_dispatched"] = bool(row.get("motion_operation_id") or row.get("visited"))
         if evidence:
             row["evidence"] = evidence
         self.event(row, "finished", reason, status=status, **evidence)

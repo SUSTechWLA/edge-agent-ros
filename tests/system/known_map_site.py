@@ -45,7 +45,7 @@ def publish(endpoints, survey, revision):
 
 class Plant:
     """Independent /cmd_vel consumer. Position is the integral of the applied twist."""
-    def __init__(self, grid_spec=GRID, pose=(-.25, .125, 0.), field=None):
+    def __init__(self, grid_spec=GRID, pose=(-.25, .125, 0.), field=None, brake_deceleration=.65):
         import rclpy
         from geometry_msgs.msg import Twist
         from nav_msgs.msg import Odometry, OccupancyGrid
@@ -83,7 +83,8 @@ class Plant:
         def sample():
             now = time.monotonic()
             dt, self.last = min(.1, now-self.last), now
-            self.v += max(-.65*dt, min(.65*dt, self.command_v-self.v))
+            acceleration = brake_deceleration if self.command_v == 0. else .65
+            self.v += max(-acceleration*dt, min(acceleration*dt, self.command_v-self.v))
             self.w += max(-2.2*dt, min(2.2*dt, self.command_w-self.w))
             x = self.x + self.v*math.cos(self.yaw)*dt
             y = self.y + self.v*math.sin(self.yaw)*dt
@@ -142,14 +143,17 @@ def main():
                      ("edge_core/edge_core_node","edge_gateway/edge_gateway_node")}
     def start(argv, env=None):
         return subprocess.Popen(argv, env=env)
-    start([binary_root/"edge_core/edge_core_node", "--ros-args", "-p", f"db_path:={STATE}/core.db", "-p","core_http_port:=8190"])
+    start([binary_root/"edge_core/edge_core_node", "--ros-args", "-p", f"db_path:={STATE}/core.db",
+           "-p", "core_http_port:=8190", "-p", "attest_idle_ledger:=true"])
     start([binary_root/"edge_gateway/edge_gateway_node", "--ros-args", "-p", "require_scan:=true",
            "-p","enable_path_action:=true"])
     start([sys.executable, "-B", ROOT/"agent/service.py"], dict(os.environ, EDGE_TASK_DIR=str(STATE/"tasks"),
         EDGE_AGENT_BIND="127.0.0.1", EDGE_PLUGIN_DIR=str(ROOT/"capabilities/hardware-autonomy/tools"),
         EDGE_SKILL_WORKFLOWS="1", EDGE_CORE_BRIDGE_URL="http://127.0.0.1:8190"))
     rclpy.init()
-    plant = Plant()
+    # Leave a measurable coasting interval after a zero command. Gateway observes the
+    # integrated odometry and settles the operation on its own normal quiet window.
+    plant = Plant(brake_deceleration=.18)
     Thread(target=rclpy.spin, args=(plant.node,), daemon=True).start()
     rover = Rover(None, "/known_map/semantics", use_sim_clock=False, pose_topic="/odom", map_topic="/map", allow_soft_epoch_reset=True)
     registry = ROOT/"capabilities/hardware-autonomy/runtime"

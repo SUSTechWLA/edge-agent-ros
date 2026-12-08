@@ -180,6 +180,7 @@ class TaskPresentationContractTest(unittest.TestCase):
         self.assertEqual(len(clean["blocks"][0]["rows"]), MAX_TABLE_ROWS)
 
     def test_uncompletable_arbitrary_nl_tasks_return_clear_human_explanation_and_zero_motion(self):
+        # Without authoritative capability registry / published map, NEVER fabricate hardcoded chips or "中心开阔广场"
         missing_cap = build_task_presentation({
             "id": "t-uncomp-1",
             "text": "去东侧大门录音并识别车牌号",
@@ -193,7 +194,38 @@ class TaskPresentationContractTest(unittest.TestCase):
         self.assertIn("缺少能力插件", missing_cap["category"])
         self.assertIn("语音录放", missing_cap["headline"])
         self.assertIn("识别", missing_cap["headline"])
-        self.assertTrue(any(b["type"] == "choice_chips" for b in missing_cap["blocks"]))
+        self.assertFalse(any(b["type"] == "choice_chips" for b in missing_cap["blocks"]))
+
+        # When real capabilities + published places are provided, chips derive strictly from them (no site hardcoding!)
+        site_caps = {
+            "status": {"id": "status", "effect": "read", "parameters": {}},
+            "preview_survey_route": {"id": "preview_survey_route", "effect": "read", "parameters": {"place": "string"}},
+            "navigate_survey_place": {"id": "navigate_survey_place", "effect": "idempotent", "parameters": {"place": "string"}},
+            "read_temperature": {"id": "read_temperature", "description": "读取室内温度", "effect": "read", "parameters": {}},
+        }
+        site_places = [
+            {"entity_id": "poi-room201", "name": "二楼会议室", "zone_label": "研发楼二层", "map_id": "indoor-hq", "map_revision": "rev-7", "status": "confirmed"},
+        ]
+        missing_with_site = build_task_presentation(
+            {
+                "id": "t-uncomp-site",
+                "text": "去录音",
+                "state": "BLOCKED",
+                "provider": "local",
+                "detail": "当前能力目录缺少任务要求的产物或测量：audio",
+                "steps": [],
+            },
+            capabilities=site_caps,
+            published_places=site_places,
+        )
+        chip_block = next(b for b in missing_with_site["blocks"] if b["type"] == "choice_chips")
+        labels = [c["label"] for c in chip_block["items"]]
+        self.assertIn("前往 二楼会议室", labels)
+        self.assertIn("读取室内温度", labels)
+        self.assertFalse(any("中心开阔广场" in lbl or "消防栓" in lbl for lbl in labels))
+        nav_chip = next(c for c in chip_block["items"] if c["label"] == "前往 二楼会议室")
+        self.assertEqual(nav_chip["entity_binding"]["entity_id"], "poi-room201")
+        self.assertEqual(nav_chip["entity_binding"]["map_revision"], "rev-7")
 
         out_of_scope = build_task_presentation({
             "id": "t-uncomp-2",
@@ -208,6 +240,153 @@ class TaskPresentationContractTest(unittest.TestCase):
         self.assertIn("超出当前指令范围", out_of_scope["category"])
         self.assertIn("无法完成该任务", out_of_scope["headline"])
 
+    def test_dispatched_timed_out_motion_never_reported_as_zero_motion(self):
+        # Dispatched motion step whose receipt timed out -> RECOVERY_REQUIRED / operation_id present, NO observed_xy
+        timed_out = build_task_presentation({
+            "id": "t-motion-timeout",
+            "text": "巡检 (1.0, 0.0)",
+            "state": "RECOVERY_REQUIRED",
+            "provider": "local",
+            "detail": "巡检回执超时，需按原操作 ID 对账",
+            "steps": [{
+                "tool": "inspect",
+                "status": "FAILED",
+                "operation_id": "t-motion-timeout/step/1",
+                "args": {"points": [[1.0, 0.0]]},
+                "evidence": {},
+            }],
+        })
+        self.assertNotEqual(timed_out["kind"], "boundary")
+        self.assertEqual(timed_out["kind"], "recovery_required")
+        self.assertFalse(timed_out["zero_motion"])
+        self.assertTrue(any(b["type"] == "callout" and "未派发运动" not in b.get("text", "") for b in timed_out["blocks"]))
+
+        # Even if state is FAILED (not RECOVERY_REQUIRED) with dispatched operation_id and no motion_dispatched=False
+        failed_after_dispatch = build_task_presentation({
+            "id": "t-motion-failed",
+            "text": "前往东侧大门",
+            "state": "FAILED",
+            "provider": "skill/semantic_navigation@1.6.0",
+            "detail": "回执超时",
+            "steps": [{
+                "tool": "navigate_survey_place",
+                "status": "FAILED",
+                "operation_id": "t-motion-failed/step/1",
+                "args": {"place": "东侧大门"},
+                "evidence": {},
+            }],
+        })
+        self.assertNotEqual(failed_after_dispatch["kind"], "boundary")
+        self.assertFalse(failed_after_dispatch["zero_motion"])
+
+        # Pre-motion provider refusal with explicit motion_dispatched=False IS proven zero-motion boundary
+        pre_motion_blocked = build_task_presentation({
+            "id": "t-pre-motion-blocked",
+            "text": "前往火星基地",
+            "state": "BLOCKED",
+            "provider": "skill/semantic_navigation@1.6.0",
+            "detail": "地图中没有与该名称匹配的地点",
+            "steps": [{
+                "tool": "navigate_survey_place",
+                "status": "BLOCKED",
+                "operation_id": "t-pre-motion-blocked/step/1",
+                "args": {"place": "火星基地"},
+                "evidence": {"motion_dispatched": False},
+            }],
+        })
+        self.assertEqual(pre_motion_blocked["kind"], "boundary")
+        self.assertTrue(pre_motion_blocked["zero_motion"])
+
+    def test_status_query_never_splices_velocity_across_timestamps_and_ambiguous_preserves_entity_binding(self):
+        # Status receipt has linear speed=0.0 at t1, lacks yaw_rate; snapshot has live odom at t2 with w=0.0
+        # Presentation must NOT splice snapshot's w into ev to claim "底盘已静止停稳"
+        status_pres = build_task_presentation(
+            {
+                "id": "t-stat-partial",
+                "text": "车停稳了吗？",
+                "state": "SUCCEEDED",
+                "provider": "local",
+                "steps": [{
+                    "tool": "status",
+                    "status": "SUCCEEDED",
+                    "evidence": {"frame": "odom", "x": 1.0, "y": 2.0, "yaw": 0.0, "speed": 0.0},
+                }],
+            },
+            snapshot={"sources": {"odom": {"fresh": True, "data": {"x": 5.0, "y": 6.0, "v": 0.4, "w": 0.0}}}},
+        )
+        m_block = next(b for b in status_pres["blocks"] if b["type"] == "metrics")
+        vel_item = m_block["items"][2]
+        verdict_item = m_block["items"][3]
+        self.assertIn("角速未上报", vel_item["value"])
+        self.assertNotIn("底盘已静止停稳", verdict_item["value"])
+        self.assertIn("未判定停稳", verdict_item["value"])
+
+        # Same-name ambiguous candidates preserve full server entity_binding (entity_id + map_id + map_revision)
+        amb_pres = build_task_presentation({
+            "id": "t-amb-same-name",
+            "text": "去充电桩",
+            "state": "BLOCKED",
+            "detail": "该名称对应多个地点",
+            "steps": [{
+                "tool": "navigate_survey_place",
+                "status": "BLOCKED",
+                "evidence": {
+                    "motion_dispatched": False,
+                    "map_ref": {"id": "site-map-1", "revision": "rev-42"},
+                    "destination": {
+                        "state": "ambiguous",
+                        "map_ref": {"id": "site-map-1", "revision": "rev-42"},
+                        "candidates": [
+                            {"entity_id": "poi-east", "name": "充电桩", "zone_label": "东区", "state": "confirmed"},
+                            {"entity_id": "poi-west", "name": "充电桩", "zone_label": "西区", "state": "confirmed"},
+                        ],
+                    },
+                },
+            }],
+        })
+        self.assertEqual(amb_pres["kind"], "ambiguous")
+        chips = next(b for b in amb_pres["blocks"] if b["type"] == "choice_chips")["items"]
+        self.assertEqual(len(chips), 2)
+        self.assertEqual(chips[0]["entity_binding"], {"entity_id": "poi-east", "label": "充电桩", "map_id": "site-map-1", "map_revision": "rev-42"})
+        self.assertEqual(chips[1]["entity_binding"], {"entity_id": "poi-west", "label": "充电桩", "map_id": "site-map-1", "map_revision": "rev-42"})
+
+
+
+    def test_historical_cards_cannot_override_dispatch_or_invent_speed(self):
+        stale = {"schema": SCHEMA_VERSION, "kind": "boundary", "zero_motion": True,
+                 "headline": "旧的结论", "blocks": [], "actions": []}
+        recovery = build_task_presentation({
+            "id": "held", "state": "RECOVERY_REQUIRED", "presentation": stale,
+            "steps": [{"tool":"inspect", "operation_id":"held/step/1", "ros_binding":"bound"}],
+        })
+        self.assertEqual(recovery["kind"], "recovery_required")
+        self.assertFalse(recovery["zero_motion"])
+        self.assertIn("已派发运动，结果待核对", str(recovery["blocks"]))
+        status = build_task_presentation({
+            "id":"old-read", "state":"SUCCEEDED", "presentation":dict(stale,kind="status_query"),
+            "steps":[{"tool":"status", "evidence":{"stopped":True,"stop_witness":{},"w":0.12}}],
+        }, snapshot={"sources":{"odom":{"fresh":True,"data":{"v":0.6,"w":0.0}}}})
+        self.assertIn("线速未上报 · 0.120 rad/s", str(status["blocks"]))
+        self.assertNotIn("已停稳", str(status))
+        self.assertNotIn("0.600", str(status))
+        self.assertNotEqual(status["headline"], "旧的结论")
+
+    def test_ambiguous_candidates_with_source_conflicts_cannot_prefill_navigation(self):
+        destination = {"state":"ambiguous","map_ref":{"id":"site","revision":"r1"},"candidates":[
+            {"name":"充电桩","entity_id":"poi-new","state":"proposed"},
+            {"name":"充电桩","entity_id":"poi-old","state":"confirmed","map_revision":"r0"},
+            {"name":"充电桩","entity_id":"??","state":"confirmed"},
+            {"name":"充电桩","entity_id":"poi-present","state":"confirmed"},
+        ]}
+        task={"id":"amb","state":"BLOCKED","steps":[{"tool":"navigate_survey_place",
+              "evidence":{"destination":destination,"motion_dispatched":False}}]}
+        def enabled():
+            card=build_task_presentation(task)
+            items=next(block["items"] for block in card["blocks"] if block["type"]=="choice_chips")
+            return [chip["entity_binding"]["entity_id"] for chip in items if "entity_binding" in chip]
+        self.assertEqual(enabled(), ["poi-present"])
+        task["steps"][0]["evidence"]["map_ref"]={"id":"other-site","revision":"r1"}
+        self.assertEqual(enabled(), [])
 
 if __name__ == "__main__":
     unittest.main()

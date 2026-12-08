@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       full_gazebo:
-        description: 'Run full 3D Gazebo and multi-container simulation suite (requires high-CPU/GPU runner)'
+        description: 'Run the full Gazebo and multi-container suite on the configured Ubuntu runner'
         required: false
         default: false
         type: boolean
@@ -57,14 +57,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Run all Console tests
+        run: node --test tests/*.test.mjs
       - name: Run deterministic verification on cloud runners or full Gazebo when requested
         run: |
-          python3 -c "import numpy" 2>/dev/null || (sudo apt-get update -o Acquire::Retries=5 && sudo apt-get install -y --no-install-recommends python3-numpy)
+          /usr/bin/python3 -c "import numpy" 2>/dev/null || (sudo apt-get update -o Acquire::Retries=5 && sudo apt-get install -y --no-install-recommends python3-numpy)
           if [ "${{ github.event.inputs.full_gazebo }}" = "true" ]; then
-            python3 tests/system_suite.py
+            /usr/bin/python3 tests/system_suite.py
           else
-            python3 tests/system_suite.py --stages repository planner
-            node --test tests/map_planar.test.mjs tests/map_spatial.test.mjs tests/map_semantic_workbench.test.mjs
+            /usr/bin/python3 tests/system_suite.py --stages repository planner
             PYTHONPATH="$PWD" python3 - <<'PY'
           import os, subprocess, tempfile
           from pathlib import Path

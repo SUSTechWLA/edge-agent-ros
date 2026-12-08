@@ -431,7 +431,6 @@ def stationary_stop_case(body: bool, binary: str) -> dict:
     submit = node.create_client(SubmitMission, "/edge/submit_mission")
     get = node.create_client(GetMission, "/edge/get_mission")
     action = ActionClient(node, NavigateTo, "/edge/navigate_to")
-    stop = node.create_publisher(String, "/stop_cmd_vel", 10)
     required = {"edge_core", "edge_gateway", "edge_perception", "edge_slam_gnss_bridge"}
 
     def until(predicate, seconds=5):
@@ -473,7 +472,7 @@ def stationary_stop_case(body: bool, binary: str) -> dict:
         gnss = spawn([sys.executable, "-B", "-m", "perception.slam_gnss_bridge", "--tracking-manifest",
                       str(ROOT / "capabilities/hardware-autonomy/fast-livo2-vehicle.slam.json")])
         until(lambda: states and required <= set(node.get_node_names()) and submit.service_is_ready()
-              and action.server_is_ready() and stop.get_subscription_count() == 1)
+              and action.server_is_ready() and node.count_subscribers("/stop_cmd_vel") == 1)
         assert not states[-1]["estop_latched"]
         writers = [ep.node_name for ep in node.get_publishers_info_by_topic("/cmd_vel")]
         assert writers == ([] if body else ["edge_gateway"]), writers
@@ -488,6 +487,8 @@ def stationary_stop_case(body: bool, binary: str) -> dict:
         until(lambda: len(states) > previous_status)
         assert not states[-1]["estop_latched"] and states[-1]["estop_events"] == 0
         node.destroy_publisher(wrong)
+        stop = node.create_publisher(String, "/stop_cmd_vel", 10)
+        until(lambda: stop.get_subscription_count() == 1)
         before = list(outputs[-1][1:])
         assert all(abs(value) > .025 for value in before)
         sent = time.monotonic()

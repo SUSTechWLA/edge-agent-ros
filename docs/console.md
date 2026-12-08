@@ -108,7 +108,7 @@
 
 ## 大模块清单化装载（SDD-086）
 
-`cockpit.js`、`map.js`、`sessions.js`、`review.js`、`interaction-center.js`、`calibration*.js` 等 `15` 个既有大模块与 `external-views@1.0.0`、`task-result-workbench@2.0.0` `2` 个 ES 模块插件（合计 `17` 个声明插件）统一由 `console/web/plugins/manifest.json` 声明并由宿主按 `after` 顺序装载，`index.html` 只保留 `theme.js`、宿主与外壳 `app.js`。每个 legacy 模块在文件末尾用 `window.edgeModules?.register('<服务名>', <值>)` 登记自己的服务，ES 模块通过 `ctx.provide()` 注册服务；外壳经 `window.edgePlugins.service(name)` 调用，模块缺失时跳过该面板而不是让整页报错。
+`cockpit.js`、`map.js`、`sessions.js`、`review.js`、`interaction-center.js`、`calibration*.js` 等 `15` 个既有大模块与 `external-views@1.0.0`、`task-result-workbench` `2` 个 ES 模块插件（合计 `17` 个声明插件）统一由 `console/web/plugins/manifest.json` 声明并由宿主按 `after` 顺序装载，`index.html` 只保留 `theme.js`、宿主与外壳 `app.js`。每个 legacy 模块在文件末尾用 `window.edgeModules?.register('<服务名>', <值>)` 登记自己的服务，ES 模块通过 `ctx.provide()` 注册服务；外壳经 `window.edgePlugins.service(name)` 调用，模块缺失时跳过该面板而不是让整页报错。
 
 排障入口：控制台里执行 `edgePlugins.status()` 查看每个模块的 `kind`、`version`、`binding` 与 `source`，`edgePlugins.errors()` 查看 `ui.script_unavailable`、`ui.service_unregistered`、`ui.legacy_reload` 等稳定错误码。
 
@@ -128,11 +128,12 @@
 
 ## 声明式任务响应工作台与试算路线叠图（SDD-092）
 
-在 `#monitor` 实时监控页新增可热插拔 ES 模块插件 `task-result-workbench@2.0.0`（挂载于 `data-slot="task-result"`，注册服务 `ui.task-result-workbench`），基于零外部依赖标准库协议 **`edge.task_presentation.v1`**（[`edge_contracts/task_presentation.py`](../edge_contracts/task_presentation.py)，由 `agent/service.py` 在 HTTP 响应边界纯派生附加，不改动任务账本）动态展示各类自然语言任务的过程与结果：
+在 `#monitor` 实时监控页新增可热插拔 ES 模块插件 `task-result-workbench`（挂载于 `data-slot="task-result"`，注册服务 `ui.task-result-workbench`），基于零外部依赖标准库协议 **`edge.task_presentation.v1`**（[`edge_contracts/task_presentation.py`](../edge_contracts/task_presentation.py)，由 `agent/service.py` 在 HTTP 响应边界纯派生附加，不改动任务账本）动态展示各类自然语言任务的过程与结果：
 
 - **10 类安全声明式块与未知工具自动内省**：支持 `stepper`、`callout`、`metrics`（含内联 `compass` 航向罗盘）、`gauge_list`、`table`、`kv_list`、`choice_chips`、`media`（仅允许同源相对路径或受限图像 DataURL）、`text` 与 `json_fallback`。后端工具、Skill 或未来 AI 编写插件可在 `step.evidence.presentation` 直出协议 JSON；未提供 `presentation` 的未知新工具也会自动内省 `evidence` 生成结构化指标/量表/表格块；卡片右上角支持一键切换实时 `JSON` 协议视图。
 - **3D / 2D 琥珀金色只读试算路线叠图**：只读路线试算任务（如“东侧大门怎么走？”“去最近的消防栓有多远？”）通过 `map_overlay` 调用 `cockpit.js` 与 `map.js` 的 `setPreviewRoute()` 在 3D 驾驶舱与 2D 栅格图绘制琥珀金色虚线试算轨迹与目标信标（优先级低于实时 ROS、标定与运行中路径，零运动派发），并提供一键「立即前往」「2D 全图看试算路线」「清除试算路线」按钮。
 - **无法完成任务的优雅呈现与安全守卫**：当任务因歧义、未知地标、否定禁行、缺失物理/软件能力或超范围问询被规划期拦截时，卡片清晰展示 2 步安全护栏、3 列诊断说明（执行判定 / 拦截原因 / 扩展路径）、可点选消歧或本机就绪能力示例芯片，以及「修改指令重试」「下发全新任务」按钮（移除规划期拒绝任务的误导性「暂停任务」按钮，并抑制冗余顶部 HIL 告警条）。写操作动作在只读观测台与历史回放模式自动禁用，且 `prefill` 仅预填 `#task-modal` 交由人工确认。
+- **回执与地图点选**。工作台分别显示调度、同帧线速与角速、原操作停稳见证。操作回执失联时显示待核对，先按原单读取。歧义候选须具备已确认的实体 ID、名称、地图 ID 和修订；点选会把四项带入提交，地图换版后须重新选择。
 - **前端扩展与热卸载**：`ui.task-result-workbench` 暴露 `registerBlockRenderer(type, renderFn)` 支持第三方插件注册自定义块并隔离异常；从 `manifest.json` 移除该条目即可热卸载并无损回退至原 `#monitor-task-banner` 单行提示。
 
 校验入口：`python -m unittest tests.test_task_presentation -v`、`node --test tests/console_task_result_workbench.test.mjs`、`python scripts/console_theme_tokens.py check`。规格见 [SDD-092](specs/SDD-092-console-query-task-result-workbench.md)。

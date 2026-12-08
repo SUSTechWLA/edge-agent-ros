@@ -2,6 +2,7 @@
 import os
 import re
 import time
+import unicodedata
 import hashlib
 import json
 from pathlib import Path
@@ -30,7 +31,27 @@ def approved_read_tool(caps, pin):
     return cap
 
 
+def is_interrogative_request(text):
+    request = unicodedata.normalize("NFKC", text).strip().rstrip("。.!！")
+    return bool(re.search(
+        r"[?？]$|(?:吗|么|呢|了没|了没有)$|(?:^|[\s，,])(?:有没有|是否(?:已经?)?|是不是(?:已经?)?)|"
+        r"([\u4e00-\u9fff]{1,2})不\1|^(?:have\s+we|are\s+we|did\s+we|is\s+the\s+robot|has\s+the\s+robot)\b",
+        request, re.I,
+    ))
+
+
+def requires_motion_confirmation(text):
+    return bool(re.search(r"(?:等(?:待)?|待)(?:我|我们|本人|操作员|人工)?(?:先)?(?:确认|同意|批准|下令)|"
+                          r"(?:确认|批准|同意)(?:之后|以后|后|完毕|再)(?:再)?(?:出发|前往|去|移动|开|走)|"
+                          r"\b(?:wait\s+for\s+(?:my\s+|operator\s+)?(?:confirmation|approval)|until\s+I\s+confirm)\b",
+                          text, re.I))
+
+
 def require_effect_allowed(cap, text):
+    if cap.get("effect") != "read" and requires_motion_confirmation(text):
+        raise failure(Refused, "尚待操作员确认，未派发动作", "planner.confirmation_required", "planner")
+    if cap.get("effect") != "read" and is_interrogative_request(text):
+        raise failure(Refused, "询问未授权执行动作", "planner.query_read_only", "planner")
     if cap["effect"]!="read" and re.search(r"不要|禁止|别去|别动|不能|不得|不许|\b(?:not|never|unless|if)\b|如果|除非",text,re.I):
         raise Refused("含否定或条件的执行请求需要明确后再派发")
 

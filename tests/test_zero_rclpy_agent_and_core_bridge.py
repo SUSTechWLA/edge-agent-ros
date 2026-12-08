@@ -104,6 +104,11 @@ class TestZeroRclpyAgentAndCoreBridge(unittest.TestCase):
         self.assertAlmostEqual(od["x"], 1.25)
         self.assertAlmostEqual(od["yaw"], 0.42)
         self.assertEqual(od["frame"], "odom")
+        self.assertNotIn("yaw_rate", od)
+        self.srv.state["odom"]["yaw_rate"] = -0.27
+        self.assertEqual(cli.odometry()["yaw_rate"], -0.27)
+        for invalid in (None, False, float("nan"), float("inf")):
+            self.assertNotIn("yaw_rate", validate_odometry_snapshot({**od, "yaw_rate": invalid}))
 
         sub = cli.submit_mission("op-001", [[1.0, 2.0], [3.0, 4.0]])
         self.assertTrue(sub["accepted"])

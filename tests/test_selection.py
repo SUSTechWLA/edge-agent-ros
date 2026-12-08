@@ -65,8 +65,9 @@ RULES = [
     (("client/soft_projection_evolution.py",), ("planner", "observations", "agent-faults", "board")),
     (("tests/test_reference_utterances.py",), ("planner",)),
     (("tests/system/navigation_recording_check.py",), ("board",)),
-    (("tests/test_package_boundaries.py","tests/test_kernel.py","tests/test_task_pause_resume.py",
-      "tests/test_task_presentation.py"), (R,)),
+    (("tests/test_package_boundaries.py","tests/test_kernel.py","tests/test_task_pause_resume.py"), (R,)),
+    (("tests/test_task_presentation.py",), ("planner","ui")),
+    (("tests/system/orin_deployment_contract.py",), (R,"board")),
     (("agent/kernel/feedback_admission.py",), (*AGENT,"observations","board","plugin-isolation","rover-commissioning")),
     (("agent/kernel/*",), (*AGENT,"observations","board","plugin-isolation")),
     (("agent/site_pack.py","profiles/*.json","capabilities/*/pack.json","scripts/robot-plugins.sh",
@@ -150,7 +151,8 @@ RULES = [
       "tests/system/field_browser_tasks.py", "tests/system/field_console_site.py",
       "tests/system/prelaunch_field_las_site.py", "tests/system/prelaunch_field_browser.mjs"),
      ("planner", "agent-contracts", "core", "motion-world", "ui", "rover-commissioning")),
-    (("tests/system/sdd090_native_intents.py","tests/fixtures/sdd090-route-questions.json"), ("planner", "core", "board")),
+    (("tests/system/sdd090_native_intents.py","tests/fixtures/sdd090-route-questions.json",
+      "tests/fixtures/sdd090-navigation-admission.json"), ("planner", "core", "board")),
     (("tests/test_map_texture_pack.py","tests/system/campus_texture_browser.mjs"),("plugin-isolation","campus-world")),
     (("console/web/campus-mission.*","console/server/campus_planning.py","tests/system/campus_mission_browser.cjs",
       "navigation/local_preview.py","tests/test_local_preview.py"), ("planner","ui","campus-world")),
@@ -331,6 +333,9 @@ def selection(files=None):
 
 class TestSelection(unittest.TestCase):
     def test_known_map_acceptance_consumers(self):
+        for path in ("tests/system/orin_deployment_contract.py", "compose/orin-nx-embedded.yaml"):
+            self.assertTrue({"repository","board"} <= set(selection([path])[0]))
+        self.assertTrue({"planner","ui"} <= set(selection(["tests/test_task_presentation.py"])[0]))
         for filename in ("known_map_acceptance.py", "known_map_site.py", "known_map_browser.mjs", "known_map_chromium.mjs",
                          "known_map_cdp_driver.mjs", "chromium_cdp.mjs",
                          "field_browser_tasks.py", "field_console_site.py",
@@ -340,6 +345,7 @@ class TestSelection(unittest.TestCase):
                              "places", "ui", "rover-commissioning"} <= set(stages))
         self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/system/sdd090_native_intents.py"])[0]))
         self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/fixtures/sdd090-route-questions.json"])[0]))
+        self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/fixtures/sdd090-navigation-admission.json"])[0]))
 
     def test_site_sensor_start_selects_board_and_monitor_consumers(self):
         self.assertIn("board", selection(["scripts/robot.sh"])[0])

@@ -1,0 +1,54 @@
+{
+  "overall_verdict": "FAIL",
+  "scope": "edge_containers_only",
+  "gates": {
+    "single_scan_publisher": {
+      "status": "PASS",
+      "observed": 1,
+      "required": 1
+    },
+    "scan_rate_hz": {
+      "status": "PARTIAL",
+      "observed_hz": 4.98,
+      "upstream_lidar_hz": 4.98,
+      "target_hz": 10.0,
+      "note": "matches_upstream_1_to_1_but_below_target_hz"
+    },
+    "idle_cpu_reduction": {
+      "status": "PARTIAL",
+      "observed_pct": 66.19,
+      "required_pct": 70.0,
+      "baseline_cpu_pct": 355.06,
+      "candidate_cpu_pct": 120.03
+    },
+    "idle_memory_reduction": {
+      "status": "PASS",
+      "observed_pct": 74.27,
+      "required_pct": 50.0,
+      "baseline_mem_mib": 811.86,
+      "candidate_mem_mib": 208.87
+    },
+    "route_400x400_p95_ms": {
+      "status": "PASS",
+      "observed_ms": 32.08,
+      "max_ms": 50.0
+    },
+    "workload_error_accounting": {
+      "status": "FAIL",
+      "observed_errors": 150,
+      "classified": false
+    },
+    "board_thermal_and_power": {
+      "status": "NOT_RECORDED",
+      "reason": "missing peak_temp_c, peak_power_mw",
+      "missing_fields": [
+        "peak_temp_c",
+        "peak_power_mw"
+      ],
+      "summary": {
+        "sample_count": 0,
+        "available": false
+      }
+    }
+  }
+}

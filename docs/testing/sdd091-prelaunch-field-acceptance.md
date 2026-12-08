@@ -2,6 +2,7 @@
 
 - **关联规格**：[SDD-090 真实场地离线自主导航闭环补齐（已合并原 SDD-091）](../specs/SDD-090-offline-field-autonomy-closing-gaps.md) · [SDD-092 声明式任务响应展示协议与可热插拔工作台（已合并原 SDD-093）](../specs/SDD-092-console-query-task-result-workbench.md) · [SDD-089](../specs/SDD-089-console-task-submit-feedback.md) · [SDD-074](../specs/SDD-074-deterministic-skill-workflows.md) · [SDD-082](../specs/SDD-082-outdoor-semantic-mapping-and-nl-scene-navigation.md)
 - **验收时间**：2026-12-07
+- **2026-12-08 复测**。在 `main b6392f8` 工作树使用真实 Edge 重跑 19 组任务与 13 组界面检查，全部通过。到达问句、区域内未知设施与十一号消防栓各自产生 0 次运动提交。累计 0 碰撞、0 JS/Console 错误。下文视频和关键帧属于 12 月 7 日原运行。[本轮原始浏览器记录](../../artifacts/verification/sdd090-review-20261208/las-browser.json) · [本轮站点和轨迹](../../artifacts/verification/sdd090-review-20261208/las-site.json)
 - **分支 / 基线**：`main@67bebe8`（同步投影至 `deploy/robot@e7e13e4`，已合并 SDD-089/090/092 全部修复并清理临时验收分支 `test/sdd-091-prelaunch-field`）
 - **浏览器执行端**：真实无头 Microsoft Edge `158.0.4370.45`（`1440×960` 桌面视口，通过真实 CDP 鼠标/键盘事件操作生产 `console/web/*`）
 - **交付视频原件**：[prelaunch-field-console-acceptance.mp4](../../artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4)（`1440×960`、`H.264 / yuv420p`、`24 fps`、`100.21 s`、`15.12 MiB` / `15,859,412 B`、`547` 帧实录）
@@ -18,7 +19,7 @@
 | **前端全部注册模块与子页审计** | **13 / 13 PASS** | `17 / 17` 前端插件挂载（含 `task-result-workbench@2.0.0` 声明式动态块渲染引擎）、`18` 项服务、`0` 条宿主错误、`0` 条 JS 未捕获异常、`0` 条 `console.error`；`edge.task_presentation.v1` 多块渲染（指标/量表/表格/键值/芯片/协议 JSON 视图）、3D/2D 琥珀金试算路线叠图、全部 6 层 ROAM 图台、4 种视角含 `2D 栅格` 外场全景、D435 & RTK 浮窗、会话/复盘/回放/事件过滤导出、`#calibration`、`/review-compare.html` 与 `/exploration-mission.html` 实页均通过 |
 | **单元与契约回归** | **PASS** | Python 核心与契约测试（含 `test_task_presentation.py` 5 项、`planning_contract.py`、`test_document_contract`、`test_robot_release`、`test_selection`、`test_package_boundaries`）全通过；**83 / 83** 前端 Node 测试（含 `console_task_result_workbench.test.mjs` SDD-092 全覆盖）全通过；`console_theme_tokens.py check`、`check_sdd.py --base main`、`git diff --check` 全通过 |
 | **本轮发现并修复的生产缺陷** | **7 项已闭环** | 详见第 5 节（均附源码定位与回归用例） |
-| **未验证范围（实机/Linux 容器）** | **显式单列** | 见第 7 节：Windows 沙箱未开放 Docker Desktop 命名管道，Linux 容器 C++20 `edge_realtime_node` 复跑命令与实车 Orin NX + LingAo 上车检查表已单列 |
+| **后续 Linux 子集与实机范围** | **分项记录** | 第 7 节记录 12 月 8 日 Linux/amd64 Docker 停车回归；ARM64 站点负载、现场视觉设施发现和物理制动待验。 |
 
 ---
 
@@ -110,11 +111,16 @@
 
 ## 7. 未验证范围与上实机前复跑命令
 
-1. **Linux Docker C++20 `edge_realtime_node` 原生闭环复跑**：本机 Windows 沙箱未开放 Docker Desktop 命名管道（`npipe:////./pipe/docker_engine: permission denied`）。请在宿主机终端执行：
+1. **Linux Docker 原生停车见证**。2026-12-07 本报告原运行未取得 Docker 权限。2026-12-08 在本机 Linux/amd64 Docker 引擎实跑了带 `edge_realtime_node` 的历史工作镜像 `a433c2925343`（源码标签 `d61e09a-dirty`）和当前夹具。Fast DDS、Cyclone DDS 各在模拟 Twist 与租约 Body 两种模式下观察到先运动、锁存后双轴归零、拒绝新目标及复位不重播。这里覆盖原生停车子集。本报告的 32 项外场 LAS/浏览器验收范围保持原记录。当前 ARM64 镜像和现场物理制动仍须独立验收。以下命令在仓库根目录运行；镜像应选择本地已核验且带 ROS 2 和实时二进制的版本：
    ```powershell
-   docker run --rm --cpus=2.0 --memory=768m --memory-swap=768m --pids-limit=256 `
-     -v "${PWD}:/opt/edge" -v "D:\project\外场模型:/field_las:ro" -w /opt/edge `
-     edge-agent-ros:latest python3 tests/system/field_console_site.py
+   $image = 'edge-agent-ros/hardware:system-20261207t060925z-54067270'
+   foreach ($rmw in 'rmw_fastrtps_cpp','rmw_cyclonedds_cpp') {
+     docker run --pull never --rm --network none --cpus=2 --memory=768m --memory-swap=768m --pids-limit=256 `
+       --cap-drop ALL --env "RMW_IMPLEMENTATION=$rmw" --env HOME=/tmp --env ROS_LOG_DIR=/tmp/ros `
+       --env PYTHONDONTWRITEBYTECODE=1 --mount "type=bind,src=$PWD,dst=/audit,readonly" -w /audit `
+       $image python3 -B tests/system/real_field_las_orin_nx_sim.py --stop-only
+     if ($LASTEXITCODE -ne 0) { throw "停车回归失败 $rmw" }
+   }
    ```
 2. **实车（LingAo + Orin NX）上车待验项**：
    - 在 `compose/hardware-autonomy.yaml` 按实际场地尺寸设置 `EDGE_INSPECT_MAX_COORD_M`；

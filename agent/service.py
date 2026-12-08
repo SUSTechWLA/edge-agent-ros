@@ -28,11 +28,11 @@ from edge_contracts.errors import OperationCanceled
 from edge_contracts.task_presentation import build_task_presentation
 
 
-def _with_presentation(task):
+def _with_presentation(task, *, capabilities=None):
     if not isinstance(task, dict):
         return task
     view = dict(task)
-    pres = build_task_presentation(view)
+    pres = build_task_presentation(view, capabilities=capabilities)
     if pres is not None:
         view["presentation"] = pres
     return view
@@ -298,10 +298,14 @@ class Robot(_BaseRobot):
         msg = sample[1]
         p = msg.pose.pose.position
         q = msg.pose.pose.orientation
-        return {"source": self._node.resolve_topic_name(self._odom_topic), "frame": msg.header.frame_id,
-                "stamp_ns": msg.header.stamp.sec * 1000000000 + msg.header.stamp.nanosec,
-                "stamp": {"sec": msg.header.stamp.sec, "nanosec": msg.header.stamp.nanosec}, "x": p.x, "y": p.y,
-                "yaw": math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)), "speed": msg.twist.twist.linear.x}
+        out = {"source": self._node.resolve_topic_name(self._odom_topic), "frame": msg.header.frame_id,
+               "stamp_ns": msg.header.stamp.sec * 1000000000 + msg.header.stamp.nanosec,
+               "stamp": {"sec": msg.header.stamp.sec, "nanosec": msg.header.stamp.nanosec}, "x": p.x, "y": p.y,
+               "yaw": math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)),
+               "speed": msg.twist.twist.linear.x}
+        if math.isfinite(msg.twist.twist.angular.z):
+            out["yaw_rate"] = msg.twist.twist.angular.z
+        return out
 
     def _get_mission_status(self, op):
         s = self.call(self.query, self._GetMission.Request(mission_id=op))
@@ -367,6 +371,10 @@ def verify_candidate(journal, task, step, op, trace):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def task_view(self, task):
+        expires, caps = getattr(self.server, "presentation_catalog", (0, None))
+        return _with_presentation(task, capabilities=caps if time.monotonic() < expires else None)
+
     def log_message(self,*_):
         pass
 
@@ -402,7 +410,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 capabilities = capability_view(runtime_plugins.snapshot, **options)
             except Unavailable as exc:
+                self.server.presentation_catalog = (0, None)
                 return self.send(503, {"code":exc.code,"origin":exc.origin,"detail":str(exc)})
+            self.server.presentation_catalog = (time.monotonic() + 15, capabilities.get("capabilities"))
             return self.send(200,capabilities)
         if path.path=="/agent/skills":
             try:
@@ -445,7 +455,7 @@ class Handler(BaseHTTPRequestHandler):
                     task["events"],task["events_has_more"]=self.server.journal.event_page(key,after,limit)
                 except ValueError:
                     return self.send(400,{"detail":"事件分页参数无效"})
-                return self.send(200,_with_presentation(task))
+                return self.send(200,self.task_view(task))
         self.send(404,{"detail":"未找到记录"})
 
     def do_POST(self):
@@ -464,20 +474,20 @@ class Handler(BaseHTTPRequestHandler):
                     not isinstance(key,str) or not re.fullmatch(r"[\w.-]{1,96}",key)):
                 raise ValueError("ID 格式无效")
             if self.path=="/agent/retry":
-                return self.send(202,_with_presentation(self.server.journal.retry(key)))
+                return self.send(202,self.task_view(self.server.journal.retry(key)))
             if self.path=="/agent/pause":
                 reason = request.get("reason")
                 if reason is not None and (not isinstance(reason, str) or len(reason) > 512):
                     raise ValueError("暂停原因应为不超过 512 字符的文本")
-                return self.send(202,_with_presentation(self.server.journal.pause(key, reason=reason)))
+                return self.send(202,self.task_view(self.server.journal.pause(key, reason=reason)))
             if self.path=="/agent/resume":
-                return self.send(202,_with_presentation(self.server.journal.resume(key)))
+                return self.send(202,self.task_view(self.server.journal.resume(key)))
             if not isinstance(text,str) or not 1<=len(text.strip())<=4096:
                 raise ValueError("任务文本长度应为 1–4096 字符")
             kwargs = {"entity_binding": request["entity_binding"]} if "entity_binding" in request else {}
             if "entity_binding" in kwargs and kwargs["entity_binding"] is None:
                 raise ValueError("entity_binding_mismatch")
-            self.send(202,_with_presentation(self.server.journal.create(key,text.strip(),request.get("trigger"),**kwargs)))
+            self.send(202,self.task_view(self.server.journal.create(key,text.strip(),request.get("trigger"),**kwargs)))
         except (TypeError,ValueError) as exc:
             self.send(400,{"detail":str(exc)})
         except Refused as exc:

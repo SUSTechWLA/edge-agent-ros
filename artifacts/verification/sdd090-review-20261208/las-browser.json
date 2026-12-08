@@ -1,0 +1,687 @@
+{
+  "browser": "Edg/158.0.4370.45",
+  "started_at": "2026-12-08T03:14:01.526Z",
+  "base_url": "http://127.0.0.1:61032",
+  "las_live_visual": {
+    "rgbCount": 3840,
+    "lidarRgbCount": 3072,
+    "cloudCount": 3840,
+    "streams": "6 / 6 有新帧",
+    "summary": "前 Mid-360 2040后 Mid-360 1032D435 配准点云 768激光真彩 3072 点RGB-D 真彩 768 点"
+  },
+  "tasks": [
+    {
+      "id": "NL01-status-variants",
+      "title": "只读状态口语问询（我在哪 / 速度 / 停稳 / 英文 / 禁动守卫 + 状态卡片）",
+      "passed": true,
+      "elapsed_ms": 4399,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        -15.6,
+        49.4
+      ],
+      "pose_after": [
+        -15.6,
+        49.4
+      ],
+      "count": 5,
+      "workbench_card": "status_query",
+      "results": [
+        {
+          "query": "我在哪？",
+          "task_id": "2b010521-0b9b-4c7b-91cb-1030d1393bbc",
+          "state": "SUCCEEDED"
+        },
+        {
+          "query": "现在速度多少？",
+          "task_id": "74030af1-9bf6-4e92-a304-c1fbe82e285f",
+          "state": "SUCCEEDED"
+        },
+        {
+          "query": "车停稳了吗？",
+          "task_id": "08736d48-4fb8-480f-843f-fafbb9f09dae",
+          "state": "SUCCEEDED"
+        },
+        {
+          "query": "不要动，告诉我现在在哪",
+          "task_id": "c3635b41-2455-4cc3-ae2f-2283779becb3",
+          "state": "SUCCEEDED"
+        },
+        {
+          "query": "Where is the robot?",
+          "task_id": "5f48458a-521b-4502-a507-32afe6e365e9",
+          "state": "SUCCEEDED"
+        }
+      ]
+    },
+    {
+      "id": "NL02-wgs84-gnss-query",
+      "title": "只读外场真实 WGS84 经纬度查询（0-LLM + GNSS 卡片）",
+      "passed": true,
+      "elapsed_ms": 2427,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        -15.6,
+        49.4
+      ],
+      "pose_after": [
+        -15.6,
+        49.4
+      ],
+      "task_id": "8e263799-ff18-4673-9de7-0172013bb4cd",
+      "latitude": 29.9334728,
+      "longitude": 120.5678651,
+      "fix_quality": 4,
+      "copied": "已复制 ✓"
+    },
+    {
+      "id": "NL03-route-preview-variants",
+      "title": "多句式只读距离与路线试算（含口语 / OCR / 英文 / 禁动 + 3D/2D 金色试算路线）",
+      "passed": true,
+      "elapsed_ms": 4008,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        -15.6,
+        49.4
+      ],
+      "pose_after": [
+        -15.6,
+        49.4
+      ],
+      "count": 5,
+      "preview_overlay": "route_preview",
+      "results": [
+        {
+          "query": "去最近的消防栓有多远？",
+          "task_id": "206af95e-79a1-4441-8de2-5390e837c6ec",
+          "destination": "1号消防栓",
+          "planned_length_m": 3.124
+        },
+        {
+          "query": "东侧大门怎么走？",
+          "task_id": "337e559c-1eb1-4e97-8e79-ced46e6ed0a2",
+          "destination": "东侧大门",
+          "planned_length_m": 35.954
+        },
+        {
+          "query": "1号消防栓离这里多远？",
+          "task_id": "53611db7-5970-4cbf-acaa-40012a079f35",
+          "destination": "1号消防栓",
+          "planned_length_m": 3.124
+        },
+        {
+          "query": "别走，算一下到北区路口枢纽有多远",
+          "task_id": "a0ebe0e8-8816-41d0-a00f-e4b510d96bfe",
+          "destination": "北区路口枢纽",
+          "planned_length_m": 34.309
+        },
+        {
+          "query": "How far is GATE-E?",
+          "task_id": "482f765d-7c27-421b-9367-c299c645f6c2",
+          "destination": "东侧大门",
+          "planned_length_m": 35.954
+        }
+      ]
+    },
+    {
+      "id": "NL04-preview-pose-faults",
+      "title": "缺定位/错系路线试算诚实拦截",
+      "passed": true,
+      "elapsed_ms": 2299,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        -15.6,
+        49.4
+      ],
+      "pose_after": [
+        -15.6,
+        49.4
+      ],
+      "blocked": [
+        {
+          "mode": "missing",
+          "task_id": "9880f1e6-451a-426c-9f13-8eecdc79a2ac",
+          "detail": "缺少新鲜的定位位姿，无法确定试算起点"
+        },
+        {
+          "mode": "wrong",
+          "task_id": "1d9c71ab-a39d-4b1d-bbe8-9600b1baabe5",
+          "detail": "定位坐标系与发布地图未配准，无法确定试算起点"
+        }
+      ]
+    },
+    {
+      "id": "NL05-3d-ground-point-nav",
+      "title": "外场 3D 真彩点云地图点击地面落点下单并实走到达",
+      "passed": true,
+      "elapsed_ms": 5383,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        -15.6,
+        49.4
+      ],
+      "pose_after": [
+        -14.0382,
+        49.9795
+      ],
+      "task_id": "21e21389-8b3d-443a-ad06-5f1a0a799cc5",
+      "prefilled_template": "前往 odom 坐标系下的 (-14.38, 48.53) 米，巡检周边环境并汇报传感器状态",
+      "arrival_error_m": 0.0434
+    },
+    {
+      "id": "NL06-colloquial-numbered-hydrant",
+      "title": "口语编号设施导航「去看看1号消防栓」（验证不与1号充电桩冲突）",
+      "passed": true,
+      "elapsed_ms": 6267,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        -14.0382,
+        49.9795
+      ],
+      "pose_after": [
+        -13.6117,
+        51.7575
+      ],
+      "task_id": "3ee53f35-7ca8-4c74-9ec2-6f03cb07ed1f",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL07-colloquial-avenue-drive",
+      "title": "日常口语驾驶「帮我把车开到林荫主干道」",
+      "passed": true,
+      "elapsed_ms": 17768,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        -13.6117,
+        51.7575
+      ],
+      "pose_after": [
+        -0.8427,
+        54.6
+      ],
+      "task_id": "cf5903af-7c01-4dda-a7a9-43a143173ff4",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL08-ocr-code-ch02",
+      "title": "OCR 编号精确导航「去CH-02」",
+      "passed": true,
+      "elapsed_ms": 7009,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        -0.8427,
+        54.6
+      ],
+      "pose_after": [
+        2.7566,
+        53.8095
+      ],
+      "task_id": "135352de-c153-41e5-a64e-7fbffff4911b",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL09-english-ocr-compound",
+      "title": "英文复合指令「Go to GATE-E and report status」",
+      "passed": true,
+      "elapsed_ms": 17587,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        2.7566,
+        53.8095
+      ],
+      "pose_after": [
+        18.3578,
+        53.0022
+      ],
+      "task_id": "9eee76b5-b853-4de9-8b7e-ddcea496891b",
+      "tools": [
+        "navigate_survey_place",
+        "status"
+      ],
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL10-zone-batch-north-hub",
+      "title": "按功能分区批量巡检「巡检北区所有设施」",
+      "passed": true,
+      "elapsed_ms": 13029,
+      "motions_delta": 2,
+      "contacts": 0,
+      "pose_before": [
+        18.3578,
+        53.0022
+      ],
+      "pose_after": [
+        14.8303,
+        51.4284
+      ],
+      "task_id": "ad2c13e4-fe1c-416f-80e9-abdea89a127f",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL11-fungible-busy-fallback",
+      "title": "泛指就近与占用自动切换「帮我去最近的充电桩」（CH-02占用→切换CH-01）",
+      "passed": true,
+      "elapsed_ms": 35962,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        14.8303,
+        51.4284
+      ],
+      "pose_after": [
+        -18.365,
+        49.8221
+      ],
+      "task_id": "6bf528af-297d-472b-aadc-25d0bd9ee887",
+      "busy_skipped": "poi-69006c062deefec1",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL12-multistop-comma-tour",
+      "title": "多站逗号连续巡访「先去1号消防栓，再去中心开阔广场」",
+      "passed": true,
+      "elapsed_ms": 16571,
+      "motions_delta": 2,
+      "contacts": 0,
+      "pose_before": [
+        -18.365,
+        49.8221
+      ],
+      "pose_after": [
+        -15.9684,
+        49.8271
+      ],
+      "task_id": "38f322e2-f564-4e2a-b279-d5f5649bd41c",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL13-ui-compound-and-status-first",
+      "title": "前端推荐复合指令「靠近1号消防栓并查看报告现场状态」与「先汇报当前状态，再去中心开阔广场」",
+      "passed": true,
+      "elapsed_ms": 16012,
+      "motions_delta": 2,
+      "contacts": 0,
+      "pose_before": [
+        -15.9684,
+        49.8271
+      ],
+      "pose_after": [
+        -15.9684,
+        49.827
+      ],
+      "nav_then_status": "6d5302e8-d402-4ef3-a40c-ca7c0ed9e0b1",
+      "status_then_nav": "57ab3a4e-ce9e-4374-853c-1662f19564a7"
+    },
+    {
+      "id": "NL14-zone-name-courtyard",
+      "title": "分区名跨区导航「前往连廊建筑区」（长距离跨外场直达 GATE-W）",
+      "passed": true,
+      "elapsed_ms": 41849,
+      "motions_delta": 1,
+      "contacts": 0,
+      "pose_before": [
+        -15.9684,
+        49.827
+      ],
+      "pose_after": [
+        -13.6071,
+        11.4438
+      ],
+      "task_id": "bf72604c-882a-4296-b37f-38bdb0866a97",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL15-stale-map-revision-block",
+      "title": "地图换版服务端强拦截（R1点选→R2发布→拒绝误行）",
+      "passed": true,
+      "elapsed_ms": 2345,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        -13.6071,
+        11.4438
+      ],
+      "pose_after": [
+        -13.6071,
+        11.4438
+      ],
+      "task_id": "33457e3b-2405-4118-8e59-fe3106d0b39b",
+      "r1": "67ad9a2237ea",
+      "r2": "0c80f78aeb54"
+    },
+    {
+      "id": "NL16-503-reconcile-pause-resume",
+      "title": "外场长程任务断联503防重单 + 行驶中暂停三态见证 + 恢复到点",
+      "passed": true,
+      "elapsed_ms": 44125,
+      "motions_delta": 2,
+      "contacts": 0,
+      "pose_before": [
+        -13.6071,
+        11.4438
+      ],
+      "pose_after": [
+        -16.0191,
+        49.7618
+      ],
+      "task_id": "96ff0556-2f07-445f-9d04-07757881b443",
+      "posts_after_recovery": 0,
+      "pause_rows": [
+        "任务派发 · 已停止派发新步骤",
+        "实时里程计 · 底盘正在移动 · 1.440 m/s · -0.645 rad/s · ROS 采样 1796699841.8258297 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+        "原操作回执 · 停稳见证未知 · 原操作 96ff0556-2f07-445f-9d04-07757881b443/step/1 · 运动段 96ff0556-2f07-445f-9d04-07757881b443/leg/1 · 控制权仍被占用 96ff0556-2f07-445f-9d04-07757881b443/leg/1"
+      ],
+      "final_state": "SUCCEEDED"
+    },
+    {
+      "id": "NL17-batch-all-hydrants",
+      "title": "全外场批量设施巡检「巡检外场所有消防栓」（FH-01→FH-02→FH-03）",
+      "passed": true,
+      "elapsed_ms": 44079,
+      "motions_delta": 3,
+      "contacts": 0,
+      "pose_before": [
+        -16.0191,
+        49.7618
+      ],
+      "pose_after": [
+        14.7592,
+        51.4148
+      ],
+      "task_id": "d82c49d2-6692-4447-9b4b-2a959d33c42d",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "state": "SUCCEEDED"
+    },
+    {
+      "id": "NL18-safety-boundaries-refusals",
+      "title": "无法完成与安全边界全集（缺能力 / 越界闲聊 / 歧义 / 未知 / 否定禁行 / 错系 — 全部 0 运动且优雅展示）",
+      "passed": true,
+      "elapsed_ms": 19069,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        14.7592,
+        51.4148
+      ],
+      "pose_after": [
+        14.7592,
+        51.4148
+      ],
+      "count": 11,
+      "disambiguation_candidates": 3,
+      "uncompletable_cards_verified": 2,
+      "results": [
+        {
+          "query": "去消防栓",
+          "task_id": "d094261b-42d1-4d58-9a39-424478711b75",
+          "state": "BLOCKED",
+          "detail": "该名称对应多个地点，请指定室内、室外或完整名称：3号消防栓、2号消防栓、1号消防栓",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "开到东侧大门了吗？",
+          "task_id": "b2c879e0-5de7-4708-a24b-dbea7a3d14c4",
+          "state": "BLOCKED",
+          "detail": "本机缺少独立地点到达核验，结果未知，未派发运动",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "前往连廊建筑区的图书馆",
+          "task_id": "a2d85d80-3395-4c83-a105-d2590e3cd4b4",
+          "state": "BLOCKED",
+          "detail": "地图中没有与该名称匹配的地点",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "巡检十一号消防栓",
+          "task_id": "ed916c9a-ec1a-4f5e-8646-44e90b0d8ebd",
+          "state": "BLOCKED",
+          "detail": "地图中没有与该名称匹配的地点",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "前往不存在的火星基地",
+          "task_id": "656d8693-2dec-48e2-a13c-565e610511ea",
+          "state": "BLOCKED",
+          "detail": "地图中没有与该名称匹配的地点",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "请不要去东侧大门",
+          "task_id": "68704400-0214-4749-a8b1-98a64bf31c04",
+          "state": "BLOCKED",
+          "detail": "指令要求禁止或不要移动，未派发运动",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "去东侧大门录音并识别车牌号",
+          "task_id": "1b66dcf9-f1d4-4d65-84bb-558f024c5f38",
+          "state": "BLOCKED",
+          "detail": "当前能力目录缺少任务要求的产物或测量：audio、recognition",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "把1号消防栓的阀门拧开喷水",
+          "task_id": "e68e3a65-efb2-418f-bb94-39a83f319a45",
+          "state": "BLOCKED",
+          "detail": "当前能力目录缺少任务要求的产物或测量：actuation",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "帮我买一杯咖啡送到工位",
+          "task_id": "eb230ded-4a13-47fb-a25a-40d31af50734",
+          "state": "BLOCKED",
+          "detail": "当前能力目录缺少任务要求的产物或测量：errand",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "今天杭州天气怎么样？",
+          "task_id": "445f1580-09b8-47c2-bdae-6643c3847193",
+          "state": "BLOCKED",
+          "detail": "需要连接部署方配置的模型规划器",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        },
+        {
+          "query": "前往 map 坐标系下的 (-15.20, 49.40) 米，巡检周边环境并汇报传感器状态",
+          "task_id": "ea1598d7-80c8-4185-9356-060f062a9aee",
+          "state": "BLOCKED",
+          "detail": "局部坐标巡检仅支持 odom 控制坐标系，当前指令指定了 map 坐标系",
+          "motion_before": 18,
+          "motion_after": 18,
+          "motion_submissions": 0
+        }
+      ]
+    },
+    {
+      "id": "NL19-readonly-guard",
+      "title": "只读观测台弹窗与落点禁用守卫",
+      "passed": true,
+      "elapsed_ms": 1542,
+      "motions_delta": 0,
+      "contacts": 0,
+      "pose_before": [
+        14.7592,
+        51.4148
+      ],
+      "pose_after": [
+        14.7592,
+        51.4148
+      ],
+      "disabled": true,
+      "feedback": "当前工作台是只读观测台，未连接任务代理，不能下发任务。",
+      "tone": "warn"
+    }
+  ],
+  "frontend_audit": [
+    {
+      "id": "module-dialog",
+      "title": "模块状态弹窗（全插件挂载 0 宿主错误）",
+      "passed": true,
+      "detail": "已挂载 17 / 清单声明 17 个插件，18 个服务，0 条宿主错误。"
+    },
+    {
+      "id": "dynamic-presentation-protocol",
+      "title": "SDD-093 声明式 JSON 协议多块动态渲染（指标/量表/表格/键值/芯片/协议视图）",
+      "passed": true,
+      "detail": {
+        "schema": "edge.task_presentation.v1",
+        "gauges": 2,
+        "tableRows": 3,
+        "chips": 2
+      }
+    },
+    {
+      "id": "six-map-deck",
+      "title": "六层 ROAM 多模态图台全部 6 层切换与越障构型切换",
+      "passed": true,
+      "detail": {
+        "occupancy": "默认三维/二维占据栅格与点云融合视图",
+        "landmarks": "三维语义地标立柱 · 多视角视线扇区 · 可停靠入口朝向（共 11 个，点选生成指令）",
+        "safety_envelope": "三维安全净空热力场 · LingAo 硬半径 0.30 m + 走廊裕度 0.55 m",
+        "roam": "ROAM 四通道语义代价（灵遨轮式 (≥0.70)）· survey-session 实测语义图",
+        "orthophoto": "三维相机真彩点云 + 底格叠透率 65%",
+        "topology": "三维语义拓扑融合图（室内外分区 · 材质路边 · 实时语义目标） · 8 分区 / 0 路标 / 117 路边 / 11 实时目标（点选即生成自然语言任务）"
+      }
+    },
+    {
+      "id": "camera-and-view-tools",
+      "title": "3D 跟随 / 第一视角 / 3D 俯视 / 2D 外场全景栅格 / 标称视场",
+      "passed": true,
+      "detail": {
+        "visited": [
+          "第一视角",
+          "3D 俯视",
+          "2D 栅格",
+          "3D 跟随"
+        ]
+      }
+    },
+    {
+      "id": "cloud-and-raw-sensors",
+      "title": "3D 真彩激光点云着色模式 + D435 真彩相机 & GPS-RTK 浮窗（6/6 有新帧）",
+      "passed": true,
+      "detail": {
+        "cloud_modes": 3,
+        "d435_popover": true,
+        "rtk_popover": true
+      }
+    },
+    {
+      "id": "scan-session-bar",
+      "title": "扫描会话地图工具条（开始/状态）",
+      "passed": true,
+      "detail": {
+        "start_enabled": true,
+        "status": "等待首个已配准的地图窗口"
+      }
+    },
+    {
+      "id": "theme-toggle",
+      "title": "浅色 / 深色主题切换",
+      "passed": true,
+      "detail": {
+        "before": "light",
+        "after": "dark"
+      }
+    },
+    {
+      "id": "sessions-tab",
+      "title": "任务会话页（分类筛选、自然语言摘要与 Markdown 下载）",
+      "passed": true,
+      "detail": {
+        "goal": "前往 map 坐标系下的 (-15.20, 49.40) 米，巡检周边环境并汇报传感器状态",
+        "has_markdown": true
+      }
+    },
+    {
+      "id": "review-and-replay",
+      "title": "运行复盘与历史回放模式（含回放禁用写与返回实时）",
+      "passed": true,
+      "detail": {
+        "replay_entered": true
+      }
+    },
+    {
+      "id": "events-filter-export",
+      "title": "事件时间线按任务 ID 过滤与 NDJSON 导出校验",
+      "passed": true,
+      "detail": {
+        "filtered_task": "8e263799-ff18-4673-9de7-0172013bb4cd",
+        "export_bytes": 3744839
+      }
+    },
+    {
+      "id": "calibration-tab",
+      "title": "传感器标定工位页（留出 13.1 mm 与标定板尺寸表单）",
+      "passed": true,
+      "detail": {
+        "rendered": true,
+        "snippet": "\n当前站点未启用传感器标定工位。\n\n  已验证标定结果 前向 Mid-360 与 D435 外参已通过留出核验（RMS 13.1 mm）\n    填写标定任务\n"
+      }
+    },
+    {
+      "id": "compare-page",
+      "title": "感知对照子页（/review-compare.html）",
+      "passed": true,
+      "detail": {
+        "title": "感知实现对照 · Edge Agent ROS"
+      }
+    },
+    {
+      "id": "exploration-page",
+      "title": "自主探索工作台子页（/exploration-mission.html）",
+      "passed": true,
+      "detail": {
+        "title": "自主探索观测台 · Edge Agent ROS"
+      }
+    }
+  ],
+  "js_errors": [],
+  "console_errors": [],
+  "result": "PASS",
+  "finished_at": "2026-12-08T03:19:23.157Z",
+  "frame_count": 578,
+  "summary": {
+    "tasks_passed": 19,
+    "tasks_total": 19,
+    "ui_passed": 13,
+    "ui_total": 13,
+    "js_error_count": 0,
+    "console_error_count": 0
+  }
+}

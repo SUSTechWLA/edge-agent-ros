@@ -40,7 +40,7 @@ OUTCOME_TERMS = {
     "battery": r"电量|电池|剩余电|battery",
     "audio": r"录音|录一段音|播放音乐|放首歌|放音乐|广播喊话|record.{0,8}audio|play.{0,8}music",
     "recognition": r"识别车牌|车牌识别|人脸识别|识别人脸|仪表读数|读表|license\s+plate|face\s+recognition",
-    "actuation": r"(?:打开|关闭|开启|关掉|拉下|合上|拧开|拧紧|拔掉|插上).{0,10}(?:开关|电源|阀门|电闸|卷帘门|水阀|喷淋|照明|车门)|拧开阀门|喷水|灭火|插枪充电|拔枪",
+    "actuation": r"(?:打开|关闭|开启|关掉|拉下|合上|拧开|拧紧|拔掉|插上).{0,10}(?:开关|电源|阀门|电闸|卷帘门|水阀|喷淋|照明|车门)|拧开阀门|喷水|灭火(?!器)|插枪充电|拔枪",
     "errand": r"买(?:一杯|杯|瓶|份|点)?.{0,8}(?:咖啡|奶茶|饮料|外卖|早饭|午饭|晚饭)|取快递|送快递|拿外卖|buy.{0,8}coffee",
     "aerial": r"飞到|飞上|飞往|起飞|悬停|fly\s+to|take\s+off",
     "communication": r"打电话|发短信|发微信|发邮件|拨打.{0,6}电话|send\s+(?:email|sms)",
@@ -186,11 +186,41 @@ def verbatim_step(text, caps):
     return matches[0] if matches else None
 
 
+ARRIVAL_QUESTION_RE = re.compile(
+    r"^(?:"
+    r"(?:(?:请问|问一下|现在|目前|车|机器人|我们|本机|它)?(?:已经|是不是(?:已经)?|是否(?:已经)?|有没有)?)?"
+    r"(?:开到|驶到|走到|到达|抵达|到|去过|去|回到)[^，,。；;?？]{1,80}?(?:了(?:吗|么|没|没有)|没有)[?？]*|"
+    r"(?:去过|到过|抵达过)[^，,。；;?？]{1,80}?(?:吗|么)[?？]*|"
+    r"(?:(?:请问|问一下|现在|目前|车|机器人|我们|本机|它)?(?:是不是(?:已经)?|是否(?:已经)?|有没有))"
+    r"(?:开到|驶到|走到|到达|抵达|到|去到|回到|停在)[^，,。；;?？]{1,80}?了?[?？]*|"
+    r"(?:have\s+we|are\s+we|did\s+we|has\s+the\s+robot|is\s+the\s+robot)\s+"
+    r"(?:reach(?:ed)?|arrive(?:d)?(?:\s+at)?|at|driven\s+to|gotten\s+to)\s+[^?？]{1,80}[?？]*"
+    r")$",
+    re.I,
+)
+
+
+def is_arrival_status_question(request):
+    return bool(ARRIVAL_QUESTION_RE.fullmatch(normalized(request)))
+
+
+def check_navigation_intent(text):
+    if is_arrival_status_question(text):
+        raise failure(Refused, "本机缺少独立地点到达核验，结果未知，未派发运动",
+                      "planner.arrival_status_unknown", "planner")
+    if authorization.requires_motion_confirmation(text) and MOVE_TERMS.search(text):
+        raise failure(Refused, "请在准备出发后明确确认移动目标，当前未派发运动",
+                      "planner.confirmation_required", "planner")
+
+
 def match_utterances(request,caps, source_text=None):
     matches=[]
+    interrogative = authorization.is_interrogative_request(request)
     series_request = series_tools.split_request(source_text if source_text is not None else request)
     for cap in caps.values():
         if cap.get("verbatim_argument"):
+            continue
+        if interrogative and cap.get("effect") != "read":
             continue
         if is_series(cap):
             if series_request and series_request[0] == cap["description"]:
@@ -221,7 +251,7 @@ def match_utterances(request,caps, source_text=None):
     return matches or None
 
 
-ROUTE_ORIGIN = r"(?:(?:请|麻烦|帮我|我想知道|问一下|不要动|别动|别走|原地不动)[，,\s]*)*(?:从[^，,?？]{1,32}出发[,，\s]*|(?:从)?(?:这里|这儿|当前位置|当前地点|起点|我这儿)\s*)?"
+ROUTE_ORIGIN = r"(?:(?:请问|请|麻烦|帮我|我想知道|问一下|不要动|别动|别走|原地不动)[，,\s]*)*(?:从[^，,?？]{1,32}出发[,，\s]*|(?:从)?(?:这里|这儿|当前位置|当前地点|起点|我这儿)\s*)?"
 ROUTE_VERB = r"(?:距离|离|前往|导航到|移动到|驶向|去|到达|抵达|走到|到)"
 ROUTE_QUESTION = (r"(?:的?(?:路线|路径|路程|距离|耗时)(?:是(?:什么|怎样的)|如何|怎样|怎么走|是多少|多少|多长)?|"
                   r"(?:离(?:这里|这儿|我|当前位置))?还?有?多远|远不远|是不是很远|距离(?:是)?多少(?:米|公里)?|"
@@ -252,7 +282,7 @@ def route_preview_target(request):
             place = match["place"].strip()
             if place not in ("现在", "当前", "这儿", "这里", "哪", "哪里", "哪儿"):
                 return place
-    if request.endswith(("?", "？")):
+    if request.endswith(("?", "？")) and not re.search(r"(?:了(?:吗|么|没|没有)|没有)$", query):
         match = re.fullmatch(ROUTE_ORIGIN + ROUTE_VERB + r"(?P<place>.+?)(?:吗|么)?", query)
         if match:
             return match["place"].strip()
@@ -281,6 +311,7 @@ def geographic_status_requested(request):
 
 def local_plan(text, caps):
     request = normalized(text)
+    check_navigation_intent(request)
     if re.fullmatch(r"为\s+.*试算到.*的路线", request):
         # The SDD-051 site template carries two opaque references, both checked by its registered read contract.
         return match_utterances(request, {k: v for k, v in caps.items()
@@ -1283,6 +1314,7 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
             raise Refused("本站直达请求与原文工具存在歧义")
         cap = caps[exact["tool"]]
         return "local", [{**exact, "version":cap["version"], "binding":binding(cap), "status":"PENDING"}]
+    check_navigation_intent(text)
     required = requested_outcomes(text,caps)
     available = {key for cap in caps.values() for key in cap.get("outcomes",{})}
     missing = required - available
@@ -1309,7 +1341,11 @@ def build_plan(text, caps, diagnostic, trace=None, *, model_profile=None, model_
         # capability that could never pass validation for the current request.
         points = points_in(text)
         motion = bool(points and MOVE_TERMS.search(text))
-        eligible = {key:cap for key,cap in caps.items() if key!="inspect" or motion}
+        query_only = authorization.is_interrogative_request(text)
+        eligible = {key:cap for key,cap in caps.items() if (key!="inspect" or motion)
+                    and (not query_only or cap.get("effect")=="read")}
+        if query_only and not eligible:
+            raise failure(Refused, "询问只能使用只读工具，当前没有可用证据", "planner.query_read_only", "planner")
         if motion and not STATUS_TERMS.search(text):
             eligible.pop("status",None)
         step_limit = 16

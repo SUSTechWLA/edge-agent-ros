@@ -7,7 +7,8 @@
 Windows 使用 PowerShell 7、项目 Python 入口、Node、桌面 Chromium 和本地 ROS 镜像。可通过 `CHROME_PATH` 指定 Chromium。正式入口默认从当前工作树重新编译 Core 与 Gateway，使用回环 HTTP 端口和容器内的私有 ROS 域。每次复测创建一个新站点，五个阶段共享同一组账本。
 
 ```powershell
-pwsh -NoProfile -File scripts/project-python.ps1 -B tests/system/known_map_acceptance.py --output artifacts/verification/sdd090-known-map/acceptance.json
+pwsh -NoProfile -File scripts/project-python.ps1 -B tests/system/known_map_acceptance.py --output .ci-results/known-map-rerun/acceptance.json
+pwsh -NoProfile -File scripts/project-python.ps1 -B tests/system/prelaunch_field_las_site.py artifacts/verification/sdd082-outdoor-semantic-nl-20261204/twin_render .ci-results/known-map-rerun/las
 node --test tests/*.test.mjs
 pwsh -NoProfile -File scripts/project-python.ps1 -B -m unittest -v tests.test_outdoor_semantic_scene_navigation tests.test_skill_workflows tests.test_sdd090_offline_field_autonomy
 pwsh -NoProfile -File scripts/project-python.ps1 -B tests/test_package_boundaries.py -v
@@ -27,6 +28,24 @@ git diff --check
 | K5 | 同帧多目标和重放、缺源图摘要或时间、提供者身份变化、慢请求挂起、温度或功耗缺测分别有回归。可选 C++ Supervisor 在三个不同预览清单下独立运行。 | [故障测试](../../tests/test_sdd090_offline_field_autonomy.py) · [八路并发原件](../../artifacts/verification/sdd090-known-map/query-isolation.json) · [C++ 原生运行记录](../../artifacts/verification/sdd090-known-map/native.json) |
 
 标准 Python Agent 支持将桌面选中的实体和地图修订传到 Survey。可选 C++ Supervisor 接受自然语言预览和明确导航，向它提交结构化地图选取会被明确拒绝。其 116 个原生意图用例覆盖三种站点清单，使用测试提供的传感与到达结果。K6 中的实际停车和到达由原生 Core、Gateway 与仿真底盘共同产生。
+
+## 2026-12-08 复审
+
+本轮使用 `main b6392f8` 加本地升级和修复。源文件摘要随原件保存。五阶段运行使用 Chromium、Python Agent、Survey、由工作树重新编译的 C++ Core/Gateway 和积分底盘。试验启用与 Orin 嵌入式配方相同的空闲账本心跳。仿真制动减速度为 0.18 m/s²，让浏览器能够采样减速过程。任务终态、停车事件和积分终点均由相应运行时产生。
+
+| 验收项 | 实测 | 原件 |
+|---|---|---|
+| 默认规划门禁 | 到达询问、等待确认、区域内未知设施、十一号消防栓各派发 0 次。明确要求驶向已入图大门派发 1 次。原生 Supervisor 在三种站点清单下执行 146 例。 | [逐项计数](../../artifacts/verification/sdd090-review-20261208/planner.json) · [原生回执](../../artifacts/verification/sdd090-review-20261208/native.json) |
+| 只读问路与故障 | 最近消防栓路线 0.566 m。起点定位缺失、无关坐标系、旧修订选取均受阻。四次请求对 Core 的运动提交合计为 0。 | [阶段 1–3](../../artifacts/verification/sdd090-review-20261208/known-map.json) |
+| 同名目标和弱网 | 用户从歧义结果卡点选第二个消防栓 `poi-ad2ddfd8fe752739`。地图修订 `ea6176e5d70a…`、请求、账本和已到达入口一致。POST 已受理后丢失响应、刷新 GET 503、重新输入后的接管仅发 GET。账本保留 6 个任务，其中 1 个真正派发导航。 | [点击、请求与账本](../../artifacts/verification/sdd090-review-20261208/known-map.json) |
+| 暂停、恢复与独立停车 | 同一任务暂停时显示 0.350 m/s、0.080 rad/s，单帧双零后见证仍待定。恢复后独立 Gateway 在 300 ms 内记录 13 个静止样本。末端距选定入口 0.0426 m。两段运动关联同一任务，第一段 CANCELED，第二段 SUCCEEDED。 | [阶段 4–5 的可见读数和原事件](../../artifacts/verification/sdd090-review-20261208/known-map.json) |
+| 外场 LAS 浏览器矩阵 | Edge 158 执行 19 组任务和 13 组界面检查。站点包含 11 处设施，累计 18 次运动提交、0 碰撞。三个指定反例的提交计数各为 18 → 18。浏览器 JS、Console 和插件宿主错误均为 0。 | [32 项逐项结果](../../artifacts/verification/sdd090-review-20261208/las-browser.json) · [地图、轨迹与源文件摘要](../../artifacts/verification/sdd090-review-20261208/las-site.json) |
+
+Node 全套 87/87。指定的场景、Skill、SDD-090 三组共 20 项，另加展示与 Core 桥接契约共 31 项通过。包边界 2/2，选择器 30/30。Ubuntu 24.04.5 x86_64 的四个新增默认 planner 模块 27/27，部署契约 2/2。LAS 输入是已有扫描的栅格与 RGB 体素缓存，车辆、相机投影和 GNSS 遥测由仿真生成。[Linux 逐例日志与运行身份](../../artifacts/verification/sdd090-review-20261208/linux-ci.json)
+
+默认 CI 命令 `tests/system_suite.py --stages repository planner` 的本机运行 ID 为 `20261208T032020Z-47a19173`。两个阶段均通过。Windows 运行共发现 749 项 unittest，44 项因 POSIX、ROS 域或媒体依赖等条件跳过。另在断网的 Ubuntu x86_64 环境完整执行 planner，运行 ID 为 `20261208T032346Z-f58a126d`，共 599 项，30 项按环境条件跳过，阶段通过。完整 Gazebo 手动工作流及 GitHub 托管任务留待发布流程。
+
+板端现状以 SDD-085 的原始采样复算。扫描频率 4.98 Hz、空载 CPU 降幅 66.19%、并发错误 150 个，温度和功耗未采集。上车前仍须完成 ARM64 镜像核对、现场视觉和定位配准、真实制动以及整板负载验收。回退使用现场原镜像、配置和原卷，先按原操作核对停车与账本，并完成控制权交接。[复算结果](../../artifacts/verification/sdd090-review-20261208/orin-gate.json) · [部署与回退入口](../board-first-boot.md)
 
 ## 2026-12-07 实测
 

@@ -10,6 +10,8 @@ import math
 import re
 from typing import Any
 
+from edge_contracts.scene_graph import validate_entity_binding
+
 SCHEMA_VERSION = "edge.task_presentation.v1"
 
 ALLOWED_TONES = frozenset({"ok", "info", "warn", "danger"})
@@ -99,21 +101,21 @@ def explain_uncompletable_reason(detail: str) -> dict[str, str]:
         return {
             "category": "无法完成 · 缺少能力插件",
             "reason_short": f"缺少能力：{readable}",
-            "text": f"无法完成该任务：当前机器人未安装所需能力模块（{readable}）。系统已在规划阶段安全拦截，未派发任何底盘运动。",
-            "suggestion": "热装对应能力插件并声明 outcomes 即可自动支持，或改发下方本机已就绪指令",
+            "text": f"无法完成该任务：当前站点能力目录未提供所需能力（{readable}）。系统已在规划阶段安全拦截，未派发任何底盘运动。",
+            "suggestion": "核对所需能力的注册状态，或选择目录中已有的指令",
         }
     if any(tok in raw for tok in ("需要连接部署方配置的模型规划器", "规划器输出缺少合法步骤", "adapter unavailable", "当前能力无法完成此任务")):
         return {
             "category": "无法完成 · 超出当前指令范围",
-            "reason_short": "非内置确定性技能且无可用模型规划",
-            "text": "无法完成该任务：该自由输入不属于本机已安装的确定性技能（状态/经纬度查询、路线试算、语义/坐标巡检导航、自主建图），且当前离线未连接大模型规划器，已安全拒绝。",
-            "suggestion": "请参考下方已就绪指令格式重新表述，或在联网/启用本地 Ollama 后再试",
+            "reason_short": "规划器未提供可执行步骤",
+            "text": f"无法完成该任务：{raw}。",
+            "suggestion": "可修改指令，或核对规划器状态后重试",
         }
     if any(tok in raw for tok in ("未找到", "unknown_place", "不在已确认", "没有匹配", "无法识别", "无此地点")):
         return {
             "category": "无法完成 · 地图无此目标",
             "reason_short": raw[:96],
-            "text": f"无法完成该任务：{raw}。当前已发布地图中未找到对应地点，机器人未执行任何移动。",
+            "text": f"无法完成该任务：{raw}。当前已发布地图中未找到对应地点，本任务未派发运动。",
             "suggestion": "请在地图「2 语义地标」层点选已建图设施，或改用已确认地点名称",
         }
     if "坐标系" in raw:
@@ -127,14 +129,14 @@ def explain_uncompletable_reason(detail: str) -> dict[str, str]:
         return {
             "category": "安全拦截 · 尊重禁动意图",
             "reason_short": "指令含禁止移动意图",
-            "text": f"已按指令要求保持原地静止：{raw}。",
+            "text": f"已按指令要求拦截本任务的运动派发：{raw}。",
             "suggestion": "如需只读查看路线或状态，可直接使用下方只读查询示例",
         }
     return {
         "category": "无法完成 · 安全边界拦截",
         "reason_short": raw[:96] or "触发能力或安全边界拦截",
         "text": f"无法完成该任务：{raw or '当前机器人能力或安全护栏不允许执行该请求，未派发任何运动。'}",
-        "suggestion": "请核对失败说明后点击「修改指令重试」或改选下方已就绪能力",
+        "suggestion": "请核对失败说明后点击「修改指令重试」",
     }
 
 MOTION_TOOLS = frozenset({
@@ -238,6 +240,203 @@ def _step_status(status: Any) -> tuple[str, str]:
     if s in ("BLOCKED", "FAILED", "REJECTED", "CANCELED"):
         return ("warn", "已阻断")
     return ("pending", "待执行")
+
+
+def _validate_entity_binding(raw: Any) -> dict[str, str] | None:
+    try:
+        return validate_entity_binding(raw)
+    except ValueError:
+        return None
+
+
+def _motion_dispatch_status(task: dict[str, Any], steps: list[dict[str, Any]]) -> str:
+    """Return 'confirmed_zero' | 'dispatched' | 'unknown' from authoritative ledger & step evidence."""
+    motion_indices = [
+        i for i, s in enumerate(steps)
+        if bool(s.get("physical_pin")) or str(s.get("tool") or "") in MOTION_TOOLS
+    ]
+    state = str(task.get("state") or "PLANNING").upper()
+    if not motion_indices:
+        return "unknown" if state == "RECOVERY_REQUIRED" else "confirmed_zero"
+    events = task.get("events") if isinstance(task.get("events"), list) else []
+    dispatched_ops = {
+        str(ev.get("operation_id") or "")
+        for ev in events
+        if isinstance(ev, dict)
+        and str(ev.get("kind") or "") in ("dispatch", "tool.request", "ros.request")
+        and ev.get("operation_id")
+    }
+    dispatched_steps = {
+        ev.get("step")
+        for ev in events
+        if isinstance(ev, dict)
+        and str(ev.get("kind") or "") in ("dispatch", "tool.request", "ros.request")
+        and isinstance(ev.get("step"), int)
+    }
+    has_unknown = state == "RECOVERY_REQUIRED"
+    for idx in motion_indices:
+        s = steps[idx]
+        ev = s.get("evidence") if isinstance(s.get("evidence"), dict) else {}
+        st = str(s.get("status") or s.get("state") or "PENDING").upper()
+        if (
+            ev.get("motion_dispatched") is True
+            or ev.get("motion_operation_id")
+            or s.get("ros_binding") == "bound"
+        ):
+            return "dispatched"
+        if ev.get("motion_dispatched") is False:
+            continue
+        op_id = str(s.get("operation_id") or "")
+        if (
+            op_id
+            or idx in dispatched_steps
+            or (op_id and op_id in dispatched_ops)
+            or st != "PENDING"
+        ):
+            has_unknown = True
+    return "unknown" if has_unknown else "confirmed_zero"
+
+
+def _normalize_capabilities_map(capabilities: Any) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    if isinstance(capabilities, dict):
+        items = capabilities.values() if all(isinstance(v, dict) for v in capabilities.values()) else []
+        for cap in items:
+            cid = str(cap.get("id") or "").strip()
+            if cid:
+                out[cid] = cap
+        if not out and isinstance(capabilities.get("capabilities"), list):
+            capabilities = capabilities["capabilities"]
+    if isinstance(capabilities, list):
+        for cap in capabilities:
+            if isinstance(cap, dict) and cap.get("id"):
+                out[str(cap["id"]).strip()] = cap
+    return out
+
+
+def _extract_published_places(published_places: Any, snapshot: dict[str, Any] | None) -> list[dict[str, Any]]:
+    places: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def push_place(name: Any, *, entity_id: Any = None, map_id: Any = None, map_revision: Any = None, zone_label: Any = "") -> None:
+        n = _clip(name, 64)
+        if not n:
+            return
+        key = f"{entity_id or ''}|{n}"
+        if key in seen:
+            return
+        seen.add(key)
+        entry: dict[str, Any] = {"name": n, "zone_label": _clip(zone_label, 64)}
+        binding = _validate_entity_binding({
+            "entity_id": entity_id,
+            "label": n,
+            "map_id": map_id,
+            "map_revision": map_revision,
+        })
+        if not binding:
+            return
+        entry["entity_id"] = binding["entity_id"]
+        entry["entity_binding"] = binding
+        places.append(entry)
+
+    if isinstance(published_places, list):
+        for p in published_places[:16]:
+            if isinstance(p, dict):
+                status = str(p.get("status") or p.get("state") or "").lower()
+                if status != "confirmed":
+                    continue
+                ref = p.get("map_ref") if isinstance(p.get("map_ref"), dict) else {}
+                push_place(
+                    p.get("name") or p.get("label"),
+                    entity_id=p.get("entity_id") or p.get("id"),
+                    map_id=p.get("map_id") or ref.get("id"),
+                    map_revision=p.get("map_revision") or ref.get("revision"),
+                    zone_label=p.get("zone_label") or "",
+                )
+
+    if not places and isinstance(snapshot, dict):
+        pub = snapshot.get("publication") if isinstance(snapshot.get("publication"), dict) else {}
+        pub_ref = pub.get("map_ref") if isinstance(pub.get("map_ref"), dict) else {}
+        atlas = pub.get("map_atlas") if isinstance(pub.get("map_atlas"), dict) else {}
+        for lm in (atlas.get("landmarks") or [])[:16]:
+            if isinstance(lm, dict) and str(lm.get("status") or lm.get("state") or "").lower() == "confirmed":
+                push_place(
+                    lm.get("name") or lm.get("label"),
+                    entity_id=lm.get("entity_id") or lm.get("id"),
+                    map_id=pub_ref.get("id"),
+                    map_revision=pub_ref.get("revision"),
+                    zone_label=lm.get("zone_label") or "",
+                )
+    return places[:8]
+
+
+def _derive_ready_chips(
+    capabilities: Any,
+    published_places: Any,
+    snapshot: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Derive ready capability suggestion chips strictly from authoritative registry + published map facts."""
+    caps = _normalize_capabilities_map(capabilities)
+    if not caps:
+        return []
+    places = _extract_published_places(published_places, snapshot)
+    chips: list[dict[str, Any]] = []
+    status_cap = caps.get("status")
+    if isinstance(status_cap, dict) and status_cap.get("effect") == "read":
+        chips.append({
+            "label": "查询当前位置与速度",
+            "prefill": "现在速度多少？",
+            "sub": "status · 只读",
+            "requires_write": True,
+        })
+        rtk_src = ((snapshot or {}).get("sources") or {}).get("rtk") if isinstance(snapshot, dict) else None
+        if isinstance(rtk_src, dict) and rtk_src.get("fresh") is True:
+            chips.append({
+                "label": "查询 WGS84 经纬度",
+                "prefill": "查一下当前经纬度",
+                "sub": "status · RTK",
+                "requires_write": True,
+            })
+    preview_cap = caps.get("preview_survey_route")
+    if isinstance(preview_cap, dict) and preview_cap.get("effect") == "read" and places:
+        p0 = places[0]
+        chip: dict[str, Any] = {
+            "label": f"试算到 {p0['name']} 的路线",
+            "prefill": f"{p0['name']}怎么走？",
+            "sub": "preview_survey_route · 只读",
+            "requires_write": True,
+        }
+        if p0.get("entity_binding"):
+            chip["entity_id"] = p0["entity_binding"]["entity_id"]
+            chip["entity_binding"] = dict(p0["entity_binding"])
+        chips.append(chip)
+    nav_cap = caps.get("navigate_survey_place")
+    if isinstance(nav_cap, dict) and places:
+        p0 = places[0]
+        chip = {
+            "label": f"前往 {p0['name']}",
+            "prefill": f"前往{p0['name']}",
+            "sub": p0.get("zone_label") or "navigate_survey_place",
+            "requires_write": True,
+        }
+        if p0.get("entity_binding"):
+            chip["entity_id"] = p0["entity_binding"]["entity_id"]
+            chip["entity_binding"] = dict(p0["entity_binding"])
+        chips.append(chip)
+    for cid, cap in sorted(caps.items()):
+        if len(chips) >= 4:
+            break
+        if cid in ("status", "preview_survey_route", "navigate_survey_place", "inspect", "survey_area"):
+            continue
+        if cap.get("effect") == "read" and not cap.get("parameters"):
+            desc = _clip(cap.get("description") or cid, 40)
+            chips.append({
+                "label": desc,
+                "prefill": desc,
+                "sub": f"{cid} · 只读",
+                "requires_write": True,
+            })
+    return chips[:4]
 
 
 def _validate_block(raw: Any) -> dict[str, Any] | None:
@@ -392,6 +591,10 @@ def _validate_block(raw: Any) -> dict[str, Any] | None:
                 chip["candidate"] = _clip(item.get("candidate"), 64)
             if item.get("entity_id"):
                 chip["entity_id"] = _clip(item.get("entity_id"), 64)
+            binding = _validate_entity_binding(item.get("entity_binding"))
+            if binding is not None:
+                chip["entity_binding"] = binding
+                chip.setdefault("entity_id", binding["entity_id"])
             items.append(chip)
         if not items:
             return None
@@ -466,11 +669,14 @@ def _validate_map_overlay(raw: Any) -> dict[str, Any] | None:
         return None
     out: dict[str, Any] = {
         "kind": "route_preview",
-        "frame": _clip(raw.get("frame") or "odom", 48),
+        "frame": _clip(raw.get("frame") or "", 48),
         "label": _clip(raw.get("label") or "试算路线（未派发）", 80),
         "destination_name": _clip(raw.get("destination_name") or raw.get("destinationName") or "", 64),
         "points": pts,
     }
+    ref = raw.get("map_ref")
+    if isinstance(ref, dict) and all(isinstance(ref.get(k), str) and ref[k].strip() for k in ("id", "revision", "frame")):
+        out["map_ref"] = {k: ref[k] for k in ("id", "revision", "frame")}
     if _fin(raw.get("length_m")):
         out["length_m"] = round(float(raw["length_m"]), 3)
     elif _fin(raw.get("lengthM")):
@@ -491,13 +697,16 @@ def _validate_action(raw: Any) -> dict[str, Any] | None:
         "kind": kind,
         "label": label,
         "style": style,
-        "requires_write": bool(raw.get("requires_write", kind in WRITE_ACTION_KINDS)),
+        "requires_write": kind in WRITE_ACTION_KINDS or bool(raw.get("requires_write")),
     }
     if kind == "prefill":
         prompt = _clip(raw.get("prompt"), 400)
         if not prompt:
             return None
         act["prompt"] = prompt
+        binding = _validate_entity_binding(raw.get("entity_binding"))
+        if binding is not None:
+            act["entity_binding"] = binding
     elif kind == "copy":
         text = _clip(raw.get("text"), 400)
         if not text:
@@ -645,7 +854,7 @@ def _extract_candidates(task: dict[str, Any], steps: list[dict[str, Any]]) -> li
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
 
-    def push(item: Any) -> None:
+    def push(item: Any, *source_refs: dict[str, Any] | None) -> None:
         if not isinstance(item, dict) or not item.get("name"):
             return
         name = str(item["name"]).strip()
@@ -653,23 +862,38 @@ def _extract_candidates(task: dict[str, Any], steps: list[dict[str, Any]]) -> li
         if not name or key in seen:
             return
         seen.add(key)
+        refs = [r for r in (*source_refs, item.get("map_ref")) if isinstance(r, dict)]
+        refs.append({"id": item.get("map_id"), "revision": item.get("map_revision")})
+        matched = next((r for r in refs if r.get("id") and r.get("revision")), {})
+        consistent = all(r.get(k) in (None, matched.get(k)) for r in refs for k in ("id", "revision"))
+        map_id = matched.get("id") if consistent else None
+        map_revision = matched.get("revision") if consistent else None
+        binding = _validate_entity_binding({
+            "entity_id": item.get("entity_id"),
+            "label": name,
+            "map_id": map_id,
+            "map_revision": map_revision,
+        })
         out.append({
             "name": name,
             "entity_id": item.get("entity_id"),
             "zone_label": str(item.get("zone_label") or ""),
             "ocr_text": str(item.get("ocr_text") or ""),
             "topo_distance_m": float(item["topo_distance_m"]) if _fin(item.get("topo_distance_m")) else None,
+            "entity_binding": binding if (item.get("state") or item.get("status")) == "confirmed" else None,
         })
 
     for st in steps:
         ev = st.get("evidence") if isinstance(st.get("evidence"), dict) else {}
+        ev_ref = ev.get("map_ref") if isinstance(ev.get("map_ref"), dict) else None
         dest = ev.get("destination") if isinstance(ev.get("destination"), dict) else {}
+        dest_ref = dest.get("map_ref") if isinstance(dest.get("map_ref"), dict) else ev_ref
         if dest.get("state") == "ambiguous" and isinstance(dest.get("candidates"), list):
             for c in dest["candidates"]:
-                push(c)
+                push(c, ev_ref, dest_ref)
         if isinstance(ev.get("candidates"), list):
             for c in ev["candidates"]:
-                push(c)
+                push(c, ev_ref)
 
     if not out and isinstance(task.get("detail"), str):
         m = _AMBIG_RE.search(task["detail"])
@@ -712,7 +936,13 @@ def _build_stepper(task: dict[str, Any], steps: list[dict[str, Any]], is_error: 
     return {"type": "stepper", "items": items}
 
 
-def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any] | None = None) -> dict[str, Any] | None:
+def build_task_presentation(
+    task: dict[str, Any] | None,
+    snapshot: dict[str, Any] | None = None,
+    *,
+    capabilities: Any = None,
+    published_places: Any = None,
+) -> dict[str, Any] | None:
     """Build or validate an edge.task_presentation.v1 payload for any task."""
     if not isinstance(task, dict) or not task.get("id"):
         return None
@@ -742,7 +972,8 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
                 if cand is not None:
                     producer_raw = cand
                     break
-    if producer_raw is not None:
+    motion_status = _motion_dispatch_status(task, steps)
+    if producer_raw is not None and producer_raw.get("kind") not in ("status_query", "boundary", "ambiguous", "route_preview", "motion_fault", "recovery_required") and not (is_error and motion_status != "confirmed_zero"):
         validated = validate_presentation(producer_raw)
         if validated is not None:
             if not validated["engine_badge"]:
@@ -751,8 +982,7 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
                 validated["title"] = title
             if not any(b.get("type") == "stepper" for b in validated["blocks"]):
                 validated["blocks"] = [stepper_block, *validated["blocks"]][:MAX_BLOCKS]
-            if not has_motion_tool:
-                validated["zero_motion"] = True
+            validated["zero_motion"] = motion_status == "confirmed_zero"
             validated["task_id"] = task_id
             validated["state"] = state
             return validated
@@ -783,12 +1013,16 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
     category = "任务执行"
     zero_motion = False
 
-    if is_ambiguous:
-        kind, category, zero_motion = "ambiguous", "多目标消歧", True
+    if is_ambiguous and motion_status == "confirmed_zero":
+        kind, category, zero_motion = "ambiguous", "多目标消歧", (motion_status == "confirmed_zero")
     elif is_pure_status and is_gnss:
         kind, category, zero_motion = "gnss_query", "WGS84 经纬度查询", True
-    elif is_error and (not has_motion_tool or all(not (isinstance(s.get("evidence"), dict) and s["evidence"].get("observed_xy")) and s.get("status") != "SUCCEEDED" for s in steps)):
+    elif is_error and motion_status == "confirmed_zero":
         kind, category, zero_motion = "boundary", "安全边界拦截", True
+    elif is_error and motion_status != "confirmed_zero":
+        kind = "recovery_required" if (state == "RECOVERY_REQUIRED" or motion_status == "unknown") else "motion_fault"
+        category = "运动待核查 · 禁止盲目重发" if motion_status == "unknown" else "运动执行受阻"
+        zero_motion = False
     elif is_pure_preview:
         kind, category, zero_motion = "route_preview", "只读路线试算", True
     elif is_pure_status:
@@ -849,22 +1083,40 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
             headline = "当前无有效 WGS84 经纬度读数"
         actions.append({"id": "open-rtk", "kind": "open_sensor", "label": "打开 GPS-RTK 浮窗", "style": "secondary", "requires_write": False, "sensor": "rtk"})
 
-    # Archetype B: Odometry / Speed / Stopped status query
+    # Archetype B: Odometry / Speed / Stopped status query (never splice velocity across different timestamps!)
     elif kind == "status_query" and isinstance(last_status.get("evidence"), dict):
         ev = last_status["evidence"]
-        odom_live = None
-        if isinstance(snapshot, dict):
-            odom_src = (snapshot.get("sources") or {}).get("odom")
-            if isinstance(odom_src, dict) and odom_src.get("fresh") and isinstance(odom_src.get("data"), dict):
-                odom_live = odom_src["data"]
-        x = float(ev["x"]) if _fin(ev.get("x")) else (float(odom_live["x"]) if odom_live and _fin(odom_live.get("x")) else None)
-        y = float(ev["y"]) if _fin(ev.get("y")) else (float(odom_live["y"]) if odom_live and _fin(odom_live.get("y")) else None)
-        yaw = float(ev["yaw"]) if _fin(ev.get("yaw")) else (float(odom_live["yaw"]) if odom_live and _fin(odom_live.get("yaw")) else None)
-        v = float(ev["speed"]) if _fin(ev.get("speed")) else (float(ev["v"]) if _fin(ev.get("v")) else (float(odom_live["v"]) if odom_live and _fin(odom_live.get("v")) else None))
-        w = float(ev["yaw_rate"]) if _fin(ev.get("yaw_rate")) else (float(ev["w"]) if _fin(ev.get("w")) else (float(odom_live["w"]) if odom_live and _fin(odom_live.get("w")) else None))
-        frame = str(ev.get("frame") or (odom_live.get("frame") if odom_live else None) or "odom")
+        src = ev
+        x = float(src["x"]) if _fin(src.get("x")) else None
+        y = float(src["y"]) if _fin(src.get("y")) else None
+        yaw = float(src["yaw"]) if _fin(src.get("yaw")) else None
+        v = float(src["speed"]) if _fin(src.get("speed")) else (float(src["v"]) if _fin(src.get("v")) else None)
+        w = float(src["yaw_rate"]) if _fin(src.get("yaw_rate")) else (float(src["w"]) if _fin(src.get("w")) else None)
+        frame = str(src.get("frame") or "坐标系未上报")
         heading_deg = round(math.degrees(yaw), 1) if yaw is not None else None
-        stopped = (abs(v) <= 0.02 and abs(w) <= 0.05) if (v is not None and w is not None) else None
+        if v is not None and w is not None:
+            near_zero = abs(v) <= 0.02 and abs(w) <= 0.05
+            motion_val = "单帧静止读数（仅本次采样）" if near_zero else "底盘行驶中（单帧采样）"
+            motion_tone = "ok" if near_zero else "info"
+            headline = "单帧采样速度近零（只读查询）" if near_zero else "底盘正在移动（只读采样）"
+        elif v is not None:
+            if abs(v) > 0.02:
+                motion_val, motion_tone = "底盘行驶中（单帧线速非零）", "info"
+                headline = "底盘正在移动（仅单帧线速读数）"
+            else:
+                motion_val, motion_tone = "角速未上报（未判定停稳）", "warn"
+                headline = "已读取单帧线速，缺少角速读数（未判定停稳）"
+        elif w is not None:
+            motion_val, motion_tone = ("本次采样底盘转动", "info") if abs(w) > 0.05 else ("线速未上报（未判定停稳）", "warn")
+            headline = "已读取单帧角速，缺少线速读数"
+        else:
+            motion_val, motion_tone = "等待速度读数", "warn"
+            headline = "已读取实时位姿状态"
+        vel_text = (
+            f"{v:.3f} m/s · {w:.3f} rad/s"
+            if (v is not None and w is not None)
+            else (f"{v:.3f} m/s · 角速未上报" if v is not None else f"线速未上报 · {w:.3f} rad/s" if w is not None else "—")
+        )
         heading_item: dict[str, Any] = {"label": "当前航向角", "value": f"{heading_deg:.1f}°" if heading_deg is not None else "—", "mono": True}
         if heading_deg is not None:
             heading_item["visual"] = {"kind": "compass", "deg": heading_deg}
@@ -874,11 +1126,10 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
             "items": [
                 {"label": f"当前位置 ({frame})", "value": f"({x:.2f}, {y:.2f}) m" if (x is not None and y is not None) else "—", "mono": True, "emphasis": True},
                 heading_item,
-                {"label": "实时线速 / 角速", "value": f"{v:.3f} m/s · {w:.3f} rad/s" if (v is not None and w is not None) else "—", "mono": True},
-                {"label": "底盘运动判定", "value": "底盘已静止停稳" if stopped is True else ("底盘行驶中" if stopped is False else "等待速度读数"), "tone": "ok" if stopped is True else ("info" if stopped is False else "warn")},
+                {"label": "采样线速 / 角速", "value": vel_text, "mono": True},
+                {"label": "本次采样运动态", "value": motion_val, "tone": motion_tone},
             ],
         })
-        headline = "底盘已停稳（零运动查询）" if stopped is True else ("底盘正在移动（只读采样）" if stopped is False else "已读取实时位姿状态")
         actions.extend([
             {"id": "focus-robot", "kind": "switch_view", "label": "3D 视角聚焦车辆", "style": "primary", "requires_write": False, "mode": "chase"},
             {"id": "open-chassis", "kind": "open_sensor", "label": "查看底盘与轮速浮窗", "style": "secondary", "requires_write": False, "sensor": "chassis"},
@@ -911,14 +1162,32 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
         map_overlay = _validate_map_overlay({
             "kind": "route_preview",
             "frame": frame,
+            "map_ref": ev.get("map_ref"),
             "label": f"试算 · {dest_name}" + (f" · {len_m:.1f}m" if len_m is not None else ""),
             "destination_name": dest_name,
             "length_m": len_m,
             "points": path,
         })
         headline = f"到「{dest_name}」试算路径长 {len_m:.2f} m（未下发任何运动指令）" if len_m is not None else f"已完成「{dest_name}」只读路线试算"
+        preview_ref = ev.get("map_ref") if isinstance(ev.get("map_ref"), dict) else {}
+        preview_binding = _validate_entity_binding({
+            "entity_id": dest.get("entity_id"),
+            "label": dest_name,
+            "map_id": preview_ref.get("id"),
+            "map_revision": preview_ref.get("revision"),
+        })
+        dispatch_action: dict[str, Any] = {
+            "id": "dispatch-preview",
+            "kind": "prefill",
+            "label": f"立即前往 {dest_name} →",
+            "style": "primary",
+            "requires_write": True,
+            "prompt": f"前往{dest_name}",
+        }
+        if preview_binding is not None and dest.get("state") == "resolved":
+            dispatch_action["entity_binding"] = preview_binding
         actions.extend([
-            {"id": "dispatch-preview", "kind": "prefill", "label": f"立即前往 {dest_name} →", "style": "primary", "requires_write": True, "prompt": f"前往{dest_name}"},
+            dispatch_action,
             {"id": "view-2d", "kind": "switch_view", "label": "2D 全图看试算路线", "style": "secondary", "requires_write": False, "mode": "2d"},
             {"id": "clear-preview", "kind": "clear_preview", "label": "清除试算路线", "style": "secondary", "requires_write": False},
         ])
@@ -930,17 +1199,20 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
             chips = []
             for c in candidates:
                 meta = " · ".join(p for p in (c["ocr_text"], c["zone_label"], f"{c['topo_distance_m']:.1f}m" if c["topo_distance_m"] is not None else "") if p)
-                chips.append({
+                chip_obj: dict[str, Any] = {
                     "label": f"前往 {c['name']}",
                     "sub": meta,
                     "candidate": c["name"],
                     "entity_id": c["entity_id"],
                     "prefill": f"前往{c['name']}",
                     "requires_write": True,
-                })
+                }
+                if c.get("entity_binding"):
+                    chip_obj["entity_binding"] = dict(c["entity_binding"])
+                chips.append(chip_obj)
             blocks.append({"type": "choice_chips", "prompt": "请选择明确目标（点击预填确认）：", "items": chips})
 
-    # Archetype E: Safety boundary / Uncompletable task refusal
+    # Archetype E: Safety boundary / Uncompletable task refusal (ONLY when zero motion is proven!)
     elif kind == "boundary":
         diag = explain_uncompletable_reason(headline)
         category = diag["category"]
@@ -948,9 +1220,9 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
         if len(stepper_block["items"]) == 1:
             stepper_block["items"] = [
                 {"label": "意图与能力核验", "sub": "未通过 · 无法执行", "status": "warn"},
-                {"label": "底盘安全护栏", "sub": "零运动已确认", "status": "ok"},
+                {"label": "底盘安全护栏", "sub": "本任务零运动派发", "status": "ok"},
             ]
-        blocks.append({"type": "callout", "tone": "warn", "title": "任务无法完成 · 机器人保持原地安全待命", "text": diag["text"]})
+        blocks.append({"type": "callout", "tone": "warn", "title": "任务无法完成 · 本任务未派发运动", "text": diag["text"]})
         blocks.append({
             "type": "kv_list",
             "items": [
@@ -959,19 +1231,49 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
                 {"key": "建议处理 / 扩展路径", "value": diag["suggestion"]},
             ],
         })
-        blocks.append({
-            "type": "choice_chips",
-            "prompt": "本机当前已就绪能力（点击可直接填入体验）：",
-            "items": [
-                {"label": "查询当前位置与速度", "prefill": "现在速度多少？", "sub": "只读状态", "requires_write": True},
-                {"label": "查询 WGS84 经纬度", "prefill": "查一下当前经纬度", "sub": "只读 RTK", "requires_write": True},
-                {"label": "只读路线与距离试算", "prefill": "去最近的消防栓有多远？", "sub": "3D/2D 预览", "requires_write": True},
-                {"label": "前往中心开阔广场", "prefill": "前往中心开阔广场", "sub": "语义导航", "requires_write": True},
-            ],
-        })
+        ready_chips = _derive_ready_chips(capabilities, published_places, snapshot)
+        if ready_chips:
+            blocks.append({
+                "type": "choice_chips",
+                "prompt": "当前站点已注册能力示例（来自能力目录与已发布地图）：",
+                "items": ready_chips,
+            })
         if query_text:
             actions.append({"id": "edit-retry", "kind": "prefill", "label": "修改指令重试", "style": "primary", "requires_write": True, "prompt": query_text})
         actions.append({"id": "new-task", "kind": "new_task", "label": "下发全新任务", "style": "secondary", "requires_write": True})
+
+    # Archetype E2: Dispatched motion fault or unknown physical receipt (NEVER claim zero motion!)
+    elif kind in ("recovery_required", "motion_fault"):
+        motion_step = next(
+            (s for s in reversed(steps) if bool(s.get("physical_pin")) or str(s.get("tool") or "") in MOTION_TOOLS),
+            None,
+        )
+        ev = motion_step.get("evidence") if isinstance(motion_step, dict) and isinstance(motion_step.get("evidence"), dict) else {}
+        op_id = str((motion_step or {}).get("operation_id") or ev.get("motion_operation_id") or "")
+        is_unknown = (kind == "recovery_required")
+        callout_title = "运动结果待核查 · 切勿盲目重复派发" if is_unknown else "运动执行受阻 / 已中止（非零运动）"
+        callout_text = headline or (
+            "运动步骤的物理执行结果未知，请按原操作核对调度记录和控制器见证。"
+            if is_unknown
+            else "运动步骤已派发但在执行期间受阻中止，请核对控制器与原运动面板的实际位姿与停车证据。"
+        )
+        blocks.append({"type": "callout", "tone": "danger" if is_unknown else "warn", "title": callout_title, "text": callout_text})
+        kv_items: list[dict[str, Any]] = [
+            {
+                "key": "运动派发事实",
+                "value": "已派发运动，结果待核对" if is_unknown and motion_status == "dispatched" else "派发或结果待核对" if is_unknown else "已派发运动后中止",
+                "tone": "danger" if is_unknown else "warn",
+            },
+            {"key": "账本状态", "value": state, "mono": True},
+        ]
+        if op_id:
+            kv_items.append({"key": "原操作 ID", "value": op_id, "mono": True})
+        if isinstance(ev.get("observed_xy"), (list, tuple)) and len(ev["observed_xy"]) >= 2 and _fin(ev["observed_xy"][0]) and _fin(ev["observed_xy"][1]):
+            kv_items.append({"key": "最后观测位姿", "value": f"({float(ev['observed_xy'][0]):.2f}, {float(ev['observed_xy'][1]):.2f}) m", "mono": True})
+        else:
+            kv_items.append({"key": "停稳核验", "value": "以原运动面板与控制器为准", "tone": "warn"})
+        blocks.append({"type": "kv_list", "items": kv_items})
+        actions.append({"id": "open-review", "kind": "link", "label": "打开运行复盘核对原操作", "style": "primary", "requires_write": False, "href": f"#review?task={task_id}"})
 
     # Archetype F: Navigation / Inspect / Compound
     elif kind in ("navigation", "inspect", "compound"):
@@ -992,7 +1294,7 @@ def build_task_presentation(task: dict[str, Any] | None, snapshot: dict[str, Any
             if isinstance(pt, (list, tuple)) and len(pt) >= 2 and _fin(pt[0]) and _fin(pt[1]):
                 metrics.append({"label": "目标坐标", "value": f"({float(pt[0]):.2f}, {float(pt[1]):.2f}) m", "mono": True, "emphasis": True})
         if isinstance(ev.get("observed_xy"), (list, tuple)) and len(ev["observed_xy"]) >= 2 and _fin(ev["observed_xy"][0]) and _fin(ev["observed_xy"][1]):
-            metrics.append({"label": "实停位置", "value": f"({float(ev['observed_xy'][0]):.2f}, {float(ev['observed_xy'][1]):.2f}) m", "mono": True, "tone": "ok"})
+            metrics.append({"label": "最后观测位置", "value": f"({float(ev['observed_xy'][0]):.2f}, {float(ev['observed_xy'][1]):.2f}) m", "mono": True, "tone": "ok"})
         metrics.append({
             "label": "步骤进度",
             "value": f"{done_steps} / {len(steps)} 步",

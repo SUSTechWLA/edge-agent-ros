@@ -43,7 +43,7 @@ def validate_odometry_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
     stamp = payload.get("stamp")
     if not isinstance(stamp, dict):
         stamp = {"sec": int(stamp_ns // 1_000_000_000), "nanosec": int(stamp_ns % 1_000_000_000)}
-    return {
+    snapshot = {
         "source": source,
         "frame": frame,
         "stamp_ns": stamp_ns,
@@ -53,6 +53,10 @@ def validate_odometry_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
         "yaw": float(payload["yaw"]),
         "speed": float(payload["speed"]),
     }
+    rate = payload.get("yaw_rate")
+    if type(rate) in (int, float) and math.isfinite(rate):
+        snapshot["yaw_rate"] = float(rate)
+    return snapshot
 
 
 def validate_mission_status(payload: dict[str, Any]) -> dict[str, Any]:

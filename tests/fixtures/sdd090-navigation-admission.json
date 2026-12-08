@@ -1,0 +1,12 @@
+[
+  ["开到东侧大门了吗？", "planner.arrival_status_unknown"],
+  ["去东侧大门了吗", "planner.arrival_status_unknown"],
+  ["开到东侧大门了吗", "planner.arrival_status_unknown"],
+  ["到东侧大门了吗？", "planner.arrival_status_unknown"],
+  ["有没有到达1号消防栓", "planner.arrival_status_unknown"],
+  ["去过东侧大门吗", "planner.arrival_status_unknown"],
+  ["Did we reach GATE-E?", "planner.arrival_status_unknown"],
+  ["走到东侧大门之前先等我确认", "planner.confirmation_required"],
+  ["等操作员批准后再前往东侧大门", "planner.confirmation_required"],
+  ["Go to GATE-E only after waiting until I confirm", "planner.confirmation_required"]
+]

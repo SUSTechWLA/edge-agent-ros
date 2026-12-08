@@ -189,6 +189,12 @@ def worker(journal, robot, planning, verifying=False, *, keep_running, plan_task
             diagnostic=event_diagnosis(exc,planning,"tool.rejected")
             if planning and diagnostic.get("provider"):
                 t["provider"]=diagnostic["provider"]
+            elif not planning and t.get("steps") and 0 <= t.get("cursor", -1) < len(t["steps"]):
+                cur_step = t["steps"][t["cursor"]]
+                cur_step["status"] = "BLOCKED"
+                ev = getattr(exc, "evidence", None)
+                if isinstance(ev, dict) and ev:
+                    cur_step["evidence"] = ev
             cleanup = {"unissued_pins":exc.unissued_pins} if planning and hasattr(exc,"unissued_pins") else {}
             journal.save(t,"BLOCKED",str(exc),kind="blocked",op=None if planning else op,diagnostic=diagnostic,**cleanup)
         except OutcomeUnknown as exc:

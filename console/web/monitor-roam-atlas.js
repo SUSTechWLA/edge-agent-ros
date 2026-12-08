@@ -1289,25 +1289,28 @@
     syncSummaryText();
   }
 
-  async function refreshExplorationAtlas(force = false) {
+  async function refreshExplorationAtlas(force = false, source = activeSource()) {
     if (typeof fetch !== 'function') return;
     const now = Date.now();
-    const source=activeSource();
     if (!force && now - source.checkedAt < 5000) return;
     source.checkedAt=now;
     const sequence=++source.sequence;
     try {
-      const res = await fetch(source===publishedMap?'/api/exploration-mission?view=published':'/api/exploration-mission', { cache: 'no-store' });
+      const res = await fetch(source===publishedMap?'/api/exploration-mission?view=published':'/api/exploration-mission', { cache: 'no-store', signal:root.AbortSignal?.timeout?.(4500) });
       if (!res.ok) throw new Error('atlas unavailable');
       const data = await res.json();
       if(sequence!==source.sequence)return;
-      source.data=data && Object.hasOwn(data,'mission') ? data.mission : data?.map_atlas?data:null;
+      const mission=data && Object.hasOwn(data,'mission') ? data.mission : data?.map_atlas?data:null;
+      source.data=source===publishedMap && (data?.projection?.stale || mission?.projection?.stale) ? null : mission;
+      source.receivedAt=Date.now();
       if (activeSource()===source && state.mode !== 'occupancy') emitChange();
+      return true;
     } catch {
       if(sequence!==source.sequence)return;
       source.data=null;
       state.lastRibbonSig='';
       if(activeSource()===source && state.mode!=='occupancy')emitChange();
+      return true;
     }
   }
 
@@ -1368,6 +1371,8 @@
     draw3DOverlay,
     build2DOverlayCanvas,
     refreshExplorationAtlas,
+    refreshPublishedMap: () => refreshExplorationAtlas(false, publishedMap),
+    getPublishedMap: () => Date.now()-publishedMap.receivedAt < 6000 ? publishedMap.data : null,
   };
   root.EdgeMonitorAtlas = exported;
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;

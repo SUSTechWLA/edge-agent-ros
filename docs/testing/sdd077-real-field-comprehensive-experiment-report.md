@@ -175,7 +175,7 @@ Jetson Orin NX 为 **16 GiB CPU/GPU 统一共享内存**，没有独立显存；
 
 ### 7.2 回退入口
 
-- **实车部署回退**：若板端需临时切回原 10 容器多服务拓扑，仅需停止 `compose/orin-nx-embedded.yaml` 并切回既有 `compose/hardware-autonomy.yaml`；双容器合并完全复用既有 HTTP / ROS 2 / `edge_contracts` 契约，不破坏任何上游 Consumer。
+- **实车部署回退**：先按原 operation 核对物理停稳与账本，`sh scripts/robot.sh orin stop` 后用备份配置和原镜像接回同一组卷，再复核停车锁与现场控制权。[现场交接与回退](../board-first-boot.md)
 - **确定性 Skill / VLM 路由切换**：保留底层原子工具契约与 `model_provider` 路由（`route_sha256` 校验就绪）；日常任务零 LLM 直走 `plugins/skills/*.skill.json`，遇到开放自然语言或复杂复合任务自动回退 LLM 编排。
 
 ### 7.3 诚实边界：尚未在物理实机上验证的项

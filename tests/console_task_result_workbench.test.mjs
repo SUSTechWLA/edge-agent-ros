@@ -184,7 +184,7 @@ test('SDD-092 AC-1 summarizes status query with speed, compass, and stopped/movi
   const m = workbenchMod.summarizeTaskResult(statusTask, null);
   assert.equal(m.kind, 'status_query');
   assert.equal(m.zeroMotion, true);
-  assert.match(m.headline, /底盘已停稳/);
+  assert.match(m.headline, /单帧采样速度近零/);
   assert.ok(m.metrics.some(k => k.label.includes('线速') && k.value.includes('0.000 m/s')));
   assert.ok(m.metrics.some(k => k.label.includes('航向') && k.value === '90.0°' && k.compassDeg === 90));
 
@@ -198,7 +198,7 @@ test('SDD-092 AC-1 summarizes status query with speed, compass, and stopped/movi
   const mUnknown = workbenchMod.summarizeTaskResult(missingOdom, null);
   assert.equal(mUnknown.kind, 'status_query');
   assert.ok(mUnknown.metrics.some(k => k.label.includes('线速') && k.value === '—'));
-  assert.ok(mUnknown.metrics.some(k => k.label.includes('底盘运动判定') && k.value === '等待速度读数'));
+  assert.ok(mUnknown.metrics.some(k => k.label.includes('运动态') && k.value === '等待速度读数'));
 });
 
 test('SDD-092 AC-1/AC-2 summarizes route preview with amber overlay payload and honest unknown ETA', () => {
@@ -241,6 +241,7 @@ test('SDD-092 AC-1 summarizes ambiguous disambiguation candidates and safety bou
       tool: 'navigate_survey_place',
       status: 'BLOCKED',
       evidence: {
+        motion_dispatched:false,
         candidates: [
           { name: '1号消防栓', ocr_text: 'FH-01', zone_label: '中心广场区', topo_distance_m: 12.4 },
           { name: '2号消防栓', ocr_text: 'FH-02', zone_label: '南区', topo_distance_m: 18.9 },
@@ -274,7 +275,7 @@ test('SDD-092 AC-3 plugin mounts via host, triggers actions, respects read-only,
   const host = createHost({
     document,
     loadModule: async path => {
-      assert.equal(path, '/task-result-workbench.js');
+      assert.match(path, /^\/task-result-workbench\.js\?v=\d+\.\d+\.\d+$/);
       return workbenchMod;
     },
     readJson: async () => { throw new Error('unused'); },
@@ -311,8 +312,8 @@ test('SDD-092 AC-3 plugin mounts via host, triggers actions, respects read-only,
       evidence: {
         motion_dispatched: false,
         planned_length_m: 35.95,
-        map_ref: { frame: 'map' },
-        destination: { name: '东侧大门' },
+        map_ref: { id:'site', revision:'R1', frame:'map' },
+        destination: { name: '东侧大门', entity_id:'poi-east', state:'resolved' },
         planned_path: [[0, 0], [10, 0]],
       },
     }],
@@ -320,6 +321,7 @@ test('SDD-092 AC-3 plugin mounts via host, triggers actions, respects read-only,
 
   const ctx = {
     writesEnabled: true,
+    snapshot:{publication:{map_ref:{id:'site',revision:'R1',frame:'map'}}},
     onPrefill: t => calls.prefill.push(t),
     onSwitchView: m => calls.view.push(m),
     onOpenSensor: s => calls.sensor.push(s),
@@ -330,6 +332,17 @@ test('SDD-092 AC-3 plugin mounts via host, triggers actions, respects read-only,
   assert.equal(calls.preview.length, 1);
   assert.equal(calls.preview[0].destinationName, '东侧大门');
 
+  const stale = {...ctx, snapshot:{publication:{map_ref:{id:'site',revision:'R2',frame:'map'}}}};
+  svc.update(previewTask, stale);
+  assert.equal(calls.preview.at(-1), null);
+  svc.update(previewTask, ctx);
+  const replanned = structuredClone(previewTask);
+  replanned.steps[0].evidence.planned_path=[[0,0],[6,2],[10,0]];
+  svc.update(replanned, ctx);
+  assert.equal(calls.preview.at(-1).points.length,3);
+  svc.update({...previewTask,steps:[]},ctx);
+  assert.equal(calls.preview.at(-1),null);
+  svc.update(previewTask,ctx);
   const slot = document.slots.get('task-result');
   const goBtn = findByAttr(slot, n => n.dataset?.trwAction === 'dispatch-preview');
   assert.ok(goBtn);
@@ -357,13 +370,16 @@ test('SDD-092 AC-3 plugin mounts via host, triggers actions, respects read-only,
     steps: [{
       tool: 'navigate_survey_place',
       status: 'BLOCKED',
-      evidence: { candidates: [{ name: '1号消防栓' }, { name: '2号消防栓' }] },
+      evidence: { motion_dispatched:false, map_ref:{id:'site',revision:'R1',frame:'map'}, candidates: [
+        { name: '1号消防栓',state:'confirmed',entity_id:'poi-first' }, { name: '2号消防栓',state:'proposed',entity_id:'poi-next' }] },
     }],
   };
   svc.update(ambTask, { ...ctx, writesEnabled: true });
   const cand1 = findByAttr(slot, n => n.dataset?.trwCandidate === '1号消防栓');
   assert.ok(cand1);
+  assert.equal(findByAttr(slot, n => n.dataset?.trwEntityId === 'poi-next').disabled,true);
   assert.equal(cand1.disabled, false);
+  assert.equal(cand1.dataset.trwMapRevision,'R1');
   cand1.onclick();
   assert.equal(calls.prefill.at(-1), '前往1号消防栓');
 
@@ -380,17 +396,23 @@ test('SDD-092 AC-3 plugin mounts via host, triggers actions, respects read-only,
 
 test('SDD-092 AC-2 cockpit resolvePlannedPaths renders route_preview in amber-gold, respects frame, and yields to active ROS path', () => {
   const cockpit = loadCockpit();
+  const ref = {id:'site',revision:'R1',frame:'map'};
+  const snapshot = {publication:{map_ref:ref}};
   cockpit.setPreviewRoute({
     frame: 'map',
+    map_ref:ref,
     label: '东侧大门 · 35.95m (试算)',
     points: [[-2, 32], [10, 32], [22, 36]],
   });
 
-  const matched = cockpit.resolvePlannedPaths({}, null, 'map', { x: -2, y: 32, yaw: 0 });
+  const matched = cockpit.resolvePlannedPaths(snapshot, null, 'map', { x: -2, y: 32, yaw: 0 });
   assert.equal(matched.primary?.kind, 'route_preview');
   assert.equal(matched.primary?.points.length, 3);
   assert.deepEqual({ ...matched.primary?.goal }, { x: 22, y: 36, yaw: null });
   assert.equal(matched.sourceLabel, '只读路线试算');
+  for (const publication of [null,{map_ref:{...ref,revision:'R2'}},{map_ref:{...ref,id:'another'}}]) {
+    assert.equal(cockpit.resolvePlannedPaths({publication}, null, 'map', {x:0,y:0,yaw:0}).primary,null);
+  }
 
   // Frame mismatch must not cross-draw preview route onto wrong frame
   const wrongFrame = cockpit.resolvePlannedPaths({}, null, 'odom', { x: 0, y: 0, yaw: 0 });
@@ -522,4 +544,131 @@ test('SDD-093 AC-2 dynamic block renderer consumes edge.task_presentation.v1 JSO
   const actBtn = findByAttr(slot, n => n.dataset?.trwAction === 'recheck-cab');
   actBtn.onclick();
   assert.deepEqual(prefilled, ['前往CAB-01复查']);
+});
+
+test('SDD-092 truthiness regressions: dispatched timeout != zero_motion, no cross-timestamp velocity splice, same-name entity_binding preserved, and no hardcoded site chips', async () => {
+  const document = fakeDocument(['task-result']);
+  const manifest = parseManifest({
+    schema_version: 1,
+    plugins: [{
+      id: 'task-result-workbench',
+      version: '2.1.0',
+      module: '/task-result-workbench.js',
+      root: 'div',
+      slots: ['task-result'],
+      provides: ['ui.task-result-workbench'],
+      requires: [],
+      styles: [],
+    }],
+  });
+  const host = createHost({ document, loadModule: async () => workbenchMod });
+  await host.apply(manifest);
+  const svc = host.service('ui.task-result-workbench');
+
+  // 1) Dispatched motion step with receipt timeout must NEVER be presented as zero-motion boundary
+  const timedOut = svc.normalizePresentation({
+    id: 'task-timeout-1',
+    text: '巡检 (1.0, 0.0)',
+    state: 'RECOVERY_REQUIRED',
+    detail: '巡检回执超时',
+    steps: [{ tool: 'inspect', status: 'FAILED', operation_id: 'task-timeout-1/step/1', args: { points: [[1.0, 0.0]] }, evidence: {} }],
+  });
+  assert.equal(timedOut.kind, 'recovery_required');
+  assert.equal(timedOut.zero_motion, false);
+  assert.equal(timedOut.zeroMotion, false);
+  const staleCard={schema:'edge.task_presentation.v1',kind:'boundary',zero_motion:true,headline:'已停稳',blocks:[],actions:[]};
+  const recovery=svc.normalizePresentation({id:'prior',state:'RECOVERY_REQUIRED',presentation:staleCard,
+    steps:[{tool:'inspect',operation_id:'prior/1',ros_binding:'bound'}]});
+  assert.equal(recovery.zeroMotion,false);
+  assert.match(JSON.stringify(recovery.blocks),/已派发运动，结果待核对/);
+  const rotate=svc.normalizePresentation({id:'prior-read',state:'SUCCEEDED',presentation:{...staleCard,kind:'status_query'},
+    steps:[{tool:'status',evidence:{stopped:true,stop_witness:{},w:0.1}}]},
+    {sources:{odom:{fresh:true,data:{v:1,w:0}}}});
+  assert.match(JSON.stringify(rotate.blocks),/线速未上报 · 0.100 rad\/s/);
+  assert.doesNotMatch(JSON.stringify(rotate),/已停稳/);
+
+  // 2) Status receipt at t1 with speed=0 but missing yaw_rate MUST NOT borrow live snapshot.sources.odom.data.w at t2
+  const splicedCheck = svc.normalizePresentation(
+    {
+      id: 'task-splice-1',
+      text: '车停稳了吗？',
+      state: 'SUCCEEDED',
+      steps: [{ tool: 'status', status: 'SUCCEEDED', evidence: { frame: 'odom', x: 1.0, y: 2.0, speed: 0.0 } }],
+    },
+    { sources: { odom: { fresh: true, data: { x: 9.0, y: 9.0, v: 0.5, w: 0.0 } } } }
+  );
+  const mItems = splicedCheck.blocks.find(b => b.type === 'metrics').items;
+  assert.match(mItems[2].value, /角速未上报/);
+  assert.doesNotMatch(mItems[3].value, /底盘已静止停稳/);
+
+  // 3) Same-name disambiguation buttons preserve full server entity_binding on click
+  const prefillCalls = [];
+  svc.update({
+    id: 'task-same-name',
+    text: '去充电桩',
+    state: 'BLOCKED',
+    detail: '该名称对应多个地点',
+    steps: [{
+      tool: 'navigate_survey_place',
+      status: 'BLOCKED',
+      evidence: {
+        motion_dispatched: false,
+        map_ref: { id: 'map-field', revision: 'rev-9' },
+        destination: {
+          state: 'ambiguous',
+          map_ref: { id: 'map-field', revision: 'rev-9' },
+          candidates: [
+            { entity_id: 'poi-e1', name: '充电桩', zone_label: '东区', state:'confirmed' },
+            { entity_id: 'poi-w2', name: '充电桩', zone_label: '西区', state:'confirmed' },
+          ],
+        },
+      },
+    }],
+  }, { writesEnabled: true, onPrefill: (text, binding) => prefillCalls.push({ text, binding }) });
+  const slot = document.slots.get('task-result');
+  const westBtn = findByAttr(slot, n => n.dataset?.trwEntityId === 'poi-w2');
+  assert.ok(westBtn);
+  westBtn.onclick();
+  assert.deepEqual(prefillCalls, [{
+    text: '前往充电桩',
+    binding: { entity_id: 'poi-w2', label: '充电桩', map_id: 'map-field', map_revision: 'rev-9' },
+  }]);
+
+  // 4) Boundary card without capabilities/published map MUST NOT fabricate "中心开阔广场"
+  const noCapsBoundary = svc.normalizePresentation({
+    id: 'task-no-caps',
+    text: '去买咖啡',
+    state: 'BLOCKED',
+    detail: '当前能力目录缺少任务要求的产物或测量：errand',
+    steps: [],
+  });
+  assert.equal(noCapsBoundary.blocks.some(b => b.type === 'choice_chips'), false);
+
+  // With real capabilities + published map, chips come strictly from them
+  const withCapsBoundary = svc.normalizePresentation(
+    {
+      id: 'task-with-caps',
+      text: '去买咖啡',
+      state: 'BLOCKED',
+      detail: '当前能力目录缺少任务要求的产物或测量：errand',
+      steps: [],
+    },
+    {
+      publication: {
+        map_ref: { id: 'indoor-lab', revision: 'rev-3' },
+        map_atlas: { landmarks: [{ id: 'poi-lab', name: '实验室门口', status: 'confirmed', zone_label: '三楼' }] },
+      },
+    },
+    {
+      capabilities: [
+        { id: 'status', effect: 'read', parameters: {} },
+        { id: 'navigate_survey_place', effect: 'idempotent', parameters: { place: 'string' } },
+      ],
+    }
+  );
+  const removed=svc.normalizePresentation({id:'stale-caps',state:'BLOCKED',steps:[],presentation:withCapsBoundary},{sources:{semantics:{data:{nodes:[{id:'poi-lab',name:'实验室门口',state:'confirmed'}]}}}});
+  assert.equal(removed.blocks.some(b=>b.type==='choice_chips'),false);
+  const derivedChips = withCapsBoundary.blocks.find(b => b.type === 'choice_chips')?.items || [];
+  assert.ok(derivedChips.some(c => c.label === '前往 实验室门口' && c.entity_binding?.entity_id === 'poi-lab'));
+  assert.equal(derivedChips.some(c => /中心开阔广场|消防栓/.test(c.label)), false);
 });

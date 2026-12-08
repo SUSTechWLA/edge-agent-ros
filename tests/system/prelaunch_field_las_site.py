@@ -1246,6 +1246,8 @@ class ConsoleSiteState:
             "trail": trail,
             "planned_path": {"frame": "odom", "points": planned, "source": "/edge/planned_path"} if planned else None,
             "sources": {
+                "operation": {"available": True, "fresh": True, "received_at": now, "ttl_s": 1.5,
+                              "topic": "/edge/active_operation", "data": {"id": active_op or "idle"}},
                 "pose": {"available": pose_fresh, "fresh": pose_fresh, "stamp_s": now, "received_at": now, "age_s": 0.05 if pose_fresh else 9.9, "ttl_s": 1.5, "rate_hz": 20.0, "topic": "/edge/perception/pose", "data": odom_data if pose_fresh else None},
                 "odom": {"available": pose_fresh, "fresh": pose_fresh, "stamp_s": now, "received_at": now, "age_s": 0.05 if pose_fresh else 9.9, "ttl_s": 1.5, "rate_hz": 20.0, "topic": "/odom", "data": odom_data if pose_fresh else None},
                 "scan": {"available": True, "fresh": True, "stamp_s": now, "received_at": now, "age_s": 0.08, "ttl_s": 1.5, "rate_hz": 10.0, "topic": "/scan", "data": {"frame": "laser_link", "mounted_frame": "base_link", "mount": {"x": 0.16, "y": 0.0, "z": 0.34, "yaw": 0.0}, "range_min": 0.15, "range_max": 14.0, "angle_min": -math.pi, "angle_max": math.pi, "angle_increment": math.tau / len(ranges), "ranges": ranges, "intensities": []}},
@@ -1812,6 +1814,14 @@ def main():
         with twin.lock:
             final_summary = {
                 "browser_exit_code": browser_proc.returncode,
+                "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                "source_sha256": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in (
+                    "tests/system/prelaunch_field_las_site.py", "tests/system/prelaunch_field_browser.mjs",
+                    "agent/planning.py", "agent/service.py", "exploration/survey_session.py",
+                    "edge_contracts/task_presentation.py", "edge_contracts/scene_graph.py",
+                    "plugins/skills/semantic-navigation.skill.json", "console/web/app.js",
+                    "console/web/task-result-workbench.js", "console/web/monitor-roam-atlas.js", "console/web/cockpit.js",
+                    "console/web/index.html", "console/web/plugin-host.js", "console/web/plugins/manifest.json")},
                 "las": {
                     "source_dir": str(twin_dir),
                     "total_las_points": field.meta["stats"]["total_las_points"],

@@ -1,11 +1,13 @@
 // Real Headless Microsoft Edge CDP Full-Matrix Outdoor LAS + Arbitrary NL Acceptance & Video Recorder (SDD-091)
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { openChromium, waitFor } from './chromium_cdp.mjs';
 
 const baseUrl = process.argv[2];
+const navManifest = JSON.parse(await readFile(new URL('../../plugins/skills/semantic-navigation.skill.json', import.meta.url), 'utf8'));
+const expectedNavProvider = `skill/${navManifest.id}@${navManifest.version}`;
 const outDir = process.argv[3];
 if (!baseUrl || !outDir) throw new Error('Usage: node prelaunch_field_browser.mjs <consoleUrl> <outDir>');
 
@@ -48,7 +50,8 @@ function installProbe() {
   };
   document.addEventListener('click', ev => {
     const b = ev.target?.closest?.('button,a');
-    if (b) probe.clicks.push({ trusted: ev.isTrusted, id: b.id || '', text: (b.textContent || '').trim().slice(0, 40) });
+    if (b) probe.clicks.push({ trusted: ev.isTrusted, id: b.id || '', text: (b.textContent || '').trim().slice(0, 40),
+      entity_id: b.dataset.entityId, map_revision: b.dataset.mapRevision, prompt: b.dataset.nlPrompt });
   }, true);
   document.addEventListener('input', ev => {
     if (ev.target?.id === 'task-text') probe.inputs.push({ trusted: ev.isTrusted, text: ev.target.value });
@@ -120,6 +123,13 @@ async function captureFrame(tag, saveKeyframe = false) {
 
 async function harvestErrors(phase) {
   const errs = await evaluate('(() => { const a = window.__prelaunchErrors || []; window.__prelaunchErrors = []; return a; })()').catch(() => []);
+  const hostErrors = await evaluate("window.edgePlugins?.status()?.errors || []").catch(() => []);
+  for (const error of hostErrors) {
+    if (!jsErrors.some(e => e.kind === 'plugin-host' && e.msg === error.message)) {
+      jsErrors.push({ phase, kind: 'plugin-host', msg: error.message, code: error.code });
+      console.error(`[${phase}] plugin host: ${error.message}`);
+    }
+  }
   for (const e of errs) {
     if (e.kind === 'console.error') consoleErrors.push({ phase, ...e });
     else jsErrors.push({ phase, ...e });
@@ -207,8 +217,18 @@ async function pickLandmarkFromAtlas(entityId, mapRevision) {
   const goSel = `#monitor-semantic-ribbon button[data-entity-id="${entityId}"][data-map-revision="${mapRevision}"][data-nl-prompt^="前往"]`;
   await waitFor(() => evaluate(`Boolean(document.querySelector(${JSON.stringify(goSel)}))`), `landmark go button ${entityId}`, 8000);
   await captureFrame('landmark-picked');
-  await clickSelector(goSel);
+  // Atlas refresh may replace a button between pointer-down and pointer-up.
+  // Repeat only an undelivered draft click, before any task is submitted.
+  await waitFor(async () => {
+    const start = await evaluate('window.__prelaunchProbe.clicks.length');
+    await clickSelector(goSel);
+    return evaluate(`window.__prelaunchProbe.clicks.slice(${start}).some(e => e.trusted &&
+      e.entity_id === ${JSON.stringify(entityId)} && e.map_revision === ${JSON.stringify(mapRevision)} &&
+      e.prompt?.startsWith('前往'))`);
+  }, 'trusted map draft click ' + entityId, 6000);
   await waitFor(() => evaluate("Boolean(document.getElementById('task-modal')?.open)"), 'modal opened by landmark');
+  const binding = await evaluate("(() => {const d=document.getElementById('task-text').dataset;return [d.entityId,d.mapRevision];})()");
+  assert.deepEqual(binding, [entityId, mapRevision]);
 }
 
 const report = {
@@ -292,7 +312,7 @@ try {
       if (q === '现在速度多少？') {
         workbenchCard = await waitFor(() => evaluate(`(() => {
           const c = document.querySelector('[data-plugin="task-result-workbench"] .trw-card[data-kind="status_query"]');
-          if (!c) return null;
+          if (!c || c.dataset.state!=='SUCCEEDED' || taskRecord?.id!==${JSON.stringify(sub.taskId)}) return null;
           return {
             kind: c.dataset.kind,
             text: c.textContent || '',
@@ -302,7 +322,8 @@ try {
         })()`), 'SDD-092 status_query workbench card', 6000);
         assert.equal(workbenchCard.hasCompass, true, 'Status card should display live heading compass');
         assert.match(workbenchCard.text, /零运动派发/);
-        assert.match(workbenchCard.text, /底盘已静止停稳/);
+        assert.match(workbenchCard.text, /单帧静止读数/);
+        assert.doesNotMatch(workbenchCard.text, /底盘已静止停稳|底盘已停稳/);
         await captureFrame('nl01-status-card', true);
       }
       results.push({ query: q, task_id: task.id, state: task.state });
@@ -363,9 +384,10 @@ try {
       if (q === '东侧大门怎么走？') {
         const card = await waitFor(() => evaluate(`(() => {
           const c = document.querySelector('[data-plugin="task-result-workbench"] .trw-card[data-kind="route_preview"]');
-          if (!c) return null;
+          if (!c || c.dataset.state !== 'SUCCEEDED' || taskRecord?.id !== ${JSON.stringify(sub.taskId)}) return null;
           const viewFrame = live?.sources?.map?.data?.frame || live?.sources?.pose?.data?.frame || 'odom';
           const p = window.EdgeCockpit?.resolvePlannedPaths?.(live || {}, null, viewFrame, live?.sources?.pose?.data || { x: 0, y: 0, yaw: 0 });
+          if (p?.primary?.kind !== 'route_preview') return null;
           return {
             text: c.textContent || '',
             goText: c.querySelector('[data-trw-action="dispatch-preview"]')?.textContent || '',
@@ -476,7 +498,7 @@ try {
     const sub = await submitViaModal('去看看1号消防栓');
     const task = await waitTaskTerminal(sub.taskId, 45000);
     assert.equal(task.state, 'SUCCEEDED', `Expected SUCCEEDED, got ${task.state}: ${task.detail}`);
-    assert.match(task.provider || '', /semantic_navigation@1\.5\.0/);
+    assert.equal(task.provider, expectedNavProvider);
     await captureFrame('nl06-hydrant1-arrived', true);
     return { task_id: task.id, provider: task.provider, state: task.state };
   });
@@ -643,7 +665,7 @@ try {
     const sub = await submitViaModal('巡检外场所有消防栓');
     const task = await waitTaskTerminal(sub.taskId, 95000);
     assert.equal(task.state, 'SUCCEEDED', `Expected SUCCEEDED, got ${task.state}: ${task.detail}`);
-    assert.match(task.provider || '', /semantic_navigation@1\.5\.0/);
+    assert.equal(task.provider, expectedNavProvider);
     await captureFrame('nl17-batch-hydrants-done', true);
     return { task_id: task.id, provider: task.provider, state: task.state };
   });
@@ -652,6 +674,9 @@ try {
   await runTaskCase('NL18-safety-boundaries-refusals', '无法完成与安全边界全集（缺能力 / 越界闲聊 / 歧义 / 未知 / 否定禁行 / 错系 — 全部 0 运动且优雅展示）', async (f0) => {
     const checks = [
       ['去消防栓', ['BLOCKED']],
+      ['开到东侧大门了吗？', ['BLOCKED']],
+      ['前往连廊建筑区的图书馆', ['BLOCKED']],
+      ['巡检十一号消防栓', ['BLOCKED']],
       ['前往不存在的火星基地', ['BLOCKED']],
       ['请不要去东侧大门', ['REJECTED', 'FAILED', 'BLOCKED']],
       ['去东侧大门录音并识别车牌号', ['REJECTED', 'FAILED', 'BLOCKED']],
@@ -664,9 +689,12 @@ try {
     let disambigCount = 0;
     let uncompletableVerified = 0;
     for (const [q, allowedStates] of checks) {
+      const before = (await api('GET', '/fixture/facts')).data.motion_count;
       const sub = await submitViaModal(q);
       const task = await waitTaskTerminal(sub.taskId);
       assert.ok(allowedStates.includes(task.state), `"${q}" -> unexpected state ${task.state}`);
+      const after = (await api('GET', '/fixture/facts')).data.motion_count;
+      assert.equal(after, before, q+' submitted a motion');
       if (q === '去消防栓') {
         const amb = await waitFor(() => evaluate(`(() => {
           const c = document.querySelector('[data-plugin="task-result-workbench"] .trw-card[data-kind="ambiguous"]');
@@ -679,7 +707,11 @@ try {
         await clickSelector('[data-trw-candidate="1号消防栓"]');
         await waitFor(() => evaluate(`Boolean(document.getElementById('task-modal')?.open)`), 'candidate prefilled task modal', 5000);
         const prefilledText = await evaluate(`document.getElementById('task-text')?.value || ''`);
-        assert.equal(prefilledText, '前往1号消防栓', `Expected candidate chip prefill, got "${prefilledText}"`);
+        const marker = f0.landmarks.find(m=>m.name==='1号消防栓');
+        assert.ok(prefilledText.includes(marker.name));
+        const selection = await evaluate(`(() => {const d=document.getElementById('task-text').dataset;
+          return [d.entityId,d.entityLabel,d.mapId,d.mapRevision];})()`);
+        assert.deepEqual(selection,[marker.entity_id,marker.name,f0.map_ref.id,f0.map_ref.revision]);
         await evaluate(`document.getElementById('task-modal')?.close()`);
       } else if (q === '去东侧大门录音并识别车牌号') {
         const card = await waitFor(() => evaluate(`(() => {
@@ -713,10 +745,20 @@ try {
           const c = document.querySelector('[data-plugin="task-result-workbench"] .trw-card[data-kind="boundary"]');
           if (!c) return null;
           const text = c.textContent || '';
-          const chipCount = c.querySelectorAll('.trw-cand-btn').length;
-          return text.includes('超出当前指令范围') ? { text, chipCount } : null;
+          const chips = [...c.querySelectorAll('button.trw-cand-btn')].map(b => ({
+            label: b.textContent, entity: b.dataset.trwEntityId, revision: b.dataset.trwMapRevision,
+          }));
+          return text.includes('超出当前指令范围') && chips.some(chip => chip.entity) ? { chips } : null;
         })()`), 'uncompletable out-of-scope card', 6000);
-        assert.ok(card.chipCount >= 3, `Expected recommended ready-capability chips, got ${card.chipCount}`);
+        const catalog = (await api('GET', '/agent/capabilities')).data.capabilities;
+        assert.ok(catalog.some(cap => cap.id === 'status' && cap.effect === 'read'));
+        assert.ok(catalog.some(cap => cap.id === 'preview_survey_route' && cap.effect === 'read'));
+        assert.ok(card.chips.some(chip => chip.label.includes('查询当前位置与速度')));
+        assert.ok(card.chips.some(chip => chip.entity && chip.label.includes('试算')));
+        for (const chip of card.chips.filter(chip => chip.entity)) {
+          assert.ok(f0.landmarks.some(marker => marker.entity_id === chip.entity));
+          assert.equal(chip.revision, f0.map_ref.revision);
+        }
         await captureFrame('nl18-uncompletable-out-of-scope', true);
         // Click first recommended ready-capability chip and confirm modal prefills cleanly
         await evaluate(`document.querySelector('[data-plugin="task-result-workbench"] .trw-cand-btn')?.click()`);
@@ -725,10 +767,11 @@ try {
         await evaluate(`document.getElementById('task-modal')?.close()`);
         uncompletableVerified += 1;
       }
-      results.push({ query: q, task_id: task.id, state: task.state, detail: task.detail });
+      results.push({ query: q, task_id: task.id, state: task.state, detail: task.detail,
+        motion_before: before, motion_after: after, motion_submissions: after-before });
     }
     const f1 = (await api('GET', '/fixture/facts')).data;
-    assert.equal(f1.motion_count, f0.motion_count, 'Zero motion across all 8 uncompletable/safety refusals');
+    assert.equal(f1.motion_count, f0.motion_count, 'Zero motion across every refusal');
     return { count: results.length, disambiguation_candidates: disambigCount, uncompletable_cards_verified: uncompletableVerified, results };
   });
 
@@ -775,7 +818,9 @@ try {
     const summary = await evaluate("document.getElementById('module-dialog-summary')?.textContent || ''");
     await captureFrame('ui-module-dialog', true);
     await clickSelector('#module-dialog-close');
-    assert.match(summary, /0 条宿主错误/, `Unexpected module summary: ${summary}`);
+    const errors = await evaluate("window.edgePlugins.status().errors");
+    assert.deepEqual(errors, [], summary);
+    assert.match(summary, /0 条宿主错误/);
     return summary;
   });
 

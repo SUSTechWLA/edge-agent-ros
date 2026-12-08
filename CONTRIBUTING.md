@@ -22,7 +22,7 @@ git diff --check
 git diff --stat main...HEAD
 ```
 
-Windows PowerShell 可通过 `scripts/project-python.ps1` 或已核验的本地 Python 3 解释器运行上述命令。提交前运行 `python3 tests/system_suite.py --changed-since origin/main --plan`，将所改文件、选中的消费者和验收条件逐一对照。去掉 `--plan` 即可在本机执行选中的隔离容器测试。在新增跨模块依赖或调整 [`compose/`](compose/README.md) 覆盖层时，同一条 PR 里同步更新 [`tests/test_selection.py`](tests/test_selection.py) 的选择规则和断言。云端 GitHub Actions 在每次 PR 与主分支推送时运行确定性契约、包边界、前端地图单测、`deploy/robot` 投影及 `--stages repository planner` 校验；完整 3D Gazebo 多容器仿真套件可在本机执行，或在 Actions 页面通过 `workflow_dispatch` 勾选 `full_gazebo=true` 在高配运行器上触发。需要真实模型时，在本机显式传入模型缓存卷并保留报告。[选测实例与故障矩阵](docs/testing/single-edge.md) · [工作流](.github/workflows/ci.yml)
+Windows PowerShell 可通过 `scripts/project-python.ps1` 或已核验的本地 Python 3 解释器运行上述命令。提交前运行 `python3 tests/system_suite.py --changed-since origin/main --plan`，将所改文件、选中的消费者和验收条件逐一对照。去掉 `--plan` 即可在本机执行选中的隔离容器测试。在新增跨模块依赖或调整 [`compose/`](compose/README.md) 覆盖层时，同一条 PR 里同步更新 [`tests/test_selection.py`](tests/test_selection.py) 的选择规则和断言。云端 GitHub Actions 在每次 PR 与主分支推送时运行确定性契约、包边界、全部 Console Node 测试、`deploy/robot` 投影及 `--stages repository planner` 校验；完整 3D Gazebo 多容器仿真套件可在本机执行，或在 Actions 页面通过 `workflow_dispatch` 勾选 `full_gazebo=true` 在工作流配置的标准 Ubuntu 运行器上触发。需要真实模型时，在本机显式传入模型缓存卷并保留报告。[选测实例与故障矩阵](docs/testing/single-edge.md) · [工作流](.github/workflows/ci.yml)
 
 ```powershell
 # 使用独立 Compose 项目，在临时机器人上测试停车、重启与控制链路故障

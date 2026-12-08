@@ -1,4 +1,4 @@
-// SDD-092 + SDD-093: Hot-swappable Console UI plugin "task-result-workbench@2.0.0".
+// SDD-092: Hot-swappable Console UI plugin "task-result-workbench@2.2.0".
 // Schema-driven declarative block rendering engine for "edge.task_presentation.v1".
 // Any backend tool, skill, Agent planner, or future plugin can return a structured
 // presentation JSON payload and have it rendered dynamically with consistent luxury
@@ -55,23 +55,23 @@ function explainUncompletable(detail) {
     return {
       category: '无法完成 · 缺少能力插件',
       reasonShort: `缺少能力：${readable}`,
-      text: `无法完成该任务：当前机器人未安装所需能力模块（${readable}）。系统已在规划阶段安全拦截，未派发任何底盘运动。`,
-      suggestion: '热装对应能力插件并声明 outcomes 即可自动支持，或改发下方本机已就绪指令',
+      text: `无法完成该任务：当前站点能力目录未提供所需能力（${readable}）。系统已在规划阶段安全拦截，未派发任何底盘运动。`,
+      suggestion: '核对所需能力的注册状态，或选择目录中已有的指令',
     };
   }
   if (['需要连接部署方配置的模型规划器', '规划器输出缺少合法步骤', 'adapter unavailable', '当前能力无法完成此任务'].some(t => raw.includes(t))) {
     return {
       category: '无法完成 · 超出当前指令范围',
-      reasonShort: '非内置确定性技能且无可用模型规划',
-      text: '无法完成该任务：该自由输入不属于本机已安装的确定性技能（状态/经纬度查询、路线试算、语义/坐标巡检导航、自主建图），且当前离线未连接大模型规划器，已安全拒绝。',
-      suggestion: '请参考下方已就绪指令格式重新表述，或在联网/启用本地 Ollama 后再试',
+      reasonShort: '规划器未提供可执行步骤',
+      text: `无法完成该任务：${raw}。`,
+      suggestion: '可修改指令，或核对规划器状态后重试',
     };
   }
   if (['未找到', 'unknown_place', '不在已确认', '没有匹配', '无法识别', '无此地点'].some(t => raw.includes(t))) {
     return {
       category: '无法完成 · 地图无此目标',
       reasonShort: raw.slice(0, 96),
-      text: `无法完成该任务：${raw}。当前已发布地图中未找到对应地点，机器人未执行任何移动。`,
+      text: `无法完成该任务：${raw}。当前已发布地图中未找到对应地点，本任务未派发运动。`,
       suggestion: '请在地图「2 语义地标」层点选已建图设施，或改用已确认地点名称',
     };
   }
@@ -79,7 +79,7 @@ function explainUncompletable(detail) {
     category: '无法完成 · 安全边界拦截',
     reasonShort: raw.slice(0, 96) || '触发能力或安全边界拦截',
     text: `无法完成该任务：${raw || '当前机器人能力或安全护栏不允许执行该请求，未派发任何运动。'}`,
-    suggestion: '请核对失败说明后点击「修改指令重试」或改选下方已就绪能力',
+    suggestion: '请核对失败说明后点击「修改指令重试」',
   };
 }
 
@@ -211,7 +211,8 @@ function normalizeMapOverlay(raw, taskId) {
   return {
     kind: 'route_preview',
     taskId: taskId || raw.taskId || '',
-    frame: clip(raw.frame || 'odom', 48),
+    frame: clip(raw.frame || '', 48),
+    map_ref: raw.map_ref ? {id: raw.map_ref.id, revision: raw.map_ref.revision, frame: raw.map_ref.frame} : null,
     label: clip(raw.label || '试算路线（未派发）', 80),
     destinationName: destName,
     destination_name: destName,
@@ -219,6 +220,162 @@ function normalizeMapOverlay(raw, taskId) {
     length_m: lengthM,
     points: pts,
   };
+}
+
+function sanitizeEntityBinding(raw) {
+  if (!raw || Object.keys(raw).length !== 4) return null;
+  const {entity_id, label, map_id, map_revision} = raw;
+  if (typeof label !== 'string' || !label.trim() || label.trim().length > 128 ||
+      typeof entity_id !== 'string' || !/^[A-Za-z0-9_.:-]{3,80}$/.test(entity_id) ||
+      ![map_id,map_revision].every(v => typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(v))) return null;
+  return { entity_id, label, map_id, map_revision };
+}
+
+function motionDispatchStatus(task, steps) {
+  const motionIndices = [];
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    if (Boolean(s?.physical_pin) || MOTION_TOOLS.has(String(s?.tool || ''))) motionIndices.push(i);
+  }
+  const state = String(task?.state || 'PLANNING').toUpperCase();
+  if (!motionIndices.length) return state === 'RECOVERY_REQUIRED' ? 'unknown' : 'confirmed_zero';
+  const events = Array.isArray(task?.events) ? task.events : [];
+  const dispatchedOps = new Set();
+  const dispatchedSteps = new Set();
+  for (const ev of events) {
+    if (!ev || typeof ev !== 'object') continue;
+    if (['dispatch', 'tool.request', 'ros.request'].includes(String(ev.kind || ''))) {
+      if (ev.operation_id) dispatchedOps.add(String(ev.operation_id));
+      if (Number.isInteger(ev.step)) dispatchedSteps.add(ev.step);
+    }
+  }
+  let hasUnknown = state === 'RECOVERY_REQUIRED';
+  for (const idx of motionIndices) {
+    const s = steps[idx];
+    const ev = s?.evidence && typeof s.evidence === 'object' ? s.evidence : {};
+    const st = String(s?.status || s?.state || 'PENDING').toUpperCase();
+    if (
+      ev.motion_dispatched === true ||
+      ev.motion_operation_id ||
+      s.ros_binding === 'bound'
+    ) {
+      return 'dispatched';
+    }
+    if (ev.motion_dispatched === false) continue;
+    const opId = String(s?.operation_id || '');
+    if (
+      opId ||
+      dispatchedSteps.has(idx) ||
+      (opId && dispatchedOps.has(opId)) ||
+      st !== 'PENDING'
+    ) {
+      hasUnknown = true;
+    }
+  }
+  return hasUnknown ? 'unknown' : 'confirmed_zero';
+}
+
+function normalizeCapabilitiesMap(capabilities) {
+  const out = {};
+  if (!capabilities) return out;
+  let list = null;
+  if (Array.isArray(capabilities)) list = capabilities;
+  else if (typeof capabilities === 'object') {
+    if (Array.isArray(capabilities.capabilities)) list = capabilities.capabilities;
+    else {
+      for (const [k, v] of Object.entries(capabilities)) {
+        if (v && typeof v === 'object') out[String(v.id || k).trim()] = v;
+      }
+      return out;
+    }
+  }
+  for (const cap of list || []) {
+    if (cap && typeof cap === 'object' && cap.id) out[String(cap.id).trim()] = cap;
+  }
+  return out;
+}
+
+function extractPublishedPlaces(snapshot) {
+  const places = [];
+  const seen = new Set();
+  const pushPlace = (name, meta = {}) => {
+    const n = clip(name, 64);
+    if (!n) return;
+    const key = `${meta.entity_id || ''}|${n}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const binding = sanitizeEntityBinding({
+      entity_id: meta.entity_id,
+      label: n,
+      map_id: meta.map_id,
+      map_revision: meta.map_revision,
+    });
+    if (binding) places.push({
+      name: n,
+      zone_label: clip(meta.zone_label || '', 64),
+      ...(binding ? { entity_id: binding.entity_id, entity_binding: binding } : {}),
+    });
+  };
+  const pub = snapshot?.publication;
+  const pubRef = pub?.map_ref;
+  if (Array.isArray(pub?.map_atlas?.landmarks)) {
+    for (const lm of pub.map_atlas.landmarks.slice(0, 16)) {
+      const st = String(lm?.status || lm?.state || '').toLowerCase();
+      if (st === 'confirmed') {
+        pushPlace(lm.name || lm.label, {
+          entity_id: lm.entity_id || lm.id,
+          map_id: pubRef?.id,
+          map_revision: pubRef?.revision,
+          zone_label: lm.zone_label || '',
+        });
+      }
+    }
+  }
+  return places.slice(0, 8);
+}
+
+function deriveReadyChips(capabilities, snapshot) {
+  const caps = normalizeCapabilitiesMap(capabilities);
+  if (!Object.keys(caps).length) return [];
+  const places = extractPublishedPlaces(snapshot);
+  const chips = [];
+  if (caps.status?.effect === 'read') {
+    chips.push({ label: '查询当前位置与速度', prefill: '现在速度多少？', sub: 'status · 只读', requires_write: true });
+    const rtk = snapshot?.sources?.rtk;
+    if (rtk?.fresh === true) {
+      chips.push({ label: '查询 WGS84 经纬度', prefill: '查一下当前经纬度', sub: 'status · RTK', requires_write: true });
+    }
+  }
+  if (caps.preview_survey_route?.effect === 'read' && places.length) {
+    const p0 = places[0];
+    chips.push({
+      label: `试算到 ${p0.name} 的路线`,
+      prefill: `${p0.name}怎么走？`,
+      sub: 'preview_survey_route · 只读',
+      requires_write: true,
+      ...(p0.entity_binding ? { entity_id: p0.entity_binding.entity_id, entity_binding: p0.entity_binding } : {}),
+    });
+  }
+  if (caps.navigate_survey_place && places.length) {
+    const p0 = places[0];
+    chips.push({
+      label: `前往 ${p0.name}`,
+      prefill: `前往${p0.name}`,
+      sub: p0.zone_label || 'navigate_survey_place',
+      requires_write: true,
+      ...(p0.entity_binding ? { entity_id: p0.entity_binding.entity_id, entity_binding: p0.entity_binding } : {}),
+    });
+  }
+  for (const cid of Object.keys(caps).sort()) {
+    if (chips.length >= 4) break;
+    if (['status', 'preview_survey_route', 'navigate_survey_place', 'inspect', 'survey_area'].includes(cid)) continue;
+    const cap = caps[cid];
+    if (cap?.effect === 'read' && (!cap.parameters || !Object.keys(cap.parameters).length)) {
+      const desc = clip(cap.description || cid, 40);
+      chips.push({ label: desc, prefill: desc, sub: `${cid} · 只读`, requires_write: true });
+    }
+  }
+  return chips.slice(0, 4);
 }
 
 function sanitizeAction(raw) {
@@ -231,12 +388,14 @@ function sanitizeAction(raw) {
     kind,
     label,
     style: raw.style === 'primary' ? 'primary' : 'secondary',
-    requires_write: raw.requires_write !== undefined ? Boolean(raw.requires_write) : WRITE_ACTION_KINDS.has(kind),
+    requires_write: WRITE_ACTION_KINDS.has(kind) || Boolean(raw.requires_write),
   };
   if (kind === 'prefill') {
     const prompt = clip(raw.prompt, 400);
     if (!prompt) return null;
     act.prompt = prompt;
+    const binding = sanitizeEntityBinding(raw.entity_binding);
+    if (binding) act.entity_binding = binding;
   } else if (kind === 'copy') {
     const text = clip(raw.text, 400);
     if (!text) return null;
@@ -260,24 +419,36 @@ function sanitizeAction(raw) {
 function extractCandidates(task, steps) {
   const out = [];
   const seen = new Set();
-  const push = item => {
+  const push = (item, ...sourceRefs) => {
     if (!item || !item.name) return;
     const name = String(item.name).trim();
     const key = (item.entity_id || '') + '|' + name;
     if (!name || seen.has(key)) return;
     seen.add(key);
+    const refs = [...sourceRefs, item.map_ref, {id:item.map_id, revision:item.map_revision}].filter(r => r && typeof r === 'object');
+    const ref = refs.find(r => r.id && r.revision) || {};
+    const consistent = refs.every(r => ['id','revision'].every(k => r[k] == null || r[k] === ref[k]));
+    const binding = sanitizeEntityBinding({
+      entity_id: item.entity_id,
+      label: name,
+      map_id: consistent ? ref.id : null,
+      map_revision: consistent ? ref.revision : null,
+    });
     out.push({
       name,
       entityId: item.entity_id || null,
       zoneLabel: item.zone_label || '',
       ocrText: item.ocr_text || '',
       topoDistanceM: fin(item.topo_distance_m) ? item.topo_distance_m : null,
+      entityBinding: (item.state || item.status) === 'confirmed' ? binding : null,
     });
   };
   for (const st of steps) {
+    const evRef = st?.evidence?.map_ref || null;
     const dest = st?.evidence?.destination;
-    if (dest?.state === 'ambiguous' && Array.isArray(dest.candidates)) dest.candidates.forEach(push);
-    if (Array.isArray(st?.evidence?.candidates)) st.evidence.candidates.forEach(push);
+    const destRef = dest?.map_ref || evRef;
+    if (dest?.state === 'ambiguous' && Array.isArray(dest.candidates)) dest.candidates.forEach(c => push(c, evRef, destRef));
+    if (Array.isArray(st?.evidence?.candidates)) st.evidence.candidates.forEach(c => push(c, evRef));
   }
   if (!out.length && typeof task?.detail === 'string') {
     const m = task.detail.match(/(?:完整名称|候选|指定编号)[：:]\s*([^\n。]+)/);
@@ -324,19 +495,21 @@ function buildStepperBlock(task, steps, isError) {
   return { type: 'stepper', items };
 }
 
-export function normalizePresentation(task, snapshot = null) {
+export function normalizePresentation(task, snapshot = null, opts = {}) {
   if (!task || typeof task !== 'object' || !task.id) return null;
   const taskId = String(task.id);
   const state = String(task.state || 'PLANNING').toUpperCase();
   const steps = Array.isArray(task.steps) ? task.steps.filter(s => s && typeof s === 'object') : [];
   const tools = steps.map(s => String(s.tool || ''));
   const hasMotionTool = steps.some(s => Boolean(s.physical_pin) || MOTION_TOOLS.has(String(s.tool || '')));
+  const motionStatus = motionDispatchStatus(task, steps);
   const terminal = ['SUCCEEDED', 'FAILED', 'BLOCKED', 'CANCELED', 'REJECTED'].includes(state);
   const isError = ['BLOCKED', 'FAILED', 'REJECTED', 'RECOVERY_REQUIRED'].includes(state);
   const engineBadge = formatProviderBadge(task.provider);
   const queryText = clip(task.text || '', 140);
   const defaultTitle = queryText ? `「${queryText}」` : `任务 ${taskId}`;
   const stepperBlock = buildStepperBlock(task, steps, isError);
+  const liveCaps = opts?.capabilities || null;
 
   // 1. Prefer authoritative server/plugin edge.task_presentation.v1 JSON payload!
   let rawPres = null;
@@ -351,39 +524,15 @@ export function normalizePresentation(task, snapshot = null) {
     }
   }
 
-  if (rawPres) {
+  const ledgerCard = ['status_query', 'boundary', 'ambiguous', 'route_preview', 'motion_fault', 'recovery_required'].includes(rawPres?.kind);
+  if (rawPres && !ledgerCard && (!isError || motionStatus === 'confirmed_zero')) {
     const blocks = (Array.isArray(rawPres.blocks) ? rawPres.blocks : []).slice(0, 12).map(b => ({ ...b }));
     if (!blocks.some(b => b?.type === 'stepper')) blocks.unshift(stepperBlock);
     const actions = (Array.isArray(rawPres.actions) ? rawPres.actions : []).slice(0, 8).map(sanitizeAction).filter(Boolean);
     const overlay = normalizeMapOverlay(rawPres.map_overlay, taskId);
 
-    // Enrich status_query zone label & live fresh odometry from snapshot when server status receipt omitted w/zone
-    let headline = clip(rawPres.headline || '', 360);
-    if (rawPres.kind === 'status_query' && snapshot) {
-      const ev = [...steps].reverse().find(s => s.tool === 'status')?.evidence;
-      const odomLive = snapshot?.sources?.odom?.fresh ? snapshot.sources.odom.data : null;
-      const x = fin(ev?.x) ? ev.x : odomLive?.x;
-      const y = fin(ev?.y) ? ev.y : odomLive?.y;
-      const v = fin(ev?.speed) ? ev.speed : (fin(ev?.v) ? ev.v : odomLive?.v);
-      const w = fin(ev?.yaw_rate) ? ev.yaw_rate : (fin(ev?.w) ? ev.w : odomLive?.w);
-      const zone = zoneLabelAt(snapshot, x, y);
-      const stopped = fin(v) && fin(w) ? (Math.abs(v) <= 0.02 && Math.abs(w) <= 0.05) : null;
-      const mBlock = blocks.find(b => b?.type === 'metrics' && Array.isArray(b.items));
-      if (mBlock) {
-        mBlock.items = mBlock.items.map((it, idx) => {
-          if (idx === 0 && zone && !it.sub) return { ...it, sub: zone };
-          if (idx === 2 && it.value === '—' && fin(v) && fin(w)) return { ...it, value: `${fmtNum(v, 3)} m/s · ${fmtNum(w, 3)} rad/s` };
-          if (idx === 3 && it.value === '等待速度读数' && stopped !== null) {
-            return { ...it, value: stopped ? '底盘已静止停稳' : '底盘行驶中', tone: stopped ? 'ok' : 'info' };
-          }
-          return it;
-        });
-      }
-      if (stopped !== null && headline.includes('已读取实时位姿状态')) {
-        headline = stopped ? '底盘已停稳（零运动查询）' : '底盘正在移动（只读采样）';
-      }
-      if (zone && headline && !headline.includes(zone)) headline = `位于「${zone}」· ${headline}`;
-    }
+    const headline = clip(rawPres.headline || '', 360);
+    const safeZeroMotion = Boolean(rawPres.zero_motion) && motionStatus === 'confirmed_zero';
 
     return {
       schema: PRESENTATION_SCHEMA,
@@ -396,8 +545,8 @@ export function normalizePresentation(task, snapshot = null) {
       category: clip(rawPres.category || '任务结果', 48),
       engine_badge: clip(rawPres.engine_badge || engineBadge, 64),
       providerBadge: clip(rawPres.engine_badge || engineBadge, 64),
-      zero_motion: Boolean(rawPres.zero_motion || !hasMotionTool),
-      zeroMotion: Boolean(rawPres.zero_motion || !hasMotionTool),
+      zero_motion: safeZeroMotion,
+      zeroMotion: safeZeroMotion,
       title: clip(rawPres.title || defaultTitle, 160),
       queryText,
       headline,
@@ -425,9 +574,14 @@ export function normalizePresentation(task, snapshot = null) {
   let kind = 'motion';
   let category = '任务执行';
   let zeroMotion = false;
-  if (isAmbiguous) { kind = 'ambiguous'; category = '多目标消歧'; zeroMotion = true; }
+  if (isAmbiguous && motionStatus === 'confirmed_zero') { kind = 'ambiguous'; category = '多目标消歧'; zeroMotion = true; }
   else if (isPureStatus && isGnss) { kind = 'gnss_query'; category = 'WGS84 经纬度查询'; zeroMotion = true; }
-  else if (isError && (!hasMotionTool || steps.every(s => !s.evidence?.observed_xy && s.status !== 'SUCCEEDED'))) { kind = 'boundary'; category = '安全边界拦截'; zeroMotion = true; }
+  else if (isError && motionStatus === 'confirmed_zero') { kind = 'boundary'; category = '安全边界拦截'; zeroMotion = true; }
+  else if (isError && motionStatus !== 'confirmed_zero') {
+    kind = (state === 'RECOVERY_REQUIRED' || motionStatus === 'unknown') ? 'recovery_required' : 'motion_fault';
+    category = motionStatus === 'unknown' ? '运动待核查 · 禁止盲目重发' : '运动执行受阻';
+    zeroMotion = false;
+  }
   else if (isPurePreview) { kind = 'route_preview'; category = '只读路线试算'; zeroMotion = true; }
   else if (isPureStatus) { kind = 'status_query'; category = '实时状态查询'; zeroMotion = true; }
   else if (isCompound) { kind = 'compound'; category = '多步复合任务'; }
@@ -468,27 +622,50 @@ export function normalizePresentation(task, snapshot = null) {
     actions.push({ id: 'open-rtk', kind: 'open_sensor', label: '打开 GPS-RTK 浮窗', style: 'secondary', requires_write: false, sensor: 'rtk' });
   } else if (kind === 'status_query' && lastStatus?.evidence) {
     const ev = lastStatus.evidence;
-    const odomLive = snapshot?.sources?.odom?.fresh ? snapshot.sources.odom.data : null;
-    const x = fin(ev.x) ? ev.x : odomLive?.x;
-    const y = fin(ev.y) ? ev.y : odomLive?.y;
-    const yaw = fin(ev.yaw) ? ev.yaw : odomLive?.yaw;
-    const v = fin(ev.speed) ? ev.speed : (fin(ev.v) ? ev.v : odomLive?.v);
-    const w = fin(ev.yaw_rate) ? ev.yaw_rate : (fin(ev.w) ? ev.w : odomLive?.w);
-    const frame = ev.frame || odomLive?.frame || 'odom';
+    const src = ev;
+    const x = fin(src.x) ? src.x : null;
+    const y = fin(src.y) ? src.y : null;
+    const yaw = fin(src.yaw) ? src.yaw : null;
+    const v = fin(src.speed) ? src.speed : (fin(src.v) ? src.v : null);
+    const w = fin(src.yaw_rate) ? src.yaw_rate : (fin(src.w) ? src.w : null);
+    const frame = src.frame || '坐标系未上报';
     const headingDeg = fin(yaw) ? Number(((yaw * 180) / Math.PI).toFixed(1)) : null;
-    const stopped = fin(v) && fin(w) ? (Math.abs(v) <= 0.02 && Math.abs(w) <= 0.05) : null;
     const zone = zoneLabelAt(snapshot, x, y);
+    let motionVal = '等待速度读数';
+    let motionTone = 'warn';
+    let motionHead = '已读取实时位姿状态';
+    if (fin(v) && fin(w)) {
+      const nearZero = Math.abs(v) <= 0.02 && Math.abs(w) <= 0.05;
+      motionVal = nearZero ? '单帧静止读数（仅本次采样）' : '底盘行驶中（单帧采样）';
+      motionTone = nearZero ? 'ok' : 'info';
+      motionHead = nearZero ? '单帧采样速度近零（只读查询）' : '底盘正在移动（只读采样）';
+    } else if (fin(v)) {
+      if (Math.abs(v) > 0.02) {
+        motionVal = '底盘行驶中（单帧线速非零）';
+        motionTone = 'info';
+        motionHead = '底盘正在移动（仅单帧线速读数）';
+      } else {
+        motionVal = '角速未上报（未判定停稳）';
+        motionTone = 'warn';
+        motionHead = '已读取单帧线速，缺少角速读数（未判定停稳）';
+      }
+    } else if (fin(w)) {
+      motionVal = Math.abs(w) > 0.05 ? '本次采样底盘转动' : '线速未上报（未判定停稳）';
+      motionTone = Math.abs(w) > 0.05 ? 'info' : 'warn';
+      motionHead = '已读取单帧角速，缺少线速读数';
+    }
+    const velText = (fin(v) && fin(w)) ? `${fmtNum(v, 3)} m/s · ${fmtNum(w, 3)} rad/s` : (fin(v) ? `${fmtNum(v, 3)} m/s · 角速未上报` : fin(w) ? `线速未上报 · ${fmtNum(w, 3)} rad/s` : '—');
     blocks.push({
       type: 'metrics',
       columns: 4,
       items: [
         { label: `当前位置 (${frame})`, value: fin(x) && fin(y) ? `(${fmtNum(x)}, ${fmtNum(y)}) m` : '—', mono: true, emphasis: true, sub: zone },
         { label: '当前航向角', value: fin(headingDeg) ? `${headingDeg.toFixed(1)}°` : '—', mono: true, ...(fin(headingDeg) ? { visual: { kind: 'compass', deg: headingDeg } } : {}) },
-        { label: '实时线速 / 角速', value: fin(v) && fin(w) ? `${fmtNum(v, 3)} m/s · ${fmtNum(w, 3)} rad/s` : '—', mono: true },
-        { label: '底盘运动判定', value: stopped === true ? '底盘已静止停稳' : stopped === false ? '底盘行驶中' : '等待速度读数', tone: stopped === true ? 'ok' : stopped === false ? 'info' : 'warn' },
+        { label: '采样线速 / 角速', value: velText, mono: true },
+        { label: '本次采样运动态', value: motionVal, tone: motionTone },
       ],
     });
-    headline = (zone ? `位于「${zone}」· ` : '') + (stopped === true ? '底盘已停稳（零运动查询）' : stopped === false ? '底盘正在移动（只读采样）' : '已读取实时位姿状态');
+    headline = (zone ? `位于「${zone}」· ` : '') + motionHead;
     actions.push(
       { id: 'focus-robot', kind: 'switch_view', label: '3D 视角聚焦车辆', style: 'primary', requires_write: false, mode: 'chase' },
       { id: 'open-chassis', kind: 'open_sensor', label: '查看底盘与轮速浮窗', style: 'secondary', requires_write: false, sensor: 'chassis' }
@@ -515,14 +692,29 @@ export function normalizePresentation(task, snapshot = null) {
     overlay = normalizeMapOverlay({
       kind: 'route_preview',
       frame,
+      map_ref: ev.map_ref,
       label: `试算 · ${destName}${lenM != null ? ' · ' + lenM.toFixed(1) + 'm' : ''}`,
       destination_name: destName,
       length_m: lenM,
       points: path,
     }, taskId);
     headline = lenM != null ? `到「${destName}」试算路径长 ${lenM.toFixed(2)} m（未下发任何运动指令）` : `已完成「${destName}」只读路线试算`;
+    const previewBinding = sanitizeEntityBinding({
+      entity_id: dest.entity_id,
+      label: destName,
+      map_id: ev.map_ref?.id,
+      map_revision: ev.map_ref?.revision,
+    });
     actions.push(
-      { id: 'dispatch-preview', kind: 'prefill', label: `立即前往 ${destName} →`, style: 'primary', requires_write: true, prompt: `前往${destName}` },
+      {
+        id: 'dispatch-preview',
+        kind: 'prefill',
+        label: `立即前往 ${destName} →`,
+        style: 'primary',
+        requires_write: true,
+        prompt: `前往${destName}`,
+        ...(previewBinding && dest.state === 'resolved' ? { entity_binding: previewBinding } : {}),
+      },
       { id: 'view-2d', kind: 'switch_view', label: '2D 全图看试算路线', style: 'secondary', requires_write: false, mode: '2d' },
       { id: 'clear-preview', kind: 'clear_preview', label: '清除试算路线', style: 'secondary', requires_write: false }
     );
@@ -538,6 +730,7 @@ export function normalizePresentation(task, snapshot = null) {
           candidate: c.name,
           zone_label: c.zoneLabel,
           entity_id: c.entityId,
+          ...(c.entityBinding ? { entity_binding: c.entityBinding } : {}),
           prefill: `前往${c.name}`,
           requires_write: true,
         })),
@@ -550,10 +743,10 @@ export function normalizePresentation(task, snapshot = null) {
     if (stepperBlock.items.length === 1) {
       stepperBlock.items = [
         { label: '意图与能力核验', sub: '未通过 · 无法执行', status: 'warn' },
-        { label: '底盘安全护栏', sub: '零运动已确认', status: 'ok' },
+        { label: '底盘安全护栏', sub: '本任务零运动派发', status: 'ok' },
       ];
     }
-    blocks.push({ type: 'callout', tone: 'warn', title: '任务无法完成 · 机器人保持原地安全待命', text: exp.text });
+    blocks.push({ type: 'callout', tone: 'warn', title: '任务无法完成 · 本任务未派发运动', text: exp.text });
     blocks.push({
       type: 'kv_list',
       items: [
@@ -562,18 +755,38 @@ export function normalizePresentation(task, snapshot = null) {
         { key: '建议处理 / 扩展路径', value: exp.suggestion },
       ],
     });
-    blocks.push({
-      type: 'choice_chips',
-      prompt: '本机当前已就绪能力（点击可直接填入体验）：',
-      items: [
-        { label: '查询当前位置与速度', prefill: '现在速度多少？', sub: '只读状态', requires_write: true },
-        { label: '查询 WGS84 经纬度', prefill: '查一下当前经纬度', sub: '只读 RTK', requires_write: true },
-        { label: '只读路线与距离试算', prefill: '去最近的消防栓有多远？', sub: '3D/2D 预览', requires_write: true },
-        { label: '前往中心开阔广场', prefill: '前往中心开阔广场', sub: '语义导航', requires_write: true },
-      ],
-    });
+    const readyChips = deriveReadyChips(liveCaps, snapshot);
+    if (readyChips.length) {
+      blocks.push({
+        type: 'choice_chips',
+        prompt: '当前站点已注册能力示例（来自能力目录与已发布地图）：',
+        items: readyChips,
+      });
+    }
     if (queryText) actions.push({ id: 'edit-retry', kind: 'prefill', label: '修改指令重试', style: 'primary', requires_write: true, prompt: queryText });
     actions.push({ id: 'new-task', kind: 'new_task', label: '下发全新任务', style: 'secondary', requires_write: true });
+  } else if (kind === 'recovery_required' || kind === 'motion_fault') {
+    const motionStep = [...steps].reverse().find(s => Boolean(s.physical_pin) || MOTION_TOOLS.has(String(s.tool || '')));
+    const ev = motionStep?.evidence || {};
+    const opId = String(motionStep?.operation_id || ev.motion_operation_id || '');
+    const isUnknown = kind === 'recovery_required';
+    blocks.push({
+      type: 'callout',
+      tone: isUnknown ? 'danger' : 'warn',
+      title: isUnknown ? '运动结果待核查 · 切勿盲目重复派发' : '运动执行受阻 / 已中止（非零运动）',
+      text: headline || (isUnknown
+        ? '运动步骤的物理执行结果未知，请按原操作核对调度记录和控制器见证。'
+        : '运动步骤已派发但在执行期间受阻中止，请核对控制器与原运动面板的实际位姿与停车证据。'),
+    });
+    const kvItems = [
+      { key: '运动派发事实', value: isUnknown && motionStatus === 'dispatched' ? '已派发运动，结果待核对' : isUnknown ? '派发或结果待核对' : '已派发运动后中止', tone: isUnknown ? 'danger' : 'warn' },
+      { key: '账本状态', value: state, mono: true },
+    ];
+    if (opId) kvItems.push({ key: '原操作 ID', value: opId, mono: true });
+    if (Array.isArray(ev.observed_xy) && ev.observed_xy.length >= 2) kvItems.push({ key: '最后观测位姿', value: `(${fmtNum(ev.observed_xy[0])}, ${fmtNum(ev.observed_xy[1])}) m`, mono: true });
+    else kvItems.push({ key: '停稳核验', value: '以原运动面板与控制器为准', tone: 'warn' });
+    blocks.push({ type: 'kv_list', items: kvItems });
+    actions.push({ id: 'open-review', kind: 'link', label: '打开运行复盘核对原操作', style: 'primary', requires_write: false, href: `#review?task=${taskId}` });
   } else if (kind === 'navigation' || kind === 'inspect' || kind === 'compound') {
     const primary = navStep || inspectStep;
     const ev = primary?.evidence || {};
@@ -581,7 +794,7 @@ export function normalizePresentation(task, snapshot = null) {
     const doneSteps = steps.filter(s => ['SUCCEEDED', 'VERIFIED'].includes(String(s.status || s.state || '').toUpperCase())).length;
     const items = [];
     if (dest.name || primary?.args?.place) items.push({ label: '当前目标', value: dest.name || primary.args.place, emphasis: true, sub: dest.zone_label || dest.entity_id || '' });
-    if (Array.isArray(ev.observed_xy) && ev.observed_xy.length >= 2) items.push({ label: '实停位置', value: `(${fmtNum(ev.observed_xy[0])}, ${fmtNum(ev.observed_xy[1])}) m`, mono: true, tone: 'ok' });
+    if (Array.isArray(ev.observed_xy) && ev.observed_xy.length >= 2) items.push({ label: '最后观测位置', value: `(${fmtNum(ev.observed_xy[0])}, ${fmtNum(ev.observed_xy[1])}) m`, mono: true, tone: 'ok' });
     items.push({ label: '步骤进度', value: `${doneSteps} / ${steps.length} 步`, mono: true, tone: state === 'SUCCEEDED' ? 'ok' : 'info' });
     blocks.push({ type: 'metrics', columns: Math.min(4, Math.max(2, items.length)), items });
     if (steps.length >= 2) {
@@ -620,8 +833,8 @@ export function normalizePresentation(task, snapshot = null) {
 }
 
 // Backwards-compatible summary helper (SDD-092 tests & consumers)
-export function summarizeTaskResult(task, snapshot = null) {
-  const pres = normalizePresentation(task, snapshot);
+export function summarizeTaskResult(task, snapshot = null, opts = {}) {
+  const pres = normalizePresentation(task, snapshot, opts);
   if (!pres) return null;
   const metricsBlock = pres.blocks.find(b => b.type === 'metrics');
   const chipsBlock = pres.blocks.find(b => b.type === 'choice_chips');
@@ -631,7 +844,13 @@ export function summarizeTaskResult(task, snapshot = null) {
     ...pres,
     categoryLabel: pres.category,
     metrics: (metricsBlock?.items || []).map(it => ({ ...it, compassDeg: it.visual?.kind === 'compass' ? it.visual.deg : null })),
-    candidates: (chipsBlock?.items || []).map(c => ({ name: c.candidate || c.label.replace(/^前往\s*/, ''), zoneLabel: c.zone_label || c.sub || '', prefill: c.prefill })),
+    candidates: (chipsBlock?.items || []).map(c => ({
+      name: c.candidate || c.label.replace(/^前往\s*/, ''),
+      zoneLabel: c.zone_label || c.sub || '',
+      prefill: c.prefill,
+      entityId: c.entity_id || c.entity_binding?.entity_id || null,
+      entityBinding: c.entity_binding || null,
+    })),
     copyText: copyAct?.text || '',
     dispatchPrompt: dispatchAct?.prompt || '',
   };
@@ -798,11 +1017,13 @@ function renderBuiltinBlock(doc, block, env) {
     for (const c of block.items) {
       const btn = elNode(doc, 'button', 'trw-cand-btn');
       btn.type = 'button';
-      const needsWrite = c.requires_write !== false;
-      btn.disabled = needsWrite && !writesEnabled;
+      const chipBinding = sanitizeEntityBinding(c.entity_binding);
+      btn.disabled = !writesEnabled || Boolean(c.candidate && !chipBinding);
       if (c.candidate) btn.dataset.trwCandidate = c.candidate;
+      if (chipBinding) { btn.dataset.trwMapId=chipBinding.map_id; btn.dataset.trwMapRevision=chipBinding.map_revision; }
+      if (c.entity_id || c.entity_binding?.entity_id) btn.dataset.trwEntityId = c.entity_id || c.entity_binding.entity_id;
       btn.textContent = c.label + (c.sub ? ` (${c.sub})` : '');
-      btn.onclick = () => context?.onPrefill?.(c.prefill || c.label);
+      btn.onclick = () => { if (!btn.disabled) context?.onPrefill?.(c.prefill || c.label, chipBinding); };
       row.append(btn);
     }
     wrap.append(row);
@@ -862,6 +1083,7 @@ export function apply(ctx) {
   let collapsed = false;
   let showJson = false;
   let activePreviewTaskId = null;
+  let previewSignature = '';
   let dismissedPreviewTaskId = null;
   let lastRenderSig = '';
   let copyTimer = null;
@@ -870,6 +1092,7 @@ export function apply(ctx) {
     if (userInitiated && lastModel?.taskId) dismissedPreviewTaskId = lastModel.taskId;
     if (activePreviewTaskId !== null) {
       activePreviewTaskId = null;
+      previewSignature = '';
       try { lastContext?.onPreviewRoute?.(null); } catch { /* ignore */ }
     }
   }
@@ -1011,9 +1234,11 @@ export function apply(ctx) {
       btn.dataset.trwAction = act.id;
       btn.disabled = Boolean(act.requires_write) && !writesEnabled;
       if (act.kind === 'prefill') {
-        btn.onclick = () => context?.onPrefill?.(act.prompt);
+        const actBinding = sanitizeEntityBinding(act.entity_binding);
+        if (act.id === 'dispatch-preview' && !actBinding) btn.disabled = true;
+        btn.onclick = () => { if (!btn.disabled) context?.onPrefill?.(act.prompt, actBinding); };
       } else if (act.kind === 'new_task') {
-        btn.onclick = () => context?.onPrefill?.('');
+        btn.onclick = () => context?.onPrefill?.('', null);
       } else if (act.kind === 'copy') {
         btn.onclick = () => {
           try { navigator?.clipboard?.writeText?.(act.text); } catch { /* ignore */ }
@@ -1058,15 +1283,21 @@ export function apply(ctx) {
       showJson = false;
       dismissedPreviewTaskId = null;
     }
-    const model = normalizePresentation(task, context.snapshot || null);
+    const model = normalizePresentation(task, context.snapshot || null, { capabilities: context.capabilities || null });
     lastModel = model;
-    if (model?.map_overlay && model.taskId !== dismissedPreviewTaskId) {
-      const needPush = activePreviewTaskId !== model.taskId;
+    const expected = model?.map_overlay?.map_ref;
+    const current = context.snapshot?.publication?.map_ref;
+    const mapMatches = expected?.id && expected.revision && expected.frame && expected.id === current?.id &&
+      expected.revision === current.revision && expected.frame === current.frame && expected.frame === model.map_overlay.frame;
+    if (mapMatches && model.taskId !== dismissedPreviewTaskId) {
+      const signature = JSON.stringify(model.map_overlay);
+      const needPush = previewSignature !== signature;
       activePreviewTaskId = model.taskId;
       if (needPush) {
+        previewSignature = signature;
         try { context.onPreviewRoute?.(model.map_overlay); } catch { /* ignore */ }
       }
-    } else if (activePreviewTaskId && activePreviewTaskId !== model?.taskId) {
+    } else if (activePreviewTaskId) {
       clearPreview(false);
     }
     const sig = JSON.stringify({ model, writesEnabled: Boolean(context?.writesEnabled), collapsed, showJson, customKeys: [...customRenderers.keys()] });

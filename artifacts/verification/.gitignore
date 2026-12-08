@@ -393,6 +393,13 @@
 !/sdd090-known-map/native.json
 !/sdd090-known-map/browser-k4.json
 !/sdd090-known-map/query-isolation.json
+!/sdd090-review-20261208/planner.json
+!/sdd090-review-20261208/native.json
+!/sdd090-review-20261208/known-map.json
+!/sdd090-review-20261208/las-browser.json
+!/sdd090-review-20261208/las-site.json
+!/sdd090-review-20261208/orin-gate.json
+!/sdd090-review-20261208/linux-ci.json
 !/prelaunch-field-20261207/las-file-manifest.json
 !/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4
 !/prelaunch-field-20261207/live-acceptance/browser-acceptance-report.json

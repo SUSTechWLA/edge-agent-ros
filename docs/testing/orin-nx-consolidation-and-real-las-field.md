@@ -72,10 +72,7 @@ docker run --rm --cpus="2.0" --memory="768m" --memory-swap="768m" --pids-limit=2
 
 ### 4.2 板端双容器部署与回退开关
 
-- **Orin NX 双容器极简部署**：使用 [orin-nx-embedded.yaml](../../compose/orin-nx-embedded.yaml)（`docker compose -f compose.hardware.yaml -f compose/orin-nx-embedded.yaml up -d`）。
-- **无损回退开关**：
-  1. 切回 [hardware-autonomy.yaml](../../compose/hardware-autonomy.yaml) 即可恢复原独立多容器拓扑（原 `edge_core_node`、`edge_gateway_node`、`edge_perception_node`、`slam_gnss_bridge.py`、`edge_adapter_wheeled` 全部保持 100% 兼容）；
-  2. 在 `control-plane` 容器中设置 `EDGE_DISABLE_INPROCESS_PROVIDERS=1` 或 `EDGE_DISABLE_BINARY_GRID=1` 可即时回退至传统跨 HTTP JSON 栅格传输链路以便独立抓包排障。
+- 收敛站点使用 `sh scripts/robot.sh orin config --services` 独立渲染两个服务。现场接线、授权启动、停车和原卷回退步骤见[上板手册](../board-first-boot.md)。进程内提供者和二进制栅格的诊断开关在控制面重建后生效。
 
 ## 5. 未验证项与边界说明
 

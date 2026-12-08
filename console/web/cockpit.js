@@ -330,6 +330,7 @@
     activePreviewRoute = pts.length >= 2 ? {
       points: pts,
       frame: route?.frame || null,
+      mapRef: route?.map_ref,
       label: route?.label || '试算路线（未派发）',
       destinationName: route?.destinationName || '',
       lengthM: Number.isFinite(route?.lengthM) ? Number(route.lengthM) : null,
@@ -505,8 +506,11 @@
       }
     }
     // 4. Read-only route preview overlay (SDD-092, amber-gold, lowest priority so live motion always wins)
-    if (!out.primary && activePreviewRoute && activePreviewRoute.points.length >= 2 &&
-        (!activePreviewRoute.frame || !frame || activePreviewRoute.frame === frame)) {
+    const published = snapshot?.publication?.map_ref || global.EdgeMonitorAtlas?.getPublishedMap?.()?.map_ref;
+    const previewRef = activePreviewRoute?.mapRef;
+    if (!out.primary && previewRef?.id && previewRef.revision && previewRef.id === published?.id &&
+        previewRef.revision === published.revision && previewRef.frame === published.frame &&
+        activePreviewRoute.frame === frame && previewRef.frame === frame) {
       const pts = activePreviewRoute.points.map(p => ({ x: p.x, y: p.y, yaw: null }));
       const last = pts[pts.length - 1];
       out.primary = {

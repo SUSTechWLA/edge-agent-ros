@@ -120,11 +120,19 @@ def run_site(base, report, stack, browser_driver):
     assert refused["entity_binding"] == door and "map_revision_changed" in str(refused)
     assert not facts()["motions"]
     target = bind(current,"消防栓",1)
-    lost = browser("submit",entity_binding=target, drop_response=True)
+    ambiguity = None
+    if browser_driver=="known_map_cdp_driver.mjs":
+        ambiguity = task(browser("submit",text="去消防栓")["task_id"], "BLOCKED")
+        assert ambiguity["presentation"]["kind"]=="ambiguous" and not facts()["motions"]
+        picked = browser("candidate",entity_binding=target)
+        lost = browser("submit",drop_response=True)
+    else:
+        picked = browser("pick",entity_binding=target)
+        lost = browser("submit",drop_response=True)
     post, = [r for r in lost["requests"] if r["method"]=="POST" and r["path"]=="/agent/tasks"]
     key = post["body"]["id"]
     if browser_driver=="known_map_cdp_driver.mjs":
-        assert any(c.get("trusted") and c.get("entity_id")==target["entity_id"] for c in lost["clicks"])
+        assert any(c.get("trusted") and c.get("entity_id")==target["entity_id"] for c in picked["clicks"])
     assert lost["pending_id"] == key and post["status"]==202 and post["body"]["entity_binding"]==target
     refreshed = browser("reload",offline_lookup=True)
     assert refreshed["pending_id"]==key and any(r.get("status")==503 and key in r["path"] for r in refreshed["requests"])
@@ -135,23 +143,28 @@ def run_site(base, report, stack, browser_driver):
     assert not any(r["method"]=="POST" for r in takeover["requests"])
     assert any(key in r["path"] and r["status"]==200 for r in takeover["requests"])
     driving = wait_for(facts,lambda f: len(f["motions"])==1 and abs(f["velocity"][0])>.06)
-    assert {x[0] for x in driving["tasks"]} == {key,first["id"],refused["id"],*(r["task_id"] for r in blocked)}
+    expected_ids = {key,first["id"],refused["id"],*(r["task_id"] for r in blocked)}
+    if ambiguity:
+        expected_ids.add(ambiguity["id"])
+    assert {x[0] for x in driving["tasks"]} == expected_ids
     assert http("/agent/tasks?id="+key)["entity_binding"]==target
     stage(3, task_id=key, old_selection=door,old_prompt=clicked["draft"], blocked_task=refused["id"],
           blocked_detail=refused["detail"], blocked_code="map_revision_changed", blocked_motion_submissions=0, accepted_selection=target,
           post=post, reload_requests=refreshed["requests"], recovery_requests=takeover["requests"],
           task_ids=driving["tasks"], core_missions=driving["motions"], door_clicks=clicked.get("clicks"),
-          hydrant_clicks=lost.get("clicks"), retyped_input=takeover.get("inputs"))
+          ambiguity_task=ambiguity["id"] if ambiguity else None, candidate_text=picked["draft"],
+          hydrant_clicks=picked.get("clicks"), retyped_input=takeover.get("inputs"))
 
     leg = driving["motions"][0][0]
     def odom(data,fresh=True):
         return dict(fresh=fresh,stamp_s=time.time(),data=data)
+    wait_for(lambda:read_motion(browser("poll")), lambda r:r["legId"]==leg and r["liveOdometryStatus"]=="moving")
     control(odom=odom(dict(v=.35,w=.08)))
     pause = browser("pause",task_id=key)
     move = read_motion(pause)
     assert pause["task_state"]=="PAUSED" and move["dispatchStatus"]=="paused"
     assert move["motionStatus"]=="moving" and move["speedMps"]==.35 and move["yawRateRadS"]==.08 and not move["stopWitness"]
-    assert move["liveOdometryStatus"]=="moving" and move["operationWitnessStatus"]=="unknown" and move["legId"]==leg
+    assert move["liveOdometryStatus"]=="moving" and move["operationWitnessStatus"]=="unknown" and move["legId"]==leg, move
     readings = {"moving":move}
     for name, sample in (("instant_zero", odom(dict(v=0.,w=0.))),("missing_w",odom(dict(v=0.))),
                          ("stale",odom(dict(v=0.,w=0.),False))):
@@ -242,7 +255,10 @@ def main():
                      "edge_contracts/scene_graph.py","exploration/survey_session.py","exploration/survey_service.py",
                      "exploration/survey_semantic.py","exploration/survey_providers.py",
                      "exploration/survey_ros.py","console/server/exploration_mission.py","console/server/main.py",
-                     "console/server/observer.py","console/web/app.js",
+                     "console/server/observer.py","console/web/app.js","console/web/task-result-workbench.js",
+                     "console/web/index.html","console/web/plugin-host.js","console/web/plugins/manifest.json","console/web/cockpit.js",
+                     "edge_contracts/task_presentation.py","edge_contracts/core_bridge.py","edge_contracts/skill_workflow.py",
+                     "src/edge_core/src/core_node.cpp","src/edge_core/src/core_http_bridge.hpp",
                      "console/web/cockpit-semantics.js","console/web/monitor-roam-atlas.js",
                      "capabilities/hardware-autonomy/tools/navigate-survey-place.json",
                      "capabilities/hardware-autonomy/tools/preview-survey-place.json",

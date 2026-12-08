@@ -12,7 +12,7 @@
 |---|---|
 | `hardware-observe.yaml` | 板端只读观察模式（启动 `perception`、`task-facts`、`console`，拒绝任务写入）；配合 `../compose.hardware.yaml` 由 `sh scripts/deploy.sh hardware observe` 调用 |
 | `hardware-autonomy.yaml` | 板端有人值守实车自主建图与 ROAM 语言导航全栈叠加层（启动 `gateway`、`edge-adapter-wheeled`、`slam-gnss-bridge`、`ros-graph-probe`、`survey-providers`、`survey-session` 并开放六层地图工作台，`SDD-069`） |
-| `orin-nx-embedded.yaml` | 面向 Jetson Orin NX 的双服务零拷贝收敛覆盖层（保留外部感知/底盘/急停归属，`SDD-077` / `SDD-085`） |
+| `orin-nx-embedded.yaml` | 已交接 Orin 站点的独立双服务配置。使用 `sh scripts/robot.sh orin config --services` 查看 `realtime`、`control-plane`，启动与原卷回退见[上板手册](../docs/board-first-boot.md)。 |
 | `emulate-orin-nx.yaml` | 本机 Docker 零 Swap 资源受限模拟编排（NVIDIA Jetson Orin NX CPU/内存/SHM 预算模型，`SDD-085`） |
 | `emulate-rk3588.yaml` | 本机 Docker 零 Swap 资源受限模拟编排（Rockchip RK3588 big.LITTLE + 320 MiB 内存与 eMMC IOPS 模型，`SDD-085`） |
 | `lingao-survey-body.yaml` | 灵遨外场测绘实车最终叠加层（保持原厂急停锁止与 `ROS_DOMAIN_ID=61`） |

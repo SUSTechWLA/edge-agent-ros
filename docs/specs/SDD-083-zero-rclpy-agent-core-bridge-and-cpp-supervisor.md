@@ -85,3 +85,7 @@
   - **路径**：`edge_contracts/core_bridge.py`、`src/edge_core/src/core_http_bridge.hpp`、`src/edge_core/src/core_node.cpp`、`src/edge_core/src/agent_supervisor.hpp`、`src/edge_core/src/agent_supervisor_main.cpp`、`src/edge_core/CMakeLists.txt`、`agent/service.py`、`agent/kernel/ledger.py`、`scripts/embedded_control_plane.py`、`tests/test_zero_rclpy_agent_and_core_bridge.py`、`tests/system/sdd083_agent_architecture_benchmark.py`；
   - **复测与结果**：`edge_core` 零警告编译且 `colcon test` 2/2 通过；AC-1 单元与边界回归全绿；Docker 同机三架构实测 `edge_agent_supervisor` 较旧版 Python+`rclpy` 内存下降 **91.2%**（`68.42 → 6.00 MiB`）、启动提速 **9.3x**（`390.1 → 42.1 ms`）、12 并发 P99 延迟下降 **86.3x**（`1010.6 → 11.71 ms`），零-`rclpy` Python 模式亦即刻节省 **49.6%** 内存（`68.42 → 34.47 MiB`）且零新增 DDS 节点；证据归档于 [summary.json](../../artifacts/verification/sdd083-agent-architecture-20261204/summary.json)；
   - **待验范围**：在物理 `arm64` Jetson Orin NX 板端编译部署 `edge_core_node`（开启 `core_http_port:=8129`）与 `edge_agent_supervisor` 执行 24h 长跑拷机，并按需补齐 `edge_agent_supervisor` 与既有 `soft_runtime`/多轮反馈标定工位的 HTTP 委托衔接。
+
+### 2026-12-08 · 同帧角速度兼容
+
+`GET /v1/odometry` 与 Python HTTP 客户端透传同一条 Odometry 的有限 `angular.z` 为 `yaw_rate`（rad/s）。旧版来源的响应可以缺失该字段，缺失或非有限时保留未知。消费者不能用另一帧补齐速度对。原有 `speed`、采样时间和任务提交契约继续适用。回退到旧提供者时，客户端仍能显示有来源的线速度。

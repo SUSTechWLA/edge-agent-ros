@@ -26,6 +26,7 @@
 #include <mutex>
 #include <optional>
 #include <queue>
+#include <regex>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -645,6 +646,29 @@ class EdgeAgentSupervisor {
     auto opt = ledger_.find(id);
     if (!opt) return;
     std::string text = opt->text;
+    // These questions need place-arrival evidence; no native read tool supplies it yet.
+    std::string question = text;
+    strip_question_suffix(question, {"?", "？", "。", "！", "!"});
+    static const std::regex arrival_question(
+        "(开到|驶到|走到|到达|抵达|去过|回到|去|到).+(了吗|了么|了没|了没有|没有)$|"
+        "(是否|是不是|有没有)(已经)?(开到|驶到|走到|到达|抵达|到|停在).+|"
+        "(去过|到过|抵达过).+(吗|么)$|"
+        "^(have we|are we|did we|has the robot|is the robot) (at|reach(ed)?|arrive(d)? at|driven to|gotten to) .+",
+        std::regex::icase);
+    static const std::regex confirmation(
+        "(等待|等|待)(我们|我|本人|操作员|人工)?(先)?(确认|同意|批准|下令)|"
+        "(确认|同意|批准)(后|之后|以后|再)(再)?(出发|前往|去|移动|开|走)|"
+        "wait for (my |operator )?(confirmation|approval)|until I confirm", std::regex::icase);
+    if (std::regex_search(question, arrival_question)) {
+      ledger_.update(id, "BLOCKED", "本机缺少独立地点到达核验，结果未知，未派发运动",
+                     "cpp20/navigation_intent@1.1.0", R"({"code":"planner.arrival_status_unknown"})", "blocked");
+      return;
+    }
+    if (std::regex_search(question, confirmation)) {
+      ledger_.update(id, "BLOCKED", "尚待操作员确认，未派发动作",
+                     "cpp20/navigation_intent@1.1.0", R"({"code":"planner.confirmation_required"})", "blocked");
+      return;
+    }
     bool has_post_report = false;
     std::string clause = text;
     strip_question_suffix(clause, {"?", "？", "。"});
@@ -669,7 +693,15 @@ class EdgeAgentSupervisor {
     const bool has_cal = contains_any(text, {"标定", "校准"});
     const std::string imperative = strip_prefix(text, {"请", "麻烦", "帮我", "带我", "依次"});
     const bool has_nav = !is_preview && (contains_any(text, {"前往", "去", "导航", "巡检", "巡视"}) ||
-                         imperative.starts_with("到") || imperative.starts_with("返回") || imperative.starts_with("回到"));
+                         imperative.starts_with("到") || imperative.starts_with("返回") || imperative.starts_with("回到") ||
+                         imperative.starts_with("开到") || imperative.starts_with("驶到") || imperative.starts_with("走到"));
+    if (has_nav && (text.ends_with("?") || text.ends_with("？") || question.ends_with("吗") ||
+                    question.ends_with("么") || question.ends_with("呢") ||
+                    contains_any(question, {"安全不安全", "方便不方便", "去不去", "到没到", "禁止", "不能", "别去", "不要"}))) {
+      ledger_.update(id, "BLOCKED", "当前指令未授权运动",
+                     "cpp20/navigation_intent@1.1.0", R"({"code":"planner.query_read_only"})", "blocked");
+      return;
+    }
     const bool has_exp = contains_any(text, {"自主探索", "探索建图", "扫描建图"});
     const int domains = (has_cal ? 1 : 0) + (has_nav ? 1 : 0) + (has_exp ? 1 : 0);
     if (domains >= 2) {
@@ -756,8 +788,8 @@ class EdgeAgentSupervisor {
       tool_body = "{\"area\":\"当前区域\"}";
     } else if (has_nav) {
       target_tool = "navigate_survey_place";
-      skill_provider = "skill/semantic_navigation@1.4.0";
-      std::string place = strip_prefix(text, {"请", "麻烦", "帮我", "带我", "依次", "前往", "导航到", "去", "到", "返回", "回到"});
+      skill_provider = "cpp20/navigation_intent@1.1.0";
+      std::string place = strip_prefix(text, {"请", "麻烦", "帮我", "带我", "依次", "前往", "导航到", "开到", "驶到", "走到", "去", "到", "返回", "回到"});
       if (contains_any(text, {"所有", "全部", "每个", "巡检"})) place = text;
       tool_body = "{\"place\":\"" + json_escape(place) + "\"}";
     }

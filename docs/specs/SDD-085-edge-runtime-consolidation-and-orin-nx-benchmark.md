@@ -1,7 +1,9 @@
 # SDD-085: 边缘运行时收口优化、微包点云聚合与 Orin NX 实机负载基准验收
 
 - **编号**：SDD-085
-- **状态**：已验收（AC-1 ～ AC-5 全部通过，已在 `192.168.0.144` Orin NX 实机部署验证）
+- **状态**：已完成 Orin NX 静态容器组测量。AC-3 部分达标，AC-4 按原件审计为 FAIL；整板温度、功耗和行驶工况待测。
+
+2026-12-08 复核契约：性能摘要使用同一对原件及 `analysis/orin_benchmark_gate.py` 的口径，分别报告单一发布者、扫描频率、空载 CPU 与内存、400×400 路径 P95、工作负载错误归类、整板热功耗。原始计数、缺样与目标落差保留在验收结论中。
 - **关联规格**：[SDD-074](SDD-074-deterministic-skill-workflows.md)、[SDD-077](SDD-077-orin-nx-two-container-consolidation-and-real-las-field-autonomy.md)、[SDD-080](SDD-080-cpp20-local-obstacle-tracker-shm-grid-and-fast-astar.md)、[SDD-082](SDD-082-outdoor-semantic-mapping-and-nl-scene-navigation.md)、[SDD-083](SDD-083-zero-rclpy-agent-core-bridge-and-cpp-supervisor.md)
 - **目标读者**：边缘端 Agent 架构师、ROS 2 感知控制工程师、实机运维与性能评测工程师
 
@@ -65,8 +67,8 @@
 |---|---|---|
 | AC-1 | `tests/test_sdd085_edge_consolidation.py`、`tests/test_package_boundaries.py`、`console/server/test_retention.py` | **已通过** · 增量 `SessionWalStore` 崩溃恢复与终态同步、`History` 页缓存 `4 MiB` 限额、`slam_gnss_bridge` 单源防冲突、同进程 `ServiceSnapshot` draining 校验全部全绿 |
 | AC-2 | `192.168.0.144` ARM64 原生 `colcon build` + `colcon test`（`edge_interfaces` / `edge_perception_cpp` / `edge_core` / `edge_gateway`） | **已通过** · 4 个 C++20 包 Release (`-O3 -Wall -Wextra -Wpedantic`) 零错误编译并通过全部 CTest（`edge_agent_supervisor` `137 KB`，`libedge_fast_grid.so` `18 KB`，`edge_realtime_node` `4.5 MB`） |
-| AC-3 | `192.168.0.144` Orin NX 实机静态传感器流前后对比 | **部分达标（口径已对齐原件）** · 容器数 `15 -> 4`（`-73.3%`），线程数 `220 -> 78`（`-64.5%`），`/scan` 恢复单一发布者 `edge_perception`（实测 `4.98 Hz`，与当次上游 `/livox/front_filt` `4.98 Hz` 1:1 零丢包对齐；`10 Hz` 满帧率需配合上游驱动配置），Edge 容器口径空载总 CPU `354.51% -> 120.03%`（**`-66.1%`**，释放 `2.34` 颗 A78AE 核，距 `-70%` 门限差 `3.9` 个百分点），常驻总内存 `785.90 MiB -> 208.87 MiB`（**`-73.4%`**，其中 3 个新合并容器合计仅 **`154.51 MiB`**），`history.db` 回收 `644.4 MiB` · [baseline-before.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/baseline-before.json) · [round2-optimized-final.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json) |
-| AC-4 | `192.168.0.144` 实机并发业务工作负载压测与两轮迭代调优 | **已完成两轮采样（待补分类错误清零与整板热功耗）** · 连续并发执行 `97` 次 `0-LLM` 自然语言状态任务（P50 `349.1 ms`）、`75` 次 `400×400` 栅格平滑 A* 路径规划（P50 **`19.56 ms`**，P95 `32.08 ms`，较首轮提速 `7.0x`）、`225` 次多实例语义消歧查询（P50 `5.26 ms`）、`225` 次动态行人走廊避障审查（P50 `4.12 ms`）与 `276` 次 3D 驾驶舱并发轮询（P50 `9.16 ms`）；重负载平均总 CPU **`161.19%`**，峰值内存 **`232.86 MiB`**（`realtime` 恒定 `33.73 MiB`）；原件记录 `errors: 150` 未按错误码拆分，已在 `SDD-090` 接入 `analysis/orin_benchmark_gate.py` 自动审计与 `tegrastats` 解析器 · [round1-consolidated.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round1-consolidated.json) · [round2-optimized-final.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json) |
+| AC-3 | Orin NX 静态传感器流、Edge 容器组 | **部分达标**。容器数 `15 → 4`，线程数 `220 → 78`。`/scan` 单发布者，扫描与上游均为 `4.98 Hz`，目标 `10 Hz`。原件门禁按基线 Docker 列表（排除 Livox）与候选稳态均值计算，CPU `355.06% → 120.03%`（降 `66.19%`，目标 `70%`），内存 `811.86 → 208.87 MiB`（降 `74.27%`）。[baseline-before.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/baseline-before.json) · [round2-optimized-final.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json) |
+| AC-4 | `192.168.0.144` 实机并发业务工作负载压测与两轮迭代调优 | **FAIL**，`150` 个错误未分类，整板热功耗 `NOT_RECORDED`。 · 连续并发执行 `97` 次 `0-LLM` 自然语言状态任务（P50 `349.1 ms`）、`75` 次 `400×400` 栅格平滑 A* 路径规划（P50 **`19.56 ms`**，P95 `32.08 ms`，较首轮提速 `7.0x`）、`225` 次多实例语义消歧查询（P50 `5.26 ms`）、`225` 次动态行人走廊避障审查（P50 `4.12 ms`）与 `276` 次 3D 驾驶舱并发轮询（P50 `9.16 ms`）；重负载平均总 CPU **`161.19%`**，峰值内存 **`232.86 MiB`**（`realtime` 恒定 `33.73 MiB`）；原件记录 `errors: 150` 未按错误码拆分，已在 `SDD-090` 接入 `analysis/orin_benchmark_gate.py` 自动审计与 `tegrastats` 解析器 · [round1-consolidated.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round1-consolidated.json) · [round2-optimized-final.json](../../artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json) |
 | AC-5 | `compose/emulate-orin-nx.yaml`、`compose/emulate-rk3588.yaml` 与 `tests/test_sdd085_edge_consolidation.py` | **已通过** · 零 Swap 硬上限（`mem_limit == memswap_limit`）、非对称 big.LITTLE CPU 配额与 `CoreHttpBridge` `:8129` 契约校验通过 |
 
 ---
@@ -74,11 +76,13 @@
 ## 迁移与回退
 
 - **现场备份**：变更 `192.168.0.144` 前完整备份 `/home/cas/edge-site/compose.site.yaml` 与关联环境配置至带时间戳 `.bak-before-sdd084` 文件，并保留原镜像 tag `edge-agent-ros/hardware:v1.1.1-live`。
-- **一键回退**：若现场验证出现异常，执行备份配置还原并运行 `docker compose ... up -d` 即可在 10 秒内恢复原 15 容器运行态。
+- **现场回退**。由运动所有者停稳并对账，使用备份的站点配置、原镜像和原卷恢复服务；验收原任务与停车锁。恢复时长以现场测量为准。[上板手册](../board-first-boot.md)
 
 ---
 
 ## 变更记录
+
+- 2026-12-08 · 对齐页首、AC-3/4 和仓库首页的实测口径。复算 `python analysis/orin_benchmark_gate.py artifacts/verification/sdd085-orin-nx-live-optimization-20261207/baseline-before.json artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json` 返回退出码 1，`overall_verdict=FAIL`。手册内其他历史采样数字保留各自的统计窗口。同一窗口的全机 `tegrastats` 可通过 `--tegrastats` 一并审计。现场仍需核实错误归属及搭载 SLAM、视觉与驾驶舱时的整板负载和热功耗。
 
 - **2026-12-07**：创建并完成 SDD-085 实机两轮优化验收。第一轮完成微包点云聚合、单源 `/scan` 收口、`SessionWalStore` SQLite WAL 增量会话存储、`Console` 页缓存限额与 3 容器合并控制面部署（内存由 `785.9 MiB` 降至 `206.1 MiB`，空载 CPU 由 `354.5%` 降至 `186.6%`）；第二轮针对 `MultiThreadedExecutor` 等待集锁竞争、`Rover` 临时 Executor 分配与 `Console` 空闲 SHM 解析实施 `StaticSingleThreadedExecutor` 双域隔离、持久 Executor 复用及 `history.db` 压缩回收，实机空载 CPU 进一步降至 **`120.0%`**、重负载平均 CPU **`161.2%`**、`400×400` 路径规划 P50 **`19.56 ms`**。复测命令：`python scripts/check_sdd.py --base HEAD`、`python -m unittest tests.test_sdd085_edge_consolidation tests.test_package_boundaries tests.test_selection`。待验范围：真实外场长距离自主行走物理闭环（本次压测严格锁定 `/cmd_vel_safe` 保障实验室轮系静止安全）。
 - **2026-12-07（口径核对补充）**：对照 `round2-optimized-final.json` 原件校准 AC-3/AC-4 表述：采样范围为 Edge 容器组（不含宿主机独立运行之 `FAST-LIVO2` 与视觉推理进程），`/scan` 实测 `4.98 Hz`（与当次上游 `/livox/front_filt` `4.98 Hz` 一致），CPU 降幅 `-66.1%`（略低于 `-70%` 目标值），并发压测含 `150` 个未分类 `errors`；自动门禁判定器与 `tegrastats` 整板热功耗核验由 `SDD-090`（`analysis/orin_benchmark_gate.py`）补齐。
