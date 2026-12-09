@@ -158,6 +158,7 @@ def run(args, selected, reasons):
                              test("test_feedback_planner.py","-v"), test("test_feedback_admission.py","-v"),
                              test("test_skill_workflows.py","-v"),
                              test("test_sdd090_offline_field_autonomy.py","-v"),
+                             test("test_sdd097_nav2_roam_fusion.py","-v"),
                              test("test_outdoor_semantic_scene_navigation.py","-v"),
                              test("test_task_presentation.py","-v"),
                              test("test_zero_rclpy_agent_and_core_bridge.py","-v"),

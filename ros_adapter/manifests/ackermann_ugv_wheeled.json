@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "embodiment_id": "ackermann.ugv.wheeled",
+  "label": "Ackermann UGV Reference Chassis (Front-Steer Non-Holonomic)",
+  "morphology": "wheeled_ackermann",
+  "hardware_platform": {
+    "compute": "Edge ARM64 / x86_64 Simulation Fixture (SDD-097 Phase 1)",
+    "chassis": "Ackermann 4-Wheel Front-Steer Base (wheelbase 0.56 m, min_turning_radius 1.15 m)",
+    "sensors": ["2D/3D LiDAR", "Wheel Odometry", "IMU"],
+    "execution_contract_status": "readonly_planning_and_simulation_only_pending_se2_action_extension"
+  },
+  "safe_hold_policy": "ZERO_TWIST_LATCH",
+  "locomotion_profile": "ackermann_wheeled",
+  "footprint": {
+    "radius_m": 0.34,
+    "half_extents_xyz_m": [0.46, 0.31, 0.26],
+    "ground_clearance_m": 0.08,
+    "emergency_stop_distance_m": 0.22
+  },
+  "kinematics_constraints": {
+    "kinematics": "ackermann_steering",
+    "wheelbase_m": 0.56,
+    "track_m": 0.50,
+    "min_turning_radius_m": 1.15,
+    "max_steering_angle_rad": 0.453,
+    "can_rotate_in_place": false,
+    "allow_reverse": false,
+    "require_goal_yaw": true,
+    "goal_yaw_tolerance_rad": 0.26,
+    "default_nav2_planner_id": "SmacPlannerHybrid"
+  },
+  "default_operating_mode": "readonly_simulation",
+  "kinematic_limits": {
+    "max_linear_x_mps": 1.00,
+    "max_reverse_x_mps": 0.00,
+    "max_linear_y_mps": 0.00,
+    "max_angular_z_radps": 0.87,
+    "max_steering_angle_rad": 0.453,
+    "max_linear_accel_mps2": 1.50,
+    "max_angular_accel_radps2": 2.00
+  },
+  "operating_modes": {
+    "readonly_simulation": {
+      "kinematic_limits": {
+        "max_linear_x_mps": 1.00,
+        "max_reverse_x_mps": 0.00,
+        "max_angular_z_radps": 0.87,
+        "max_steering_angle_rad": 0.453,
+        "max_linear_accel_mps2": 1.50,
+        "max_angular_accel_radps2": 2.00
+      }
+    }
+  },
+  "watchdog": {
+    "command_timeout_ms": 250,
+    "stationary_seconds": 0.6,
+    "max_stationary_linear_mps": 0.025,
+    "max_stationary_angular_radps": 0.05
+  },
+  "ros_endpoints": {
+    "command": "/ackermann/cmd_vel_raw",
+    "safe_command": "/ackermann/cmd_vel",
+    "odometry": "/ackermann/odom",
+    "scan": "/ackermann/scan",
+    "stop": "/ackermann/stop_cmd_vel",
+    "status": "/ackermann/adapter/status"
+  }
+}

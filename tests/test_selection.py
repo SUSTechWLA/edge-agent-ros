@@ -41,6 +41,10 @@ RULES = [
     (("tests/test_capability_catalog.py", "tests/test_status_plugin.py"), ("agent-contracts",)),
     (("compose/body-runtime.yaml", "sim/body-bridge.yaml", "tests/system/body_runtime*.py"), ("motion-world",)),
     (("edge_contracts/*",), STAGES),
+    (("navigation/ackermann_planner.py", "compose/nav2-planner-readonly.yaml",
+      "docker/Dockerfile.nav2-planner", "capabilities/nav2-planner/*", "capabilities/nav2-planner/**/*",
+      "tests/test_sdd097_nav2_roam_fusion.py", "tests/system/nav2_roam_paired_acceptance.py"),
+     ("planner", "board", "plugin-isolation", "campus-world", "rover-commissioning")),
     (("navigation/grid_corridor.py", "tests/test_semantic_costmap.py"), ("planner","motion-world","ui","campus-world","rover-commissioning")),
     (("calibration/intrinsic_*.py", "tests/system/gazebo_joint_calibration.py", "tests/system/intrinsic_board_operator.py",
       "tests/system/fixed_rover_*.py", "tests/system/fixed_rover_browser.cjs", "tests/system/fixed_rover_timelapse.cjs"),
@@ -734,6 +738,13 @@ class TestSelection(unittest.TestCase):
         for mod in ("collab_eval/store.py", "collab_eval/service.py", "console/web/collab-eval-workbench.js",
                     "tests/test_collab_eval_plugin.py", "tests/console_collab_eval_workbench.test.mjs"):
             self.assertTrue({"observations", "ui", "plugin-isolation"} <= set(selection([mod])[0]), mod)
+        self.assertEqual(selection(["edge_contracts/nav2_planner.py"])[0], list(STAGES))
+        for mod in ("navigation/ackermann_planner.py", "compose/nav2-planner-readonly.yaml",
+                    "docker/Dockerfile.nav2-planner", "capabilities/nav2-planner/config/nav2_readonly_planner.yaml",
+                    "tests/test_sdd097_nav2_roam_fusion.py", "tests/system/nav2_roam_paired_acceptance.py"):
+            self.assertTrue({"planner", "board", "plugin-isolation", "rover-commissioning"} <= set(selection([mod])[0]), mod)
+        for mod in ("ros_adapter/nav2_readonly_bridge.py", "ros_adapter/manifests/ackermann_ugv_wheeled.json"):
+            self.assertTrue({"planner", "board", "rover-commissioning"} <= set(selection([mod])[0]), mod)
 
 
 if __name__=="__main__":

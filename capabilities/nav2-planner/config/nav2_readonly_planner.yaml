@@ -1,0 +1,96 @@
+# SDD-097: Strict Read-Only Nav2 Planner Server Configuration
+# Launches ONLY planner_server + lifecycle_manager (NO controller_server, NO bt_navigator,
+# NO behavior_server, NO velocity_smoother, NO /cmd_vel publishers, NO motion Actions).
+#
+# All ROAM hard vetoes (published + live obstacles, footprint clearance, keepout/avoid,
+# semantic steppable/traversable/risk_block) are encoded as LETHAL (occ=100 -> cost=254)
+# on /nav2_readonly/map. Soft preferences are encoded strictly in 1..220 (occ 1..85) so
+# soft cost NEVER overrides hard constraints.
+
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 5.0
+    use_sim_time: false
+    planner_plugins: ["NavfnPlanner", "SmacPlanner2D", "SmacPlannerHybrid"]
+
+    NavfnPlanner:
+      plugin: "nav2_navfn_planner::NavfnPlanner"
+      tolerance: 0.15
+      use_astar: true
+      allow_unknown: false
+
+    SmacPlanner2D:
+      plugin: "nav2_smac_planner::SmacPlanner2D"
+      tolerance: 0.15
+      downsample_costmap: false
+      downsampling_factor: 1
+      allow_unknown: false
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 4.0
+      cost_travel_multiplier: 2.0
+      use_final_approach_orientation: false
+      smoother:
+        max_iterations: 200
+        w_smooth: 0.25
+        w_data: 0.2
+        tolerance: 1.0e-6
+
+    SmacPlannerHybrid:
+      plugin: "nav2_smac_planner::SmacPlannerHybrid"
+      downsample_costmap: false
+      downsampling_factor: 1
+      tolerance: 0.20
+      allow_unknown: false
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 5.0
+      motion_model_for_search: "DUBIN"
+      angle_quantization_bins: 72
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 4.0
+      analytic_expansion_max_cost: 120.0
+      analytic_expansion_max_cost_override: false
+      minimum_turning_radius: 1.15
+      reverse_penalty: 2.0
+      change_penalty: 0.0
+      non_straight_penalty: 1.15
+      cost_penalty: 18.0
+      retrospective_penalty: 0.015
+      lookup_table_size: 20.0
+      cache_obstacle_heuristic: false
+      debug_visualizations: false
+      use_quadratic_cost_penalty: true
+      downsample_obstacle_heuristic: true
+      allow_primitive_interpolation: true
+      smooth_path: false
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 10.0
+      publish_frequency: 10.0
+      global_frame: "map"
+      robot_base_frame: "base_link"
+      use_sim_time: false
+      robot_radius: 0.12
+      resolution: 0.10
+      track_unknown_space: true
+      always_send_full_costmap: true
+      plugins: ["static_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+        subscribe_to_updates: false
+        map_topic: "/nav2_readonly/map"
+        trinary_costmap: false
+        lethal_cost_threshold: 100
+        unknown_cost_value: -1
+        enabled: true
+
+lifecycle_manager_planner:
+  ros__parameters:
+    use_sim_time: false
+    autostart: true
+    node_names: ["planner_server"]
+    bond_timeout: 0.0

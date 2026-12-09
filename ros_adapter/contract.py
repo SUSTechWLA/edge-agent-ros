@@ -29,7 +29,12 @@ MORPHOLOGIES = {
     "wheeled_differential": {
         "dof": ("vx", "wz"),
         "default_safe_hold": "ZERO_TWIST_LATCH",
-        "description": "差速/阿克曼轮式底盘（平面二维线速度与偏航角速度控制）",
+        "description": "差速轮式底盘（平面二维线速度与偏航角速度控制，支持原地转向）",
+    },
+    "wheeled_ackermann": {
+        "dof": ("vx", "steering_angle"),
+        "default_safe_hold": "ZERO_TWIST_LATCH",
+        "description": "阿克曼前轮转向轮式底盘（受最小转弯半径约束，禁止原地旋转）",
     },
     "quadruped_legged": {
         "dof": ("vx", "vy", "wz", "body_height", "gait"),
@@ -159,6 +164,22 @@ def validate_embodiment_manifest(manifest: dict, *, operating_mode: str | None =
             base_limits[key] = float(val)
     elif operating_mode is not None and operating_mode != "default":
         raise ValueError(f"unknown_operating_mode:{operating_mode}")
+
+    kc = manifest.get("kinematics_constraints")
+    if kc is not None:
+        if not isinstance(kc, dict):
+            raise ValueError("invalid_kinematics_constraints")
+        for num_k in ("wheelbase_m", "track_m", "min_turning_radius_m", "max_steering_angle_rad", "goal_yaw_tolerance_rad"):
+            if num_k in kc and (not _finite(kc[num_k]) or float(kc[num_k]) < 0.0):
+                raise ValueError(f"invalid_kinematics_constraint:{num_k}")
+        for bool_k in ("can_rotate_in_place", "allow_reverse", "require_goal_yaw"):
+            if bool_k in kc and not isinstance(kc[bool_k], bool):
+                raise ValueError(f"invalid_kinematics_constraint:{bool_k}")
+        if morphology == "wheeled_ackermann":
+            if kc.get("can_rotate_in_place") is not False:
+                raise ValueError("ackermann_cannot_rotate_in_place")
+            if not _finite(kc.get("min_turning_radius_m")) or float(kc["min_turning_radius_m"]) <= 0.05:
+                raise ValueError("ackermann_requires_min_turning_radius")
 
     normalized = dict(manifest)
     normalized["active_operating_mode"] = selected_mode

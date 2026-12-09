@@ -1,0 +1,76 @@
+# SDD-097: Optional Read-Only Nav2 Planner Profile (Default OFF)
+#
+# Usage (explicit opt-in ONLY; LingAo default recipe does NOT include this file):
+#   docker compose -f compose/nav2-planner-readonly.yaml --profile nav2-readonly up -d
+# Rollback / disable:
+#   docker compose -f compose/nav2-planner-readonly.yaml --profile nav2-readonly down
+#
+# Strict Read-Only Invariant:
+#   - Only nav2_planner (ComputePathToPose), lifecycle_manager, static map->base_link TF,
+#     and ros_adapter/nav2_readonly_bridge.py are launched.
+#   - ZERO controller_server, bt_navigator, behavior_server, /cmd_vel, or /edge/submit_path.
+
+services:
+  nav2-planner-server:
+    image: ${EDGE_NAV2_PLANNER_IMAGE:-edge-agent-ros/nav2-planner:jazzy}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.nav2-planner
+    profiles: ["nav2-readonly"]
+    restart: unless-stopped
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-77}
+      RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
+    volumes:
+      - ../capabilities/nav2-planner/config/nav2_readonly_planner.yaml:/opt/edge/nav2_readonly_planner.yaml:ro
+    command:
+      - /bin/bash
+      - -lc
+      - |
+        set -e
+        source /opt/ros/$${ROS_DISTRO}/setup.bash
+        ros2 run tf2_ros static_transform_publisher --x 0 --y 0 --z 0 --yaw 0 --pitch 0 --roll 0 --frame-id map --child-frame-id base_link &
+        ros2 run nav2_planner planner_server --ros-args --params-file /opt/edge/nav2_readonly_planner.yaml &
+        PLANNER_PID=$$!
+        ros2 run nav2_lifecycle_manager lifecycle_manager --ros-args -r __node:=lifecycle_manager_planner --params-file /opt/edge/nav2_readonly_planner.yaml &
+        wait $$PLANNER_PID
+    healthcheck:
+      test: ["CMD-SHELL", "source /opt/ros/$$ROS_DISTRO/setup.bash && ros2 action list | grep -q '/compute_path_to_pose'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nav2-readonly-bridge:
+    image: ${EDGE_NAV2_PLANNER_IMAGE:-edge-agent-ros/nav2-planner:jazzy}
+    profiles: ["nav2-readonly"]
+    restart: unless-stopped
+    depends_on:
+      nav2-planner-server:
+        condition: service_healthy
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-77}
+      RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
+      PYTHONPATH: /opt/edge
+      EDGE_NAV2_BRIDGE_HOST: 0.0.0.0
+      EDGE_NAV2_BRIDGE_PORT: "8142"
+      EDGE_NAV2_ACTION_NAME: /compute_path_to_pose
+      EDGE_NAV2_MAP_TOPIC: /nav2_readonly/map
+      EDGE_NAV2_COSTMAP_TOPIC: /global_costmap/costmap
+    ports:
+      - "127.0.0.1:${EDGE_NAV2_BRIDGE_PORT:-8142}:8142"
+    volumes:
+      - ../edge_contracts:/opt/edge/edge_contracts:ro
+      - ../ros_adapter:/opt/edge/ros_adapter:ro
+    command:
+      - /bin/bash
+      - -lc
+      - |
+        set -e
+        source /opt/ros/$${ROS_DISTRO}/setup.bash
+        export PYTHONPATH=/opt/edge:$${PYTHONPATH:-}
+        exec python3 -m ros_adapter.nav2_readonly_bridge --bind 0.0.0.0 --port 8142
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request, json; d=json.loads(urllib.request.urlopen('http://127.0.0.1:8142/health', timeout=2).read()); assert d.get('ready') and d.get('read_only')\""]
+      interval: 5s
+      timeout: 4s
+      retries: 10

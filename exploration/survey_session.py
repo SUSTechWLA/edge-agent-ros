@@ -568,10 +568,21 @@ class Survey:
         binding = validate_entity_binding(body["entity_binding"]) if "entity_binding" in body else None
         if binding and (version != "1.1" or target not in (binding["label"], _bound_query(binding))):
             return self.reply(op, "BLOCKED", "点选的地图实体与试算目标不匹配", evidence={"code":"entity_binding_mismatch"})
+        req_vehicle_profile = body.get("vehicle_profile") or self.config.get("vehicle_profile")
+        req_planner_backend = body.get("planner_backend") or self.config.get("planner_backend")
+        req_planner_id = body.get("planner_id") or self.config.get("planner_id")
+        req_allow_fallback = (
+            body.get("allow_roam_fallback")
+            if "allow_roam_fallback" in body
+            else self.config.get("allow_roam_fallback")
+        )
+        req_goal_yaw = body.get("goal_yaw")
         with self.lock:
             cached = self._preview_receipts.get(op)
             if cached is not None:
-                if cached["place"] != target or cached.get("entity_binding") != binding:
+                if (cached["place"] != target or cached.get("entity_binding") != binding
+                        or cached.get("vehicle_profile") != req_vehicle_profile
+                        or cached.get("planner_backend") != req_planner_backend):
                     raise ValueError("preview_operation_conflict")
                 return deepcopy(cached["reply"])
             sources = self._active_map_source({})
@@ -639,7 +650,7 @@ class Survey:
             context = {"alignment_target":{"ref":ref, "enu_origin":meta.get("enu_origin")}}
             transform = _active_t_map_odom(snap, context)
             live_grid = {**live_grid, "frame":pub_grid.frame, "origin":transform.transform_grid_origin(live_grid["origin"])}
-        route_plan = self.service(probe, ROUTE, dict(
+        route_req = dict(
             published_grid=publication["grid"],
             live_grid=live_grid,
             pose=start_xy,
@@ -653,7 +664,39 @@ class Survey:
             avoid=publication.get("avoid", []),
             execution_mode=self.config.get("execution_mode", "waypoint"),
             rejected=[],
-        ))
+        )
+        if isinstance(publication.get("semantic_layers"), dict):
+            route_req["semantic_layers"] = publication["semantic_layers"]
+            if type(snap.get("stamp")) is int:
+                route_req["stamp_ns"] = snap["stamp"]
+        if any(v is not None for v in (req_vehicle_profile, req_planner_backend, req_planner_id, req_allow_fallback, req_goal_yaw)):
+            start_yaw = float((snap.get("pose") or {}).get("yaw", 0.0))
+            if registered_window:
+                context = {"alignment_target": {"ref": ref, "enu_origin": meta.get("enu_origin")}}
+                t_mo_prev = _active_t_map_odom(snap, context)
+                start_yaw = float(start_yaw + getattr(t_mo_prev, "yaw", 0.0))
+            goal_yaw = float(req_goal_yaw) if req_goal_yaw is not None else (float(goal_pose[2]) if len(goal_pose) >= 3 else 0.0)
+            route_req["map_ref"] = ref
+            route_req["localization"] = {
+                "frame": ref["frame"],
+                "stamp_ns": snap["pose_stamp_ns"],
+                "epoch": str(snap.get("localization_epoch") or snap["pose_stamp_ns"]),
+                "transform_source": "map_odom_tf" if registered_window else "published_map_pose",
+                "fresh": True,
+            }
+            route_req["start_pose"] = [float(start_xy[0]), float(start_xy[1]), start_yaw]
+            route_req["goal_pose"] = [float(goal_xy[0]), float(goal_xy[1]), goal_yaw]
+            route_req["correlation_id"] = op
+            route_req["motion_started"] = False
+            if req_vehicle_profile is not None:
+                route_req["vehicle_profile"] = req_vehicle_profile
+            if req_planner_backend is not None:
+                route_req["planner_backend"] = req_planner_backend
+            if req_planner_id is not None:
+                route_req["planner_id"] = req_planner_id
+            if req_allow_fallback is not None:
+                route_req["allow_roam_fallback"] = bool(req_allow_fallback)
+        route_plan = self.service(probe, ROUTE, route_req)
         pts = route_plan.get("global_path") or route_plan.get("path") or []
         evidence = {
             "mode": "route_preview",
@@ -669,6 +712,12 @@ class Survey:
             "travel_time_reason": "no_verified_route_speed",
             "bindings": probe["bindings"],
         }
+        if isinstance(route_plan.get("planner_receipt"), dict):
+            evidence["planner_receipt"] = route_plan["planner_receipt"]
+        if isinstance(route_plan.get("native_poses"), list):
+            evidence["native_poses"] = route_plan["native_poses"]
+        if req_vehicle_profile is not None:
+            evidence["vehicle_profile"] = req_vehicle_profile
         if route_plan.get("state") not in ("WAYPOINT", "COMPLETE"):
             reply = self.reply(op, "BLOCKED", "当前地图与净空约束下无可行试算路线", evidence=evidence)
             return reply
@@ -678,7 +727,13 @@ class Survey:
                 return self.reply(op, "BLOCKED", "试算期间点选地图修订已改变", evidence={"code":"map_revision_changed"})
             if binding:
                 evidence["entity_binding"] = binding
-            self._preview_receipts[op] = {"place": target, "entity_binding": binding, "reply": deepcopy(reply)}
+            self._preview_receipts[op] = {
+                "place": target,
+                "entity_binding": binding,
+                "vehicle_profile": req_vehicle_profile,
+                "planner_backend": req_planner_backend,
+                "reply": deepcopy(reply),
+            }
             while len(self._preview_receipts) > 64:
                 self._preview_receipts.popitem(last=False)
         return reply
@@ -2206,12 +2261,41 @@ class Survey:
             body["semantic_layers"] = sem_layers
             if type(snap.get("stamp")) is int:
                 body["stamp_ns"] = snap["stamp"]
+        cfg_backend = row.get("planner_backend") or self.config.get("planner_backend")
+        cfg_profile = row.get("vehicle_profile") or self.config.get("vehicle_profile")
+        if cfg_backend is not None or cfg_profile is not None:
+            pose_d = snap.get("pose") or {}
+            px, py = xy(pose_d)
+            pyaw = float(pose_d.get("yaw", 0.0)) if isinstance(pose_d, dict) else 0.0
+            body["start_pose"] = [px, py, pyaw]
+            body["goal_pose"] = [float(row["goal"][0]), float(row["goal"][1]), float(row.get("goal_yaw", 0.0))]
+            if isinstance(row.get("map_ref"), dict):
+                body["map_ref"] = row["map_ref"]
+            body["localization"] = {
+                "frame": str((row.get("loaded") or {}).get("frame") or pose_d.get("frame") or "odom"),
+                "stamp_ns": snap.get("pose_stamp_ns") or snap.get("stamp") or 1,
+                "epoch": str(snap.get("localization_epoch") or snap.get("pose_stamp_ns") or "nav"),
+                "transform_source": "survey_navigation_plan",
+                "fresh": True,
+            }
+            body["correlation_id"] = str(row.get("operation_id") or row.get("task_id") or "")
+            body["motion_started"] = bool(row.get("motion_started") or row.get("active_operation") or row.get("steps"))
+            if cfg_backend is not None:
+                body["planner_backend"] = cfg_backend
+            if cfg_profile is not None:
+                body["vehicle_profile"] = cfg_profile
+            if self.config.get("planner_id") is not None:
+                body["planner_id"] = self.config["planner_id"]
+            if self.config.get("allow_roam_fallback") is not None:
+                body["allow_roam_fallback"] = bool(self.config["allow_roam_fallback"])
         plan = self.service(row, ROUTE, body)
         if "semantic_prior_stale" in plan or "semantic_source_ref" in plan:
             row["last_route_semantic"] = {
                 "stale": plan.get("semantic_prior_stale"),
                 "source_ref": plan.get("semantic_source_ref"),
             }
+        if isinstance(plan.get("planner_receipt"), dict):
+            row["last_planner_receipt"] = plan["planner_receipt"]
         return plan
 
     def resolve_navigation_goal(self, row, snap, source):

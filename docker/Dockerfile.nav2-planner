@@ -1,0 +1,44 @@
+# SDD-097: Minimal Read-Only Nav2 Planner Runtime Image
+# Installs ONLY nav2_planner + NavfnPlanner + SmacPlanner + costmap_2d + lifecycle_manager
+# + CycloneDDS. Deliberately omits nav2_controller, nav2_bt_navigator, nav2_behaviors,
+# and all velocity/motor packages so motion actuation is physically absent in this image.
+
+ARG BASE_IMAGE=ros:jazzy-ros-base
+FROM ${BASE_IMAGE}
+
+ARG ROS_DISTRO=jazzy
+ARG APT_MIRROR=
+ARG ROS_APT_MIRROR=
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    ROS_DISTRO=${ROS_DISTRO} \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN if [ -n "${APT_MIRROR}" ]; then \
+      sed -i "s|http://archive.ubuntu.com/ubuntu|${APT_MIRROR}|g; s|http://security.ubuntu.com/ubuntu|${APT_MIRROR}|g; s|http://ports.ubuntu.com/ubuntu-ports|${APT_MIRROR}|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true; \
+    fi && \
+    if [ -n "${ROS_APT_MIRROR}" ]; then \
+      sed -i "s|http://packages.ros.org/ros2/ubuntu|${ROS_APT_MIRROR}|g; s|^Types: deb deb-src|Types: deb|g; s|^deb-src |# deb-src |g" /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true; \
+    fi && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+      ros-${ROS_DISTRO}-nav2-planner \
+      ros-${ROS_DISTRO}-nav2-navfn-planner \
+      ros-${ROS_DISTRO}-nav2-smac-planner \
+      ros-${ROS_DISTRO}-nav2-costmap-2d \
+      ros-${ROS_DISTRO}-nav2-lifecycle-manager \
+      ros-${ROS_DISTRO}-nav2-msgs \
+      ros-${ROS_DISTRO}-tf2-ros \
+      ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/edge
+COPY edge_contracts /opt/edge/edge_contracts
+COPY ros_adapter /opt/edge/ros_adapter
+COPY navigation /opt/edge/navigation
+COPY exploration /opt/edge/exploration
+COPY capabilities/nav2-planner/config/nav2_readonly_planner.yaml /opt/edge/nav2_readonly_planner.yaml
+
+ENV PYTHONPATH=/opt/edge
+EXPOSE 8142

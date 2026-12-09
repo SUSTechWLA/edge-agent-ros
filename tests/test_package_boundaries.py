@@ -12,7 +12,7 @@ PLUGIN_ROOTS = {"calibration", "collab_eval", "evidence", "exploration", "fronti
 GROUPS = {"examples", "perception", "plugins"}
 LAYERS = {"agent", "console", "edge_contracts", "analysis"}
 SHARED_CODECS = {"perception.spatial_facts", "perception.rgbd", "ros_adapter.contract"}
-SHARED_PLANNING_CODECS = {"grid_corridor", "planner", "route_display", "topological_patrol"}
+SHARED_PLANNING_CODECS = {"ackermann_planner", "grid_corridor", "planner", "route_display", "topological_patrol"}
 ROS_ADAPTER_CONTRACTS = {"guarded_survey", "slam_adapter"}
 PERCEPTION_BRIDGE_MODULES = {
     "manual_hd_map",

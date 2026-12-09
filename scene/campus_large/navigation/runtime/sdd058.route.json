@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "sdd058.route",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "endpoint": "http://survey-route:8138/route",
   "provides": ["planning.survey_route"],
   "requires": []

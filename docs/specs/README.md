@@ -1,6 +1,6 @@
 # SDD 规格总索引
 
-本目录保留当前活跃与核心架构演进规格共 **65 份**；写作模板见 [TEMPLATE.md](TEMPLATE.md)。
+本目录保留当前活跃与核心架构演进规格共 **66 份**；写作模板见 [TEMPLATE.md](TEMPLATE.md)。
 
 ## 活跃核心规格
 
@@ -71,6 +71,7 @@
 | [SDD-094](SDD-094-cpp20-data-plane-safety-shield-and-orchestration-optimization.md) | C++20 数据面收敛、20 Hz SafetyShield 微核与零轮询编排优化 |
 | [SDD-095](SDD-095-prelaunch-safety-parity-oci-hardening-and-console-concurrency.md) | 上车放行前安全准入等价、OCI 发布原子加固与工作台时效并发治理 |
 | [SDD-096](SDD-096-multi-model-collaboration-evaluation-plugin.md) | 多模型协作评测指标插件：事前故障分层、配对证据归因与离线介入策略复算 |
+| [SDD-097](SDD-097-nav2-roam-readonly-planner-fusion-and-ackermann-validation.md) | 第一阶段 Nav2 与 ROAM 只读规划融合及阿克曼异构底盘验证 |
 
 ## 已合并与清理的过渡规格映射（28 份）
 

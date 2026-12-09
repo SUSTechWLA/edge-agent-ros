@@ -1,0 +1,1818 @@
+{
+  "sdd": "SDD-090",
+  "source_commit": "cb019271d40acfc95082f67c0ddc7d70e7c2ab00",
+  "image_id": "sha256:cc9cb45ee56ede624d29fd804e1e4578cbdb623d9bff02c6150fc3610640a714",
+  "current_cpp_build": true,
+  "ui": "chromium",
+  "browser_driver": "known_map_cdp_driver.mjs",
+  "plant": "ROS twist integration with independent production Core, Gateway, Survey and HTTP Agent",
+  "stages": [
+    {
+      "stage": 1,
+      "task_id": "80156e22-264c-47a3-8ae2-22b5e61a2ede",
+      "provider": "local",
+      "tool": "preview_survey_route",
+      "evidence": {
+        "mode": "route_preview",
+        "motion_dispatched": false,
+        "start_pose": {
+          "xy": [
+            -0.25,
+            0.125
+          ],
+          "frame": "odom",
+          "stamp_ns": "1796800766118330188"
+        },
+        "map_ref": {
+          "id": "known-map",
+          "revision": "504aa6abe0d0084fa8143d753dabc3b6e2dc791aaa6afb5ea4ba9b8600852cb9",
+          "frame": "odom",
+          "digest": "504aa6abe0d0084fa8143d753dabc3b6e2dc791aaa6afb5ea4ba9b8600852cb9"
+        },
+        "destination": {
+          "query": "最近的消防栓",
+          "parsed_query": {
+            "raw_text": "最近的消防栓",
+            "explicit_entity_id": null,
+            "category": "fire_hydrant",
+            "scope_building": null,
+            "scope_floor": null,
+            "scope_zone": null,
+            "environment": null,
+            "ocr_code": null,
+            "attributes": [],
+            "policy": "nearest",
+            "robot_pose": [
+              -0.25,
+              0.125
+            ],
+            "unavailable_entity_ids": []
+          },
+          "map_ref": {
+            "id": "known-map",
+            "revision": "504aa6abe0d0084fa8143d753dabc3b6e2dc791aaa6afb5ea4ba9b8600852cb9",
+            "frame": "odom",
+            "digest": "504aa6abe0d0084fa8143d753dabc3b6e2dc791aaa6afb5ea4ba9b8600852cb9"
+          },
+          "llm_used": false,
+          "state": "resolved",
+          "selection_reason": "nearest_requested",
+          "entity_id": "poi-989d0df1b6b6a69e",
+          "name": "消防栓",
+          "category": "fire_hydrant",
+          "ocr_text": null,
+          "building": null,
+          "floor": null,
+          "zone": null,
+          "zone_label": null,
+          "environment": null,
+          "source_kind": "simulation",
+          "evidence_ref": "51447c7bd907736ad4483a64f527b4ffc4f461f2001a3f3652c09bf97da4815e",
+          "observation_sources": [
+            {
+              "evidence_ref": "51447c7bd907736ad4483a64f527b4ffc4f461f2001a3f3652c09bf97da4815e",
+              "source_id": "sim.camera",
+              "source_kind": "simulation",
+              "stamp_s": 20.0
+            },
+            {
+              "evidence_ref": "5df9fffe246282ca1af99f6146ce43452a138676612297166178a75d797d2ff0",
+              "source_id": "sim.camera",
+              "source_kind": "simulation",
+              "stamp_s": 21.0
+            }
+          ],
+          "entrance_pose": [
+            0.3125,
+            0.1875,
+            0.29977607009997964
+          ],
+          "topo_distance_m": 0.566,
+          "topo_connected": false,
+          "candidates": [
+            {
+              "entity_id": "poi-989d0df1b6b6a69e",
+              "name": "消防栓",
+              "category": "fire_hydrant",
+              "ocr_text": null,
+              "building": null,
+              "floor": null,
+              "zone": null,
+              "zone_label": null,
+              "environment": null,
+              "fungible": false,
+              "attributes": [],
+              "anchor": [
+                1.0,
+                0.4
+              ],
+              "entrance_pose": [
+                0.3125,
+                0.1875,
+                0.29977607009997964
+              ],
+              "state": "confirmed",
+              "source_kind": "simulation",
+              "evidence_ref": "51447c7bd907736ad4483a64f527b4ffc4f461f2001a3f3652c09bf97da4815e",
+              "observation_sources": [
+                {
+                  "evidence_ref": "51447c7bd907736ad4483a64f527b4ffc4f461f2001a3f3652c09bf97da4815e",
+                  "source_id": "sim.camera",
+                  "source_kind": "simulation",
+                  "stamp_s": 20.0
+                },
+                {
+                  "evidence_ref": "5df9fffe246282ca1af99f6146ce43452a138676612297166178a75d797d2ff0",
+                  "source_id": "sim.camera",
+                  "source_kind": "simulation",
+                  "stamp_s": 21.0
+                }
+              ],
+              "topo_distance_m": 0.566,
+              "topo_connected": false
+            }
+          ],
+          "fallback_candidates": [
+            {
+              "entity_id": "poi-ad2ddfd8fe752739",
+              "name": "消防栓",
+              "category": "fire_hydrant",
+              "ocr_text": null,
+              "building": null,
+              "floor": null,
+              "zone": null,
+              "zone_label": null,
+              "environment": null,
+              "fungible": false,
+              "attributes": [],
+              "anchor": [
+                3.0,
+                0.4
+              ],
+              "entrance_pose": [
+                2.3125,
+                0.3125,
+                0.1265921272799721
+              ],
+              "state": "confirmed",
+              "source_kind": "simulation",
+              "evidence_ref": "ba60023314a2df96799a3cb722ad7f72fb7774a2e55a421a93ca65c93b1313b5",
+              "observation_sources": [
+                {
+                  "evidence_ref": "ba60023314a2df96799a3cb722ad7f72fb7774a2e55a421a93ca65c93b1313b5",
+                  "source_id": "sim.camera",
+                  "source_kind": "simulation",
+                  "stamp_s": 20.0
+                },
+                {
+                  "evidence_ref": "bc29bafe60e8a2c069e1029039471be4c982f46665711d5fd2e11402bdbd1712",
+                  "source_id": "sim.camera",
+                  "source_kind": "simulation",
+                  "stamp_s": 21.0
+                }
+              ],
+              "topo_distance_m": 2.569,
+              "topo_connected": false
+            }
+          ],
+          "skipped_unavailable_ids": []
+        },
+        "route_state": "WAYPOINT",
+        "planned_path": [
+          [
+            -0.25,
+            0.125
+          ],
+          [
+            0.3125,
+            0.1875
+          ]
+        ],
+        "through_points": [
+          [
+            -0.25,
+            0.125
+          ],
+          [
+            0.3125,
+            0.1875
+          ]
+        ],
+        "planned_length_m": 0.566,
+        "estimated_travel_time_s": null,
+        "travel_time_reason": "no_verified_route_speed",
+        "bindings": {
+          "map.load": {
+            "plugin_id": "sdd058.map-load",
+            "version": "1.0.0",
+            "binding": "8f231bb19090a545cfecf1fc78d54b3e96f9d96dce9b6fbc8ca2ae578fa20b31"
+          },
+          "map.semantic_resolve": {
+            "plugin_id": "sdd058.place-resolve",
+            "version": "1.1.0",
+            "binding": "f85ed60f8d651e0080b3e041cdfd6e964f1793febf636284e8c2194c0e4cfc28"
+          },
+          "planning.survey_route": {
+            "plugin_id": "sdd058.route",
+            "version": "1.8.0",
+            "binding": "0fbf1a8b8edbcb5895923fade5c82c6cf7afebda251761834fa49a15ae4a14ed"
+          }
+        }
+      },
+      "model_requests": 0,
+      "core_motion_submissions": 0
+    },
+    {
+      "stage": 2,
+      "blocked": [
+        {
+          "fault": "missing",
+          "task_id": "f9c379fb-bf87-43c8-b11d-c3c3776650fc",
+          "detail": "缺少新鲜的定位位姿，无法确定试算起点",
+          "code": "pose_unavailable",
+          "sensor_issue": {
+            "sensor": "pose",
+            "reason": "arrival_stale",
+            "arrival_age_s": 1.847770846000003,
+            "limit_s": 1.2
+          }
+        },
+        {
+          "fault": "wrong",
+          "task_id": "5a6f90ab-5405-4454-a150-c2efae8c75be",
+          "detail": "定位坐标系与发布地图未配准，无法确定试算起点",
+          "code": "frame_mismatch",
+          "sensor_issue": {
+            "sensor": "pose",
+            "reason": "frame_mismatch",
+            "frame": "unrelated_frame",
+            "expected_frame": "odom"
+          }
+        }
+      ],
+      "core_motion_submissions": 0
+    },
+    {
+      "stage": 3,
+      "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+      "old_selection": {
+        "entity_id": "poi-91bc0d77b3ab6314",
+        "label": "门",
+        "map_id": "known-map",
+        "map_revision": "504aa6abe0d0084fa8143d753dabc3b6e2dc791aaa6afb5ea4ba9b8600852cb9"
+      },
+      "old_prompt": "前往门 [#poi-91bc0d77b3ab6314]",
+      "blocked_task": "3a1dbd51-f9fa-4b4e-a82b-e70cd41eb9c9",
+      "blocked_detail": "已发布地图修订已改变，请在当前地图重新点选目标",
+      "blocked_code": "map_revision_changed",
+      "blocked_motion_submissions": 0,
+      "accepted_selection": {
+        "entity_id": "poi-ad2ddfd8fe752739",
+        "label": "消防栓",
+        "map_id": "known-map",
+        "map_revision": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be"
+      },
+      "post": {
+        "path": "/agent/tasks",
+        "method": "POST",
+        "body": {
+          "text": "前往消防栓",
+          "id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "entity_binding": {
+            "entity_id": "poi-ad2ddfd8fe752739",
+            "label": "消防栓",
+            "map_id": "known-map",
+            "map_revision": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be"
+          }
+        },
+        "status": 202
+      },
+      "reload_requests": [
+        {
+          "path": "/plugins/manifest.json",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/view-plugins/views.json",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/events?source=journal%3Amap3d&kind=map3d.started&limit=1",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/events?source=journal%3Acamera&kind=camera.started&limit=1",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/events?source=journal%3Argbd&kind=rgbd.started&limit=1",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/state",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/scan-session",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/exploration-mission",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/interactions",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/events?view=changes&limit=5",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/agent/tasks?id=cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "method": "GET",
+          "status": 503
+        },
+        {
+          "path": "/api/campus-mission/views",
+          "method": "GET",
+          "status": 200
+        }
+      ],
+      "recovery_requests": [
+        {
+          "path": "/agent/capabilities",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/agent/tasks?id=cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/state",
+          "method": "GET",
+          "status": 200
+        },
+        {
+          "path": "/api/exploration-mission?task_id=cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "method": "GET"
+        }
+      ],
+      "task_ids": [
+        [
+          "80156e22-264c-47a3-8ae2-22b5e61a2ede",
+          "SUCCEEDED"
+        ],
+        [
+          "f9c379fb-bf87-43c8-b11d-c3c3776650fc",
+          "BLOCKED"
+        ],
+        [
+          "5a6f90ab-5405-4454-a150-c2efae8c75be",
+          "BLOCKED"
+        ],
+        [
+          "3a1dbd51-f9fa-4b4e-a82b-e70cd41eb9c9",
+          "BLOCKED"
+        ],
+        [
+          "016d90d9-40f8-49af-a25a-912302cf8df1",
+          "BLOCKED"
+        ],
+        [
+          "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "WAITING"
+        ]
+      ],
+      "core_missions": [
+        [
+          "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "RUNNING"
+        ]
+      ],
+      "door_clicks": [
+        {
+          "trusted": true,
+          "id": "",
+          "atlas": "landmarks"
+        },
+        {
+          "trusted": true,
+          "id": "",
+          "key": "landmark:poi-91bc0d77b3ab6314"
+        },
+        {
+          "trusted": true,
+          "id": "",
+          "entity_id": "poi-91bc0d77b3ab6314",
+          "revision": "504aa6abe0d0084fa8143d753dabc3b6e2dc791aaa6afb5ea4ba9b8600852cb9"
+        },
+        {
+          "trusted": false,
+          "id": "open-task"
+        }
+      ],
+      "ambiguity_task": "016d90d9-40f8-49af-a25a-912302cf8df1",
+      "candidate_text": "前往消防栓",
+      "hydrant_clicks": [
+        {
+          "trusted": true,
+          "id": "",
+          "entity_id": "poi-ad2ddfd8fe752739"
+        }
+      ],
+      "retyped_input": [
+        {
+          "trusted": true,
+          "text": "前往消防栓"
+        }
+      ]
+    },
+    {
+      "stage": 4,
+      "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+      "readings": {
+        "moving": {
+          "dispatchStatus": "paused",
+          "dispatchText": "已停止派发新步骤",
+          "motionStatus": "moving",
+          "motionText": "底盘正在移动 · 0.350 m/s · 0.080 rad/s · ROS 采样 1796800772.4453366 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s ｜ 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "liveOdometryStatus": "moving",
+          "liveOdometryText": "底盘正在移动 · 0.350 m/s · 0.080 rad/s · ROS 采样 1796800772.4453366 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+          "operationWitnessStatus": "unknown",
+          "operationWitnessText": "停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "operationId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+          "legId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "speedMps": 0.35,
+          "yawRateRadS": 0.08,
+          "stamp": "1796800772.4453366",
+          "stampBasis": "ROS 采样",
+          "activeHolder": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "stopWitness": null,
+          "visible_rows": [
+            "任务派发 · 已停止派发新步骤",
+            "实时里程计 · 底盘正在移动 · 0.350 m/s · 0.080 rad/s · ROS 采样 1796800772.4453366 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+            "原操作回执 · 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1"
+          ]
+        },
+        "instant_zero": {
+          "dispatchStatus": "paused",
+          "dispatchText": "已停止派发新步骤",
+          "motionStatus": "unknown",
+          "motionText": "实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800772.6051393 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s ｜ 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "liveOdometryStatus": "low",
+          "liveOdometryText": "实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800772.6051393 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+          "operationWitnessStatus": "unknown",
+          "operationWitnessText": "停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "operationId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+          "legId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "speedMps": 0,
+          "yawRateRadS": 0,
+          "stamp": "1796800772.6051393",
+          "stampBasis": "ROS 采样",
+          "activeHolder": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "stopWitness": null,
+          "visible_rows": [
+            "任务派发 · 已停止派发新步骤",
+            "实时里程计 · 实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800772.6051393 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+            "原操作回执 · 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1"
+          ]
+        },
+        "core_at_zero": [
+          [
+            "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+            "RUNNING"
+          ]
+        ],
+        "missing_w": {
+          "dispatchStatus": "paused",
+          "dispatchText": "已停止派发新步骤",
+          "motionStatus": "unknown",
+          "motionText": "当前物理运动状态未知，等待新鲜的线速度和角速度 ｜ 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "liveOdometryStatus": "unknown",
+          "liveOdometryText": "当前物理运动状态未知，等待新鲜的线速度和角速度",
+          "operationWitnessStatus": "unknown",
+          "operationWitnessText": "停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "operationId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+          "legId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "speedMps": null,
+          "yawRateRadS": null,
+          "stamp": "",
+          "stampBasis": "ROS 采样",
+          "activeHolder": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "stopWitness": null,
+          "visible_rows": [
+            "任务派发 · 已停止派发新步骤",
+            "实时里程计 · 当前物理运动状态未知，等待新鲜的线速度和角速度",
+            "原操作回执 · 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · 控制权仍被占用 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1"
+          ]
+        },
+        "stale": {
+          "dispatchStatus": "paused",
+          "dispatchText": "已停止派发新步骤",
+          "motionStatus": "unknown",
+          "motionText": "当前物理运动状态未知，等待新鲜的线速度和角速度 ｜ 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "liveOdometryStatus": "unknown",
+          "liveOdometryText": "当前物理运动状态未知，等待新鲜的线速度和角速度",
+          "operationWitnessStatus": "unknown",
+          "operationWitnessText": "停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "operationId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+          "legId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "speedMps": null,
+          "yawRateRadS": null,
+          "stamp": "",
+          "stampBasis": "ROS 采样",
+          "activeHolder": null,
+          "stopWitness": null,
+          "visible_rows": [
+            "任务派发 · 已停止派发新步骤",
+            "实时里程计 · 当前物理运动状态未知，等待新鲜的线速度和角速度",
+            "原操作回执 · 停稳见证未知 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1"
+          ]
+        }
+      },
+      "stop_confirmed": {
+        "dispatchStatus": "paused",
+        "dispatchText": "已停止派发新步骤",
+        "motionStatus": "stopped",
+        "motionText": "实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800774.9183815 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s ｜ 停稳见证已核实 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1 · 1796800774693553710 ns",
+        "liveOdometryStatus": "low",
+        "liveOdometryText": "实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800774.9183815 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+        "operationWitnessStatus": "verified",
+        "operationWitnessText": "停稳见证已核实 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1 · 1796800774693553710 ns",
+        "operationId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+        "legId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+        "speedMps": 0,
+        "yawRateRadS": 0,
+        "stamp": "1796800774.9183815",
+        "stampBasis": "ROS 采样",
+        "activeHolder": null,
+        "stopWitness": {
+          "verified": true,
+          "source": "edge.gateway",
+          "operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "gateway_operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-6",
+          "stamp_ns": "1796800774693553710",
+          "tool_operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+          "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "core_state": "CANCELED",
+          "quiet_samples": 15,
+          "quiet_acquisition_ms": 350,
+          "quiet_arrival_ms": 350,
+          "last_linear_mps": 0,
+          "last_angular_rad_s": 0
+        },
+        "visible_rows": [
+          "任务派发 · 已停止派发新步骤",
+          "实时里程计 · 实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800774.9183815 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+          "原操作回执 · 停稳见证已核实 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1 · cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1 · 1796800774693553710 ns"
+        ]
+      }
+    },
+    {
+      "stage": 5,
+      "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+      "state": "SUCCEEDED",
+      "provider": "skill/semantic_navigation@1.6.0",
+      "binding": {
+        "entity_id": "poi-ad2ddfd8fe752739",
+        "label": "消防栓",
+        "map_id": "known-map",
+        "map_revision": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be"
+      },
+      "destination": {
+        "query": "消防栓 [#poi-ad2ddfd8fe752739]",
+        "parsed_query": {
+          "raw_text": "消防栓 [#poi-ad2ddfd8fe752739]",
+          "explicit_entity_id": "poi-ad2ddfd8fe752739",
+          "category": "fire_hydrant",
+          "scope_building": null,
+          "scope_floor": null,
+          "scope_zone": null,
+          "environment": null,
+          "ocr_code": null,
+          "attributes": [],
+          "policy": "auto",
+          "robot_pose": [
+            -0.25,
+            0.125
+          ],
+          "unavailable_entity_ids": []
+        },
+        "map_ref": {
+          "id": "known-map",
+          "revision": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be",
+          "frame": "odom",
+          "digest": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be"
+        },
+        "llm_used": false,
+        "state": "resolved",
+        "selection_reason": "unique_match",
+        "entity_id": "poi-ad2ddfd8fe752739",
+        "name": "消防栓",
+        "category": "fire_hydrant",
+        "ocr_text": null,
+        "building": null,
+        "floor": null,
+        "zone": null,
+        "zone_label": null,
+        "environment": null,
+        "source_kind": "simulation",
+        "evidence_ref": "ba60023314a2df96799a3cb722ad7f72fb7774a2e55a421a93ca65c93b1313b5",
+        "observation_sources": [
+          {
+            "evidence_ref": "ba60023314a2df96799a3cb722ad7f72fb7774a2e55a421a93ca65c93b1313b5",
+            "source_id": "sim.camera",
+            "source_kind": "simulation",
+            "stamp_s": 20.0
+          },
+          {
+            "evidence_ref": "bc29bafe60e8a2c069e1029039471be4c982f46665711d5fd2e11402bdbd1712",
+            "source_id": "sim.camera",
+            "source_kind": "simulation",
+            "stamp_s": 21.0
+          }
+        ],
+        "entrance_pose": [
+          2.3125,
+          0.3125,
+          0.1265921272799721
+        ],
+        "topo_distance_m": 2.569,
+        "topo_connected": false,
+        "candidates": [
+          {
+            "entity_id": "poi-ad2ddfd8fe752739",
+            "name": "消防栓",
+            "category": "fire_hydrant",
+            "ocr_text": null,
+            "building": null,
+            "floor": null,
+            "zone": null,
+            "zone_label": null,
+            "environment": null,
+            "fungible": false,
+            "attributes": [],
+            "anchor": [
+              3.0,
+              0.4
+            ],
+            "entrance_pose": [
+              2.3125,
+              0.3125,
+              0.1265921272799721
+            ],
+            "state": "confirmed",
+            "source_kind": "simulation",
+            "evidence_ref": "ba60023314a2df96799a3cb722ad7f72fb7774a2e55a421a93ca65c93b1313b5",
+            "observation_sources": [
+              {
+                "evidence_ref": "ba60023314a2df96799a3cb722ad7f72fb7774a2e55a421a93ca65c93b1313b5",
+                "source_id": "sim.camera",
+                "source_kind": "simulation",
+                "stamp_s": 20.0
+              },
+              {
+                "evidence_ref": "bc29bafe60e8a2c069e1029039471be4c982f46665711d5fd2e11402bdbd1712",
+                "source_id": "sim.camera",
+                "source_kind": "simulation",
+                "stamp_s": 21.0
+              }
+            ],
+            "topo_distance_m": 2.569,
+            "topo_connected": false
+          }
+        ],
+        "fallback_candidates": [],
+        "skipped_unavailable_ids": []
+      },
+      "route": {
+        "frame": "odom",
+        "operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+        "points": [
+          [
+            0.14708987403167342,
+            0.1459012545287975
+          ],
+          [
+            0.688442405523755,
+            0.18755094089659813
+          ],
+          [
+            1.2297949370158368,
+            0.22920062726439877
+          ],
+          [
+            1.7711474685079183,
+            0.27085031363219936
+          ],
+          [
+            2.3125,
+            0.3125
+          ]
+        ],
+        "map_ref": {
+          "id": "known-map",
+          "revision": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be",
+          "frame": "odom",
+          "digest": "b3f64f8daa4b8e74e19649b85210135330a3adf93940eb603cc6653f759db8be"
+        }
+      },
+      "entrance": [
+        2.3125,
+        0.3125,
+        0.1265921272799721
+      ],
+      "measured_endpoint": [
+        2.268821131785703,
+        0.30913253319376216
+      ],
+      "error_m": 0.04380848503626917,
+      "gateway_receipts": [
+        {
+          "schema_version": 1,
+          "event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-6",
+          "module": "edge.gateway",
+          "code": "navigation.cancel_requested",
+          "level": "info",
+          "kind": "action.result",
+          "operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1/waypoint/1",
+          "mission_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "trace_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "detail": "cancel requested; stationary odometry confirmed [code:navigation.cancel_requested]",
+          "parent_event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-5",
+          "data": {
+            "front_range_m": 5.0,
+            "scan_stamp_ns": 1796800774693976392,
+            "scan_geometry_valid": true,
+            "forward_gap_rad": 0.05000000074505806,
+            "odom_stamp_ns": 1796800774693553710,
+            "stop_evidence": {
+              "accepted_samples": 80,
+              "quiet_samples": 15,
+              "sample_gaps": 0,
+              "wall_elapsed_ms": 1989,
+              "quiet_acquisition_ms": 350,
+              "quiet_arrival_ms": 350,
+              "last_odom_age_ms": 9,
+              "last_linear_mps": 0.0,
+              "last_angular_rad_s": 0.0
+            }
+          }
+        },
+        {
+          "schema_version": 1,
+          "event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-37",
+          "module": "edge.gateway",
+          "code": "navigation.arrived",
+          "level": "info",
+          "kind": "action.result",
+          "operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2/waypoint/1",
+          "mission_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+          "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+          "trace_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+          "detail": "reached; stationary odometry confirmed [code:navigation.arrived]",
+          "parent_event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-36",
+          "data": {
+            "front_range_m": 5.0,
+            "scan_stamp_ns": 1796800783643745668,
+            "scan_geometry_valid": true,
+            "forward_gap_rad": 0.05000000074505806,
+            "odom_stamp_ns": 1796800783643397917,
+            "stop_evidence": {
+              "accepted_samples": 22,
+              "quiet_samples": 14,
+              "sample_gaps": 0,
+              "wall_elapsed_ms": 549,
+              "quiet_acquisition_ms": 325,
+              "quiet_arrival_ms": 325,
+              "last_odom_age_ms": 10,
+              "last_linear_mps": 0.0,
+              "last_angular_rad_s": 0.0
+            }
+          }
+        }
+      ],
+      "measured_trajectory": [
+        [
+          326.326859786,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          326.501860537,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          326.651863556,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          326.826899638,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          326.976927264,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          327.151814769,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          327.30182444,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          327.451968569,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          327.626974488,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          327.776977602,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          327.92703422,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          328.07705687,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          328.251854719,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          328.426971314,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          328.601863744,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          328.776878507,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          328.951836989,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          329.126920871,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          329.276952625,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          329.42698903,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          329.601924423,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          329.776932203,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          329.927151911,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          330.101894062,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          330.25193244,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          330.426968051,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          330.601898072,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          330.751982057,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          330.901983611,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          331.076892488,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          331.251841672,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          331.426922376,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          331.577031472,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          331.751802901,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          331.901961783,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          332.076970767,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          332.251890256,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          332.42690796,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          332.601768382,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          332.751797597,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          332.901888089,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          333.051987353,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          333.226900845,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          333.401771438,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          333.55180796,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          333.702027147,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          333.852459006,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          334.026848123,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          334.176906203,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          334.326922775,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          334.476984267,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          334.651877506,
+          -0.25,
+          0.125,
+          0.0,
+          0.0
+        ],
+        [
+          334.826953371,
+          -0.24594020169354644,
+          0.12501927862514145,
+          0.06497059854998327,
+          0.1588088140050577
+        ],
+        [
+          335.001804354,
+          -0.2232310704009527,
+          0.12555386183100145,
+          0.17862373749998256,
+          0.10089155035780392
+        ],
+        [
+          335.151958702,
+          -0.1878726181143747,
+          0.12696035737931852,
+          0.2762240636999832,
+          0.0736136842065971
+        ],
+        [
+          335.3270039,
+          -0.1328960128609264,
+          0.12980006899437327,
+          0.32,
+          0.054432715617856266
+        ],
+        [
+          335.501880662,
+          -0.08017038154208107,
+          0.13283216886807164,
+          0.28852218284000064,
+          0.0
+        ],
+        [
+          335.651900309,
+          -0.03931701999041459,
+          0.1351815285495495,
+          0.26151864638000694,
+          0.0
+        ],
+        [
+          335.827072243,
+          0.003267146551809455,
+          0.13763042186319066,
+          0.2299876982600086,
+          0.0
+        ],
+        [
+          336.001801319,
+          0.04025132190899247,
+          0.13975727574097957,
+          0.1985364645800076,
+          0.0
+        ],
+        [
+          336.151842668,
+          0.0676309527918099,
+          0.14133179980574928,
+          0.17152902176000911,
+          0.0
+        ],
+        [
+          336.301859691,
+          0.09096161555030807,
+          0.14267347932354496,
+          0.1445259576200033,
+          0.0
+        ],
+        [
+          336.451880054,
+          0.11024843799747756,
+          0.1437826091801884,
+          0.1175222922800015,
+          0.0
+        ],
+        [
+          336.626937705,
+          0.12764079599913736,
+          0.1447827938186851,
+          0.08601191510000607,
+          0.0
+        ],
+        [
+          336.776951911,
+          0.13816343490336336,
+          0.14538792060985686,
+          0.059009358019999375,
+          0.0
+        ],
+        [
+          336.951896737,
+          0.14532696230152195,
+          0.14579987453010185,
+          0.02751928933999922,
+          0.0
+        ],
+        [
+          337.126933975,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          337.301869769,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          337.451909491,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          337.603146389,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          337.753618652,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          337.926960531,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          338.077215676,
+          0.14708987403167342,
+          0.1459012545287975,
+          0.0,
+          0.0
+        ],
+        [
+          338.251904056,
+          0.1531585431367626,
+          0.1462675718476054,
+          0.08115037449998624,
+          0.035077995896443885
+        ],
+        [
+          338.401920543,
+          0.17382214228376233,
+          0.14760779839429541,
+          0.1786610910499968,
+          0.02506315225155675
+        ],
+        [
+          338.577050957,
+          0.21639244669044796,
+          0.15054178326105036,
+          0.292440415799997,
+          0.018287798435472916
+        ],
+        [
+          338.751815025,
+          0.2718896693712139,
+          0.1545352631406656,
+          0.32,
+          0.012214758919943985
+        ],
+        [
+          338.901943709,
+          0.31979966775053587,
+          0.15808299931677466,
+          0.32,
+          0.008935595906338186
+        ],
+        [
+          339.076973924,
+          0.37565022325308084,
+          0.1623017659075427,
+          0.32,
+          0.006444021748940761
+        ],
+        [
+          339.251845912,
+          0.43144558467042293,
+          0.1665785830478872,
+          0.32,
+          0.004037878119912557
+        ],
+        [
+          339.401869833,
+          0.47931025410050415,
+          0.17028105262997412,
+          0.32,
+          0.0027466593496559178
+        ],
+        [
+          339.552522087,
+          0.5273737837920868,
+          0.1740197553383214,
+          0.32,
+          0.001784069860946849
+        ],
+        [
+          339.726870161,
+          0.582995848504585,
+          0.17836307143453606,
+          0.32,
+          0.0010717242047837818
+        ],
+        [
+          339.876916505,
+          0.6308643092116472,
+          0.18210931952808518,
+          0.32,
+          0.0005495388645123222
+        ],
+        [
+          340.026957062,
+          0.6787306283949474,
+          0.18585919511153481,
+          0.32,
+          0.00017280863776903687
+        ],
+        [
+          340.177059858,
+          0.7266167155887634,
+          0.18961174470407574,
+          0.32,
+          -9.460344692599348e-05
+        ],
+        [
+          340.351884628,
+          0.782389737901262,
+          0.19398128504435164,
+          0.32,
+          -0.0003253805872350787
+        ],
+        [
+          340.526901962,
+          0.8382244280186241,
+          0.19835263033818898,
+          0.32,
+          -0.0004309316450418446
+        ],
+        [
+          340.676962763,
+          0.8860976519994881,
+          0.20209730789559827,
+          0.32,
+          -0.0004947088048964695
+        ],
+        [
+          340.85208986,
+          0.941968017625943,
+          0.20646297545766007,
+          0.32,
+          -0.0005339392132960959
+        ],
+        [
+          341.026991548,
+          0.9977668761120895,
+          0.2108178436558024,
+          0.32,
+          -0.0005394289680526367
+        ],
+        [
+          341.201886043,
+          1.0535638490654136,
+          0.21516728587932502,
+          0.32,
+          -0.000525941872823063
+        ],
+        [
+          341.351962849,
+          1.1014435000412957,
+          0.21889543631774774,
+          0.32,
+          -0.0005056405326392218
+        ],
+        [
+          341.526998988,
+          1.1572863920082808,
+          0.2232390258878287,
+          0.32,
+          -0.0004800497853957475
+        ],
+        [
+          341.701778477,
+          1.213047765328977,
+          0.2275715896441404,
+          0.32,
+          -0.00044126929378838635
+        ],
+        [
+          341.851781227,
+          1.2609046755445208,
+          0.23128650883879343,
+          0.32,
+          -0.00041070776737048005
+        ],
+        [
+          342.001849391,
+          1.3087826858125413,
+          0.2350000793541302,
+          0.32,
+          -0.0003800780476534121
+        ],
+        [
+          342.177530621,
+          1.3648326031362572,
+          0.23934399134184267,
+          0.32,
+          -0.00035007411469634565
+        ],
+        [
+          342.351919916,
+          1.4204705997831557,
+          0.24365257025388048,
+          0.32,
+          -0.00031187172560379615
+        ],
+        [
+          342.526876618,
+          1.4762898618232538,
+          0.24797210451743415,
+          0.32,
+          -0.00028495272252905275
+        ],
+        [
+          342.676921057,
+          1.5241611334462895,
+          0.2516743634480348,
+          0.32,
+          -0.00025968236346707866
+        ],
+        [
+          342.851856633,
+          1.5799740347554985,
+          0.2559884700564682,
+          0.32,
+          -0.00022874237141181362
+        ],
+        [
+          343.026925564,
+          1.635829657040467,
+          0.2603036099588975,
+          0.32,
+          -0.00020755094040819235
+        ],
+        [
+          343.201775497,
+          1.6916155634356012,
+          0.2646113416310389,
+          0.32,
+          -0.00016898077856645629
+        ],
+        [
+          343.351999544,
+          1.7395446806280606,
+          0.26831101581583994,
+          0.32,
+          -0.00012769888806810347
+        ],
+        [
+          343.526967074,
+          1.7953683192313286,
+          0.27261888723385846,
+          0.32,
+          -9.697959899333807e-05
+        ],
+        [
+          343.677013096,
+          1.8432407738088057,
+          0.27631240932299345,
+          0.32,
+          -7.475515042195126e-05
+        ],
+        [
+          343.851901827,
+          1.8990393904422898,
+          0.2806167987792936,
+          0.32,
+          -5.352612997894385e-05
+        ],
+        [
+          344.026845281,
+          1.9548555080183099,
+          0.28492199767150794,
+          0.32,
+          -4.232158640558176e-05
+        ],
+        [
+          344.176851103,
+          2.0027152412757374,
+          0.2886131746967984,
+          0.32,
+          -3.409842304353538e-05
+        ],
+        [
+          344.3317423,
+          2.0513981243991064,
+          0.29236758766156795,
+          0.3065255668844659,
+          -2.8122415064310568e-05
+        ],
+        [
+          344.501907768,
+          2.0971010162418033,
+          0.29589198007708706,
+          0.2443502384247951,
+          -2.2112098793568288e-05
+        ],
+        [
+          344.676903376,
+          2.135861989738399,
+          0.29888089297060416,
+          0.20621260486760207,
+          -1.845596217962264e-05
+        ],
+        [
+          344.851796619,
+          2.1675154024553898,
+          0.3013216298457567,
+          0.1644620894625808,
+          -1.4504192023570561e-05
+        ],
+        [
+          345.001926997,
+          2.190164475162821,
+          0.3030680029085537,
+          0.13878322789199016,
+          -1.2105085414514103e-05
+        ],
+        [
+          345.176882573,
+          2.212174149153281,
+          0.30476503077280664,
+          0.1171301220352275,
+          -1.0104267472040017e-05
+        ],
+        [
+          345.326884657,
+          2.227834355497133,
+          0.3059724649797049,
+          0.09883953952535945,
+          -8.432762364993239e-06
+        ],
+        [
+          345.501994703,
+          2.2430233861207913,
+          0.3071435501322813,
+          0.07883110237563254,
+          -6.627406373221899e-06
+        ],
+        [
+          345.676871119,
+          2.2555181221452463,
+          0.30810688834170824,
+          0.06652430541346833,
+          -5.53133415516771e-06
+        ],
+        [
+          345.826964104,
+          2.263804061062672,
+          0.3087457237574611,
+          0.044864331385690244,
+          0.0
+        ],
+        [
+          346.001799397,
+          2.2684899418561053,
+          0.3091069988935602,
+          0.01339397864569006,
+          0.0
+        ],
+        [
+          346.151929334,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ],
+        [
+          346.301963258,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ],
+        [
+          346.477027797,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ],
+        [
+          346.651810706,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ],
+        [
+          346.801842481,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ],
+        [
+          346.95188417,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ],
+        [
+          347.101973636,
+          2.268821131785703,
+          0.30913253319376216,
+          0.0,
+          0.0
+        ]
+      ],
+      "core_missions": [
+        [
+          "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/1",
+          "CANCELED"
+        ],
+        [
+          "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+          "SUCCEEDED"
+        ]
+      ],
+      "final_witness": {
+        "verified": true,
+        "source": "edge.gateway",
+        "operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+        "gateway_operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2/waypoint/1",
+        "event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-37",
+        "stamp_ns": "1796800783643397917",
+        "tool_operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+        "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+        "core_state": "SUCCEEDED",
+        "quiet_samples": 14,
+        "quiet_acquisition_ms": 325,
+        "quiet_arrival_ms": 325,
+        "last_linear_mps": 0.0,
+        "last_angular_rad_s": 0.0
+      },
+      "ui_motion": {
+        "dispatchStatus": "ended",
+        "dispatchText": "任务已结束",
+        "motionStatus": "stopped",
+        "motionText": "实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800784.5434139 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s ｜ 停稳见证已核实 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2 · cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2/waypoint/1 · 1796800783643397917 ns",
+        "liveOdometryStatus": "low",
+        "liveOdometryText": "实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800784.5434139 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+        "operationWitnessStatus": "verified",
+        "operationWitnessText": "停稳见证已核实 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2 · cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2/waypoint/1 · 1796800783643397917 ns",
+        "operationId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+        "legId": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+        "speedMps": 0,
+        "yawRateRadS": 0,
+        "stamp": "1796800784.5434139",
+        "stampBasis": "ROS 采样",
+        "activeHolder": null,
+        "stopWitness": {
+          "verified": true,
+          "source": "edge.gateway",
+          "operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2",
+          "gateway_operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2/waypoint/1",
+          "event_id": "gateway-947b54ff-8794e5ef-9bfd71dd-32c8106b-37",
+          "stamp_ns": "1796800783643397917",
+          "tool_operation_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1",
+          "task_id": "cc787b24-0fb6-4a14-a210-95d1aa746ac1",
+          "core_state": "SUCCEEDED",
+          "quiet_samples": 14,
+          "quiet_acquisition_ms": 325,
+          "quiet_arrival_ms": 325,
+          "last_linear_mps": 0,
+          "last_angular_rad_s": 0
+        },
+        "visible_rows": [
+          "任务派发 · 任务已结束",
+          "实时里程计 · 实时轮速处于低速阈值内 · 0.000 m/s · 0.000 rad/s · ROS 采样 1796800784.5434139 · 阈值 |v| ≤ 0.02 m/s、|w| ≤ 0.05 rad/s",
+          "原操作回执 · 停稳见证已核实 · 原操作 cc787b24-0fb6-4a14-a210-95d1aa746ac1/step/1 · 运动段 cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2 · cc787b24-0fb6-4a14-a210-95d1aa746ac1/leg/2/waypoint/1 · 1796800783643397917 ns"
+        ]
+      }
+    }
+  ],
+  "native_sha256": {
+    "edge_core/edge_core_node": "dbe30d4761bf35ddda26ef791f8900fb8bb448930f0aa2f873af92bf31357a87",
+    "edge_gateway/edge_gateway_node": "466398335f54f412a95a675f2f23eaf3963faa296baf4991a2153a74c7bac11a"
+  },
+  "browser": "Edg/158.0.4370.45",
+  "result": "PASS",
+  "source_sha256": {
+    "agent/service.py": "136a1b5bdd883c7b7a5e3a5578f7ac0d840f093fb15ccee5362dd589cdfa4824",
+    "agent/planning.py": "5a18d5a8f6146052a51b41643d458bafa0972f9e530d3e7046cab3aefb0faa54",
+    "agent/kernel/ledger.py": "f40cf0094c7caf28c3cecb5c0b1e5d74de862aba856252f603d1562e46d1a3ea",
+    "agent/kernel/worker.py": "ab9e222c24202f76274092d2f3e7cda05106cde8fae1e39696602a0fd6e86fc5",
+    "agent/kernel/task_facts.py": "99fc3067b5c55055aac889924d2a5b62183def3cffa5ef492b68bba28c4d34fd",
+    "edge_contracts/invoke.py": "b860ae6e4b1a0d5b10f34bc9223890d01a30cb1693e2e30c053806df28898e8b",
+    "edge_contracts/descriptor.py": "d67d1e59472fd657287f7353743c49090301e4a0fbcaf6af670f230b046625a3",
+    "edge_contracts/scene_graph.py": "724fa3d28b6f18c385533fb10f67b57a5db25ea92ac09ab77f63f396a198f748",
+    "exploration/survey_session.py": "06c1ec56a5b2312edd5aba30bd68c0aff7ee8a22c5190f1e6789e7154a13308f",
+    "exploration/survey_service.py": "e3c52f70ac5a15cf28a754d0886bab85830a8e1ea6dcd0653f0f19ac04cc92f1",
+    "exploration/survey_semantic.py": "789efe1791793c65d3f55f64e7ba40c4e813deeefe07b44fadf7dd8069ba85fa",
+    "exploration/survey_providers.py": "bfd1430d23c35c985793ec080ad1d671e8b9f8c49e8b4dc3d181ad0a2f5001db",
+    "exploration/survey_ros.py": "41d2fa1a92231610041ced79f2ace961267d09488cf7cb68e9a8a61a8a3e5a44",
+    "console/server/exploration_mission.py": "1c8d8c310ac58dfee613983f49f963e0ceed38b58cc76f2ecdf5d53f8adf31e1",
+    "console/server/main.py": "e828b026f453ddc4e4e06cb52825f0aff06e4c2797e2ede25b470f798a8e876f",
+    "console/server/observer.py": "8f097b2daa1f558fdfc2da4ee64f9ef829d3a57de8dc6d2ea6cfdc2122d9ae43",
+    "console/web/app.js": "457e5e714f5d59abeafb89d1bd184f68bf18bd5ead89dfe6e3524136c4c30a7b",
+    "console/web/task-result-workbench.js": "e27ce5a859d7ed0ee5fb4b6ff2d9a8366c417e12ae0f6675fbdc866397cec3fa",
+    "console/web/index.html": "d4851310a53fdcebd0458cc2991f92805a265b3428bde80143f49667d7bfeef1",
+    "console/web/plugin-host.js": "ed2572f6ee3e5937945ad00be47e3bca2ad1fc15ecb12ef62ccf9f1cc4d823ef",
+    "console/web/plugins/manifest.json": "4486ccabd195017fd47c7cc4fb383a337bc1f3298866b7f437d10e79a4b39ff9",
+    "console/web/cockpit.js": "2a3192b9ee5c376a80190674fcf6d1183651ecf5f53472a081beea9cadff76a7",
+    "edge_contracts/task_presentation.py": "8ca14ea4ace56fe3753ad134267ebef355f3dc674d90afe39d1ab91b360b9b4e",
+    "edge_contracts/core_bridge.py": "05ea1663e156352514bfb9b0e95d06e2cc7a283690851ef3427fabc8f02c72a9",
+    "edge_contracts/skill_workflow.py": "1cbd18dd5b07e24d0cc9d97396ef9fe13d321a50d7558e061a3465aa40187944",
+    "src/edge_core/src/core_node.cpp": "7cbd97b955425e29908567c48e6d6845562781bf9a33ad127df0ffdf4ba99e18",
+    "src/edge_core/src/core_http_bridge.hpp": "ad18eb6e003b56f2bb371c50ad2163307dad5a7d8ffaa23e391d4c2f5ec408f4",
+    "console/web/cockpit-semantics.js": "6dd71c01a26ee392602d01b70e062653da9d497cc488823732d9e600f4b63bf1",
+    "console/web/monitor-roam-atlas.js": "2500229701bb6590c581e0e0dca76c0eb2715a4d1a008533d8b6883141841cfd",
+    "capabilities/hardware-autonomy/tools/navigate-survey-place.json": "9bc482355063e8738149f40872ff6e1dcc826793219dcd3dfc4bf8a6285f801a",
+    "capabilities/hardware-autonomy/tools/preview-survey-place.json": "75aeaf4a9cb42bc88ea40c61180e2bebf6ec57118637e8c0cde84dc2088f237d",
+    "plugins/skills/semantic-navigation.skill.json": "a11b54473bab573bb38f819940b21f8f9d646b96fa0f91940cc2eae929dfbd70",
+    "tests/system/known_map_cdp_driver.mjs": "c5721738a2d2fdd76ba21f8254fb420aa114f8cc0a158e97185693322492730d",
+    "tests/system/known_map_site.py": "0cd136625eba83e187c636d9985d60978eb9adaa70151374d17ea24838a7b977",
+    "tests/system/known_map_acceptance.py": "10a938efc8cf14457bcd1fda2ab5c4bfd666b2d5836078f4b32d211eab2cf105",
+    "tests/system/chromium_cdp.mjs": "395a1cf54c192eb3d0ec91d1085682c0eabe3e446fcaf551d13b6c367a323e7f"
+  }
+}

@@ -1,13 +1,43 @@
-"""Read-only route to a verified map target with live clearance admission."""
+"""Read-only route to a verified map target with live clearance admission (ROAM + optional Nav2)."""
+import json
 import math
+import os
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
+from edge_contracts.nav2_planner import (
+    NAV2_BACKEND_ID,
+    ROAM_BACKEND_ID,
+    ROAM_BACKEND_VERSION,
+    build_nav2_costmap_2d,
+    build_planner_receipt,
+    check_planner_capability,
+    validate_candidate_path,
+    validate_planner_request_context,
+    wrap_angle,
+)
 from edge_contracts.navigation import NavigationError
 from edge_contracts.occupancy import clamp_negative_cells_to_free, finite, grid_cells_view
 from edge_contracts.semantic_costmap import conditional_preference_cost, validate_semantic_layers
 from exploration.survey_strategy import validate_avoid_regions, xy
+from navigation.ackermann_planner import plan_ackermann_se2
 from navigation.grid_corridor import route_admission, segment_admitted
 from navigation.planner import _shortest_path
 from navigation.route_display import rounded_route
+
+_EXTENDED_KEYS = (
+    "planner_backend",
+    "planner_id",
+    "map_ref",
+    "expected_map_revision",
+    "localization",
+    "vehicle_profile",
+    "start_pose",
+    "goal_pose",
+    "allow_roam_fallback",
+    "correlation_id",
+)
 
 
 def clearance_distances(grid, published, preferred, live_grid=None):
@@ -232,7 +262,531 @@ def _smooth_continuous_points(full, grid, admitted, horizon, rejected, gaps=None
     return through_points(full, grid, admitted, horizon, rejected, gaps, preferred, departure)
 
 
+def _xy_to_se2(points, start_pose, goal_pose):
+    if not points:
+        return []
+    out = []
+    n = len(points)
+    for i, pt in enumerate(points):
+        if len(pt) >= 3:
+            out.append([float(pt[0]), float(pt[1]), wrap_angle(float(pt[2]))])
+            continue
+        if i == 0 and len(start_pose) >= 3:
+            ang = float(start_pose[2])
+        elif i == n - 1 and len(goal_pose) >= 3:
+            ang = float(goal_pose[2])
+        elif i + 1 < n:
+            ang = math.atan2(points[i + 1][1] - pt[1], points[i + 1][0] - pt[0])
+        else:
+            ang = math.atan2(pt[1] - points[i - 1][1], pt[0] - points[i - 1][0])
+        out.append([float(pt[0]), float(pt[1]), wrap_angle(ang)])
+    return out
+
+
+def _call_nav2_readonly_http(url, payload, timeout_s):
+    raw = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    req = Request(
+        url.rstrip("/") + "/plan",
+        data=raw,
+        headers={"Content-Type": "application/json; charset=utf-8", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=max(0.2, float(timeout_s) + 0.5)) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except TimeoutError:
+        return {"ok": False, "error_code": "planner.backend_timeout", "backend_id": NAV2_BACKEND_ID}
+    except HTTPError as err:
+        try:
+            body = json.loads(err.read().decode("utf-8"))
+            if isinstance(body, dict) and body.get("error_code"):
+                return body
+        except Exception:
+            pass
+        return {"ok": False, "error_code": "planner.backend_unavailable", "backend_id": NAV2_BACKEND_ID}
+    except (URLError, OSError, ValueError) as exc:
+        if "timed out" in str(exc).lower():
+            return {"ok": False, "error_code": "planner.backend_timeout", "backend_id": NAV2_BACKEND_ID}
+        return {"ok": False, "error_code": "planner.backend_unavailable", "backend_id": NAV2_BACKEND_ID}
+
+
+def _compress_candidate_for_horizon(native_poses, grid, safe, horizon, rejected, *, continuous):
+    """Subdivide or compress an already-validated candidate path while honoring max_step horizon."""
+    xy_pts = [[p[0], p[1]] for p in native_poses]
+    if len(xy_pts) < 2:
+        return []
+    if continuous:
+        # Subdivide any chord longer than horizon and ensure <= 256 waypoints
+        max_chord = max(0.15, horizon * 0.96)
+        dense = [xy_pts[0]]
+        for a, b in zip(xy_pts, xy_pts[1:]):
+            d = math.dist(a, b)
+            if d <= 1e-6:
+                continue
+            steps = max(1, math.ceil(d / max_chord))
+            for k in range(1, steps + 1):
+                t = k / steps
+                pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] if k < steps else list(b)
+                if math.dist(dense[-1], pt) > 1e-6:
+                    dense.append(pt)
+        if len(dense) > 256:
+            # Uniformly stride down while strictly checking segment_admitted
+            stride = max(2, math.ceil(len(dense) / 250))
+            reduced = dense[::stride]
+            if reduced[-1] != dense[-1]:
+                reduced.append(dense[-1])
+            if all(math.dist(a, b) <= horizon + 1e-6 and segment_admitted(a, b, grid, safe) for a, b in zip(reduced, reduced[1:])):
+                dense = reduced
+            else:
+                dense = through_points(xy_pts, grid, safe, horizon, rejected)
+        return dense
+    return xy_pts
+
+
+def _route_extended(request):
+    t0 = time.perf_counter()
+    env_backend = os.environ.get("EDGE_ROUTE_PLANNER_BACKEND", "roam").strip().lower()
+    req = dict(request)
+    if "planner_backend" not in req and env_backend in ("roam", "nav2"):
+        req["planner_backend"] = env_backend
+
+    try:
+        ctx = validate_planner_request_context(req)
+    except ValueError as exc:
+        code = str(exc)
+        receipt = build_planner_receipt(
+            backend_id=NAV2_BACKEND_ID if req.get("planner_backend") == "nav2" else ROAM_BACKEND_ID,
+            backend_version=ROAM_BACKEND_VERSION,
+            planner_id=str(req.get("planner_id") or "default"),
+            correlation_id=str(req.get("correlation_id") or ""),
+            map_ref=dict(req.get("map_ref") or {}),
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            backend_error_code=code,
+            vehicle_profile_id=str(
+                (req.get("vehicle_profile") or {}).get("profile_id", "lingao_wheeled")
+                if isinstance(req.get("vehicle_profile"), dict)
+                else (req.get("vehicle_profile") or "lingao_wheeled")
+            ),
+        )
+        return {"state": "PARTIAL", "reason": code, "planner_receipt": receipt}
+
+    prof = ctx["vehicle_profile"]
+    start_pose = ctx["start_pose"]
+    goal_pose = ctx["goal_pose"]
+    allow_window = bool(req.get("allow_live_window", False))
+    observed_prefix = bool(req.get("observed_prefix") and req.get("execution_mode") == "continuous_path")
+    deferred = validate_avoid_regions(req.get("avoid", []))
+    eff_radius = max(float(req["footprint_radius"]), float(prof["footprint_radius_m"]))
+    pub_n = int(req["published_grid"]["width"]) * int(req["published_grid"]["height"])
+    sem = (
+        validate_semantic_layers(req["semantic_layers"], pub_n, now_ns=req.get("stamp_ns"))
+        if "semantic_layers" in req and req["semantic_layers"] is not None
+        else None
+    )
+    # Apply profile min_steppable monotonically on top of semantic layer
+    if sem is not None and not sem["stale"]:
+        sem = {**sem, "min_steppable": max(float(sem.get("min_steppable", 0.0)), float(prof.get("min_steppable", 0.0)))}
+
+    ref_live = clamp_negative_cells_to_free(req["live_grid"]) if observed_prefix else req["live_grid"]
+    ref_outside_free = allow_window if observed_prefix else bool(req.get("_outside_live_free", False))
+    ref_grid, ref_safe = route_admission(
+        req["published_grid"],
+        ref_live,
+        req["bounds"],
+        eff_radius,
+        deferred,
+        semantic=sem,
+        allow_live_window=allow_window,
+        outside_live_free=ref_outside_free,
+    )
+
+    def _finish_with_observed_prefix(base_res, native_poses, validation, *, backend_id, backend_version,
+                                     planner_id, costmap_digest=None, loaded_map_digest=None,
+                                     fallback_used=False, fallback_from=None, backend_error_code=None):
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        receipt = build_planner_receipt(
+            backend_id=backend_id,
+            backend_version=backend_version,
+            planner_id=planner_id,
+            correlation_id=ctx["correlation_id"],
+            map_ref=ctx["map_ref"],
+            elapsed_ms=elapsed_ms,
+            native_poses=native_poses,
+            validation=validation,
+            costmap_digest=costmap_digest,
+            loaded_map_digest=loaded_map_digest,
+            fallback_used=fallback_used,
+            fallback_from=fallback_from,
+            backend_error_code=backend_error_code,
+            vehicle_profile_id=prof["profile_id"],
+        )
+        if base_res["state"] not in ("WAYPOINT", "COMPLETE"):
+            return {**base_res, "planner_receipt": receipt}
+
+        if not observed_prefix:
+            return {**base_res, "native_poses": native_poses, "planner_receipt": receipt}
+
+        # Enforce live observed clearance on the dispatchable prefix (global_path kept separate!)
+        live_grid_obj, live_safe = route_admission(
+            req["published_grid"],
+            req["live_grid"],
+            req["bounds"],
+            eff_radius,
+            deferred,
+            semantic=sem,
+            allow_live_window=allow_window,
+            outside_live_free=False,
+        )
+        if base_res["state"] == "COMPLETE":
+            if live_safe(live_grid_obj.index(start_pose[:2])) and live_safe(live_grid_obj.index(goal_pose[:2])):
+                return {**base_res, "native_poses": native_poses, "planner_receipt": receipt}
+            return {"state": "PARTIAL", "reason": "endpoint_without_live_clearance", "planner_receipt": receipt}
+
+        full_pts = base_res.get("through_points") or base_res.get("path") or []
+        prefix = [full_pts[0]] if full_pts else []
+        for a, b in zip(full_pts, full_pts[1:]):
+            if not segment_admitted(a, b, live_grid_obj, live_safe):
+                break
+            prefix.append(b)
+        if len(prefix) < 2:
+            return {
+                "state": "PARTIAL",
+                "reason": "no_observed_departure",
+                "global_path": full_pts,
+                "native_poses": native_poses,
+                "planner_receipt": receipt,
+            }
+        return {
+            **base_res,
+            "through_points": prefix,
+            "global_path": full_pts,
+            "path": prefix,
+            "native_poses": native_poses,
+            "route_curve": rounded_route(prefix, live_grid_obj, live_safe),
+            "planner_receipt": receipt,
+        }
+
+    def _run_roam(*, fallback_used=False, fallback_from=None, backend_error_code=None):
+        is_ackermann = not prof["can_rotate_in_place"] or float(prof["min_turning_radius_m"]) > 0.05
+        if is_ackermann:
+            if not ref_safe(ref_grid.index(start_pose[:2])) or not ref_safe(ref_grid.index(goal_pose[:2])):
+                return _finish_with_observed_prefix(
+                    {"state": "PARTIAL", "reason": "endpoint_without_clearance"},
+                    [],
+                    None,
+                    backend_id=ROAM_BACKEND_ID,
+                    backend_version=ROAM_BACKEND_VERSION,
+                    planner_id="roam_ackermann_se2",
+                    fallback_used=fallback_used,
+                    fallback_from=fallback_from,
+                    backend_error_code=backend_error_code,
+                )
+            if math.dist(start_pose[:2], goal_pose[:2]) <= 0.12 and abs(wrap_angle(start_pose[2] - goal_pose[2])) <= prof["goal_yaw_tolerance_rad"]:
+                return _finish_with_observed_prefix(
+                    {"state": "COMPLETE", "path": [start_pose[:2]], "reason": "at_target"},
+                    [start_pose],
+                    None,
+                    backend_id=ROAM_BACKEND_ID,
+                    backend_version=ROAM_BACKEND_VERSION,
+                    planner_id="roam_ackermann_se2",
+                    fallback_used=fallback_used,
+                    fallback_from=fallback_from,
+                    backend_error_code=backend_error_code,
+                )
+            sem_active = sem is not None and not sem["stale"]
+            robot_pref = sem["preferred"][ref_grid.index(start_pose[:2])] if sem_active else 0.5
+            def _cell_cost(idx):
+                if not sem_active:
+                    return 1.0
+                return conditional_preference_cost(
+                    risk=sem["risk"][idx],
+                    preferred=sem["preferred"][idx],
+                    robot_preferred=robot_pref,
+                    steppable=sem["steppable"][idx] if "steppable" in sem else 1.0,
+                    risk_weight=sem["risk_weight"],
+                    pref_weight=sem["pref_weight"],
+                    steppable_weight=sem.get("steppable_weight", 0.0),
+                )
+            se2 = plan_ackermann_se2(ref_grid, ref_safe, start_pose, goal_pose, prof, cost_fn=_cell_cost)
+            if se2 is None:
+                return _finish_with_observed_prefix(
+                    {"state": "PARTIAL", "reason": "no_path"},
+                    [],
+                    None,
+                    backend_id=ROAM_BACKEND_ID,
+                    backend_version=ROAM_BACKEND_VERSION,
+                    planner_id="roam_ackermann_se2",
+                    fallback_used=fallback_used,
+                    fallback_from=fallback_from,
+                    backend_error_code=backend_error_code,
+                )
+            val = validate_candidate_path(
+                se2,
+                published_grid=req["published_grid"],
+                live_grid=ref_live,
+                bounds=req["bounds"],
+                vehicle_profile=prof,
+                start_pose=start_pose,
+                goal_pose=goal_pose,
+                avoid=deferred,
+                semantic=sem,
+                allow_live_window=allow_window,
+                outside_live_free=ref_outside_free,
+                expected_frame=ref_grid.frame,
+                path_frame=ref_grid.frame,
+            )
+            if not val["admitted"]:
+                return _finish_with_observed_prefix(
+                    {"state": "PARTIAL", "reason": val["reject_codes"][0]},
+                    se2,
+                    val,
+                    backend_id=ROAM_BACKEND_ID,
+                    backend_version=ROAM_BACKEND_VERSION,
+                    planner_id="roam_ackermann_se2",
+                    fallback_used=fallback_used,
+                    fallback_from=fallback_from,
+                    backend_error_code=backend_error_code,
+                )
+            pts = _compress_candidate_for_horizon(
+                se2, ref_grid, ref_safe, req["max_step"], req.get("rejected", []),
+                continuous=req.get("execution_mode") == "continuous_path",
+            )
+            res = {
+                "state": "WAYPOINT",
+                "reason": "roam_ackermann_se2_route",
+                "goal": pts[min(1, len(pts) - 1)],
+                "through_points": pts,
+                "path": pts,
+                "global_path": pts,
+                "frame": ref_grid.frame,
+            }
+            return _finish_with_observed_prefix(
+                res, se2, val,
+                backend_id=ROAM_BACKEND_ID,
+                backend_version=ROAM_BACKEND_VERSION,
+                planner_id="roam_ackermann_se2",
+                fallback_used=fallback_used,
+                fallback_from=fallback_from,
+                backend_error_code=backend_error_code,
+            )
+
+        # Differential / holonomic ROAM path (exact legacy planner)
+        roam_req = {
+            **req,
+            "pose": start_pose[:2],
+            "goal": goal_pose[:2],
+            "footprint_radius": eff_radius,
+            "live_grid": ref_live,
+            "_outside_live_free": ref_outside_free,
+        }
+        if sem is not None:
+            roam_req["semantic_layers"] = {**req["semantic_layers"], "min_steppable": sem.get("min_steppable", 0.0)}
+        roam_res = plan_route(roam_req)
+        pts = roam_res.get("through_points") or roam_res.get("path") or []
+        se2 = _xy_to_se2(pts, start_pose, goal_pose)
+        val = (
+            validate_candidate_path(
+                se2,
+                published_grid=req["published_grid"],
+                live_grid=ref_live,
+                bounds=req["bounds"],
+                vehicle_profile=prof,
+                start_pose=start_pose,
+                goal_pose=goal_pose,
+                avoid=deferred,
+                semantic=sem,
+                allow_live_window=allow_window,
+                outside_live_free=ref_outside_free,
+                expected_frame=ref_grid.frame,
+                path_frame=roam_res.get("frame") or ref_grid.frame,
+            )
+            if roam_res["state"] == "WAYPOINT" and len(se2) >= 2
+            else None
+        )
+        return _finish_with_observed_prefix(
+            roam_res,
+            se2,
+            val,
+            backend_id=ROAM_BACKEND_ID,
+            backend_version=ROAM_BACKEND_VERSION,
+            planner_id="roam_astar",
+            fallback_used=fallback_used,
+            fallback_from=fallback_from,
+            backend_error_code=backend_error_code,
+        )
+
+    if ctx["backend"] == "roam":
+        return _run_roam()
+
+    # Nav2 read-only backend path
+    planner_id = ctx["planner_id"]
+    cap_ok, cap_err = check_planner_capability(planner_id, prof)
+    if not cap_ok:
+        return _finish_with_observed_prefix(
+            {"state": "PARTIAL", "reason": cap_err},
+            [],
+            None,
+            backend_id=NAV2_BACKEND_ID,
+            backend_version="nav2-readonly",
+            planner_id=planner_id,
+            backend_error_code=cap_err,
+        )
+
+    if not ref_safe(ref_grid.index(start_pose[:2])) or not ref_safe(ref_grid.index(goal_pose[:2])):
+        return _finish_with_observed_prefix(
+            {"state": "PARTIAL", "reason": "endpoint_without_clearance"},
+            [],
+            None,
+            backend_id=NAV2_BACKEND_ID,
+            backend_version="nav2-readonly",
+            planner_id=planner_id,
+            backend_error_code="endpoint_without_clearance",
+        )
+
+    if math.dist(start_pose[:2], goal_pose[:2]) <= 0.085 and (
+        not prof["require_goal_yaw"] or abs(wrap_angle(start_pose[2] - goal_pose[2])) <= prof["goal_yaw_tolerance_rad"]
+    ):
+        return _finish_with_observed_prefix(
+            {"state": "COMPLETE", "path": [start_pose[:2]], "reason": "at_target"},
+            [start_pose],
+            None,
+            backend_id=NAV2_BACKEND_ID,
+            backend_version="nav2-readonly",
+            planner_id=planner_id,
+        )
+
+    costmap_2d = build_nav2_costmap_2d(
+        req["published_grid"],
+        ref_live,
+        req["bounds"],
+        eff_radius,
+        deferred,
+        semantic=sem,
+        vehicle_profile=prof,
+        allow_live_window=allow_window,
+        outside_live_free=ref_outside_free,
+        map_id=ctx["map_ref"]["id"],
+        map_revision=ctx["map_ref"]["revision"],
+    )
+
+    nav2_payload = {
+        "planner_id": planner_id,
+        "start_pose": start_pose,
+        "goal_pose": goal_pose,
+        "map_ref": ctx["map_ref"],
+        "costmap_2d": costmap_2d,
+        "vehicle_profile": prof,
+        "timeout_s": ctx["timeout_s"],
+        "correlation_id": ctx["correlation_id"],
+    }
+
+    injected = req.get("_nav2_client")
+    nav2_url = str(req.get("nav2_planner_url") or os.environ.get("EDGE_NAV2_PLANNER_URL") or "").strip()
+    if callable(injected):
+        resp = injected(nav2_payload)
+    elif nav2_url:
+        resp = _call_nav2_readonly_http(nav2_url, nav2_payload, ctx["timeout_s"])
+    else:
+        resp = {"ok": False, "error_code": "planner.backend_unavailable", "backend_id": NAV2_BACKEND_ID}
+
+    backend_ver = str((resp or {}).get("backend_version") or "nav2-readonly")
+    loaded_map_digest = (resp or {}).get("loaded_map_digest")
+    loaded_cm_digest = (resp or {}).get("loaded_costmap_digest")
+
+    def _maybe_fallback(err_code, native_poses=None, validation=None, *, allow_fallback=True):
+        if allow_fallback and ctx["allow_roam_fallback"] and not ctx["motion_started"]:
+            return _run_roam(
+                fallback_used=True,
+                fallback_from=NAV2_BACKEND_ID,
+                backend_error_code=err_code,
+            )
+        return _finish_with_observed_prefix(
+            {"state": "PARTIAL", "reason": err_code},
+            native_poses or [],
+            validation,
+            backend_id=NAV2_BACKEND_ID,
+            backend_version=backend_ver,
+            planner_id=planner_id,
+            costmap_digest=costmap_2d["costmap_digest"],
+            loaded_map_digest=loaded_map_digest,
+            backend_error_code=err_code,
+        )
+
+    if not isinstance(resp, dict) or not resp.get("ok"):
+        err_code = str((resp or {}).get("error_code") or "planner.backend_unavailable")
+        # Map digest mismatch or capability errors are safety/contract failures -> do not silently mask if map mismatch
+        can_fb = err_code in ("planner.backend_unavailable", "planner.backend_timeout", "planner.goal_rejected")
+        return _maybe_fallback(err_code, allow_fallback=can_fb)
+
+    # Strictly verify Nav2's actually loaded map digest matches the published map digest
+    if loaded_map_digest != costmap_2d["map_digest"]:
+        return _maybe_fallback("planner.map_digest_mismatch", allow_fallback=False)
+    if loaded_cm_digest is not None and loaded_cm_digest != costmap_2d["costmap_digest"]:
+        return _maybe_fallback("planner.costmap_digest_mismatch", allow_fallback=False)
+
+    native_poses = resp.get("native_poses") or []
+    val = validate_candidate_path(
+        native_poses,
+        published_grid=req["published_grid"],
+        live_grid=ref_live,
+        bounds=req["bounds"],
+        vehicle_profile=prof,
+        start_pose=start_pose,
+        goal_pose=goal_pose,
+        avoid=deferred,
+        semantic=sem,
+        allow_live_window=allow_window,
+        outside_live_free=ref_outside_free,
+        expected_frame=ref_grid.frame,
+        path_frame=resp.get("frame") or ref_grid.frame,
+    )
+    if not val["admitted"]:
+        err_code = val["reject_codes"][0] if val["reject_codes"] else "planner.candidate_rejected"
+        return _maybe_fallback(err_code, native_poses=native_poses, validation=val, allow_fallback=True)
+
+    # Verify every segment under Survey's own route_admission + segment_admitted
+    pts = _compress_candidate_for_horizon(
+        native_poses,
+        ref_grid,
+        ref_safe,
+        req["max_step"],
+        req.get("rejected", []),
+        continuous=req.get("execution_mode") == "continuous_path",
+    )
+    if len(pts) < 2 or not all(segment_admitted(a, b, ref_grid, ref_safe) for a, b in zip(pts, pts[1:])):
+        return _maybe_fallback(
+            "planner.segment_admission_failed",
+            native_poses=native_poses,
+            validation=val,
+            allow_fallback=True,
+        )
+
+    out = {
+        "state": "WAYPOINT",
+        "reason": "nav2_readonly_route",
+        "goal": pts[min(1, len(pts) - 1)],
+        "through_points": pts,
+        "path": pts,
+        "global_path": pts,
+        "route_curve": rounded_route(pts, ref_grid, ref_safe),
+        "frame": ref_grid.frame,
+    }
+    return _finish_with_observed_prefix(
+        out,
+        native_poses,
+        val,
+        backend_id=NAV2_BACKEND_ID,
+        backend_version=backend_ver,
+        planner_id=planner_id,
+        costmap_digest=costmap_2d["costmap_digest"],
+        loaded_map_digest=loaded_map_digest,
+    )
+
+
 def route(request):
+    env_backend = os.environ.get("EDGE_ROUTE_PLANNER_BACKEND", "roam").strip().lower()
+    if env_backend == "nav2" or any(k in request for k in _EXTENDED_KEYS):
+        return _route_extended(request)
     allow_window = bool(request.get("allow_live_window", False))
     if request.get("observed_prefix") and request.get("execution_mode") == "continuous_path":
         live = request["live_grid"]

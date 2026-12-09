@@ -41,9 +41,9 @@ class QuadrupedDummyAdapter(BaseRosControlAdapter):
 
 
 class RosControlAdapterTests(unittest.TestCase):
-    def test_all_five_heterogeneous_manifests_validate_cleanly(self):
+    def test_all_heterogeneous_manifests_validate_cleanly(self):
         files = sorted(MANIFEST_DIR.glob("*.json"))
-        self.assertEqual(len(files), 5)
+        self.assertEqual(len(files), len(MORPHOLOGIES))
         seen_morphologies = set()
         for path in files:
             manifest = load_embodiment_manifest(path)
