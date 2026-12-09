@@ -8,6 +8,36 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
+MAX_NEW_TRACKED_ARTIFACT_BYTES = 5 * 1024 * 1024
+MAX_NEW_TRACKED_MEDIA_ARCHIVE_BYTES = 2 * 1024 * 1024
+MEDIA_OR_ARCHIVE_SUFFIXES = (".mp4", ".mov", ".avi", ".mkv", ".zip", ".tar", ".gz", ".tgz", ".las")
+LEGACY_OVERSIZED_ARTIFACTS = frozenset({
+    "artifacts/verification/campus-continuous-20261124/campus-navigation.mp4",
+    "artifacts/verification/campus-long-navigation-20261124/campus-terrace-navigation.mp4",
+    "artifacts/verification/campus-phase1-20261124/campus-navigation.mp4",
+    "artifacts/verification/fixed-rover-gazebo-20261125/fifth-run/workbench-timelapse.mp4",
+    "artifacts/verification/fixed-rover-gazebo-20261125/joint-intrinsics-nov26/workbench-joint-calibration.mp4",
+    "artifacts/verification/fixed-rover-gazebo-20261125/mobile-joint-nov26-r9/gazebo-mobile-joint-calibration.mp4",
+    "artifacts/verification/fixed-rover-gazebo-20261125/mobile-joint-nov26-r9/workbench-mobile-joint-calibration.mp4",
+    "artifacts/verification/four-hole-dds-20261125/gazebo-dds-navigation.mp4",
+    "artifacts/verification/four-hole-dds-20261125/observations.zip",
+    "artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4",
+    "artifacts/verification/recording-showcase/mission-01/recording-export.zip",
+    "artifacts/verification/sdd058-office-20261124/office-exploration.mp4",
+    "artifacts/verification/sdd064-campus-long-horizon-20261127/campus-long-horizon-showcase.mp4",
+    "artifacts/verification/sdd065-fastlivo2-rtk-20261127/fastlivo2-rtk-showcase.mp4",
+    "artifacts/verification/sdd066-llm-topological-patrol-20261127/stadium-loop-showcase.mp4",
+    "artifacts/verification/sdd066-llm-topological-patrol-20261127/teaching-loop-showcase.mp4",
+    "artifacts/verification/sdd067-autocal-explore-nav-20261128/autonomy-closed-loop-promo.mp4",
+    "artifacts/verification/sdd067-ros-control-adapter-20261127/autonomous-closed-loop-showcase.mp4",
+    "artifacts/verification/sdd077-orin-nx-real-field-20261203/sdd077-3d-rgb-aerial.png",
+    "artifacts/verification/sdd077-orin-nx-real-field-20261203/sdd077-real-field-3d-rgb-experiment.mp4",
+    "artifacts/verification/sdd077-orin-nx-real-field-20261203/sdd077-real-field-experiment.mp4",
+    "artifacts/verification/sdd077-orin-nx-real-field-20261203/sustech-field-sample.las",
+    "artifacts/verification/sdd082-outdoor-semantic-nl-20261204/sdd082-outdoor-semantic-mapping-and-nl-nav-2d.mp4",
+    "artifacts/verification/unknown-campus/mission-02/recording-export.zip",
+})
+
 
 class DocumentContract(unittest.TestCase):
     def test_run_outputs_and_published_verification_files(self):
@@ -34,6 +64,22 @@ class DocumentContract(unittest.TestCase):
                      root+"20261117-031532-ae63c8/private.log","artifacts/images/export.tar",
                      ".ci-results/system/runs/new-run/summary.json"):
             self.assertTrue(ignored(path),path)
+        oversized = []
+        for path in published:
+            if path in LEGACY_OVERSIZED_ARTIFACTS:
+                continue
+            full = ROOT / path
+            if not full.is_file():
+                continue
+            size = full.stat().st_size
+            limit = (
+                MAX_NEW_TRACKED_MEDIA_ARCHIVE_BYTES
+                if path.lower().endswith(MEDIA_OR_ARCHIVE_SUFFIXES)
+                else MAX_NEW_TRACKED_ARTIFACT_BYTES
+            )
+            if size > limit:
+                oversized.append(f"{path} ({size} bytes > {limit} bytes; attach to GitHub/OCI Release with SHA256 index)")
+        self.assertEqual(oversized, [])
 
     def test_curated_evidence_has_a_real_result(self):
         evidence = ROOT/"docs/evidence"

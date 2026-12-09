@@ -597,6 +597,9 @@ class EdgeAgentSupervisor {
     } else if (strip_question_suffix(place, {"吗", "么"})) {
       question = question || place != after_question;
     }
+    if (contains_any(place, {"自主探索", "探索建图", "扫描建图", "重定位", "标定", "校准"})) {
+      return std::nullopt;
+    }
     return question && !place.empty() ? std::optional<std::string>(place) : std::nullopt;
   }
 
@@ -657,7 +660,7 @@ class EdgeAgentSupervisor {
         std::regex::icase);
     static const std::regex confirmation(
         "(等待|等|待)(我们|我|本人|操作员|人工)?(先)?(确认|同意|批准|下令)|"
-        "(确认|同意|批准)(后|之后|以后|再)(再)?(出发|前往|去|移动|开|走)|"
+        "(确认|同意|批准)(后|之后|以后|再)(再)?(出发|前往|去|移动|开|走|探索|建图|重定位|标定|校准|启动|开始|执行)|"
         "wait for (my |operator )?(confirmation|approval)|until I confirm", std::regex::icase);
     if (std::regex_search(question, arrival_question)) {
       ledger_.update(id, "BLOCKED", "本机缺少独立地点到达核验，结果未知，未派发运动",
@@ -691,19 +694,27 @@ class EdgeAgentSupervisor {
     const auto preview = route_preview_target(text);
     const bool is_preview = preview.has_value();
     const bool has_cal = contains_any(text, {"标定", "校准"});
+    const bool has_reloc = contains_any(text, {"重定位"});
     const std::string imperative = strip_prefix(text, {"请", "麻烦", "帮我", "带我", "依次"});
     const bool has_nav = !is_preview && (contains_any(text, {"前往", "去", "导航", "巡检", "巡视"}) ||
                          imperative.starts_with("到") || imperative.starts_with("返回") || imperative.starts_with("回到") ||
                          imperative.starts_with("开到") || imperative.starts_with("驶到") || imperative.starts_with("走到"));
-    if (has_nav && (text.ends_with("?") || text.ends_with("？") || question.ends_with("吗") ||
-                    question.ends_with("么") || question.ends_with("呢") ||
-                    contains_any(question, {"安全不安全", "方便不方便", "去不去", "到没到", "禁止", "不能", "别去", "不要"}))) {
-      ledger_.update(id, "BLOCKED", "当前指令未授权运动",
-                     "cpp20/navigation_intent@1.1.0", R"({"code":"planner.query_read_only"})", "blocked");
+    const bool has_exp = contains_any(text, {"自主探索", "探索建图", "扫描建图"});
+    const bool non_authorizing = !is_preview && (
+        text.ends_with("?") || text.ends_with("？") ||
+        question.ends_with("吗") || question.ends_with("么") || question.ends_with("呢") ||
+        contains_any(question, {
+            "安全不安全", "方便不方便", "去不去", "到没到", "要不要", "能不能", "可不可以",
+            "好不好", "行不行", "是否", "能否", "可否",
+            "禁止", "不能", "别去", "不要", "别", "请勿", "切勿", "勿", "不准", "不允许", "严禁",
+            "do not", "don't", "Do not", "Don't", "never ", "Never "
+        }));
+    if ((has_nav || has_exp || has_cal || has_reloc) && non_authorizing) {
+      ledger_.update(id, "BLOCKED", "当前指令包含否定、疑问或未授权条件，已拦截有副作用工具派发",
+                     "cpp20/side_effect_admission@1.2.0", R"({"code":"planner.query_read_only"})", "blocked");
       return;
     }
-    const bool has_exp = contains_any(text, {"自主探索", "探索建图", "扫描建图"});
-    const int domains = (has_cal ? 1 : 0) + (has_nav ? 1 : 0) + (has_exp ? 1 : 0);
+    const int domains = (has_cal ? 1 : 0) + (has_nav ? 1 : 0) + (has_exp ? 1 : 0) + (has_reloc ? 1 : 0);
     if (domains >= 2) {
       if (!cfg_.fallback_planner_url.empty()) {
         ledger_.update(id, "RUNNING", "委托外部编排服务执行复合任务并核验见证", "http/fallback_planner", "{}", "delegated");
@@ -795,14 +806,20 @@ class EdgeAgentSupervisor {
     }
 
     if (!target_tool.empty()) {
-      std::string endpoint, version;
+      std::string endpoint, version, effect;
       {
         std::lock_guard<std::mutex> lk(cat_mu_);
         auto it = tools_.find(target_tool);
         if (it != tools_.end() && (!is_preview || it->second.effect == "read")) {
           endpoint = it->second.endpoint;
           version = it->second.version;
+          effect = it->second.effect;
         }
+      }
+      if (effect != "read" && non_authorizing) {
+        ledger_.update(id, "BLOCKED", "当前指令未授权有副作用工具派发",
+                       "cpp20/side_effect_admission@1.2.0", R"({"code":"planner.query_read_only"})", "blocked");
+        return;
       }
       if (endpoint.empty()) {
         const std::string code = is_preview ? "planner.route_preview_only" : "tool.unregistered";

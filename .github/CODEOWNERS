@@ -1,0 +1,15 @@
+# Safety, Motion Authority & Immutable Release Critical Paths (SDD-095)
+# When `.github/rulesets/branches-team-review.json` is active on a multi-maintainer team,
+# changes to physical motion admission, C++20 SafetyShield, and OCI deployment require
+# independent code-owner review before merging into `main`.
+
+/src/edge_core/                     @SUSTechWLA @ChaosOrderAI/safety-maintainers
+/src/edge_gateway/                  @SUSTechWLA @ChaosOrderAI/safety-maintainers
+/src/edge_perception_cpp/           @SUSTechWLA @ChaosOrderAI/safety-maintainers
+/ros_adapter/                       @SUSTechWLA @ChaosOrderAI/safety-maintainers
+/edge_contracts/                    @SUSTechWLA @ChaosOrderAI/safety-maintainers
+/docker/Dockerfile.orin-runtime     @SUSTechWLA @ChaosOrderAI/release-maintainers
+/scripts/orin_oci_release.py        @SUSTechWLA @ChaosOrderAI/release-maintainers
+/scripts/orin_site_deploy.sh        @SUSTechWLA @ChaosOrderAI/release-maintainers
+/scripts/check_release.py           @SUSTechWLA @ChaosOrderAI/release-maintainers
+/.github/                           @SUSTechWLA @ChaosOrderAI/release-maintainers

@@ -42,7 +42,7 @@ if __package__:
         valid_keep_alive,
         verbatim_step,
     )
-    from .tracing import CODE, artifact, contract, exchange
+    from .tracing import CODE, artifact, contract, current_exchange_context, exchange
 else:
     import _contract_path
     import runtime_plugins
@@ -78,16 +78,33 @@ else:
         valid_keep_alive,
         verbatim_step,
     )
-    from tracing import CODE, artifact, contract, exchange
+    from tracing import CODE, artifact, contract, current_exchange_context, exchange
 
 from edge_contracts.descriptor import NAME, validate_instance
 from agent import read_capability_index, read_operators, read_plugin_families
 from edge_contracts.errors import OutcomeUnknown, Refused, Unavailable, failure, remote_failure
 
 
+_EXCHANGE_HEADER_MAP = (
+    ("task_id", "X-Edge-Task-Id"),
+    ("trace_id", "X-Edge-Trace-Id"),
+    ("operation_id", "X-Edge-Operation-Id"),
+    ("call_id", "X-Edge-Call-Id"),
+    ("parent_event_id", "X-Edge-Parent-Event-Id"),
+    ("attempt_id", "X-Edge-Attempt-Id"),
+)
+
+
 def http_json(url, data, timeout=6):
     body = json.dumps(data, allow_nan=False).encode()
-    request = Request(url, data=body, headers={"Content-Type":"application/json"})
+    headers = {"Content-Type":"application/json"}
+    ctx = current_exchange_context()
+    if ctx:
+        for key, header_name in _EXCHANGE_HEADER_MAP:
+            val = ctx.get(key)
+            if isinstance(val, str) and val:
+                headers[header_name] = val
+    request = Request(url, data=body, headers=headers)
     try:
         with urlopen(request, timeout=timeout) as response:
             payload = response.read(2_000_001)

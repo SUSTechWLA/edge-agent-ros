@@ -9,7 +9,7 @@ import json
 import math
 import operator
 
-from navigation.tools import wire_times
+from edge_contracts.spatial_facts import wire_times
 
 
 STATISTICS = {"p10": "quantile(0.1)", "p25": "quantile(0.25)", "median": "median"}

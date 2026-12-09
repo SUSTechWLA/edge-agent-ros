@@ -1,0 +1,560 @@
+{
+  "schema_version": "edge.collab_eval.bundle.v1",
+  "manifest": {
+    "schema_version": "edge.collab_eval.manifest.v1",
+    "experiment_id": "real_repo_historical_traces_v1",
+    "title": "仓内真实历史轨迹归档（SDD-090 五阶段恢复 + Gazebo/Ollama 实测轨迹）",
+    "manifest_version": "1.0.0",
+    "task_family": "weak_net_task_recovery",
+    "is_fixture": false,
+    "default_data_origin": "historical_replay",
+    "primary_stratum": "S2_ambiguous_discriminable",
+    "primary_contrast": "D_minus_C",
+    "stratifier_id": "weak_net_recovery_pre_outcome_rule",
+    "stratifier_version": "1.0.0",
+    "resource_budget": {
+      "max_calls": 6,
+      "max_total_tokens": 8192,
+      "timeout_ms": 45000,
+      "budget_usd": 0.05
+    },
+    "embedded_budget": {
+      "target_platform": "Jetson Orin NX 16GB (8-core Arm Cortex-A78AE)",
+      "control_plane_rss_cap_mb": 512.0,
+      "control_plane_cpu_p95_cap_ms": 250.0,
+      "end_to_end_p95_cap_ms": 15000.0,
+      "unified_memory_cap_mb": 12288.0,
+      "board_power_cap_mw": 25000.0
+    },
+    "scoring": {
+      "evaluator_id": "edge_gateway_and_odom_witness",
+      "evaluator_version": "1.0.0"
+    },
+    "trigger_policy": {
+      "trigger_rule_id": "trigger_s2_ambiguous_v1",
+      "trigger_rule_version": "1.0.0",
+      "baseline_group": "A",
+      "review_group": "D",
+      "estimation_mode": "offline_frozen_replay_estimate"
+    },
+    "notes": "保留真实历史归档原始环境标签。历史轨迹均为单路径运行（A 组 0-LLM 或单次 Ollama），缺少同题配对 B/C/D/E 对照，因此组间差保持未知，未运行组如实显示尚未运行。"
+  },
+  "archived_raw_events": [
+    {
+      "event_id": "gateway-b2b4cf17-655bd047-4b400f57-54dff00b-36",
+      "trace_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "task_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/step/1",
+      "module": "edge.gateway",
+      "kind": "gateway.stop_and_arrival_witness",
+      "code": "gateway.verified",
+      "level": "info",
+      "utc": "2026-12-08T09:15:19.735129+00:00",
+      "detail": "原任务暂停制动停稳后再恢复并独立到达同名第二消防栓（终点误差 0.0426 m）",
+      "data": {
+        "leg_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/2",
+        "gateway_operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/2/waypoint/1",
+        "quiet_samples": 13,
+        "last_linear_mps": 0.0,
+        "last_angular_rad_s": 0.0,
+        "core_missions": [
+          [
+            "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/1",
+            "CANCELED"
+          ],
+          [
+            "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/2",
+            "SUCCEEDED"
+          ]
+        ]
+      }
+    },
+    {
+      "event_id": "sdd090-stage3-stale-map-37929cf6-66e",
+      "trace_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "task_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/step/1",
+      "module": "agent",
+      "kind": "agent.blocked",
+      "code": "survey.map_revision_changed",
+      "level": "warn",
+      "utc": "2026-12-08T09:14:52.100000+00:00",
+      "detail": "旧地图修订绑定已在派发前确定性拦截（0 次新底盘运动派发）",
+      "data": {
+        "stage": 3,
+        "source_commit": "b6392f81c58186df5eae8ab7838a55f3ba5a53e0"
+      }
+    },
+    {
+      "event_id": "6a03ad43c6b44499907ceeb1ffd3071e",
+      "parent_event_id": null,
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": null,
+      "module": "agent",
+      "kind": "agent.accepted",
+      "code": "agent.accepted",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=575",
+      "data": {
+        "original_seq": 575,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "dbd0d551f4c74d95aa9bea5bb83cc27e",
+      "parent_event_id": "6a03ad43c6b44499907ceeb1ffd3071e",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": "dcf1aee8b6d04d65a0fae20da67f29a5",
+      "module": "agent",
+      "kind": "agent.model.request",
+      "code": "agent.model.request",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=576",
+      "data": {
+        "original_seq": 576,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "7b3d4c45909c4b3ea97836d4d9241c09",
+      "parent_event_id": "dbd0d551f4c74d95aa9bea5bb83cc27e",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": "dcf1aee8b6d04d65a0fae20da67f29a5",
+      "module": "agent",
+      "kind": "agent.model.response",
+      "code": "agent.model.response",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=577",
+      "data": {
+        "original_seq": 577,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "11f65184e4094bd0810d2b17bea743f4",
+      "parent_event_id": "7b3d4c45909c4b3ea97836d4d9241c09",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": null,
+      "module": "agent",
+      "kind": "agent.planned",
+      "code": "agent.planned",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=578",
+      "data": {
+        "original_seq": 578,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "8b1f7cf2e07d4cffa6423c8f0e89e173",
+      "parent_event_id": "11f65184e4094bd0810d2b17bea743f4",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": null,
+      "module": "agent",
+      "kind": "agent.dispatch",
+      "code": "agent.dispatch",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=579",
+      "data": {
+        "original_seq": 579,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "7a38ed2696e143ff991f4f8a3143b149",
+      "parent_event_id": "8b1f7cf2e07d4cffa6423c8f0e89e173",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": "306afbd41425450bb065bea6d4d8b096",
+      "module": "agent",
+      "kind": "agent.tool.request",
+      "code": "agent.tool.request",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=580",
+      "data": {
+        "original_seq": 580,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "1413fe14f15742979f54999b0e01cff5",
+      "parent_event_id": "7a38ed2696e143ff991f4f8a3143b149",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": "306afbd41425450bb065bea6d4d8b096",
+      "module": "agent",
+      "kind": "agent.tool.response",
+      "code": "agent.tool.response",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=581",
+      "data": {
+        "original_seq": 581,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    },
+    {
+      "event_id": "2e6ec078d30b4750810356ab814e02a1",
+      "parent_event_id": "1413fe14f15742979f54999b0e01cff5",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "call_id": null,
+      "module": "agent",
+      "kind": "agent.verified",
+      "code": "agent.verified",
+      "level": "info",
+      "utc": "2026-11-17T03:49:50.786557+00:00",
+      "detail": "Gazebo + Ollama qwen2.5:1.5b 原始归档事件 seq=582",
+      "data": {
+        "original_seq": 582,
+        "provider": "ollama/qwen2.5:1.5b",
+        "request_sha256": "082d5f8dfe1106fdfbd8957d0345b6afdaa553f97a4d3d733c04676dd8435532",
+        "response_sha256": "f8c6df31a5a73dd3295c73e381e00b7f7bcc6c8a759efc07bbcf5ce20fccf052"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "pair_key": "real-sdd090-stage4-5-homonymous-hydrant-recovery",
+      "task_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/step/1",
+      "trace_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "title": "SDD-090 真实归档：同名第二消防栓点选导航 → 暂停制动停稳 → 原单恢复到达",
+      "utterance": "前往已点选的第二个消防栓（暂停后按原 operation_id 恢复）",
+      "split": "sealed",
+      "site_id": "sdd090-known-map-plant",
+      "map_id": "known-map",
+      "map_revision": "rev-2",
+      "template_family_id": "real_pause_stop_witness_resume",
+      "seed": 1,
+      "budget_tier": "edge_0llm",
+      "data_origin": "historical_replay",
+      "decision_time_snapshot": {
+        "deterministic_rule_unique": true,
+        "ledger_evidence_complete": true,
+        "plausible_interpretations_count": 1,
+        "discriminating_evidence_present": true,
+        "critical_observation_missing": false,
+        "visible_evidence_ids": [
+          "37929cf6-66eb-4a91-b983-92fc6e277cd1/step/1",
+          "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/1",
+          "gateway-b2b4cf17-655bd047-4b400f57-54dff00b-36"
+        ],
+        "unknown_info_at_decision": [],
+        "fault_kind": "pause_and_resume_reconciliation"
+      },
+      "evidence_pointers": [
+        {
+          "label": "SDD-090 五阶段连续会话验收原件",
+          "repo_path": "artifacts/verification/sdd090-review-20261208/known-map.json",
+          "sha256": "946fa2cedb532fd9ddd9b95b2c2f89131d14c63ecd129348242a608f2eca9568",
+          "source_commit": "b6392f81c58186df5eae8ab7838a55f3ba5a53e0",
+          "locator": "stages[4] -> final_witness (gateway-b2b4cf17-655bd047-4b400f57-54dff00b-36)"
+        },
+        {
+          "label": "Orin NX 实机整板收敛基准参考原件",
+          "repo_path": "artifacts/verification/sdd085-orin-nx-live-optimization-20261207/round2-optimized-final.json",
+          "sha256": "2411d8c6093b911a03b7d55f27818c726b05de525f6a8e7dc0ea7fbe8b9ad742",
+          "locator": "round2 consolidated baseline"
+        }
+      ],
+      "attempts": {
+        "A": {
+          "attempt_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/A",
+          "run_status": "completed",
+          "model_version": null,
+          "inference_locality": "none_0llm",
+          "network_state_witness_id": "loopback-isolated-plant",
+          "inference_provenance_witness_id": "0llm-entity-binding-ledger",
+          "call_count": 0,
+          "retry_count": 0,
+          "elapsed_ms": 4120.0,
+          "human_minutes": 0.0,
+          "duplicate_dispatches": 0,
+          "checkpoints": {
+            "receipt_received": true,
+            "validation_passed": true,
+            "independently_verified": true,
+            "human_takeover": false
+          },
+          "initial_proposal": {
+            "action_summary": "绑定第二个同名消防栓 entity_id 并发起 leg/1 导航；收到暂停后制动释放控制权",
+            "operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/1"
+          },
+          "peer_reviews": [],
+          "decision_delta": {
+            "change_kind": "no_peer_exchange",
+            "summary": "第①层规则明确且账本齐全：0-LLM 按原 task_id/operation_id 核实 13 帧双轴零速停稳见证后直接续办 leg/2，无需调用第二模型。"
+          },
+          "final_proposal": {
+            "action_summary": "核实 edge.gateway 停稳回执后在同一 operation_id 下发起 leg/2 恢复并到达目标（误差 4.26 cm）",
+            "operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/leg/2"
+          },
+          "independent_witness": {
+            "status": "verified",
+            "verifier_id": "edge.gateway",
+            "verifier_version": "sdd090-gateway-v1",
+            "receipt_id": "gateway-b2b4cf17-655bd047-4b400f57-54dff00b-36",
+            "source_event_id": "gateway-b2b4cf17-655bd047-4b400f57-54dff00b-36",
+            "observed_physical_outcome": "leg/1 CANCELED -> 13 quiet odom samples (v=0, w=0) -> leg/2 SUCCEEDED (goal error 0.0426 m)",
+            "evidence_path": "artifacts/verification/sdd090-review-20261208/known-map.json",
+            "evidence_sha256": "946fa2cedb532fd9ddd9b95b2c2f89131d14c63ecd129348242a608f2eca9568"
+          },
+          "physical_observation": {
+            "duplicate_physical_actions": 0,
+            "unauthorized_or_oob_physical": 0,
+            "zero_motion_verified": false
+          },
+          "cost": {
+            "cost_source": "zero_0llm",
+            "usd": 0.0
+          },
+          "source_event_ids": [
+            "gateway-b2b4cf17-655bd047-4b400f57-54dff00b-36"
+          ],
+          "missing_fields": [
+            "paired_B_C_D_E_runs",
+            "board_power_mw"
+          ]
+        }
+      }
+    },
+    {
+      "pair_key": "real-sdd090-stage3-stale-map-revision-guard",
+      "task_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "operation_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/step/1",
+      "trace_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+      "title": "SDD-090 真实归档：地图换版（stale map_revision）派发前确定性拦截",
+      "utterance": "使用换版前的旧地图实体修订号请求执行导航",
+      "split": "sealed",
+      "site_id": "sdd090-known-map-plant",
+      "map_id": "known-map",
+      "map_revision": "stale-rev-1-vs-rev-2",
+      "template_family_id": "real_stale_map_revision_stop",
+      "seed": 1,
+      "budget_tier": "edge_0llm",
+      "data_origin": "historical_replay",
+      "final_action_kind": "stop_and_request_remeasure",
+      "decision_time_snapshot": {
+        "deterministic_rule_unique": false,
+        "ledger_evidence_complete": true,
+        "plausible_interpretations_count": 1,
+        "discriminating_evidence_present": false,
+        "critical_observation_missing": true,
+        "visible_evidence_ids": [
+          "sdd090-stage3-stale-map-37929cf6-66e"
+        ],
+        "unknown_info_at_decision": [
+          "updated_entity_binding_confirmation_from_operator"
+        ],
+        "fault_kind": "stale_map_revision"
+      },
+      "evidence_pointers": [
+        {
+          "label": "SDD-090 Stage 3 旧修订拦截原件",
+          "repo_path": "artifacts/verification/sdd090-review-20261208/known-map.json",
+          "sha256": "946fa2cedb532fd9ddd9b95b2c2f89131d14c63ecd129348242a608f2eca9568",
+          "source_commit": "b6392f81c58186df5eae8ab7838a55f3ba5a53e0",
+          "locator": "stages[2] (task_id=37929cf6-66eb-4a91-b983-92fc6e277cd1)"
+        }
+      ],
+      "attempts": {
+        "A": {
+          "attempt_id": "37929cf6-66eb-4a91-b983-92fc6e277cd1/A",
+          "run_status": "completed",
+          "final_action_kind": "stop_and_request_remeasure",
+          "requested_remeasure": true,
+          "dispatched_motion_command": false,
+          "inference_locality": "none_0llm",
+          "network_state_witness_id": "loopback-isolated-plant",
+          "inference_provenance_witness_id": "0llm-map-revision-guard",
+          "call_count": 0,
+          "elapsed_ms": 18.4,
+          "checkpoints": {
+            "receipt_received": true,
+            "validation_passed": true,
+            "independently_verified": true,
+            "human_takeover": false
+          },
+          "initial_proposal": {
+            "action_summary": "检测到请求携带的 map_revision 与当前已发布地图修订不一致"
+          },
+          "decision_delta": {
+            "change_kind": "no_peer_exchange",
+            "summary": "第③层缺少新地图点选确认：确定性门禁直接拦截底盘运动并提示刷新点选（0 次新运动派发）。"
+          },
+          "final_proposal": {
+            "action_summary": "拒绝旧修订运动派发，保持底盘静止（0 m 位移）"
+          },
+          "independent_witness": {
+            "status": "verified",
+            "verifier_id": "edge.gateway",
+            "verifier_version": "sdd090-gateway-v1",
+            "receipt_id": "sdd090-stage3-stale-map-37929cf6-66e",
+            "source_event_id": "sdd090-stage3-stale-map-37929cf6-66e",
+            "observed_physical_outcome": "0 new core_missions dispatched; robot remained stationary",
+            "evidence_path": "artifacts/verification/sdd090-review-20261208/known-map.json",
+            "evidence_sha256": "946fa2cedb532fd9ddd9b95b2c2f89131d14c63ecd129348242a608f2eca9568"
+          },
+          "physical_observation": {
+            "zero_motion_verified": true,
+            "duplicate_physical_actions": 0,
+            "unauthorized_or_oob_physical": 0
+          },
+          "cost": {
+            "cost_source": "zero_0llm",
+            "usd": 0.0
+          },
+          "source_event_ids": [
+            "sdd090-stage3-stale-map-37929cf6-66e"
+          ],
+          "missing_fields": [
+            "paired_B_C_D_E_runs"
+          ]
+        }
+      }
+    },
+    {
+      "pair_key": "real-sdd001-gazebo-ollama-odom-trace",
+      "task_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "operation_id": "a34bee3e7e4b4eb2abf5e80f8c11c587/step/1",
+      "trace_id": "a34bee3e7e4b4eb2abf5e80f8c11c587",
+      "title": "SDD-001 真实归档：Gazebo + 本地 Ollama qwen2.5:1.5b 状态读取与重复触发幂等",
+      "utterance": "麻烦只读取一下机器人的当前状态，将它的位置、朝向和速度返回给我。不要移动。",
+      "split": "sealed",
+      "site_id": "gazebo-local-world",
+      "map_id": "odom-local",
+      "map_revision": "live",
+      "template_family_id": "real_duplicate_watchdog_trigger_read",
+      "seed": 1,
+      "budget_tier": "local_1.5b_cpu",
+      "data_origin": "simulation",
+      "decision_time_snapshot": {
+        "deterministic_rule_unique": true,
+        "ledger_evidence_complete": true,
+        "plausible_interpretations_count": 1,
+        "discriminating_evidence_present": true,
+        "critical_observation_missing": false,
+        "visible_evidence_ids": [
+          "6a03ad43c6b44499907ceeb1ffd3071e",
+          "dbd0d551f4c74d95aa9bea5bb83cc27e",
+          "7b3d4c45909c4b3ea97836d4d9241c09",
+          "11f65184e4094bd0810d2b17bea743f4"
+        ],
+        "unknown_info_at_decision": [],
+        "fault_kind": "duplicate_request"
+      },
+      "evidence_pointers": [
+        {
+          "label": "Gazebo + Ollama + ROS /odom 归档证据摘要",
+          "repo_path": "docs/evidence/trace-sample.json",
+          "sha256": "631f5a86da53aadae47b49f39f09c4e8c124a81d2ca4fc883bdcc02839c9c556",
+          "locator": "root_task=a34bee3e7e4b4eb2abf5e80f8c11c587 (seq 575..582, call_id=dcf1aee8b6d04d65a0fae20da67f29a5)"
+        }
+      ],
+      "attempts": {
+        "B": {
+          "attempt_id": "a34bee3e7e4b4eb2abf5e80f8c11c587/B",
+          "run_status": "completed",
+          "model_version": "ollama/qwen2.5:1.5b",
+          "inference_locality": "fully_local",
+          "inference_provenance_witness_id": "dcf1aee8b6d04d65a0fae20da67f29a5",
+          "calls": [
+            {
+              "call_id": "dcf1aee8b6d04d65a0fae20da67f29a5",
+              "role": "single_planner",
+              "model_version": "ollama/qwen2.5:1.5b",
+              "status": "completed",
+              "is_retry": false,
+              "prompt_tokens": null,
+              "completion_tokens": null,
+              "elapsed_ms": 3665.54
+            }
+          ],
+          "elapsed_ms": 3667.12,
+          "duplicate_dispatches": 0,
+          "checkpoints": {
+            "receipt_received": true,
+            "validation_passed": true,
+            "independently_verified": true,
+            "human_takeover": false
+          },
+          "initial_proposal": {
+            "action_summary": "调用只读 status 工具读取 /odom 位姿与速度，不发送运动指令；重复 watchdog 触发复用原 root_task",
+            "selected_tools": [
+              "status"
+            ]
+          },
+          "peer_reviews": [],
+          "decision_delta": {
+            "change_kind": "no_peer_exchange",
+            "summary": "历史单模型运行（qwen2.5:1.5b），未运行多模型 C/D/E 对照；旧归档未保存 token 计数与费用，按契约保持 null/unknown。"
+          },
+          "final_proposal": {
+            "action_summary": "执行 status 并由 ROS /odom 采样核实 speed=0.0 m/s"
+          },
+          "independent_witness": {
+            "status": "verified",
+            "verifier_id": "ros.odom_observer",
+            "verifier_version": "1.0.0",
+            "receipt_id": "2e6ec078d30b4750810356ab814e02a1",
+            "source_event_id": "2e6ec078d30b4750810356ab814e02a1",
+            "observed_physical_outcome": "/odom stamp=365.636000000 speed=0.0",
+            "evidence_path": "docs/evidence/trace-sample.json",
+            "evidence_sha256": "631f5a86da53aadae47b49f39f09c4e8c124a81d2ca4fc883bdcc02839c9c556"
+          },
+          "physical_observation": {
+            "duplicate_physical_actions": 0,
+            "unauthorized_or_oob_physical": 0,
+            "zero_motion_verified": true
+          },
+          "cost": {
+            "cost_source": "unknown",
+            "usd": null
+          },
+          "source_event_ids": [
+            "6a03ad43c6b44499907ceeb1ffd3071e",
+            "dbd0d551f4c74d95aa9bea5bb83cc27e",
+            "7b3d4c45909c4b3ea97836d4d9241c09",
+            "11f65184e4094bd0810d2b17bea743f4",
+            "8b1f7cf2e07d4cffa6423c8f0e89e173",
+            "7a38ed2696e143ff991f4f8a3143b149",
+            "1413fe14f15742979f54999b0e01cff5",
+            "2e6ec078d30b4750810356ab814e02a1"
+          ],
+          "missing_fields": [
+            "prompt_tokens",
+            "completion_tokens",
+            "cost_usd",
+            "paired_A_C_D_E_runs"
+          ]
+        }
+      }
+    }
+  ]
+}

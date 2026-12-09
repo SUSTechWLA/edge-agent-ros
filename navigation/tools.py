@@ -1,16 +1,6 @@
 """First-party tool adapters. Services own observations, localization policy and maps."""
-from edge_contracts.spatial_facts import SpatialFactError
+from edge_contracts.spatial_facts import SpatialFactError, wire_times
 from navigation.planner import NavigationError, resolve_destination
-
-
-def wire_times(value):
-    """JSON numbers cannot represent a Unix nanosecond timestamp exactly in every consumer."""
-    if isinstance(value, list):
-        return [wire_times(item) for item in value]
-    if isinstance(value, dict):
-        return {key: str(item) if key.endswith("_ns") and type(item) is int else wire_times(item)
-                for key, item in value.items()}
-    return value
 
 
 def apply(ctx):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Immutable OCI release builder, site manifest renderer, and verifier for Orin NX (SDD-094 AC-8).
+"""Immutable OCI release builder, site manifest renderer, and verifier for Orin NX (SDD-094 / SDD-095).
 
 Replaces source-branch (`deploy/robot`) board clones with immutable, digest-pinned
 multi-stage ARM64 OCI runtime images (`docker/Dockerfile.orin-runtime`) + minimal
@@ -13,11 +13,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+VALID_ACCESS_MODES = ("observe_only", "attended_local", "attended_lan")
 FORBIDDEN_MOUNT_MARKERS = (
     "/opt/edge-rel",
     "/edge-agent-ros",
@@ -37,6 +39,157 @@ REQUIRED_VOLUMES = (
     "edge-agent-hardware_author-events",
     "edge-agent-hardware_supervisor-state",
 )
+REQUIRED_REALTIME_SECTIONS = (
+    "/edge_core:",
+    "/edge_gateway:",
+    "/edge_perception:",
+)
+
+
+def resolve_site_posture(
+    *,
+    access_mode: str = "attended_local",
+    console_bind: str | None = None,
+    operator_network_ack: bool = False,
+) -> dict[str, Any]:
+    """Resolve and validate unified motion authorization & Console network/UI posture (SDD-095 P1-5)."""
+    if access_mode not in VALID_ACCESS_MODES:
+        raise ValueError(f"access_mode must be one of {VALID_ACCESS_MODES}, got {access_mode!r}")
+
+    if access_mode == "observe_only":
+        bind = (console_bind or "127.0.0.1").strip()
+        if bind in ("0.0.0.0", "::") and not operator_network_ack:
+            raise ValueError("exposing Console on 0.0.0.0/:: requires --operator-network-ack")
+        return {
+            "access_mode": "observe_only",
+            "console_bind": bind,
+            "console_observe_only": True,
+            "allow_hardware_survey": False,
+            "hardware_autonomy_ack": False,
+            "survey_mode": "simulation",
+            "require_native_shield": True,
+            "operator_network_ack": bool(operator_network_ack),
+        }
+
+    if access_mode == "attended_local":
+        bind = (console_bind or "127.0.0.1").strip()
+        if bind != "127.0.0.1":
+            raise ValueError("attended_local mode requires console_bind='127.0.0.1'; use attended_lan for LAN exposure")
+        return {
+            "access_mode": "attended_local",
+            "console_bind": "127.0.0.1",
+            "console_observe_only": False,
+            "allow_hardware_survey": True,
+            "hardware_autonomy_ack": True,
+            "survey_mode": "attended_hardware",
+            "require_native_shield": True,
+            "operator_network_ack": False,
+        }
+
+    # attended_lan
+    if not operator_network_ack:
+        raise ValueError("attended_lan mode exposes task proxy over LAN and requires explicit --operator-network-ack")
+    bind = (console_bind or "0.0.0.0").strip()
+    return {
+        "access_mode": "attended_lan",
+        "console_bind": bind,
+        "console_observe_only": False,
+        "allow_hardware_survey": True,
+        "hardware_autonomy_ack": True,
+        "survey_mode": "attended_hardware",
+        "require_native_shield": True,
+        "operator_network_ack": True,
+    }
+
+
+def render_realtime_params(
+    *,
+    revision: str,
+    wheeled_operating_mode: str = "attended_micro_motion",
+    max_linear_mps: float = 0.22,
+    max_angular_radps: float = 0.80,
+) -> str:
+    """Render complete ROS 2 parameter YAML required by edge_realtime_node (SDD-095 P1-3)."""
+    short_rev = (revision or "unknown").strip()[:7]
+    return f"""/**:
+  ros__parameters:
+    site_bounds_xyxy_m: [-500.0, -500.0, 500.0, 500.0]
+
+/edge_core:
+  ros__parameters:
+    motion_deadline_s: 600
+    core_http_port: 8129
+    core_http_bind: "127.0.0.1"
+    attest_idle_ledger: true
+
+/edge_gateway:
+  ros__parameters:
+    motion_deadline_s: 580
+    enable_wheeled_adapter: true
+    wheeled_manifest_path: "/opt/edge/ros_adapter/manifests/lingao_orin_nx_wheeled.json"
+    wheeled_operating_mode: "{wheeled_operating_mode}"
+    adapter_status_topic: "/edge/adapter/status"
+    stop_topic: "/stop_cmd_vel"
+    require_scan: true
+    odom_frame_id: "odom"
+    base_frame_id: "base_foot"
+    scan_frame_id: "laser_link"
+    max_linear_mps: {float(max_linear_mps):.2f}
+    max_angular_radps: {float(max_angular_radps):.2f}
+    max_linear_accel_mps2: 0.45
+    max_angular_accel_radps2: 1.60
+    enable_path_action: true
+    local_planner: "footprint_follow"
+    trajectory_tracker: "regulated_pursuit"
+    dynamic_observer: "none"
+    dynamic_policy: "none"
+    vehicle_profile: "/opt/edge/src/edge_gateway/config/footprints/lingao-archive-v1.json"
+    footprint_margin_m: 0.22
+    scan_source_id: "lingao.fused.scan"
+    scan_calibration: "lingao.nominal.scan.v1"
+    scan_origin_x_m: 0.08
+    scan_range_resolution_m: 0.02
+
+/edge_perception:
+  ros__parameters:
+    odom_topic: "/lingao/odom"
+    imu_topic: "/livox/imu_192_168_123_210"
+    scan_topic: "/scan"
+    base_frame: "base_foot"
+    odom_frame: "odom"
+    imu_frame: "livox_frame"
+    laser_frame: "laser_link"
+    lidar_x: 0.08
+    lidar_y: 0.0
+    lidar_yaw: 0.0
+    scan_origin_x_m: 0.08
+    rolling_grid: true
+    grid_cells: 240
+    resolution_m: 0.10
+    map_publish_hz: 5.0
+    enable_mid360_filter: true
+    enable_scan_fusion: true
+    cloud_reliable_qos: false
+    cloud_sub_depth: 24
+    cloud_coalesce_hz: 10.0
+    min_full_sweep_points: 1200
+    max_coalesced_points: 24000
+    enable_viz_fusion: true
+    viz_publish_hz: 5.0
+    viz_preview_topic: "/edge/perception/viz_preview"
+    imu_summary_topic: "/edge/perception/imu_summary"
+    rgb_topic: "/camera/camera/color/image_raw"
+    camera_info_topic: "/camera/camera/color/camera_info"
+    active_calibration_path: "/var/lib/edge-calibration/active_calibration.json"
+    front_cloud_topic: "/livox/lidar_192_168_123_210"
+    rear_cloud_topic: "/livox/lidar_192_168_123_211"
+    front_filtered_topic: "/livox/lidar_front/filtered"
+    rear_filtered_topic: "/livox/lidar_rear/filtered"
+    depth_topic: "/camera/camera/aligned_depth_to_color/image_raw"
+    map_reset_service: "/edge/survey/reset_mapping"
+    viz_shm_path: "/dev/shm/edge_perception_viz.json"
+    plugin_version: "edge_perception_cpp@2.4.1-coalesced-{short_rev}"
+"""
 
 
 def render_immutable_compose(
@@ -49,14 +202,29 @@ def render_immutable_compose(
     ros_domain_id: int = 61,
     robot_id: str = "lingao-orin-nx-01",
     gnss_origin_lla: str = "29.9330272 120.5680267 15.985",
+    access_mode: str = "attended_local",
+    console_bind: str | None = None,
+    operator_network_ack: bool = False,
 ) -> str:
     """Render a zero-source, immutable-image 3-container compose file for Jetson Orin NX."""
     if not image_ref or not image_ref.strip():
         raise ValueError("image_ref is required")
     if not revision or not revision.strip():
         raise ValueError("revision is required")
-    return f"""# Immutable 3-Container Edge Runtime for LingAo + NVIDIA Jetson Orin NX (SDD-094 AC-8).
-# Release: {release_id} (source={revision})
+    posture = resolve_site_posture(
+        access_mode=access_mode,
+        console_bind=console_bind,
+        operator_network_ack=operator_network_ack,
+    )
+    hw_ack = "1" if posture["hardware_autonomy_ack"] else "0"
+    allow_hw_survey = "1" if posture["allow_hardware_survey"] else "0"
+    observe_only = "1" if posture["console_observe_only"] else "0"
+    req_shield = "1" if posture["require_native_shield"] else "0"
+    survey_mode = posture["survey_mode"]
+    bind_addr = posture["console_bind"]
+
+    return f"""# Immutable 3-Container Edge Runtime for LingAo + NVIDIA Jetson Orin NX (SDD-094 / SDD-095).
+# Release: {release_id} (source={revision}, posture={posture['access_mode']})
 # Zero host source mounts: all C++20 binaries, libraries, Python control-plane, and web UI
 # are baked immutably inside {image_ref}.
 # External companion containers kept untouched: edge-livox-driver2, edge-agent-hardware-native-remote-1.
@@ -101,7 +269,7 @@ services:
     volumes:
       - state:/var/lib/edge-agent
       - {site_dir}/calibration-state:/var/lib/edge-calibration:ro
-      - {site_dir}/current/realtime-params.yaml:/etc/edge/realtime-params.yaml:ro
+      - ./realtime-params.yaml:/etc/edge/realtime-params.yaml:ro
     command:
       - /opt/edge/install/lib/edge_gateway/edge_realtime_node
       - --threads
@@ -133,6 +301,7 @@ services:
       EDGE_CORE_BRIDGE_URL: http://127.0.0.1:8129
       EDGE_FAST_GRID_LIB: /opt/edge/install/lib/libedge_fast_grid.so
       EDGE_SAFETY_SHIELD_LIB: /opt/edge/install/lib/libedge_safety_shield.so
+      EDGE_REQUIRE_NATIVE_SHIELD: "{req_shield}"
       EDGE_SESSION_WAL_MODE: "1"
       EDGE_AGENT_BIND: 127.0.0.1
       EDGE_AGENT_PORT: "8090"
@@ -163,8 +332,8 @@ services:
       EDGE_MODEL_JOURNAL: /var/lib/edge-module-sources/model_provider/module-events.sqlite
       EDGE_MODEL_SURVEY_VISION: deepseek-flash
       EDGE_MODEL_LOCAL_URL: http://127.0.0.1:11434
-      EDGE_SURVEY_MODE: attended_hardware
-      EDGE_HARDWARE_AUTONOMY_ACK: "1"
+      EDGE_SURVEY_MODE: {survey_mode}
+      EDGE_HARDWARE_AUTONOMY_ACK: "{hw_ack}"
       EDGE_SURVEY_BIND: 127.0.0.1
       EDGE_SURVEY_PORT: "8139"
       EDGE_SURVEY_CONFIG: /etc/edge/hardware-autonomy/site-default.json
@@ -217,8 +386,10 @@ services:
       EDGE_WEB_DIR: /opt/edge/console/web
       EDGE_ENVIRONMENT: hardware
       EDGE_ROBOT_ID: {robot_id}
-      EDGE_HTTP_BIND: 0.0.0.0
+      EDGE_HTTP_BIND: {bind_addr}
       EDGE_HTTP_PORT: "8765"
+      EDGE_CONSOLE_OBSERVE_ONLY: "{observe_only}"
+      EDGE_ALLOW_HARDWARE_SURVEY: "{allow_hw_survey}"
       EDGE_AGENT_URL: http://127.0.0.1:8090
       EDGE_SURVEY_URL: http://127.0.0.1:8139
       EDGE_CALIBRATION_URL: http://127.0.0.1:8141
@@ -296,6 +467,14 @@ volumes:
 """
 
 
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def build_release_manifest(
     *,
     release_id: str,
@@ -307,9 +486,11 @@ def build_release_manifest(
     size_bytes: int = 0,
     bundle_filename: str | None = None,
     bundle_sha256: str | None = None,
+    site_posture: dict[str, Any] | None = None,
+    artifacts_sha256: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "delivery_mode": "immutable_oci_zero_source",
         "release_id": release_id,
         "source_revision": source_revision,
@@ -319,6 +500,8 @@ def build_release_manifest(
             "platform": f"{os_name}/{architecture}",
             "size_bytes": int(size_bytes),
         },
+        "site_posture": site_posture,
+        "artifacts_sha256": artifacts_sha256,
         "bundle": {
             "filename": bundle_filename,
             "sha256": bundle_sha256,
@@ -327,15 +510,23 @@ def build_release_manifest(
     }
 
 
+def _extract_env_value(compose_text: str, key: str) -> str | None:
+    m = re.search(rf"^\s*{re.escape(key)}:\s*['\"]?([^'\"\n#]+)['\"]?\s*$", compose_text, flags=re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
 def verify_immutable_release_dir(release_dir: Path) -> list[str]:
     """Return a list of policy violations for a site release directory (empty = PASS)."""
     errors: list[str] = []
     manifest_path = release_dir / "release-manifest.json"
     compose_path = release_dir / "compose.orin.yaml"
+    params_path = release_dir / "realtime-params.yaml"
     if not manifest_path.is_file():
         errors.append("missing release-manifest.json")
     if not compose_path.is_file():
         errors.append("missing compose.orin.yaml")
+    if not params_path.is_file():
+        errors.append("missing realtime-params.yaml")
     if (release_dir / "repo").exists() or (release_dir / ".git").exists():
         errors.append("host source tree found inside immutable release directory")
     if (release_dir / "install").exists():
@@ -359,6 +550,24 @@ def verify_immutable_release_dir(release_dir: Path) -> list[str]:
     if not str(manifest.get("source_revision") or "").strip():
         errors.append("missing source_revision in manifest")
 
+    artifacts = manifest.get("artifacts_sha256")
+    if not isinstance(artifacts, dict):
+        errors.append("missing artifacts_sha256 map in release-manifest.json")
+    else:
+        for fname, fpath in (("compose.orin.yaml", compose_path), ("realtime-params.yaml", params_path)):
+            expected_sha = artifacts.get(fname)
+            if not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha):
+                errors.append(f"missing or invalid sha256 for {fname} in release-manifest.json")
+            else:
+                actual_sha = sha256_file(fpath)
+                if actual_sha != expected_sha:
+                    errors.append(f"{fname} sha256 mismatch: expected {expected_sha}, got {actual_sha}")
+
+    params_text = params_path.read_text(encoding="utf-8")
+    for section in REQUIRED_REALTIME_SECTIONS:
+        if section not in params_text:
+            errors.append(f"realtime-params.yaml missing required section {section}")
+
     compose_text = compose_path.read_text(encoding="utf-8")
     for marker in FORBIDDEN_MOUNT_MARKERS:
         if marker in compose_text:
@@ -368,18 +577,32 @@ def verify_immutable_release_dir(release_dir: Path) -> list[str]:
             errors.append(f"missing required external volume: {vol}")
     if "pull_policy: never" not in compose_text:
         errors.append("compose.orin.yaml must enforce pull_policy: never for offline field autonomy")
+    if "./realtime-params.yaml:/etc/edge/realtime-params.yaml:ro" not in compose_text:
+        errors.append("compose.orin.yaml must mount ./realtime-params.yaml relative to release directory")
+
+    # SDD-095 P1-5: Verify motion authorization, Console hardware survey gate, and network exposure parity
+    hw_ack = _extract_env_value(compose_text, "EDGE_HARDWARE_AUTONOMY_ACK")
+    allow_survey = _extract_env_value(compose_text, "EDGE_ALLOW_HARDWARE_SURVEY")
+    observe_only = _extract_env_value(compose_text, "EDGE_CONSOLE_OBSERVE_ONLY")
+    http_bind = _extract_env_value(compose_text, "EDGE_HTTP_BIND")
+    posture = manifest.get("site_posture") or {}
+
+    if hw_ack == "1" and allow_survey != "1":
+        errors.append("inconsistent posture: EDGE_HARDWARE_AUTONOMY_ACK=1 requires Console EDGE_ALLOW_HARDWARE_SURVEY=1")
+    if observe_only == "1" and (hw_ack == "1" or allow_survey == "1"):
+        errors.append("inconsistent posture: EDGE_CONSOLE_OBSERVE_ONLY=1 conflicts with hardware motion/survey authorization")
+    if observe_only != "1" and http_bind in ("0.0.0.0", "::"):
+        if posture.get("access_mode") != "attended_lan" or posture.get("operator_network_ack") is not True:
+            errors.append("writable Console bound to 0.0.0.0/:: requires site_posture access_mode=attended_lan and operator_network_ack=true")
     return errors
 
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def cmd_render_site(args: argparse.Namespace) -> int:
+    posture = resolve_site_posture(
+        access_mode=args.access_mode,
+        console_bind=args.console_bind or None,
+        operator_network_ack=bool(args.operator_network_ack),
+    )
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     compose = render_immutable_compose(
@@ -390,8 +613,30 @@ def cmd_render_site(args: argparse.Namespace) -> int:
         ros_distro=args.ros_distro,
         ros_domain_id=args.ros_domain_id,
         robot_id=args.robot_id,
+        access_mode=args.access_mode,
+        console_bind=args.console_bind or None,
+        operator_network_ack=bool(args.operator_network_ack),
     )
-    (out_dir / "compose.orin.yaml").write_text(compose, encoding="utf-8", newline="\n")
+    compose_path = out_dir / "compose.orin.yaml"
+    compose_path.write_text(compose, encoding="utf-8", newline="\n")
+
+    params_path = out_dir / "realtime-params.yaml"
+    if args.realtime_params:
+        src_params = Path(args.realtime_params)
+        if not src_params.is_file():
+            raise ValueError(f"--realtime-params file does not exist: {src_params}")
+        shutil.copyfile(src_params, params_path)
+    else:
+        params_path.write_text(
+            render_realtime_params(revision=args.revision),
+            encoding="utf-8",
+            newline="\n",
+        )
+
+    artifacts_sha = {
+        "compose.orin.yaml": sha256_file(compose_path),
+        "realtime-params.yaml": sha256_file(params_path),
+    }
     manifest = build_release_manifest(
         release_id=args.release_id,
         source_revision=args.revision,
@@ -399,12 +644,17 @@ def cmd_render_site(args: argparse.Namespace) -> int:
         image_id=args.image_id,
         architecture=args.arch,
         size_bytes=args.size_bytes,
+        site_posture=posture,
+        artifacts_sha256=artifacts_sha,
     )
     (out_dir / "release-manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
         newline="\n",
     )
+    errs = verify_immutable_release_dir(out_dir)
+    if errs:
+        raise ValueError("rendered release failed self-verification: " + "; ".join(errs))
     print(f"Rendered immutable release at {out_dir}")
     return 0
 
@@ -424,7 +674,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
     ).strip()
     short_rev = revision[:7]
-    release_id = args.release_id or f"v1.2.2-{short_rev}"
+    release_id = args.release_id or f"v1.2.3-{short_rev}"
     image_tag = args.tag or f"edge-agent-ros/orin-runtime:{release_id}"
     cmd = [
         "docker", "build",
@@ -475,6 +725,24 @@ def cmd_build(args: argparse.Namespace) -> int:
         bundle_filename=bundle_name,
         bundle_sha256=bundle_sha,
     )
+    if args.render_site_dir:
+        cmd_render_site(argparse.Namespace(
+            out_dir=args.render_site_dir,
+            image_ref=image_tag,
+            image_id=image_id,
+            revision=revision,
+            release_id=release_id,
+            site_dir=args.site_dir,
+            ros_distro=args.ros_distro,
+            ros_domain_id=args.ros_domain_id,
+            robot_id=args.robot_id,
+            arch=arch,
+            size_bytes=size_bytes,
+            access_mode=args.access_mode,
+            console_bind=args.console_bind,
+            operator_network_ack=args.operator_network_ack,
+            realtime_params=args.realtime_params,
+        ))
     print(json.dumps(manifest, indent=2, ensure_ascii=False))
     return 0
 
@@ -483,7 +751,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_render = sub.add_parser("render-site", help="Render zero-source compose.orin.yaml and release-manifest.json")
+    p_render = sub.add_parser(
+        "render-site",
+        help="Render zero-source compose.orin.yaml, realtime-params.yaml, and release-manifest.json",
+    )
     p_render.add_argument("--out-dir", required=True)
     p_render.add_argument("--image-ref", required=True)
     p_render.add_argument("--image-id", required=True)
@@ -495,6 +766,10 @@ def main(argv: list[str] | None = None) -> int:
     p_render.add_argument("--robot-id", default="lingao-orin-nx-01")
     p_render.add_argument("--arch", default="arm64")
     p_render.add_argument("--size-bytes", type=int, default=0)
+    p_render.add_argument("--access-mode", choices=VALID_ACCESS_MODES, default="attended_local")
+    p_render.add_argument("--console-bind", default="")
+    p_render.add_argument("--operator-network-ack", action="store_true")
+    p_render.add_argument("--realtime-params", default="")
     p_render.set_defaults(func=cmd_render_site)
 
     p_verify = sub.add_parser("verify", help="Verify an immutable release directory has zero host source mounts")
@@ -510,10 +785,22 @@ def main(argv: list[str] | None = None) -> int:
     p_build.add_argument("--ubuntu-mirror", default="")
     p_build.add_argument("--ros-mirror", default="")
     p_build.add_argument("--export-dir", default="")
+    p_build.add_argument("--render-site-dir", default="")
+    p_build.add_argument("--site-dir", default="/home/cas/edge-site")
+    p_build.add_argument("--ros-domain-id", type=int, default=61)
+    p_build.add_argument("--robot-id", default="lingao-orin-nx-01")
+    p_build.add_argument("--access-mode", choices=VALID_ACCESS_MODES, default="attended_local")
+    p_build.add_argument("--console-bind", default="")
+    p_build.add_argument("--operator-network-ack", action="store_true")
+    p_build.add_argument("--realtime-params", default="")
     p_build.set_defaults(func=cmd_build)
 
     args = parser.parse_args(argv)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

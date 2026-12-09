@@ -25,6 +25,12 @@ RULES = [
     (("client/field_plugin_*.py","perception/spatial_facts/authored_screen.py",
       "tests/test_field_plugin_*.py","tests/test_authored_screen.py","tests/system/field_author_*.py"),
      ("planner","plugin-isolation")),
+    (("collab_eval/*", "console/server/collab_eval_api.py",
+      "console/web/collab-eval-workbench.js", "console/web/collab-eval-workbench.css",
+      "tests/test_collab_eval_plugin.py", "tests/console_collab_eval_workbench.test.mjs",
+      "tests/system/collab_eval_browser_e2e.py", "tests/system/collab_eval_browser_driver.mjs",
+      "tests/system/las_collab_eval_sim_experiment.py"),
+     (R, "observations", "ui", "plugin-isolation", "board")),
     (("analysis/*","tests/test_offline_analysis.py","tests/test_conformance.py"), (R,)),
     (("tests/test_plugin_conformance.py","tests/fixtures/plugin-conformance/*"), ("board",)),
     (("agent/skill_workflows.py", "plugins/skills/*", "tests/test_skill_workflows.py",
@@ -179,6 +185,7 @@ RULES = [
       "tests/test_outdoor_gnss_relocalization.py", "tests/system/outdoor_reloc_end_to_end_sim.py",
       "tests/test_orin_nx_consolidation_and_las_field.py", "tests/test_sdd085_edge_consolidation.py",
       "tests/test_sdd090_offline_field_autonomy.py", "tests/test_sdd094_optimizations.py",
+      "tests/test_sdd095_prelaunch_hardening.py",
       "tests/test_orin_prelaunch_rectification.py", "scripts/orin_nx_board_benchmark.py",
       "tests/system/real_field_las_orin_nx_sim.py",
       "tests/test_outdoor_resource_accounting.py",
@@ -267,10 +274,13 @@ RULES = [
     (("scene/*",), SCENE),
     (("perception/node.py",), (*OBS,"board","rover-commissioning")),
     (("console/server/*", "perception/*", "observations/*.json"), (*OBS,"board")),
+    (("console/web/i18n.js", "console/web/i18n/*", "scripts/i18n_scan.mjs", "scripts/i18n_build.mjs",
+      "tests/console_i18n.test.mjs"), ("ui", "console-missions", "plugin-isolation")),
     (("console/web/review.*","tests/system/review_browser.mjs"), ("ui","console-missions","places")),
     (("console/web/*", "tests/system/console_browser.mjs", "tests/map_console_scan.test.mjs",
       "tests/cockpit_semantics.test.mjs", "tests/human_interaction.test.mjs", "tests/calibration_studio.test.mjs",
       "tests/console_task_dialog.test.mjs", "tests/console_motion_and_atlas.test.mjs",
+      "tests/console_staleness_and_concurrency.test.mjs",
       "tests/console_task_result_workbench.test.mjs"), ("ui","console-missions")),
     (("console/web/theme.css", "console/web/theme.js", "scripts/console_theme_tokens.py",
       "scripts/console_theme_screenshots.mjs", "scripts/console_theme_probe.js",
@@ -299,7 +309,8 @@ RULES = [
     (("tests/system/clock_reset_acceptance.py",), ("clock-reset",)),
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
-      "scripts/publish_wiki.py",".github/copilot-instructions.md"), (R,)),
+      "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
+      ".github/rulesets/*.json"), (R,)),
 ]
 
 
@@ -585,6 +596,13 @@ class TestSelection(unittest.TestCase):
                      "src/edge_core/src/node.cpp", "src/edge_gateway/src/node.cpp", "client/mission.py"):
             self.assertIn("rover-commissioning", selection([name])[0], name)
 
+    def test_bilingual_console_consumers(self):
+        # SDD-098: the language runtime, dictionary shards and their coverage test reach every console page.
+        for path in ("console/web/i18n.js", "console/web/i18n/en.js", "console/web/i18n/skip.json",
+                     "console/web/i18n/shards/en-app.json", "scripts/i18n_scan.mjs", "scripts/i18n_build.mjs",
+                     "tests/console_i18n.test.mjs"):
+            self.assertTrue({"ui", "console-missions", "plugin-isolation"} <= set(selection([path])[0]), path)
+
     def test_map_and_model_plugin_consumers(self):
         for path in ("exploration/public_scope_ros.py","model_provider/indoor_vision.py","compose/lingao-survey-vision.yaml"):
             self.assertTrue({"planner","model","observations","plugin-isolation","rover-commissioning"} <= set(selection([path])[0]))
@@ -701,6 +719,21 @@ class TestSelection(unittest.TestCase):
         self.assertTrue(
             {"planner", "board", "rover-commissioning"} <= set(selection(["tests/test_orin_prelaunch_rectification.py"])[0])
         )
+        self.assertTrue(
+            {"planner", "board", "rover-commissioning"} <= set(selection(["tests/test_sdd095_prelaunch_hardening.py"])[0])
+        )
+        self.assertTrue(
+            {"ui", "console-missions", "places"} <= set(selection(["tests/console_staleness_and_concurrency.test.mjs"])[0])
+        )
+        self.assertEqual(selection([".github/CODEOWNERS", ".github/rulesets/branches-team-review.json"])[0], [R])
+        for mod in ("exploration/survey_published_map.py", "exploration/survey_transport.py"):
+            self.assertTrue({"planner", "ui", "rover-commissioning"} <= set(selection([mod])[0]), mod)
+        self.assertEqual(selection(["edge_contracts/scan_fusion.py"])[0], list(STAGES))
+        self.assertEqual(selection(["edge_contracts/collab_eval.py"])[0], list(STAGES))
+        self.assertEqual(selection(["analysis/collab_eval.py"])[0], [R])
+        for mod in ("collab_eval/store.py", "collab_eval/service.py", "console/web/collab-eval-workbench.js",
+                    "tests/test_collab_eval_plugin.py", "tests/console_collab_eval_workbench.test.mjs"):
+            self.assertTrue({"observations", "ui", "plugin-isolation"} <= set(selection([mod])[0]), mod)
 
 
 if __name__=="__main__":

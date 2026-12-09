@@ -156,7 +156,8 @@ def evaluate_orin_benchmark(
     scan_hz = float(rates.get("/scan", 0.0))
     raw_lidar_hz, filtered_lidar_hz = _extract_raw_and_filtered_lidar_hz(topic_audit)
     upstream_lidar_hz = filtered_lidar_hz
-    scan_pub_cnt = int(topic_audit.get("scan_publisher_count", 0))
+    raw_scan_pub = topic_audit.get("scan_publisher_count")
+    scan_pub_cnt = raw_scan_pub if type(raw_scan_pub) is int else None
 
     if abs(scan_hz - target_scan_hz) <= scan_hz_tolerance:
         scan_bottleneck = "none"

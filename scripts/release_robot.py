@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # agent/ includes the kernel and its independent reader. Providers also need
 # edge_contracts/ on the board. analysis/ runs on exported copies at the workstation.
 DIRS = ("src/edge_core/", "src/edge_gateway/", "src/edge_interfaces/", "src/edge_perception_cpp/", "agent/", "edge_contracts/", "client/", "perception/", "console/",
-        "sessions_plugin/", "evidence/", "model_provider/", "calibration/", "exploration/",
+        "sessions_plugin/", "evidence/", "collab_eval/", "model_provider/", "calibration/", "exploration/",
         "contracts/", "policies/", "task_recorder/", "navigation/", "ros_adapter/", "frontier_harness/",
         "plugins/skills/",
         "capabilities/hardware-autonomy/", "capabilities/frontier-brain/")

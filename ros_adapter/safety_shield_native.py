@@ -90,6 +90,7 @@ def _candidate_paths() -> list[str]:
     if env_path:
         out.append(env_path)
     out.extend([
+        "/opt/edge/install/edge_gateway/lib/libedge_safety_shield.so",
         "/opt/edge/install/lib/libedge_safety_shield.so",
         "/usr/local/lib/libedge_safety_shield.so",
     ])
@@ -173,35 +174,43 @@ class NativeSafetyShieldHandle:
         nan = float("nan")
         sectors = (getattr(telemetry, "sector_clearances_m", None) or {}) if telemetry is not None else {}
         min_perim = getattr(telemetry, "min_perimeter_range_m", None) if telemetry is not None else None
+        def _num_or_nan(val: Any) -> float:
+            if type(val) in (int, float):
+                return float(val)
+            return nan
+
         inp = EdgeShieldTickInput(
-            desired_vx=float(desired_vx),
-            desired_vy=float(desired_vy),
-            desired_vz=float(desired_vz),
-            desired_wz=float(desired_wz),
+            desired_vx=_num_or_nan(desired_vx),
+            desired_vy=_num_or_nan(desired_vy),
+            desired_vz=_num_or_nan(desired_vz),
+            desired_wz=_num_or_nan(desired_wz),
             telemetry_valid=1 if telemetry is not None else 0,
-            telemetry_monotonic_s=float(telemetry.monotonic_s) if telemetry is not None else 0.0,
-            x_m=float(telemetry.x_m) if telemetry is not None else 0.0,
-            y_m=float(telemetry.y_m) if telemetry is not None else 0.0,
-            yaw_rad=float(telemetry.yaw_rad) if telemetry is not None else 0.0,
-            sector_front_m=float(sectors["front"]) if "front" in sectors else nan,
-            sector_rear_m=float(sectors["rear"]) if "rear" in sectors else nan,
-            sector_left_m=float(sectors["left"]) if "left" in sectors else nan,
-            sector_right_m=float(sectors["right"]) if "right" in sectors else nan,
-            min_perimeter_range_m=float(min_perim) if min_perim is not None else nan,
-            now_monotonic_s=float(now_monotonic_s),
-            dt_s=float(dt_s),
+            telemetry_monotonic_s=_num_or_nan(telemetry.monotonic_s) if telemetry is not None else 0.0,
+            x_m=_num_or_nan(telemetry.x_m) if telemetry is not None else 0.0,
+            y_m=_num_or_nan(telemetry.y_m) if telemetry is not None else 0.0,
+            yaw_rad=_num_or_nan(telemetry.yaw_rad) if telemetry is not None else 0.0,
+            sector_front_m=_num_or_nan(sectors.get("front")),
+            sector_rear_m=_num_or_nan(sectors.get("rear")),
+            sector_left_m=_num_or_nan(sectors.get("left")),
+            sector_right_m=_num_or_nan(sectors.get("right")),
+            min_perimeter_range_m=_num_or_nan(min_perim),
+            now_monotonic_s=_num_or_nan(now_monotonic_s),
+            dt_s=_num_or_nan(dt_s),
             estop_latched=1 if estop_latched else 0,
             has_geofence=1 if (geofence_anchor_xy is not None and max_spatial_radius_m is not None) else 0,
-            geofence_anchor_x=float(geofence_anchor_xy[0]) if geofence_anchor_xy is not None else 0.0,
-            geofence_anchor_y=float(geofence_anchor_xy[1]) if geofence_anchor_xy is not None else 0.0,
-            max_spatial_radius_m=float(max_spatial_radius_m) if max_spatial_radius_m is not None else 0.0,
+            geofence_anchor_x=_num_or_nan(geofence_anchor_xy[0]) if geofence_anchor_xy is not None else 0.0,
+            geofence_anchor_y=_num_or_nan(geofence_anchor_xy[1]) if geofence_anchor_xy is not None else 0.0,
+            max_spatial_radius_m=_num_or_nan(max_spatial_radius_m) if max_spatial_radius_m is not None else 0.0,
         )
         out = EdgeShieldTickOutput()
         rc = self._lib.edge_safety_shield_evaluate_tick(self._handle, ctypes.byref(inp), ctypes.byref(out))
         if rc != 0:
             raise RuntimeError(f"edge_safety_shield_evaluate_tick failed: rc={rc}")
         code, reason = VETO_ENUM_TO_CODE_REASON.get(int(out.veto_enum), ("SHIELD_VETO_UNKNOWN", "unknown"))
-        if int(out.veto_enum) == 3 and not all(math.isfinite(v) for v in (desired_vx, desired_vy, desired_vz, desired_wz)):
+        if int(out.veto_enum) == 3 and not all(
+            type(v) in (int, float) and math.isfinite(float(v))
+            for v in (desired_vx, desired_vy, desired_vz, desired_wz)
+        ):
             reason = "nonfinite_command"
         return {
             "admitted": bool(out.admitted),

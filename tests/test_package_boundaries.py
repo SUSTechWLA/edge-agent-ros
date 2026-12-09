@@ -7,16 +7,33 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_ROOTS = {"calibration", "evidence", "exploration", "frontier_harness", "model_provider",
-                "ros_adapter", "scene", "sessions_plugin", "task_recorder"}
+PLUGIN_ROOTS = {"calibration", "collab_eval", "evidence", "exploration", "frontier_harness", "model_provider",
+                "navigation", "ros_adapter", "scene", "sessions_plugin", "task_recorder"}
 GROUPS = {"examples", "perception", "plugins"}
 LAYERS = {"agent", "console", "edge_contracts", "analysis"}
-SHARED_CODECS = {"perception.spatial_facts", "perception.rgbd"}
+SHARED_CODECS = {"perception.spatial_facts", "perception.rgbd", "ros_adapter.contract"}
+SHARED_PLANNING_CODECS = {"grid_corridor", "planner", "route_display", "topological_patrol"}
+ROS_ADAPTER_CONTRACTS = {"guarded_survey", "slam_adapter"}
+PERCEPTION_BRIDGE_MODULES = {
+    "manual_hd_map",
+    "mid360_cloud_processor",
+    "node",
+    "rtk_livo_bridge",
+    "semantic_local_bridge",
+    "slam_gnss_bridge",
+}
 
 
-def owner(parts):
+def owner(parts, *, as_target=False):
     if not parts:
         return None
+    stem = Path(parts[1]).stem if len(parts) >= 2 else ""
+    if parts[0] == "perception" and stem in PERCEPTION_BRIDGE_MODULES:
+        return "perception.bridge"
+    if as_target and parts[0] == "navigation" and stem in SHARED_PLANNING_CODECS:
+        return "navigation.planning"
+    if as_target and parts[0] == "ros_adapter" and stem in ROS_ADAPTER_CONTRACTS:
+        return "ros_adapter.contract"
     if parts[0] in GROUPS:
         # The parent directory also contains shared simulation utilities.
         if len(parts) >= 2 and ROOT.joinpath(*parts[:2]).is_dir():
@@ -30,10 +47,14 @@ def owner(parts):
 def forbidden(source, target):
     if not source or not target or source == target:
         return False
-    if source in {"edge_contracts", "analysis"}:
+    if source == "edge_contracts":
         return True
+    if source == "analysis":
+        return target != "edge_contracts"
     if source in {"agent", "console"}:
         return target != "edge_contracts"
+    if target == "navigation.planning":
+        return source not in {"navigation", "exploration"}
     if target in SHARED_CODECS:
         return False
     return target not in {"agent", "edge_contracts"}
@@ -83,12 +104,12 @@ def violations(relative, source):
         if name.startswith("."):
             name = resolve_name(name, package)
         parts = name.split(".")
-        check(node, owner(parts))
+        check(node, owner(parts, as_target=True))
         for directory in paths:
             candidate = directory.joinpath(*parts)
             if candidate.is_dir() or candidate.with_suffix(".py").is_file():
-                target = owner(candidate.relative_to(ROOT).parts)
-                if target != owner(parts):
+                target = owner(candidate.relative_to(ROOT).parts, as_target=True)
+                if target != owner(parts, as_target=True):
                     check(node, target)
                 if layer == "edge_contracts" and target != layer:
                     errors.append(f"{relative}:{node.lineno} non-contract repository import {name}")
@@ -109,14 +130,23 @@ def violations(relative, source):
                     aliases[entry.asname] = entry.name
         elif isinstance(node, ast.ImportFrom):
             base = "." * node.level + (node.module or "")
-            module(node, base)
+            resolved_base = resolve_name(base, package) if base.startswith(".") else base
+            unmatched_symbol = False
             for entry in node.names:
-                child = base + ("" if base.endswith(".") else ".") + entry.name
-                aliases[entry.asname or entry.name] = child
-                # 'from parent import child' can import a sibling plugin package.
-                if node.level:
-                    child = resolve_name(child, package)
-                check(node, owner(child.split(".")))
+                raw_child = base + ("" if base.endswith(".") else ".") + entry.name
+                aliases[entry.asname or entry.name] = raw_child
+                child = resolve_name(raw_child, package) if node.level else raw_child
+                child_parts = child.split(".")
+                if entry.name != "*" and any(
+                    d.joinpath(*child_parts).is_dir() or d.joinpath(*child_parts).with_suffix(".py").is_file()
+                    for d in paths
+                ):
+                    module(node, child)
+                else:
+                    unmatched_symbol = True
+                    check(node, owner(child_parts, as_target=True))
+            if unmatched_symbol or not node.names:
+                module(node, base)
         elif isinstance(node, ast.Call):
             first, dot, tail = ast.unparse(node.func).partition(".")
             func = aliases.get(first, first) + dot + tail
@@ -154,6 +184,14 @@ class PackageBoundaries(unittest.TestCase):
             ("sessions_plugin", "from importlib import import_module as load\nload('evidence.query')"),
             ("console/server", "import sys as system\nroot = Path(__file__).resolve().parents[2]\n"
                                "system.path.insert(0, str(root / 'agent'))\nfrom tracing import clean_text"),
+            ("navigation", "from perception.slam_gnss_bridge import fuse_asymmetric_lidars_to_scan"),
+            ("navigation", "from exploration import survey_session"),
+            ("navigation", "from ros_adapter import frontier_direct_control"),
+            ("agent", "from navigation.tools import wire_times"),
+            ("perception/spatial_facts", "from navigation.tools import wire_times"),
+            ("console/server", "from collab_eval import service"),
+            ("collab_eval", "from console.server import history"),
+            ("edge_contracts", "from collab_eval import store"),
         ]:
             with self.subTest(source=source):
                 self.assertTrue(violations(Path(directory, "fixture.py"), source))

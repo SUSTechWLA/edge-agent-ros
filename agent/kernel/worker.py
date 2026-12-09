@@ -117,7 +117,12 @@ def worker(journal, robot, planning, verifying=False, *, keep_running, plan_task
                 continue
         op=f"{t['id']}/step/{t['cursor']+1}"
         def trace(kind, fields):
-            journal.exchange_event(t,kind,fields,None if planning else op)
+            return journal.exchange_event(t,kind,fields,None if planning else op)
+        trace.context = {
+            "task_id": t["id"],
+            "trace_id": t.get("trace_id") or t["id"],
+            "operation_id": None if planning else op,
+        }
         try:
             if planning:
                 t["provider"],t["steps"] = plan_task(journal,t,trace)

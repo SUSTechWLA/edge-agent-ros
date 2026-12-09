@@ -160,16 +160,15 @@ Spec: SDD-069
 
 ### 4.3 辅助运维与历史归档命名空间 Tag
 
-为避免污染 `v*.*.*` 正式发行流（GitHub Actions 仅对 `refs/tags/v*.*.*` 触发 Draft Release 构建），非正式发行快照统一使用带前缀命名空间：
+为避免污染 `v*.*.*` 正式发行流（GitHub Actions 仅对 `refs/tags/v*.*.*` 触发 Draft Release 与不可变 OCI 站点包构建），非正式发行快照统一使用带前缀命名空间：
 
-- **`robot/vMAJOR.MINOR.PATCH`**：打在由 `vMAJOR.MINOR.PATCH` 投影生成的 `deploy/robot` 分支提交上，使板端现场可通过 `git checkout robot/v1.0.0` 一秒锁定与研发版精确对应的纯净板端代码树。
 - **`field/<robot-id>/<YYYYMMDD>-<slug>`**：实车外场重要实验留档标签（如 `field/lingao-01/20261201-campus-loop`），记录当次上车试验的确切代码状态。
-- **`baseline/*` 与 `archive/YYYY-MM-DD/*`**：历史架构基线（如 `baseline/v0.1.0`）与仓库阶段性整理快照，受只读保护，禁止删除。
+- **`baseline/*` 与 `archive/YYYY-MM-DD/*`**：历史架构基线（如 `baseline/v0.1.0`）与退役 `robot/v*` 历史归档快照，受只读保护，禁止删除。
 
-### 4.4 标准发版 SOP（以发布大里程碑 `v1.0.0` 为例）
+### 4.4 标准发版与不可变 OCI 交付 SOP（以 `v1.2.3` 为例）
 
 ```sh
-# 1. 在开发分支确认 src/**/package.xml 版本号已对齐 1.0.0，CHANGELOG.md 与 SDD 变更记录已更新
+# 1. 在开发分支确认 src/**/package.xml 版本号已对齐 1.2.3，CHANGELOG.md 与 SDD 变更记录已更新
 python3 scripts/check_sdd.py --base origin/main
 python3 tests/document_contract.py -v
 python3 tests/repository_contract.py -v
@@ -178,21 +177,32 @@ python3 tests/test_selection.py -v
 python3 tests/system_suite.py --stages repository planner
 git diff --check
 
-# 2. PR 合并入 main 后，拉取远端最新 main 并在精确提交上创建附注大 Tag
+# 2. PR 合并入 main 后，拉取远端最新 main 并在精确提交上创建附注 Tag
 git fetch origin --tags
 git switch --detach origin/main
-git tag -a v1.0.0 -m "Edge Agent ROS v1.0.0: Full-stack embodied autonomy, heterogeneous ROS/SLAM adapters & real-robot readiness"
+git tag -a v1.2.3 -m "Edge Agent ROS v1.2.3: Safety parity, atomic OCI deploy & Console concurrency"
 
 # 3. 执行官方发布溯源核验（校验 SemVer 格式、附注类型、origin/main 归属及全部 package.xml 版本一致性）
-python3 scripts/check_release.py v1.0.0
+python3 scripts/check_release.py v1.2.3
 
-# 4. 同步生成纯净车端分支 deploy/robot 并打配套车端锚点 Tag
-python3 scripts/release_robot.py v1.0.0
-git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime projection for Edge Agent ROS v1.0.0"
+# 4. 构建并核验不可变 ARM64 OCI 镜像与自包含站点目录（compose.orin.yaml + realtime-params.yaml + release-manifest.json）
+python3 scripts/orin_oci_release.py build \
+  --release-id v1.2.3-arm64 \
+  --access-mode attended_local \
+  --render-site-dir ./dist/releases/v1.2.3-arm64 \
+  --export-dir ./dist
+python3 scripts/orin_oci_release.py verify ./dist/releases/v1.2.3-arm64
 
-# 5. 推送主干 Tag（自动触发 GitHub Actions 验证并生成 Draft Release）与车端分支
-git push origin refs/tags/v1.0.0
-git push origin deploy/robot refs/tags/robot/v1.0.0
+# 5. 推送主干 Tag（远端仅保留唯一常驻分支 main；CI 自动核验并附带 OCI 站点清单创建 Draft Release）
+git push origin refs/tags/v1.2.3
+
+# 6. 板端零源码加载镜像包、原子激活与异常一键回滚（仅在无在途运动控制权且 4 端点健康核验通过后切换 current）
+bash /home/cas/edge-site/orin_site_deploy.sh load-bundle \
+  /home/cas/edge-site/edge-orin-v1.2.3-arm64-arm64.tar.gz \
+  /home/cas/edge-site/edge-orin-v1.2.3-arm64-arm64.tar.gz.sha256
+bash /home/cas/edge-site/orin_site_deploy.sh activate /home/cas/edge-site/releases/v1.2.3-arm64
+# 如需回退上一健康版本：
+# bash /home/cas/edge-site/orin_site_deploy.sh rollback /home/cas/edge-site/releases/<prev-release>
 ```
 
 > [!WARNING]

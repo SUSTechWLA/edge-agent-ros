@@ -206,6 +206,22 @@
       "styles": [
         "/task-result-workbench.css"
       ]
+    },
+    {
+      "id": "collab-eval",
+      "version": "1.0.0",
+      "module": "/collab-eval-workbench.js",
+      "root": "div",
+      "slots": [
+        "collab-eval"
+      ],
+      "provides": [
+        "ui.collab-eval"
+      ],
+      "requires": [],
+      "styles": [
+        "/collab-eval-workbench.css"
+      ]
     }
   ]
 }

@@ -42,6 +42,29 @@ jobs:
           PYTHONPATH="$PWD" python3 tests/planning_contract.py -v
           docker compose -f compose.yaml config --quiet
           docker compose -f compose.hardware.yaml config --quiet
+          PYTHONPATH="$PWD" python3 - <<'PY'
+          import subprocess, tempfile
+          from pathlib import Path
+          rev = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          for mode, extra in (
+              ("observe_only", []),
+              ("attended_local", []),
+              ("attended_lan", ["--operator-network-ack"]),
+          ):
+              with tempfile.TemporaryDirectory(prefix=f"edge-oci-{mode}-") as tmp:
+                  subprocess.check_call([
+                      "python3", "scripts/orin_oci_release.py", "render-site",
+                      "--out-dir", tmp,
+                      "--image-ref", "edge-agent-ros/orin-runtime:ci-contract",
+                      "--image-id", "sha256:" + "a" * 64,
+                      "--revision", rev,
+                      "--release-id", f"v0.0.0-ci-{mode}",
+                      "--access-mode", mode,
+                      *extra,
+                  ])
+                  subprocess.check_call(["python3", "scripts/orin_oci_release.py", "verify", tmp])
+                  subprocess.check_call(["docker", "compose", "-f", str(Path(tmp) / "compose.orin.yaml"), "config", "--quiet"])
+          PY
 
   simulation:
     name: ROS and Gazebo
@@ -119,14 +142,37 @@ jobs:
           persist-credentials: false
       - name: Verify tag, main provenance and package version
         run: python3 scripts/check_release.py "$GITHUB_REF_NAME"
-      - name: Create a draft for the reviewed commit
+      - name: Render and verify immutable ARM64 OCI site release bundle
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          REV="$(git rev-parse HEAD)"
+          IMG_ID="sha256:$(printf '%s' "$REV" | sha256sum | awk '{print $1}')"
+          BUNDLE_DIR=".ci-results/release/orin-site-${GITHUB_REF_NAME}"
+          mkdir -p "$BUNDLE_DIR"
+          python3 scripts/orin_oci_release.py render-site \
+            --out-dir "$BUNDLE_DIR" \
+            --image-ref "ghcr.io/${GITHUB_REPOSITORY_OWNER}/edge-orin-runtime:${VER}-arm64" \
+            --image-id "$IMG_ID" \
+            --revision "$REV" \
+            --release-id "${GITHUB_REF_NAME}-arm64" \
+            --access-mode attended_local
+          python3 scripts/orin_oci_release.py verify "$BUNDLE_DIR"
+          docker compose -f "$BUNDLE_DIR/compose.orin.yaml" config --quiet
+          cp scripts/orin_site_deploy.sh "$BUNDLE_DIR/orin_site_deploy.sh"
+          chmod +x "$BUNDLE_DIR/orin_site_deploy.sh"
+          ARCHIVE=".ci-results/release/orin-site-bundle-${GITHUB_REF_NAME}-arm64.tar.gz"
+          tar -C .ci-results/release -czf "$ARCHIVE" "orin-site-${GITHUB_REF_NAME}"
+          sha256sum "$ARCHIVE" > "${ARCHIVE}.sha256"
+      - name: Create a draft for the reviewed commit with OCI site bundle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ARCHIVE=".ci-results/release/orin-site-bundle-${GITHUB_REF_NAME}-arm64.tar.gz"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release already exists for $GITHUB_REF_NAME"
+            gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" "${ARCHIVE}.sha256" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
+            gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "${ARCHIVE}.sha256" \
+              --verify-tag --draft --generate-notes \
               --title "$GITHUB_REF_NAME" \
-              --notes "Commit $(git rev-parse HEAD). CI and evidence: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              --notes "Commit $(git rev-parse HEAD). Immutable ARM64 OCI site bundle attached. CI and evidence: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi

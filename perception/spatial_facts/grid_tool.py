@@ -1,5 +1,5 @@
 """Typed projection of the frame statistics service for equal rectangular regions."""
-from navigation.tools import wire_times
+from edge_contracts.spatial_facts import wire_times
 
 
 def apply(ctx):

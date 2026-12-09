@@ -1,5 +1,5 @@
 """A first-party, declarative Tool projection for a frozen read-only DSH Service."""
-from navigation.tools import wire_times
+from edge_contracts.spatial_facts import wire_times
 
 
 def apply(ctx):

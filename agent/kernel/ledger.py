@@ -212,6 +212,7 @@ class Journal:
                            VALUES(?,?,?,?,?,?,?,?)""",
             (utc(),task["id"],step,kind,clean_text(detail)[:1200],op,
              json.dumps({**payload,"trace":envelope},ensure_ascii=False),event_id))
+        return event_id
 
     def exchange_event(self,task,kind,trace,operation_id):
         with self.lock,self.db:
@@ -220,8 +221,8 @@ class Journal:
                                 (json.dumps(task["steps"]),task["id"]))
             if "diagnosis" in trace:
                 trace={**trace,"code":trace["diagnosis"]["code"]}
-            self.append(task,kind,trace.get("diagnosis",{}).get("message",kind),{},
-                        step=task["cursor"],op=operation_id,trace=trace)
+            return self.append(task,kind,trace.get("diagnosis",{}).get("message",kind),{},
+                               step=task["cursor"],op=operation_id,trace=trace)
 
     def provider_context(self,task,op):
         with self.lock:

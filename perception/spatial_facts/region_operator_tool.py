@@ -1,5 +1,5 @@
 """Compose a single measured image with an independently qualified pure software operator."""
-from navigation.tools import wire_times
+from edge_contracts.spatial_facts import wire_times
 
 
 def apply(ctx):

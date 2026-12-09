@@ -79,12 +79,24 @@ class PerimeterSectorCache:
             return {"hits": self._hits, "misses": self._misses}
 
 
+class _InflightStateBuild:
+    """Singleflight slot coalescing concurrent uncached ``/api/state`` snapshot builds (SDD-095 P2-5)."""
+
+    __slots__ = ("event", "result", "error")
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+        self.result: bytes | None = None
+        self.error: BaseException | None = None
+
+
 class StateResponseCache:
     """Thread-safe versioned short-TTL cache of pre-encoded ``/api/state`` UTF-8 JSON bytes.
 
     Any ROS state mutation or clock reset bumps ``version`` or calls ``invalidate()``,
     ensuring stale responses are never served after state changes while bursting HUD
-    polls reuse pre-encoded UTF-8 payloads in <0.1 ms.
+    polls reuse pre-encoded UTF-8 payloads in <0.1 ms and concurrent cold misses on
+    the same ``(version, variant)`` coalesce into a single ``builder()`` call.
     """
 
     def __init__(self, ttl_ms: int | None = None) -> None:
@@ -94,9 +106,12 @@ class StateResponseCache:
         self._variant: tuple[Any, ...] | None = None
         self._built_mono: float = 0.0
         self._payload: bytes | None = None
+        self._inflight: dict[tuple[int, tuple[Any, ...]], _InflightStateBuild] = {}
         self._hits: int = 0
         self._misses: int = 0
+        self._coalesced: int = 0
         self._invalidations: int = 0
+        self._invalidation_epoch: int = 0
 
     @property
     def ttl_ms(self) -> int:
@@ -108,6 +123,7 @@ class StateResponseCache:
             self._version = None
             self._variant = None
             self._invalidations += 1
+            self._invalidation_epoch += 1
 
     def get_or_build(
         self,
@@ -121,6 +137,9 @@ class StateResponseCache:
         if ttl_s <= 0.0:
             return builder()
         ts = time.monotonic() if now is None else float(now)
+        key = (version, variant)
+        follower_slot: _InflightStateBuild | None = None
+        leader_slot: _InflightStateBuild | None = None
         with self._lock:
             if (
                 self._payload is not None
@@ -130,13 +149,45 @@ class StateResponseCache:
             ):
                 self._hits += 1
                 return self._payload
-        built = builder()
+            existing = self._inflight.get(key)
+            if existing is not None:
+                self._hits += 1
+                self._coalesced += 1
+                follower_slot = existing
+            else:
+                leader_slot = _InflightStateBuild()
+                self._inflight[key] = leader_slot
+                self._misses += 1
+            start_epoch = self._invalidation_epoch
+
+        if follower_slot is not None:
+            follower_slot.event.wait()
+            if follower_slot.error is not None:
+                raise follower_slot.error
+            assert follower_slot.result is not None
+            return follower_slot.result
+
+        assert leader_slot is not None
+        try:
+            built = builder()
+        except BaseException as exc:
+            with self._lock:
+                self._inflight.pop(key, None)
+                leader_slot.error = exc
+                leader_slot.event.set()
+            raise
+
+        done_ts = time.monotonic() if now is None else float(now)
         with self._lock:
-            self._version = version
-            self._variant = variant
-            self._built_mono = ts
-            self._payload = built
-            self._misses += 1
+            # Only cache if no invalidation occurred during build and not superseded by a newer version
+            if self._invalidation_epoch == start_epoch and (self._version is None or version >= self._version):
+                self._version = version
+                self._variant = variant
+                self._built_mono = done_ts
+                self._payload = built
+            self._inflight.pop(key, None)
+            leader_slot.result = built
+            leader_slot.event.set()
         return built
 
     def stats(self) -> dict[str, int]:
@@ -144,6 +195,7 @@ class StateResponseCache:
             return {
                 "hits": self._hits,
                 "misses": self._misses,
+                "coalesced": self._coalesced,
                 "invalidations": self._invalidations,
                 "ttl_ms": self._ttl_ms,
             }

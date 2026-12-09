@@ -51,7 +51,11 @@ RUN source /opt/ros/${ROS_DISTRO}/setup.bash && \
     MAKEFLAGS=-j2 colcon build --merge-install --executor sequential \
       --packages-select edge_interfaces edge_perception_cpp edge_core edge_gateway \
       --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPython3_EXECUTABLE=/usr/bin/python3 && \
-    find /opt/edge/install -type f \( -name '*.so*' -o -path '*/lib/edge_*/*' \) -exec strip --strip-unneeded {} + 2>/dev/null || true
+    test -x /opt/edge/install/lib/edge_gateway/edge_realtime_node && \
+    test -x /opt/edge/install/lib/edge_core/edge_core_node && \
+    test -f /opt/edge/install/lib/libedge_fast_grid.so && \
+    test -f /opt/edge/install/lib/libedge_safety_shield.so && \
+    { find /opt/edge/install -type f \( -name '*.so*' -o -path '*/lib/edge_*/*' \) -exec strip --strip-unneeded {} + 2>/dev/null || true; }
 
 FROM ${RUNTIME_BASE} AS runtime
 ARG ROS_DISTRO=humble
@@ -111,6 +115,7 @@ COPY model_provider model_provider
 COPY client client
 COPY sessions_plugin sessions_plugin
 COPY evidence evidence
+COPY collab_eval collab_eval
 COPY plugins/skills plugins/skills
 COPY capabilities/hardware-autonomy capabilities/hardware-autonomy
 COPY scripts/embedded_control_plane.py scripts/embedded_control_plane.py

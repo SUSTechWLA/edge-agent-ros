@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import math
+import os
 from typing import Any, Callable
 from urllib.request import Request, urlopen
 import uuid
@@ -71,11 +72,17 @@ class SafetyShield:
         *,
         max_telemetry_age_s: float = 0.50,
         reaction_time_s: float = 0.35,
+        require_native: bool | None = None,
     ) -> None:
         mode = "frontier_direct_control" if "frontier_direct_control" in (manifest.get("operating_modes") or {}) else None
         self.manifest = validate_embodiment_manifest(manifest, operating_mode=mode)
         self.max_telemetry_age_s = float(max_telemetry_age_s)
         self.reaction_time_s = float(reaction_time_s)
+        self.require_native = (
+            os.environ.get("EDGE_REQUIRE_NATIVE_SHIELD") == "1"
+            if require_native is None
+            else bool(require_native)
+        )
         fp = self.manifest["footprint"]
         self.radius_m = float(fp["radius_m"])
         self.estop_margin_m = float(fp.get("emergency_stop_distance_m", 0.16))
@@ -96,7 +103,12 @@ class SafetyShield:
             reaction_time_s=self.reaction_time_s,
             limits=self.limits,
         )
-        self.engine = "cpp20_native" if self._native is not None else "python_fallback"
+        if self._native is not None:
+            self.engine = "cpp20_native"
+        elif self.require_native:
+            self.engine = "native_missing_fail_closed"
+        else:
+            self.engine = "python_fallback"
 
     def reset_slew(self) -> None:
         self._prev_vx = 0.0
@@ -121,14 +133,6 @@ class SafetyShield:
         max_spatial_radius_m: float | None = None,
     ) -> ShieldDecision:
         if self._native is not None:
-            if any(type(raw_v) not in (int, float) for raw_v in (desired_vx, desired_vy, desired_vz, desired_wz)):
-                self.reset_slew()
-                return ShieldDecision(
-                    admitted=False,
-                    veto_code="SHIELD_VETO_UNREASONABLE_COMMAND",
-                    actuation=SafeActuation(False, True, 0.0, 0.0, 0.0, 0.0, "nonfinite_command"),
-                    stop_clearance_m=self.radius_m + self.estop_margin_m,
-                )
             res = self._native.evaluate_tick(
                 desired_vx=desired_vx,
                 desired_vy=desired_vy,
@@ -159,6 +163,14 @@ class SafetyShield:
                 ),
                 stop_clearance_m=res["stop_clearance_m"],
             )
+        if self.require_native:
+            self.reset_slew()
+            return ShieldDecision(
+                admitted=False,
+                veto_code="SHIELD_VETO_NATIVE_REQUIRED",
+                actuation=SafeActuation(False, True, 0.0, 0.0, 0.0, 0.0, "native_safety_shield_unavailable"),
+                stop_clearance_m=self.radius_m + self.estop_margin_m,
+            )
         if estop_latched:
             self.reset_slew()
             return ShieldDecision(
@@ -168,7 +180,14 @@ class SafetyShield:
                 stop_clearance_m=self.radius_m + self.estop_margin_m,
             )
 
-        if telemetry is None or (now_monotonic_s - telemetry.monotonic_s) > self.max_telemetry_age_s:
+        if (
+            telemetry is None
+            or type(now_monotonic_s) not in (int, float)
+            or not math.isfinite(float(now_monotonic_s))
+            or type(telemetry.monotonic_s) not in (int, float)
+            or not math.isfinite(float(telemetry.monotonic_s))
+            or (float(now_monotonic_s) - float(telemetry.monotonic_s)) > self.max_telemetry_age_s
+        ):
             self.reset_slew()
             return ShieldDecision(
                 admitted=False,
@@ -188,11 +207,11 @@ class SafetyShield:
                     stop_clearance_m=self.radius_m + self.estop_margin_m,
                 )
 
-        max_fwd = float(self.limits.get("max_linear_x_mps", 0.25))
-        max_rev = float(self.limits.get("max_reverse_x_mps", max_fwd * 0.5))
-        max_vy = float(self.limits.get("max_linear_y_mps", 0.0))
-        max_vz = float(self.limits.get("max_linear_z_mps", 0.0))
-        max_wz = float(self.limits.get("max_angular_z_radps", 0.50))
+        max_fwd = max(0.0, float(self.limits.get("max_linear_x_mps", 0.25)))
+        max_rev = max(0.0, float(self.limits.get("max_reverse_x_mps", float(self.limits.get("max_linear_x_mps", 0.25)) * 0.5)))
+        max_vy = max(0.0, float(self.limits.get("max_linear_y_mps", 0.0)))
+        max_vz = max(0.0, float(self.limits.get("max_linear_z_mps", 0.0)))
+        max_wz = max(0.0, float(self.limits.get("max_angular_z_radps", 0.50)))
 
         # Reject egregiously out-of-envelope commands (> 4x direct mode limit or > 3.0 m/s / 4.0 rad/s)
         # instead of silently executing a completely misunderstood unit/scale bug in generated scripts.
@@ -215,9 +234,10 @@ class SafetyShield:
         wz = max(-max_wz, min(max_wz, float(desired_wz)))
         clamped = (vx != desired_vx) or (vy != desired_vy) or (vz != desired_vz) or (wz != desired_wz)
 
-        # Slew-rate (acceleration) limiting
-        lin_acc = float(self.limits.get("max_linear_accel_mps2", 1.2)) * max(0.005, dt_s)
-        ang_acc = float(self.limits.get("max_angular_accel_radps2", 2.0)) * max(0.005, dt_s)
+        # Slew-rate (acceleration) limiting — exact ISO C++20 SafetyShieldCpp::evaluate_tick parity
+        dt = max(0.005, float(dt_s) if type(dt_s) in (int, float) and math.isfinite(float(dt_s)) else 0.05)
+        lin_acc = max(0.0, float(self.limits.get("max_linear_accel_mps2", 1.2))) * dt
+        ang_acc = max(0.0, float(self.limits.get("max_angular_accel_radps2", 2.0))) * dt
         vx = max(self._prev_vx - lin_acc, min(self._prev_vx + lin_acc, vx))
         vy = max(self._prev_vy - lin_acc, min(self._prev_vy + lin_acc, vy))
         vz = max(self._prev_vz - lin_acc, min(self._prev_vz + lin_acc, vz))
@@ -228,16 +248,21 @@ class SafetyShield:
         if planar_speed > 1e-3:
             sectors = telemetry.sector_clearances_m or {}
             relevant_ranges: list[float] = []
-            if vx > 1e-3 and "front" in sectors:
-                relevant_ranges.append(float(sectors["front"]))
-            elif vx < -1e-3 and "rear" in sectors:
-                relevant_ranges.append(float(sectors["rear"]))
-            if vy > 1e-3 and "left" in sectors:
-                relevant_ranges.append(float(sectors["left"]))
-            elif vy < -1e-3 and "right" in sectors:
-                relevant_ranges.append(float(sectors["right"]))
-            if not relevant_ranges and telemetry.min_perimeter_range_m is not None:
-                relevant_ranges.append(float(telemetry.min_perimeter_range_m))
+
+            def _consider(val: Any) -> None:
+                if type(val) in (int, float) and math.isfinite(float(val)):
+                    relevant_ranges.append(float(val))
+
+            if vx > 1e-3:
+                _consider(sectors.get("front"))
+            elif vx < -1e-3:
+                _consider(sectors.get("rear"))
+            if vy > 1e-3:
+                _consider(sectors.get("left"))
+            elif vy < -1e-3:
+                _consider(sectors.get("right"))
+            if not relevant_ranges:
+                _consider(telemetry.min_perimeter_range_m)
 
             if relevant_ranges and min(relevant_ranges) < stop_clearance:
                 self.reset_slew()
@@ -249,21 +274,33 @@ class SafetyShield:
                 )
 
         # Spatial tether geofence check: keep open-ended takeover strictly inside local radius
-        if planar_speed > 1e-3 and geofence_anchor_xy is not None and max_spatial_radius_m is not None:
+        if (
+            planar_speed > 1e-3
+            and geofence_anchor_xy is not None
+            and max_spatial_radius_m is not None
+            and type(max_spatial_radius_m) in (int, float)
+            and math.isfinite(float(max_spatial_radius_m))
+        ):
             ax, ay = geofence_anchor_xy
-            cur_dist = math.hypot(telemetry.x_m - ax, telemetry.y_m - ay)
-            cy, sy = math.cos(telemetry.yaw_rad), math.sin(telemetry.yaw_rad)
-            pred_x = telemetry.x_m + (cy * vx - sy * vy) * max(0.05, dt_s)
-            pred_y = telemetry.y_m + (sy * vx + cy * vy) * max(0.05, dt_s)
-            pred_dist = math.hypot(pred_x - ax, pred_y - ay)
-            if pred_dist > float(max_spatial_radius_m) and pred_dist > cur_dist:
-                self.reset_slew()
-                return ShieldDecision(
-                    admitted=False,
-                    veto_code="SHIELD_VETO_GEOFENCE",
-                    actuation=SafeActuation(False, True, 0.0, 0.0, 0.0, 0.0, "exceeded_takeover_geofence_radius"),
-                    stop_clearance_m=stop_clearance,
-                )
+            if all(
+                type(v) in (int, float) and math.isfinite(float(v))
+                for v in (telemetry.x_m, telemetry.y_m, telemetry.yaw_rad, ax, ay)
+            ):
+                ax_f, ay_f = float(ax), float(ay)
+                cur_dist = math.hypot(float(telemetry.x_m) - ax_f, float(telemetry.y_m) - ay_f)
+                cy, sy = math.cos(float(telemetry.yaw_rad)), math.sin(float(telemetry.yaw_rad))
+                pred_dt = max(dt, max(0.05, self.reaction_time_s))
+                pred_x = float(telemetry.x_m) + (cy * vx - sy * vy) * pred_dt
+                pred_y = float(telemetry.y_m) + (sy * vx + cy * vy) * pred_dt
+                pred_dist = math.hypot(pred_x - ax_f, pred_y - ay_f)
+                if pred_dist > float(max_spatial_radius_m) and pred_dist > cur_dist:
+                    self.reset_slew()
+                    return ShieldDecision(
+                        admitted=False,
+                        veto_code="SHIELD_VETO_GEOFENCE",
+                        actuation=SafeActuation(False, True, 0.0, 0.0, 0.0, 0.0, "exceeded_takeover_geofence_radius"),
+                        stop_clearance_m=stop_clearance,
+                    )
 
         self._prev_vx, self._prev_vy, self._prev_vz, self._prev_wz = vx, vy, vz, wz
         return ShieldDecision(
@@ -285,12 +322,17 @@ class FrontierDirectControlSession:
         max_telemetry_age_s: float = 0.50,
         max_spatial_radius_m: float | None = None,
         max_consecutive_vetoes: int = 3,
+        require_native_shield: bool | None = None,
     ) -> None:
         if not 5.0 <= tick_hz <= 100.0:
             raise ValueError("invalid_tick_hz")
         self.tick_hz = float(tick_hz)
         self.dt_s = 1.0 / self.tick_hz
-        self.shield = SafetyShield(manifest, max_telemetry_age_s=max_telemetry_age_s)
+        self.shield = SafetyShield(
+            manifest,
+            max_telemetry_age_s=max_telemetry_age_s,
+            require_native=require_native_shield,
+        )
         self.manifest = self.shield.manifest
         self.morphology = self.manifest["morphology"]
         self.allowed_dofs = set(MORPHOLOGIES[self.morphology]["dof"])

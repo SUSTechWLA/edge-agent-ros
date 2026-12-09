@@ -52,70 +52,41 @@ ros2 topic list | head -n 30
 ```
 > **关键提示**：原生 ROS 2 Humble 默认使用 `rmw_fastrtps_cpp`。容器里的 `EDGE_RMW` **必须与宿主机完全一致**，否则容器看不到宿主机话题。
 
-### 第 2 步：拉取纯净运行分支 `deploy/robot`
+### 第 2 步：在发版工作站构建（或导入）不可变 ARM64 OCI 制品包
+生产实机统一采用**零源码不可变 OCI 镜像 + 原子站点目录**部署（历史 `deploy/robot` 远端源码分支已退役）：
 ```bash
-git clone --branch deploy/robot --single-branch https://github.com/SUSTechWLA/edge-agent-ros.git ~/edge-agent-ros
-mkdir -p ~/edge-agent-ros/plugins/runtime ~/edge-site/secrets ~/edge-site/data
+# 在发版机（或具备 Buildx ARM64 环境的构建机）从最新 main 导出不可变镜像包与站点清单：
+python3 scripts/orin_oci_release.py build \
+  --release-id v1.2.3 \
+  --access-mode attended_local \
+  --render-site-dir ./dist/releases/v1.2.3-arm64 \
+  --export-dir ./dist
+python3 scripts/orin_oci_release.py verify ./dist/releases/v1.2.3-arm64
+```
+
+### 第 3 步：在板端准备 `~/edge-site` 持久卷与访问姿态
+将生成的 `v1.2.3-arm64/` 目录、`edge-orin-v1.2.3-arm64.tar.gz`（及 `.sha256`）与 `orin_site_deploy.sh` 传入板端 `~/edge-site/`：
+```bash
+mkdir -p ~/edge-site/releases ~/edge-site/data ~/edge-site/secrets
 chmod 700 ~/edge-site/secrets
+# 说明：
+# - --access-mode observe_only    : 零运动权限只读观察（默认最保守预检档位）
+# - --access-mode attended_local  : 值守运动授权 + Console 仅绑定 127.0.0.1（推荐 SSH 隧道访问）
+# - --access-mode attended_lan    : 局域网操作台访问（须显式传入 --operator-network-ack 确认专用受保护网段）
 ```
 
-### 第 3 步：创建 `~/edge-site/site.env` 与 `compose.site.yaml`
-按你实车的 `ROS_DOMAIN_ID`、RMW 和话题名调整下面参数（国内网络建议保留底部的镜像源配置，避免拉镜像超时）：
+### 第 4 步：原子激活 `edge-agent-ros` 不可变运行时（含自动健康核验与回滚）
 ```bash
-cat > ~/edge-site/site.env << 'EOF'
-EDGE_ROS_DISTRO=humble
-EDGE_ROS_DOMAIN_ID=61
-EDGE_ROS_LOCALHOST_ONLY=1
-EDGE_RMW=rmw_fastrtps_cpp
-EDGE_HARDWARE_IMAGE=edge-agent-ros/hardware:v1.1.0
-EDGE_ROBOT_ID=my-edge-robot-01
+bash ~/edge-site/orin_site_deploy.sh load-bundle \
+  ~/edge-site/edge-orin-v1.2.3-arm64.tar.gz \
+  ~/edge-site/edge-orin-v1.2.3-arm64.tar.gz.sha256
+bash ~/edge-site/orin_site_deploy.sh activate ~/edge-site/releases/v1.2.3-arm64
 
-# 硬件话题映射（以灵遨 + Orin NX 为例，按实际车型调整）
-EDGE_ODOM_TOPIC=/lingao/odom
-EDGE_IMU_TOPIC=/lingao/imu/onboard_imu
-EDGE_RTK_TOPIC=/rtk/gngga
-EDGE_NATIVE_SCAN_TOPIC=/obstacle_scan
-EDGE_SCAN_TOPIC=/scan
-EDGE_FRONT_CLOUD_TOPIC=/livox/lidar_192_168_123_210
-EDGE_REAR_CLOUD_TOPIC=/livox/lidar_192_168_123_211
-
-# Web 控制台端口与安全初始控制档位
-EDGE_CONSOLE_PORT=8765
-EDGE_ADAPTER_MODE=attended_micro_motion
-EDGE_HARDWARE_AUTONOMY_ACK=0
-
-# 国内加速镜像源（海外网络可删除这三行；x86_64 机器把 ubuntu-ports 改为 ubuntu）
-EDGE_ROS_BASE=docker.m.daocloud.io/library/ros:humble-ros-base
-UBUNTU_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports
-ROS_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/ros2/ubuntu
-EOF
-
-cat > ~/edge-site/compose.site.yaml << 'EOF'
-services:
-  console:
-    environment:
-      EDGE_HTTP_BIND: 0.0.0.0
-EOF
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+# 若升级异常，脚本会自动回滚至上一健康版本；也可随时手动一键回滚：
+# bash ~/edge-site/orin_site_deploy.sh rollback ~/edge-site/releases/<prev-release>
 ```
-
-### 第 4 步：构建并启动 `edge-agent-ros`
-```bash
-cd ~/edge-agent-ros
-docker compose --env-file ~/edge-site/site.env \
-  -f compose.hardware.yaml \
-  -f compose/hardware-autonomy.yaml \
-  -f ~/edge-site/compose.site.yaml \
-  build core
-
-docker compose --env-file ~/edge-site/site.env \
-  -f compose.hardware.yaml \
-  -f compose/hardware-autonomy.yaml \
-  -f ~/edge-site/compose.site.yaml \
-  up -d
-
-docker ps --format 'table {{.Names}}\t{{.Status}}'
-```
-启动后在局域网浏览器打开 `http://<小车IP>:8765/` 即可进入 Edge Console 任务台。
+启动后通过 SSH 本地转发（`ssh -L 8765:127.0.0.1:8765 cas@<小车IP>`）打开 `http://127.0.0.1:8765/`（或在 `attended_lan` 专用网段打开 `http://<小车IP>:8765/`）即可进入 Edge Console 任务台。（注：若在研发台架需直接挂载 `main` 源码联调，仍可使用 `compose.hardware.yaml` + `compose/hardware-autonomy.yaml` 研发覆盖层。）
 
 ---
 

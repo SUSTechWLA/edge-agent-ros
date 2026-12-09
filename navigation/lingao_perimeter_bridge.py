@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import time
 
-from perception.slam_gnss_bridge import (
+from edge_contracts.scan_fusion import (
     extract_cloud_message_xyz,
     fuse_asymmetric_lidars_to_scan,
     merge_scan_ranges,

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "agent"))
+from edge_contracts.events import IDENTIFIER
 from edge_contracts.frontier_brain import route_matches_provider
 from module_journal import ModuleJournal
 from author_tool import writer_lock
@@ -32,6 +33,29 @@ CLOUD_PROVIDERS = ("deepseek", "anthropic", "openai", "gemini")
 FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n\s*```\s*$", re.S | re.I)
 MAX_BODY = 131072
 TIMEOUT = 75
+CORRELATION_HEADERS = (
+    ("task_id", "X-Edge-Task-Id"),
+    ("trace_id", "X-Edge-Trace-Id"),
+    ("operation_id", "X-Edge-Operation-Id"),
+    ("call_id", "X-Edge-Call-Id"),
+    ("parent_event_id", "X-Edge-Parent-Event-Id"),
+    ("attempt_id", "X-Edge-Attempt-Id"),
+)
+
+
+def parse_correlation_headers(headers):
+    if headers is None:
+        return {}
+    corr = {}
+    for key, header_name in CORRELATION_HEADERS:
+        raw_values = headers.get_all(header_name, []) if hasattr(headers, "get_all") else [headers.get(header_name)]
+        values = [v.strip() for v in raw_values if v is not None and str(v).strip() != ""]
+        if not values:
+            continue
+        if len(values) != 1 or not IDENTIFIER.fullmatch(values[0]):
+            raise Fault("request_invalid")
+        corr[key] = values[0]
+    return corr
 
 
 def encoded(value):
@@ -271,13 +295,49 @@ class Adapter:
             journal.db.execute("CREATE TABLE IF NOT EXISTS model_provider_pending("
                                "call_id TEXT PRIMARY KEY, parent TEXT NOT NULL, meta TEXT NOT NULL)")
         for call, parent, meta in journal.db.execute("SELECT call_id,parent,meta FROM model_provider_pending").fetchall():
-            self.emit(call, "failed", {**loads(meta), "reason": "outcome_unknown"}, parent)
+            saved = loads(meta)
+            saved_corr = saved.get("correlation") if isinstance(saved.get("correlation"), dict) else None
+            self.emit(call, "failed", {**saved, "reason": "outcome_unknown"}, parent, correlation=saved_corr)
 
-    def emit(self, call, stage, data, parent=None):
+    def _allocate_call_id(self, requested_call_id):
+        if isinstance(requested_call_id, str) and IDENTIFIER.fullmatch(requested_call_id):
+            with self.lock:
+                in_pending = self.journal.db.execute(
+                    "SELECT 1 FROM model_provider_pending WHERE call_id=? LIMIT 1",
+                    (requested_call_id,),
+                ).fetchone()
+                in_events = self.journal.db.execute(
+                    "SELECT 1 FROM module_bus_events WHERE json_extract(event, '$.call_id')=? LIMIT 1",
+                    (requested_call_id,),
+                ).fetchone()
+                if not in_pending and not in_events:
+                    return requested_call_id
+        return uuid.uuid4().hex
+
+    def emit(self, call, stage, data, parent=None, correlation=None):
+        corr = correlation if isinstance(correlation, dict) else (
+            data.get("correlation") if isinstance(data.get("correlation"), dict) else {}
+        )
+        task_id = corr.get("task_id") if isinstance(corr.get("task_id"), str) else None
+        operation_id = corr.get("operation_id") if task_id and isinstance(corr.get("operation_id"), str) else None
+        trace_id = (corr.get("trace_id") or task_id) if task_id else call
+        effective_parent = parent if parent is not None else (
+            corr.get("parent_event_id") if isinstance(corr.get("parent_event_id"), str) else None
+        )
         with self.lock, self.journal.db:
-            event_id = self.journal.emit({"module": "model.provider", "kind": "model.provider." + stage,
-                                          "code": "model." + data.get("reason", stage), "trace_id": call, "call_id": call,
-                                          "parent_event_id": parent, "level": "warn" if stage == "failed" else "info", "data": data})
+            envelope = {
+                "module": "model.provider",
+                "kind": "model.provider." + stage,
+                "code": "model." + data.get("reason", stage),
+                "trace_id": trace_id,
+                "call_id": call,
+                "task_id": task_id,
+                "operation_id": operation_id,
+                "parent_event_id": effective_parent,
+                "level": "warn" if stage == "failed" else "info",
+                "data": data,
+            }
+            event_id = self.journal.emit(envelope)
             if stage == "requested":
                 self.journal.db.execute("INSERT INTO model_provider_pending VALUES(?,?,?)",
                                         (call, event_id, encoded(data).decode()))
@@ -285,9 +345,20 @@ class Adapter:
                 self.journal.db.execute("DELETE FROM model_provider_pending WHERE call_id=?", (call,))
             return event_id
 
-    def invoke(self, path, body, transport=contact):
-        call, parent = uuid.uuid4().hex, None
+    def invoke(self, path, body, transport=contact, correlation=None):
+        corr = dict(correlation) if isinstance(correlation, dict) else {}
+        call = self._allocate_call_id(corr.get("call_id"))
+        parent = None
         meta = {"request_sha256": digest(body), "protocol": path.removeprefix("/api/")}
+        if corr:
+            meta["correlation"] = {
+                k: corr[k] for k in ("task_id", "trace_id", "operation_id", "call_id", "parent_event_id", "attempt_id")
+                if k in corr
+            }
+            if "attempt_id" in corr:
+                meta["attempt_id"] = corr["attempt_id"]
+            if "call_id" in corr:
+                meta["caller_call_id"] = corr["call_id"]
         started = time.monotonic()
         try:
             if path == indoor_vision.PATH:
@@ -309,7 +380,7 @@ class Adapter:
             meta.update(route_sha256=version, alias=alias, provider=provider, model=model)
             payload = (cloud_payload(provider, request_body, model, messages) if provider in CLOUD_PROVIDERS
                        else {**request_body, "model": model, "stream": False})
-            parent = self.emit(call, "requested", meta)
+            parent = self.emit(call, "requested", meta, correlation=corr)
             protocol = "/api/chat" if path == indoor_vision.PATH else path
             result = normalized_reply(provider, protocol, request_body, transport(provider, protocol, payload))
             if path == indoor_vision.PATH:
@@ -318,8 +389,10 @@ class Adapter:
                 result["observation"] = loads(result.pop("message")["content"])
             completed = self.emit(call, "completed", {**meta, "done_reason": result["done_reason"],
                                                       "elapsed_ms": round((time.monotonic() - started) * 1000),
-                                                      **{k: result[k] for k in ("eval_count", "prompt_eval_count") if k in result}}, parent)
+                                                      **{k: result[k] for k in ("eval_count", "prompt_eval_count") if k in result}}, parent, correlation=corr)
             result["adapter"] = {"call_id": call, "event_id": completed, "route_sha256": version, "upstream_model": model}
+            if "task_id" in corr:
+                result["adapter"]["task_id"] = corr["task_id"]
             if path == indoor_vision.PATH:
                 result["adapter"].update(role_version="1.0.0",source_sha256=indoor_vision.SOURCE_SHA256)
             return result
@@ -327,7 +400,7 @@ class Adapter:
             info = {**meta, "reason": ex.reason, "elapsed_ms": round((time.monotonic() - started) * 1000)}
             if ex.upstream_status is not None:
                 info["upstream_status"] = ex.upstream_status
-            failed = self.emit(call, "failed", info, parent)
+            failed = self.emit(call, "failed", info, parent, correlation=corr)
             ex.receipt = {"call_id": call, "event_id": failed}
             raise
 
@@ -374,9 +447,10 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(size)
             if len(raw) != size:
                 raise Fault("request_invalid")
+            corr = parse_correlation_headers(self.headers)
             body = loads(raw)
             parsed = True
-            result = self.server.adapter.invoke(self.path, body)
+            result = self.server.adapter.invoke(self.path, body, correlation=corr)
         except (Fault, ValueError, TypeError, RecursionError, sqlite3.Error) as error:
             fault = error if isinstance(error, Fault) else Fault("request_invalid")
             if isinstance(error, sqlite3.Error):

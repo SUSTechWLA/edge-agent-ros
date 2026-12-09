@@ -80,32 +80,31 @@ gh api --method POST 'repos/{owner}/{repo}/rulesets' --input .github/rulesets/ta
 gh api 'repos/{owner}/{repo}/rules/branches/main'
 ```
 
-[分支保护配置](.github/rulesets/branches.json)固定两个来自 GitHub Actions 应用的检查，限制删除及强推。[标签保护配置](.github/rulesets/tags.json)限制修改和删除发布标签。公开发布前由项目所有者确定适用的许可证与数据分发范围。机器人现场消息、真实运行卷和密钥均应留在部署环境。
+[单维护者分支保护配置](.github/rulesets/branches.json)固定两个来自 GitHub Actions 应用的检查，限制删除及强推；团队具备第二位维护者时，应切换为[双人独立批准与关键路径 Code Owner 保护配置](.github/rulesets/branches-team-review.json)（配合 [`CODEOWNERS`](.github/CODEOWNERS) 对运动授权 `src/edge_{core,gateway}`、`ros_adapter/`、不可变 OCI 镜像与 `scripts/orin_{oci_release.py,site_deploy.sh}` 强制独立复核）。[标签保护配置](.github/rulesets/tags.json)限制修改和删除发布标签。公开发布前由项目所有者确定适用的许可证与数据分发范围。机器人现场消息、真实运行卷和密钥均应留在部署环境。
 
-主代码仓位于 `ChaosOrderAI/dsh-edge-agent-ros`（同步镜像 `SUSTechWLA/edge-agent-ros`，均保持唯一常驻分支 `main`）。若所在组织或私有仓套餐暂不支持规则集 API 或云端账单运行器受限，维护者应在本地及镜像验证仓完成 `SDD and contracts` 与 `ROS and Gazebo` 两项检查后再合并；拥有受支持套餐时，可应用上面两份配置启用服务器强制约束。
+主代码仓位于 `ChaosOrderAI/dsh-edge-agent-ros`（同步镜像 `SUSTechWLA/edge-agent-ros`，均保持唯一常驻分支 `main`）。若所在组织或私有仓套餐暂不支持规则集 API 或云端账单运行器受限，维护者应在本地及镜像验证仓完成 `SDD and contracts` 与 `ROS and Gazebo` 两项检查后再合并；拥有受支持套餐时，可应用上面配置启用服务器强制约束。
 
 ## 版本号与 Git Tag 里程碑治理（Major / Minor / Patch）
 
-自系统具备全栈自主闭环与实车就绪能力（`v1.0.0`）起，仓库采用 **SemVer 2.0 附注标签（`vMAJOR.MINOR.PATCH`）+ 纯净车端配套标签（`robot/vMAJOR.MINOR.PATCH`）** 管理每次迭代：
+自系统具备全栈自主闭环与实车就绪能力（`v1.0.0`）起，仓库采用 **SemVer 2.0 附注标签（`vMAJOR.MINOR.PATCH`）+ 不可变 ARM64 OCI 站点制品包** 管理每次迭代（历史 `deploy/robot` 远端源码分支已退役，`scripts/release_robot.py` 仅作离线文件白名单校验）：
 
 | 标签级别 | 命名格式 | 适用范围 | 示例 |
 |---|---|---|---|
 | **大版本里程碑（Major Tag）** | `vMAJOR.0.0` | **重大阶段性跨越（大更新必用大 Tag）**：全新系统级自主闭环落地、跨形态物理控制代际演进或公共契约不兼容升级 | `v1.0.0`（轮式全栈自主闭环、异构 `ros_adapter`/`slam_adapter` 与实车就绪）、`v2.0.0`（规划：多形态真机闭环或跨机协同） |
 | **次版本特性包（Minor Tag）** | `vMAJOR.MINOR.0` | 向下兼容的完整 `SDD-NNN` 特性包、新增传感器/SLAM 后端或一整轮实车外场调优沉淀 | `v1.1.0`、`v1.2.0` |
-| **补丁修正版（Patch Tag）** | `vMAJOR.MINOR.PATCH` | 实车联调缺陷修复、时间偏斜/安全阈值微调、构建与文档修正（不引入新破坏性契约） | `v1.0.1`、`v1.0.2` |
-| **辅助运维命名空间** | `robot/v*` · `field/*` · `archive/*` | 车端 `deploy/robot` 对应锚点、外场实车试验快照与历史归档（不触发正式 Release 构建） | `robot/v1.0.0`、`field/lingao-01/20261201-first-run`、`baseline/v0.1.0` |
+| **补丁修正版（Patch Tag）** | `vMAJOR.MINOR.PATCH` | 实车联调缺陷修复、时间偏斜/安全阈值微调、构建与文档修正（不引入新破坏性契约） | `v1.0.1`、`v1.2.3` |
+| **辅助运维命名空间** | `field/*` · `archive/*` · `baseline/*` | 外场实车试验快照与历史归档（不触发正式 Release 构建；历史 `robot/v*` 标签仅作归档只读保留） | `field/lingao-01/20261201-first-run`、`baseline/v0.1.0` |
 
-发版前在开发分支对齐全部 `src/**/package.xml` 的 `<version>`、`CHANGELOG.md` 发行说明和 SDD 变更记录。PR 合并入 `main` 后切换到精确提交创建附注标签，并同步投影 `deploy/robot`（以下以大版本 `v1.0.0` 为例）：
+发版前在开发分支对齐全部 `src/**/package.xml` 的 `<version>`、`CHANGELOG.md` 发行说明和 SDD 变更记录。PR 合并入 `main` 后切换到精确提交创建附注标签，并构建与校验不可变 ARM64 OCI 站点包（以下以 `v1.2.3` 为例）：
 
 ```sh
 git fetch origin --tags
 git switch --detach origin/main
-git tag -a v1.0.0 -m "Edge Agent ROS v1.0.0: Full-stack embodied autonomy & real-robot readiness"
-python3 scripts/check_release.py v1.0.0
-python3 scripts/release_robot.py v1.0.0
-git tag -a robot/v1.0.0 deploy/robot -m "Robot runtime projection for v1.0.0"
-git push origin refs/tags/v1.0.0
-git push origin deploy/robot refs/tags/robot/v1.0.0
+git tag -a v1.2.3 -m "Edge Agent ROS v1.2.3: Pre-launch safety parity & immutable OCI hardening"
+python3 scripts/check_release.py v1.2.3
+python3 scripts/orin_oci_release.py build --release-id v1.2.3-arm64 --render-site-dir ./dist/releases/v1.2.3-arm64 --export-dir ./dist
+python3 scripts/orin_oci_release.py verify ./dist/releases/v1.2.3-arm64
+git push origin refs/tags/v1.2.3
 ```
 
-推送 `refs/tags/v*.*.*` 会自动触发 GitHub Actions。两个检查通过后，发布任务再次运行 `scripts/check_release.py` 验证附注标签格式、`src/**/package.xml` 版本一致性和 `origin/main` 归属，自动创建 **Draft Release** 并关联 Git SHA 与本次 CI run。已推送的 `v*.*.*` 标签受 `.github/rulesets/tags.json` 保护，严禁删除或强推覆盖；回退部署时选择先前验证过的 `robot/v*` 标签提交及配套镜像，后续修复按新的补丁版本（如 `v1.0.1`）发布。GitHub Wiki 页面源稿统一维护在 [`docs/wiki/`](docs/wiki/Home.md)，可通过 `python3 scripts/publish_wiki.py --wiki-repo <本地.wiki克隆目录>` 一键转换并同步至 GitHub Wiki。[完整版本与分支规范](docs/engineering-governance.md) · [GitHub CLI 发布行为](https://cli.github.com/manual/gh_release_create)
+推送 `refs/tags/v*.*.*` 会自动触发 GitHub Actions。两个检查通过后，发布任务运行 `scripts/check_release.py` 与 `scripts/orin_oci_release.py render-site / verify`，校验 `compose.orin.yaml`、`realtime-params.yaml`、`release-manifest.json` 完整性并打包上传至 **Draft Release**。已推送的 `v*.*.*` 标签受 `.github/rulesets/tags.json` 保护，严禁删除或强推覆盖；实车激活与一键回滚统一通过板端 `bash /home/cas/edge-site/orin_site_deploy.sh activate|rollback` 执行，后续修复按新的补丁版本发布。GitHub Wiki 页面源稿统一维护在 [`docs/wiki/`](docs/wiki/Home.md)，可通过 `python3 scripts/publish_wiki.py --wiki-repo <本地.wiki克隆目录>` 一键转换并同步至 GitHub Wiki。[完整版本与分支规范](docs/engineering-governance.md) · [GitHub CLI 发布行为](https://cli.github.com/manual/gh_release_create)

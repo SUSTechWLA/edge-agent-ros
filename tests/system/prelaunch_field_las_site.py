@@ -53,6 +53,7 @@ from exploration.survey_session import Survey, register_inprocess_endpoints
 from perception.las_field_importer import RealLasFieldTwinData
 from sessions_plugin.projection import project as project_session, select_events
 from tests.system.real_field_las_semantic_nl_sim import OUTDOOR_ZONES, WORLD_STATIC_FACILITIES
+from collab_eval.service import resolve_console_collab_service
 import history as console_history
 
 
@@ -1353,6 +1354,11 @@ class PrelaunchConsoleHandler(SimpleHTTPRequestHandler):
             site.calibration_board.update(body)
             self._send_json(200, {"status": "saved", "board": site.calibration_board})
             return
+        if url.path == "/api/collab-eval/import":
+            svc = resolve_console_collab_service(site)
+            status_code, resp = svc.handle_post(url.path, body)
+            self._send_json(status_code, resp)
+            return
         if url.path == "/fixture/control":
             if "pose" in body:
                 site.twin.pose_mode = str(body["pose"])
@@ -1546,6 +1552,21 @@ class PrelaunchConsoleHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/history":
             self._send_json(200, site.history.retention())
+            return
+
+        if url.path.startswith("/api/collab-eval/"):
+            site.sync_agent_events()
+            svc = resolve_console_collab_service(site)
+            status_code, payload, extra_headers = svc.handle_get(url.path, params, history=site.history)
+            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(raw)))
+            for hk, hv in extra_headers.items():
+                self.send_header(hk, hv)
+            self.end_headers()
+            self.wfile.write(raw)
             return
 
         if url.path == "/api/replay":

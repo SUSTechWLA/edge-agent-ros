@@ -22,6 +22,13 @@ from session_service import SessionUnavailable, read_session
 from task_data import FactsQueryError, FactsUnavailable
 from edge_contracts.human_interaction import InteractionValidationError, interaction_from_calibration
 from edge_contracts.trace_content import sanitized
+from collab_eval_api import (
+    CollabEvalUnavailable,
+    MAX_IMPORT_BYTES,
+    dispatch_get as collab_eval_dispatch_get,
+    dispatch_post as collab_eval_dispatch_post,
+    is_plugin_disabled as collab_eval_disabled,
+)
 
 
 def integer(params, key, default=None, ceiling=2**63-1):
@@ -204,6 +211,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.interaction_request()
         elif url.path == "/api/interactions/respond" and not url.query:
             self.interaction_respond()
+        elif url.path == "/api/collab-eval/import" and not url.query:
+            self.collab_eval_import()
         else:
             self.respond(404,{"error":"unknown endpoint"})
 
@@ -261,10 +270,15 @@ class Handler(SimpleHTTPRequestHandler):
             if url.path=="/api/state":
                 cal_avail = bool(os.getenv("EDGE_CALIBRATION_URL"))
                 observe_only = os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1"
+                exp_avail = bool(os.getenv("EDGE_SURVEY_URL")) and (
+                    self.observer.environment == "simulation"
+                    or os.getenv("EDGE_ALLOW_HARDWARE_SURVEY") == "1"
+                )
                 def _build_state_snapshot():
                     snapshot = self.observer.snapshot()
                     if cal_avail:
                         snapshot["calibration_status_available"] = True
+                    snapshot["exploration_mission_available"] = exp_avail
                     if hasattr(self.observer, "cockpit"):
                         snapshot["cockpit"] = self.observer.cockpit.summary(snapshot)
                     if hasattr(self.observer, "interactions"):
@@ -278,7 +292,7 @@ class Handler(SimpleHTTPRequestHandler):
                         cursor = getattr(getattr(self.observer, "history", None), "cursor", None)
                         body = cache.get_or_build(
                             version=version,
-                            variant=(cal_avail, observe_only, cursor),
+                            variant=(cal_avail, observe_only, exp_avail, cursor),
                             builder=lambda: encode(_build_state_snapshot()).encode("utf-8"),
                         )
                     else:
@@ -384,6 +398,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self.api_headers(200,"application/x-ndjson; charset=utf-8",download=True)
                 for line in store.export(filters,include_snapshot=bool(include)):
                     self.wfile.write(line)
+            elif url.path.startswith("/api/collab-eval/"):
+                self.collab_eval_get(url.path, params, store)
             else:
                 self.respond(404,{"error":"unknown endpoint"})
         except FactsQueryError as error:
@@ -392,6 +408,47 @@ class Handler(SimpleHTTPRequestHandler):
             self.respond(400,{"error":str(error)})
         except (ConnectionResetError,BrokenPipeError):
             pass
+
+    def collab_eval_get(self, path, params, store):
+        try:
+            status_code, payload, extra_headers = collab_eval_dispatch_get(self.observer, path, params, store)
+        except (CollabEvalUnavailable, OSError) as exc:
+            self.respond(503, {"error": "collab_eval.unavailable", "message": str(exc)})
+            return
+        body = encode(payload).encode("utf-8")
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body)))
+        for hk, hv in extra_headers.items():
+            self.send_header(hk, hv)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def collab_eval_import(self):
+        if collab_eval_disabled():
+            self._drain_body()
+            self.respond(404, {"error": "collab_eval.disabled", "message": "多模型协作评测插件已禁用"})
+            return
+        if os.getenv("EDGE_CONSOLE_OBSERVE_ONLY") == "1":
+            self._drain_body()
+            self.respond(403, {"error": "collab_eval.observe_only", "message": "当前只读观察模式禁止导入数据包"})
+            return
+        raw = self.json_request_body(MAX_IMPORT_BYTES)
+        if raw is None:
+            return
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            self.respond(400, {"error": "collab_eval.invalid_json", "message": "请求正文不是合法 JSON"})
+            return
+        try:
+            status_code, resp = collab_eval_dispatch_post(self.observer, "/api/collab-eval/import", payload)
+        except (CollabEvalUnavailable, OSError) as exc:
+            self.respond(503, {"error": "collab_eval.unavailable", "message": str(exc)})
+            return
+        self.respond(status_code, resp)
 
     def list_directory(self,path):
         self.respond(404,{"error":"not found"})
@@ -859,6 +916,8 @@ def main():
         httpd.shutdown()
         httpd.server_close()
         worker.join()
+        if getattr(node, "collab_eval", None) is not None:
+            node.collab_eval.close()
         node.history.close()
         node.destroy_node()
         rclpy.try_shutdown()

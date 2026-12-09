@@ -106,6 +106,24 @@ void test_veto_and_slew_contract() {
   geo_in.desired_vx = -0.10;
   expect(shield.evaluate_tick(geo_in).admitted, "inward geofence return admitted");
 
+  // 6b. Low-speed geofence edge (0.05 m/s at 2.99 m vs 3.00 m radius) must veto within reaction_time_s (SDD-095 P1-1)
+  shield.reset_slew();
+  auto geo_slow = geo_out;
+  geo_slow.desired_vx = 0.05;
+  auto d_geo_slow = shield.evaluate_tick(geo_slow);
+  expect(!d_geo_slow.admitted && d_geo_slow.veto == ShieldVeto::kGeofence && d_geo_slow.vx == 0.0,
+         "low-speed outward geofence edge vetoed within reaction horizon");
+
+  // 6c. Missing front sector (NaN) with close perimeter obstacle must veto forward motion (SDD-095 P1-1)
+  shield.reset_slew();
+  auto nan_front = base_input();
+  nan_front.desired_vx = 0.08;
+  nan_front.sector_front_m = std::numeric_limits<double>::quiet_NaN();
+  nan_front.min_perimeter_range_m = 0.30;
+  auto d_nan_front = shield.evaluate_tick(nan_front);
+  expect(!d_nan_front.admitted && d_nan_front.veto == ShieldVeto::kObstacle && d_nan_front.vx == 0.0,
+         "missing front sector falls back to close perimeter obstacle veto");
+
   // 7. SafeHold watchdog triggers when command stream times out
   auto wd = shield.evaluate_with_watchdog(base_input(), 99.0);
   expect(!wd.admitted && wd.veto == ShieldVeto::kWatchdogSafeHold && wd.vx == 0.0,

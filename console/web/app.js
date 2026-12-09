@@ -32,14 +32,27 @@ const section=()=>{
   const name=rawHash();
   if(!name||name==='sessions')return 'sessions';
   if(name==='calibration')return 'calibration';
+  if(name==='collab-eval')return 'collab-eval';
   return name==='review'||name==='events'?name:'monitor';
 };
 const displayed=()=>replay||live;
-const taskWritesEnabled=()=>liveOk && !!live && live.task_proxy_mode!=='observe' && !replay;
+const monotonicMs=()=>typeof performance!=='undefined' && typeof performance.now==='function'?performance.now():Date.now();
+function liveTelemetryFresh(snap=live, nowMonoMs=null){
+  if(!snap || typeof snap!=='object')return false;
+  if(!Number.isFinite(snap._clientMonoMs))return true;
+  const mono=Number.isFinite(nowMonoMs)?nowMonoMs:monotonicMs();
+  const elapsedS=Math.max(0,(mono-snap._clientMonoMs)/1000);
+  const odomTtl=Number.isFinite(snap?.sources?.odom?.ttl_s)?snap.sources.odom.ttl_s:1;
+  const opTtl=Number.isFinite(snap?.sources?.operation?.ttl_s)?snap.sources.operation.ttl_s:1.5;
+  return elapsedS<=Math.max(odomTtl,opTtl);
+}
+window.liveTelemetryFresh=liveTelemetryFresh;
+const taskWritesEnabled=()=>liveOk && !!live && live.task_proxy_mode!=='observe' && !replay && liveTelemetryFresh(live);
 function taskWriteBlockReason(){
   if(replay)return '历史回放模式下不能下发任务，请先点击「返回实时」。';
   if(!liveOk)return '数据连接中断，暂时不能下发任务，页面会自动重试。';
   if(live?.task_proxy_mode==='observe')return '当前工作台是只读观测台，未连接任务代理，不能下发任务。';
+  if(!liveTelemetryFresh(live))return '实时状态遥测已过期，页面正在等待最新遥测后再下发任务。';
   return '当前不能下发任务。';
 }
 let taskDialogBlockNote='', monitorTaskBannerId=null;
@@ -555,26 +568,28 @@ function route(){
   const hashQuery=location.hash.includes('?') ? new URLSearchParams(location.hash.split('?').slice(1).join('?')) : null;
   const isStandaloneCal=current==='calibration' && hashQuery?.get('standalone')==='1';
   if(current!=='monitor') svc('ui.cockpit')?.closeAllPopovers();
-  const titles={monitor:'机器人观测台',calibration:'传感器标定工位',events:'事件记录',review:'运行复盘',sessions:'任务会话'};
-  for(const [key,nav] of Object.entries({monitor:'nav-live',calibration:'nav-calibration',events:'nav-events',review:'nav-review',sessions:'nav-sessions'})){
-    el(key).hidden=key!==current;
-    if(key===current)el(nav).setAttribute('aria-current','page');else el(nav).removeAttribute('aria-current');
+  const titles={monitor:'机器人观测台',calibration:'传感器标定工位',events:'事件记录',review:'运行复盘',sessions:'任务会话','collab-eval':'多模型协作评测'};
+  for(const [key,nav] of Object.entries({monitor:'nav-live',calibration:'nav-calibration',events:'nav-events',review:'nav-review',sessions:'nav-sessions','collab-eval':'nav-collab-eval'})){
+    const sec=el(key), navEl=el(nav);
+    if(sec)sec.hidden=key!==current;
+    if(navEl){if(key===current)navEl.setAttribute('aria-current','page');else navEl.removeAttribute('aria-current');}
   }
   const navSessions=el('nav-sessions');
   if(navSessions){
     navSessions.textContent=isStandaloneCal?'← 主观测台':'任务会话';
     navSessions.href=isStandaloneCal?'./index.html#sessions':'#sessions';
   }
-  for(const navId of ['nav-live','nav-review','nav-events','nav-compare']){
+  for(const navId of ['nav-live','nav-review','nav-events','nav-collab-eval','nav-compare']){
     const item=el(navId);
     if(item)item.hidden=isStandaloneCal;
   }
   document.title=(isStandaloneCal?'传感器标定工位':titles[current])+' · Edge Agent ROS';
   el('page-title').textContent=titles[current];
-  if(['review','sessions','calibration'].includes(current) && replay)replay=replayRecord=null;
+  if(['review','sessions','calibration','collab-eval'].includes(current) && replay)replay=replayRecord=null;
   svc('ui.run-review')?.route(current==='review');
   svc('ui.sessions')?.route(current==='sessions');
-  if(['review','sessions','monitor','calibration'].includes(current))requestAnimationFrame(()=>window.scrollTo(0,0));
+  svc('ui.collab-eval')?.route(current==='collab-eval');
+  if(['review','sessions','monitor','calibration','collab-eval'].includes(current))requestAnimationFrame(()=>window.scrollTo(0,0));
   if(current==='events')loadPage(pageBefore);
   if(current==='monitor' && !replay)renderRecent();
   render();
@@ -625,6 +640,27 @@ el('nav-sessions').addEventListener('click',event=>{
 el('nav-calibration')?.addEventListener('click',event=>{
   if(section()==='calibration'){event.preventDefault();window.scrollTo(0,0);}
 });
+el('nav-collab-eval')?.addEventListener('click',event=>{
+  if(section()==='collab-eval'){event.preventDefault();window.scrollTo(0,0);}
+});
+window.edgePlugins?.on?.('collab.open-events',payload=>{
+  clearFilterInputs();
+  if(payload?.task_id && el('task-filter'))el('task-filter').value=String(payload.task_id);
+  else if(payload?.trace_id && el('trace-filter'))el('trace-filter').value=String(payload.trace_id);
+  eventFilters=new URLSearchParams();
+  if(payload?.task_id)eventFilters.set('task_id',String(payload.task_id));
+  else if(payload?.trace_id)eventFilters.set('trace_id',String(payload.trace_id));
+  pageBefore=null;
+  location.hash='#events';
+  loadPage();
+});
+window.edgePlugins?.on?.('collab.open-review',payload=>{
+  if(payload?.task_id){
+    location.hash='#review?task='+encodeURIComponent(String(payload.task_id));
+  }else{
+    location.hash='#review';
+  }
+});
 el('replay').onclick=async()=>{
   if(!selected)return;const ev=selected,fromReview=['review','sessions'].includes(section())?location.hash:null;el('replay').disabled=true;
   try{
@@ -654,10 +690,11 @@ async function updateRecent(cursor){
 }
 async function poll(){
   if(requestBusy)return;requestBusy=true;
+  let s=null;
   try{
-    const s=await api('/api/state');live=s;liveOk=true;setNotice('');pushMetricHistory(s);render();renderModuleChip();
-    if(taskWritesEnabled() && !submitBusy && pendingTask())await reconcilePendingTask();
-    if(taskRecord && !replay && section()==='monitor')await refreshMotionWitness();
+    s=await api('/api/state');
+    if(s && typeof s==='object')s._clientMonoMs=monotonicMs();
+    live=s;liveOk=true;liveExpiredApplied=false;setNotice('');pushMetricHistory(s);render();renderModuleChip();
     // Task ledger commits can follow the final archived event. Poll the session projection on its own cadence.
     if(section()==='sessions')svc('ui.sessions')?.refresh();
     if(s.cursor!==lastCursor){
@@ -666,8 +703,13 @@ async function poll(){
       lastCursor=s.cursor;
     }
     updateRecent(s.cursor);
-  }catch(e){liveOk=false;setNotice('数据连接中断 · '+e.message+'。页面将自动重试。');render();}
+  }catch(e){liveOk=false;setNotice('数据连接中断 · '+e.message+'。页面将自动重试。');render();return;}
   finally{requestBusy=false;}
+  // SDD-095 P1-6: Side-queries run AFTER releasing requestBusy so slow Survey/Agent calls never block /api/state ticks.
+  const sideWork=[];
+  if(taskWritesEnabled() && !submitBusy && pendingTask())sideWork.push(reconcilePendingTask());
+  if(taskRecord && !replay && section()==='monitor' && s?.exploration_mission_available!==false)sideWork.push(refreshMotionWitness());
+  if(sideWork.length)await Promise.all(sideWork);
 }
 const taskId=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():'task-'+Date.now().toString(36)+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
 async function pauseTaskById(id, reason=''){
@@ -675,7 +717,7 @@ async function pauseTaskById(id, reason=''){
   const payload={id};
   if(typeof reason==='string' && reason.trim())payload.reason=reason.trim().slice(0,240);
   const updated=await api('/agent/pause',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  renderTask(updated);
+  if(!taskRecord || taskRecord.id===id)renderTask(updated);
   const sessions=svc('ui.sessions');sessions?.observeTask(updated);sessions?.refresh(true);
   svc('ui.run-review')?.refresh();
   if(live?.calibration_status_available && !replay && liveOk)await refreshCalibration(true);
@@ -685,7 +727,7 @@ async function pauseTaskById(id, reason=''){
 async function resumeTaskById(id){
   if(!id)throw new Error('缺少任务 ID');
   const updated=await api('/agent/resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
-  renderTask(updated);
+  if(!taskRecord || taskRecord.id===id)renderTask(updated);
   const sessions=svc('ui.sessions');sessions?.observeTask(updated);sessions?.refresh(true);
   svc('ui.run-review')?.refresh();
   if(live?.calibration_status_available && !replay && liveOk)await refreshCalibration(true);
@@ -694,7 +736,7 @@ async function resumeTaskById(id){
 }
 window.pauseTaskById=pauseTaskById;
 let motionMission=null;
-let motionReadAt=0,motionReadId='',motionReadSequence=0;
+let motionReadAt=0,motionReadId='',motionReadSequence=0,motionReadBusy=false,liveExpiredApplied=false;
 function motionTaskContext(task){
   const legs=(task?.steps||[]).filter(s=>s?.tool==='navigate_survey_place').map(s=>[s.operation_id,s.status||s.state]);
   return JSON.stringify([task?.id, task?.state, legs]);
@@ -702,8 +744,8 @@ function motionTaskContext(task){
 async function refreshMotionWitness(force=false){
   const id=taskRecord?.id;
   if(!id || !taskRecord.steps?.some(step=>step?.tool==='navigate_survey_place'))return;
-  if(!force && id===motionReadId && Date.now()-motionReadAt<1200)return;
-  motionReadId=id;motionReadAt=Date.now();
+  if(!force && (motionReadBusy || (id===motionReadId && Date.now()-motionReadAt<1200)))return;
+  motionReadBusy=true;motionReadId=id;motionReadAt=Date.now();
   const sequence=++motionReadSequence;
   try{
     const data=await api('/api/exploration-mission?'+new URLSearchParams({task_id:id}));
@@ -712,10 +754,12 @@ async function refreshMotionWitness(force=false){
   }catch{
     if(taskRecord?.id!==id || sequence!==motionReadSequence)return;
     motionMission=null;
+  }finally{
+    if(sequence===motionReadSequence)motionReadBusy=false;
   }
   syncTaskMotionReadout();
 }
-function describeTaskMotionState(task, stateSnap, mission=null){
+function describeTaskMotionState(task, stateSnap, mission=null, nowMonoMs=null){
   if(!task || typeof task!=='object')return null;
   const steps=Array.isArray(task.steps)?task.steps:[];
   const motionTools=new Set(['move_to_pose','navigate_survey_place','survey_area','relocalize_outdoor_pose','inspect']);
@@ -726,6 +770,8 @@ function describeTaskMotionState(task, stateSnap, mission=null){
   const blocked=['BLOCKED','RECOVERY_REQUIRED'].includes(task.state);
   const dispatchStatus=task.state==='PAUSED'?'paused':terminal?'ended':blocked?'blocked':'active';
   const dispatchText={paused:'已停止派发新步骤',ended:'任务已结束',blocked:'任务受阻，等待处理',active:'允许按计划派发步骤'}[dispatchStatus];
+  const monoNow=Number.isFinite(nowMonoMs)?nowMonoMs:monotonicMs();
+  const clientElapsedS=Number.isFinite(stateSnap?._clientMonoMs)?Math.max(0,(monoNow-stateSnap._clientMonoMs)/1000):0;
   const odomSrc=stateSnap?.sources?.odom;
   const odomData=odomSrc?.data;
   const pair=Number.isFinite(odomData?.v) && Number.isFinite(odomData?.w)
@@ -733,7 +779,9 @@ function describeTaskMotionState(task, stateSnap, mission=null){
   const seconds=value=>Number.isFinite(value)?value:typeof value==='string'?Date.parse(value)/1000:NaN;
   const sample=seconds(odomSrc?.stamp_s),received=seconds(odomSrc?.received_at),now=seconds(stateSnap?.now);
   const ttl=Number.isFinite(odomSrc?.ttl_s)?odomSrc.ttl_s:1;
-  const currentReceipt=!(received>0 && now>0) || (now>=received && now-received<=ttl);
+  const baseOdomAge=Number.isFinite(odomSrc?.receive_age_s)?odomSrc.receive_age_s:(Number.isFinite(odomSrc?.age_s)?odomSrc.age_s:0);
+  const currentReceipt=(!(received>0 && now>0) || (now>=received && (now-received+clientElapsedS)<=ttl)) &&
+    (clientElapsedS<=0 || (baseOdomAge+clientElapsedS)<=ttl);
   const stampBasis=sample>0?'ROS 采样':received>0?'控制台接收':now>0?'状态快照':'';
   const fresh=odomSrc?.fresh===true && currentReceipt && !!stampBasis && pair.every(Number.isFinite);
   const speed=fresh?pair[0]:null,yawRate=fresh?pair[1]:null;
@@ -749,7 +797,10 @@ function describeTaskMotionState(task, stateSnap, mission=null){
   const channelId=authority?.data?.id;
   const holder=[stateSnap?.active_operation,channelId].find(value=>typeof value==='string' && value && value!=='idle');
   const authorityReceived=seconds(authority?.received_at),authorityTtl=Number.isFinite(authority?.ttl_s)?authority.ttl_s:1.5;
-  const authorityCurrent=authority?.fresh===true && (!(authorityReceived>0 && now>0) || (now>=authorityReceived && now-authorityReceived<=authorityTtl));
+  const baseAuthorityAge=Number.isFinite(authority?.receive_age_s)?authority.receive_age_s:(Number.isFinite(authority?.age_s)?authority.age_s:0);
+  const authorityCurrent=authority?.fresh===true &&
+    (!(authorityReceived>0 && now>0) || (now>=authorityReceived && (now-authorityReceived+clientElapsedS)<=authorityTtl)) &&
+    (clientElapsedS<=0 || (baseAuthorityAge+clientElapsedS)<=authorityTtl);
   const idle=authorityCurrent && (channelId==='' || channelId==='idle') && !holder;
   const motionStatus=moving?'moving':fresh && verified && idle?'stopped':'unknown';
   const liveOdometryStatus=fresh?(moving?'moving':'low'):'unknown';
@@ -886,8 +937,9 @@ function renderTask(task){
         if(!taskWritesEnabled() || taskRecord?.id!==task.id)return;
         retry.disabled=true;
         try{
-          renderTask(await api('/agent/retry',{method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({id:task.id})}));
+          const updated=await api('/agent/retry',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({id:task.id})});
+          if(!taskRecord || taskRecord.id===task.id)renderTask(updated);
         }catch(err){retry.disabled=false;setNotice('续办未确认 · '+err.message);}
       };
       row.append(retry);
@@ -1233,13 +1285,34 @@ async function reconcilePendingTask(){
   try{return await reconcileRead;}finally{reconcileRead=null;}
 }
 modulesReady.then(()=>{renderModuleChip();route();if(!pendingTask())refreshTask(localStorage.getItem('edge-last-task'),true);});
+function expireStaleLiveReadouts(){
+  if(replay || !liveOk || !live)return;
+  syncTaskMotionReadout();
+  if(!liveTelemetryFresh(live)){
+    if(!liveExpiredApplied){
+      liveExpiredApplied=true;
+      const openBtn=el('open-task');
+      if(openBtn)openBtn.disabled=!taskWritesEnabled();
+      syncTaskDialog();
+      syncMonitorTaskBanner();
+    }
+  }
+}
+window.expireStaleLiveReadouts=expireStaleLiveReadouts;
 let pollTick=0;
 setInterval(()=>{
   if(document.hidden||!modulesMounted)return;
   pollTick=(pollTick+1)%3;
-  if(section()==='monitor' || pollTick===0)poll();
+  poll();
+  expireStaleLiveReadouts();
 },360);
+setInterval(()=>{
+  if(!document.hidden && modulesMounted)expireStaleLiveReadouts();
+},250);
 function refreshTrackedTask(){
-  if(modulesMounted && !document.hidden && !replay && taskRecord && !['SUCCEEDED','CANCELED','FAILED','REJECTED'].includes(taskRecord.state))return refreshTask(taskRecord.id,true);
+  if(!modulesMounted || document.hidden || replay)return;
+  if(taskWritesEnabled() && !submitBusy && pendingTask())void reconcilePendingTask();
+  if(taskRecord && section()==='monitor' && live?.exploration_mission_available!==false)void refreshMotionWitness();
+  if(taskRecord && !['SUCCEEDED','CANCELED','FAILED','REJECTED'].includes(taskRecord.state))return refreshTask(taskRecord.id,true);
 }
-setInterval(refreshTrackedTask,1800);
+setInterval(refreshTrackedTask,1200);

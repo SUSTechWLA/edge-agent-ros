@@ -51,70 +51,41 @@ ros2 topic list | head -n 30
 ```
 > **Important:** Native ROS 2 Humble defaults to `rmw_fastrtps_cpp`. Your container `EDGE_RMW` **must match** the host RMW or containers will not see host topics.
 
-### Step 2: Clone the Runtime-Only `deploy/robot` Branch
+### Step 2: Build (or Export) the Immutable ARM64 OCI Release Bundle
+Production edge robots use **zero-source immutable OCI images + atomic site release directories** (the legacy `deploy/robot` remote source branch is retired):
 ```bash
-git clone --branch deploy/robot --single-branch https://github.com/SUSTechWLA/edge-agent-ros.git ~/edge-agent-ros
-mkdir -p ~/edge-agent-ros/plugins/runtime ~/edge-site/secrets ~/edge-site/data
+# On a release workstation (or ARM64 Buildx host) checked out on `main`:
+python3 scripts/orin_oci_release.py build \
+  --release-id v1.2.3 \
+  --access-mode attended_local \
+  --render-site-dir ./dist/releases/v1.2.3-arm64 \
+  --export-dir ./dist
+python3 scripts/orin_oci_release.py verify ./dist/releases/v1.2.3-arm64
+```
+
+### Step 3: Prepare `~/edge-site` Persistent Volumes & Access Posture on the Robot
+Copy `v1.2.3-arm64/` (`compose.orin.yaml`, `realtime-params.yaml`, `release-manifest.json`), `edge-orin-v1.2.3-arm64.tar.gz` (plus `.sha256`), and `orin_site_deploy.sh` to `~/edge-site/` on the robot:
+```bash
+mkdir -p ~/edge-site/releases ~/edge-site/data ~/edge-site/secrets
 chmod 700 ~/edge-site/secrets
+# Site posture modes:
+# - --access-mode observe_only   : Zero motion authority, read-only Console
+# - --access-mode attended_local : Attended motion + Hardware Survey enabled, Console bound to 127.0.0.1 (SSH tunnel)
+# - --access-mode attended_lan   : LAN Console bind (requires explicit --operator-network-ack on an isolated robot LAN)
 ```
 
-### Step 3: Create `~/edge-site/site.env` and `compose.site.yaml`
-Adjust `EDGE_ROS_DOMAIN_ID`, `EDGE_RMW`, and topic names to match your robot. If you are in Mainland China, keep the `EDGE_ROS_BASE` / `UBUNTU_MIRROR` / `ROS_MIRROR` lines to avoid Docker Hub timeouts:
+### Step 4: Atomically Activate the `edge-agent-ros` Stack (with Verified Health & Rollback)
 ```bash
-cat > ~/edge-site/site.env << 'EOF'
-EDGE_ROS_DISTRO=humble
-EDGE_ROS_DOMAIN_ID=61
-EDGE_ROS_LOCALHOST_ONLY=1
-EDGE_RMW=rmw_fastrtps_cpp
-EDGE_HARDWARE_IMAGE=edge-agent-ros/hardware:v1.1.0
-EDGE_ROBOT_ID=my-edge-robot-01
+bash ~/edge-site/orin_site_deploy.sh load-bundle \
+  ~/edge-site/edge-orin-v1.2.3-arm64.tar.gz \
+  ~/edge-site/edge-orin-v1.2.3-arm64.tar.gz.sha256
+bash ~/edge-site/orin_site_deploy.sh activate ~/edge-site/releases/v1.2.3-arm64
 
-# Hardware topics (LingAo + Orin NX example; adapt to your robot)
-EDGE_ODOM_TOPIC=/lingao/odom
-EDGE_IMU_TOPIC=/lingao/imu/onboard_imu
-EDGE_RTK_TOPIC=/rtk/gngga
-EDGE_NATIVE_SCAN_TOPIC=/obstacle_scan
-EDGE_SCAN_TOPIC=/scan
-EDGE_FRONT_CLOUD_TOPIC=/livox/lidar_192_168_123_210
-EDGE_REAR_CLOUD_TOPIC=/livox/lidar_192_168_123_211
-
-# Console & safe starting mode
-EDGE_CONSOLE_PORT=8765
-EDGE_ADAPTER_MODE=attended_micro_motion
-EDGE_HARDWARE_AUTONOMY_ACK=0
-
-# Optional fast mirrors for Mainland China (remove if direct Docker Hub is fast)
-EDGE_ROS_BASE=docker.m.daocloud.io/library/ros:humble-ros-base
-UBUNTU_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports
-ROS_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/ros2/ubuntu
-EOF
-
-cat > ~/edge-site/compose.site.yaml << 'EOF'
-services:
-  console:
-    environment:
-      EDGE_HTTP_BIND: 0.0.0.0
-EOF
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+# One-command rollback to a previous verified release if ever needed:
+# bash ~/edge-site/orin_site_deploy.sh rollback ~/edge-site/releases/<prev-release>
 ```
-
-### Step 4: Build & Start the `edge-agent-ros` Stack
-```bash
-cd ~/edge-agent-ros
-docker compose --env-file ~/edge-site/site.env \
-  -f compose.hardware.yaml \
-  -f compose/hardware-autonomy.yaml \
-  -f ~/edge-site/compose.site.yaml \
-  build core
-
-docker compose --env-file ~/edge-site/site.env \
-  -f compose.hardware.yaml \
-  -f compose/hardware-autonomy.yaml \
-  -f ~/edge-site/compose.site.yaml \
-  up -d
-
-docker ps --format 'table {{.Names}}\t{{.Status}}'
-```
-Open the Edge Console in your browser: `http://<ROBOT_IP>:8765/`.
+Open the Edge Console via SSH port forwarding (`ssh -L 8765:127.0.0.1:8765 cas@<ROBOT_IP>` → `http://127.0.0.1:8765/`), or `http://<ROBOT_IP>:8765/` on a dedicated `attended_lan` robot network. (For developer bench debugging against a `main` checkout, `compose.hardware.yaml` + `compose/hardware-autonomy.yaml` remain available.)
 
 ---
 

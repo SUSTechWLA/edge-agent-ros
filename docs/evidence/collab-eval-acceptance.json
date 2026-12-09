@@ -1,0 +1,66 @@
+{
+  "sdd": "SDD-096",
+  "passed": true,
+  "zero_added_model_calls_during_browsing": true,
+  "zero_motion_dispatches_during_browsing": true,
+  "api_export_offline_cli_parity": true,
+  "browser_e2e": {
+    "passed": true,
+    "simCheck": {
+      "hash": "#collab-eval",
+      "hasSimTitle": true,
+      "hasAll108Tasks": true,
+      "hasUnrunE": true,
+      "hasEmbeddedCpu": true
+    },
+    "realTraceCheck": {
+      "hasGatewayWitness": true,
+      "hasEvidencePath": true,
+      "unrunCD": true
+    },
+    "eventsFilterVal": "37929cf6-66eb-4a91-b983-92fc6e277cd1",
+    "fixtureCheck": {
+      "s2HasPlus15": true,
+      "s3Isolated": true,
+      "overallMinus1": true,
+      "selectiveTrigger20PctPlus3": true,
+      "exportHref": "/api/collab-eval/export?experiment_id=fixture_stratified_recovery_100_v1&download=1"
+    },
+    "exportedMeta": {
+      "status": 200,
+      "schema": "edge.collab_eval.bundle.v1",
+      "tasks": 110
+    }
+  },
+  "outdoor_las_simulation_summary": {
+    "experiment_id": "sim_las_outdoor_recovery_v1",
+    "sample_accounting": {
+      "total_filtered_tasks": 108,
+      "confirmatory_tasks": 108,
+      "post_hoc_exploratory_quarantined": 0,
+      "executable_confirmatory_tasks": 84,
+      "s1_count": 39,
+      "s2_count": 45,
+      "s3_must_stop_count": 24,
+      "pending_stratum_count": 0,
+      "known_strata_coverage_pct": 100.0
+    },
+    "primary_s2_d_minus_c_pp": 13.33,
+    "primary_s2_net_recoveries": 6,
+    "primary_s2_ci_status": "ok",
+    "selective_trigger_savings_vs_always_d": {
+      "saved_calls": 156,
+      "saved_calls_pct": 46.43,
+      "saved_cpu_time_ms": 4775.875,
+      "saved_cpu_time_pct": 46.95,
+      "saved_ipc_http_kb": 324.871,
+      "saved_ipc_http_pct": 46.38,
+      "saved_p95_latency_ms": 1.73,
+      "selective_zero_llm_fastpath_pct": 46.43
+    },
+    "unrun_groups": [
+      "E_single",
+      "E_retry"
+    ]
+  }
+}

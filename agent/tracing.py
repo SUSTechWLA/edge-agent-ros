@@ -1,4 +1,5 @@
 """Local, versioned prompt/diagnostic contracts and bounded event content."""
+import contextvars
 import hashlib
 import json
 import os
@@ -16,6 +17,12 @@ from edge_contracts.trace_content import SECRET, clean_text, encoded, sanitized
 
 BUILTINS = Path(__file__).with_name("contracts.json")
 MAX_CONTENT = 16384
+_CURRENT_EXCHANGE = contextvars.ContextVar("edge_current_exchange", default=None)
+
+
+def current_exchange_context():
+    ctx = _CURRENT_EXCHANGE.get()
+    return dict(ctx) if isinstance(ctx, dict) else None
 
 
 def artifact(value):
@@ -70,7 +77,21 @@ def exchange(trace, layer, module, request, invoke, *, meta=None, commit_candida
     call_id=uuid.uuid4().hex
     common={"module":module,"layer":layer,"call_id":call_id,**(meta or {})}
     started=time.monotonic()
-    trace(layer+".request",{**common,"artifact":artifact(request)})
+    req_event_id = trace(layer+".request",{**common,"artifact":artifact(request)})
+    base_ctx = getattr(trace, "context", None)
+    base_ctx = base_ctx if isinstance(base_ctx, dict) else {}
+    meta_dict = meta if isinstance(meta, dict) else {}
+    exchange_ctx = {
+        k: v for k, v in {
+            "task_id": base_ctx.get("task_id"),
+            "trace_id": base_ctx.get("trace_id"),
+            "operation_id": base_ctx.get("operation_id"),
+            "call_id": call_id,
+            "parent_event_id": req_event_id if isinstance(req_event_id, str) and req_event_id else None,
+            "attempt_id": meta_dict.get("attempt_id") or base_ctx.get("attempt_id"),
+        }.items() if isinstance(v, str) and v
+    }
+    token = _CURRENT_EXCHANGE.set(exchange_ctx)
     try:
         response=invoke()
     except Exception as exc:
@@ -78,6 +99,8 @@ def exchange(trace, layer, module, request, invoke, *, meta=None, commit_candida
         trace(layer+".error",{**common,"diagnosis":diagnostic,
                              "duration_ms":round((time.monotonic()-started)*1000,2)})
         raise
+    finally:
+        _CURRENT_EXCHANGE.reset(token)
     if commit_candidate is not None and response is not None:
         # Store the full candidate and its bounded trace in one task-journal transaction.
         commit_candidate(response, {**common,"outcome":"CANDIDATE","artifact":artifact(response),
