@@ -135,6 +135,54 @@ def plan_text(steps):
     return "，然后".join(parts)+"。" if parts else "账本尚未记录执行计划。"
 
 
+def compact_execution_outcome(task, steps, state, diagnosis, events):
+    """Collapse archived public facts into a compact stage-indexed outcome triple (SDD-100)."""
+    failed_idx = None
+    stage_id = "task"
+    motion_started = False
+    key_metrics = {}
+    for idx, step in enumerate(steps or ()):
+        if not isinstance(step, dict):
+            continue
+        if step.get("physical_pin") or step.get("effect") == "actuation" or step.get("tool") in ("navigate_place", "navigate_survey_place", "move_to_pose", "inspect"):
+            if step.get("status") not in (None, "PENDING", "BLOCKED"):
+                motion_started = True
+        if step.get("status") in ("BLOCKED", "FAILED", "RECOVERY_REQUIRED") and failed_idx is None:
+            failed_idx = idx
+            stage_id = str(step.get("tool") or step.get("capability") or f"stage_{idx}")
+    for ev in events or ():
+        if ev.get("kind") in ("action.braking", "action.result", "step.verified"):
+            motion_started = True
+            data = ev.get("data") or {}
+            for k in ("front_range_m", "observed_x", "observed_y"):
+                if isinstance(data.get(k), (int, float)) and math.isfinite(data[k]):
+                    key_metrics[k] = round(float(data[k]), 3)
+    if state == "SUCCEEDED":
+        verdict = "ok"
+        stage_index = max(0, len(steps) - 1) if steps else 0
+    elif state == "PAUSED":
+        verdict = "suspended"
+        stage_index = failed_idx if failed_idx is not None else 0
+    elif state == "BLOCKED" and not motion_started:
+        verdict = "refused"
+        stage_index = failed_idx if failed_idx is not None else 0
+    else:
+        verdict = "failed"
+        stage_index = failed_idx if failed_idx is not None else max(0, len(steps) - 1)
+    boundary_code = (diagnosis or {}).get("code") if state != "SUCCEEDED" else None
+    key_metrics["completed_steps"] = sum(isinstance(s, dict) and s.get("status") == "SUCCEEDED" for s in (steps or ()))
+    key_metrics["total_steps"] = len(steps or ())
+    return {
+        "schema": "edge.skill_outcome.v1",
+        "verdict": verdict,
+        "motion_started": motion_started,
+        "stage_index": stage_index,
+        "stage_id": stage_id,
+        "key_metrics": key_metrics,
+        "boundary_code": boundary_code,
+    }
+
+
 def project(context, events, coverage):
     """Project already bounded public facts; no database, network or filesystem access."""
     task = dict(context["task"]) if context.get("task") else None
@@ -232,7 +280,8 @@ def project(context, events, coverage):
     query = urlencode(filters)
     document = {"schema_version":1,"scope":scope,"task":{key:short(value,800 if key=="text" else 400)
                 if key in ("text","detail") else value for key,value in task.items()},
-                "headline":result,"messages":messages,"diagnosis":diagnosis,
+                "headline":result,"execution_outcome":compact_execution_outcome(task, steps, state, diagnosis, events),
+                "messages":messages,"diagnosis":diagnosis,
                 "related_tasks":[{**r,"text":short(r["text"],100)} for r in related],
                 "related_tasks_has_more":related_more,"coverage":coverage,
                 "links":{"events":"/api/events?"+query,"export":"/api/export?"+query,

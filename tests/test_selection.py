@@ -34,6 +34,7 @@ RULES = [
     (("analysis/*","tests/test_offline_analysis.py","tests/test_conformance.py"), (R,)),
     (("tests/test_plugin_conformance.py","tests/fixtures/plugin-conformance/*"), ("board",)),
     (("agent/skill_workflows.py", "plugins/skills/*", "tests/test_skill_workflows.py",
+      "skill_consolidator/*", "tests/test_sdd100_skill_consolidation.py",
       "tests/test_autonomous_sim_fault_suite.py"),
      ("planner", "agent-contracts", "rover-commissioning", "campus-world")),
     (("agent/facts_server.py",), ("observations","board","ui")),
@@ -745,6 +746,9 @@ class TestSelection(unittest.TestCase):
             self.assertTrue({"planner", "board", "plugin-isolation", "rover-commissioning"} <= set(selection([mod])[0]), mod)
         for mod in ("ros_adapter/nav2_readonly_bridge.py", "ros_adapter/manifests/ackermann_ugv_wheeled.json"):
             self.assertTrue({"planner", "board", "rover-commissioning"} <= set(selection([mod])[0]), mod)
+        for mod in ("skill_consolidator/consolidator.py", "skill_consolidator/microbench.py",
+                    "tests/test_sdd100_skill_consolidation.py"):
+            self.assertTrue({"planner", "agent-contracts", "campus-world", "rover-commissioning"} <= set(selection([mod])[0]), mod)
 
 
 if __name__=="__main__":

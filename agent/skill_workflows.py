@@ -1,4 +1,5 @@
 """SDD-074: Hot-reloadable runtime Skill Workflow registry and dispatcher for Agent."""
+import json
 import os
 import re
 from pathlib import Path
@@ -40,18 +41,35 @@ def _dir_signature(directory):
     return tuple(entries)
 
 
-def load_skills(*, directory=None):
+def site_policy_path():
+    configured = os.getenv("EDGE_SITE_POLICY_PATH")
+    return Path(configured) if configured and configured.strip() else None
+
+
+def load_skills(*, directory=None, site_policy=None):
     target = Path(directory) if directory is not None else skill_dir()
     if target is None:
         return [], []
     sig = _dir_signature(target)
     with _LOCK:
         if _CACHE["dir"] == target and _CACHE["sig"] == sig:
-            return list(_CACHE["skills"]), list(_CACHE["errors"])
-    skills, errors = contract.load_skills_from_dir(target)
-    with _LOCK:
-        _CACHE.update(dir=target, sig=sig, skills=skills, errors=errors)
-    return list(skills), list(errors)
+            skills, errors = list(_CACHE["skills"]), list(_CACHE["errors"])
+        else:
+            skills = None
+            errors = None
+    if skills is None:
+        skills, errors = contract.load_skills_from_dir(target)
+        with _LOCK:
+            _CACHE.update(dir=target, sig=sig, skills=skills, errors=errors)
+        skills, errors = list(skills), list(errors)
+    overlay = site_policy
+    if overlay is None:
+        policy_file = site_policy_path()
+        if policy_file is not None and policy_file.is_file():
+            overlay = json.loads(policy_file.read_bytes().decode("utf-8"))
+    if overlay is not None:
+        skills, _ = contract.apply_site_policy_overlay(skills, overlay)
+    return skills, errors
 
 
 def select_feedback_step(task, goals, tools, values_by_tool, history, *, unmet=None, skills=None, trace=None):

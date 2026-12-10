@@ -6,6 +6,7 @@ exploration, semantic/topological navigation), while keeping every underlying
 atomic tool fully exposed to the LLM for novel or composite natural-language
 requests.
 """
+import copy
 import hashlib
 import json
 import math
@@ -14,9 +15,35 @@ import re
 import unicodedata
 
 SCHEMA_VERSION = 1
+SUPPORTED_SCHEMA_VERSIONS = (1, 2)
+OUTCOME_SCHEMA = "edge.skill_outcome.v1"
+SITE_POLICY_SCHEMA = "edge.site_policy.v1"
 SKILL_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 TOOL_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,96}$")
-WORKFLOW_KINDS = ("feedback_workflow", "direct_workflow")
+WORKFLOW_KINDS = ("feedback_workflow", "direct_workflow", "staged_workflow")
+VALID_OUTCOME_VERDICTS = ("ok", "refused", "failed", "suspended")
+VALID_STAGE_EFFECTS = ("read", "idempotent", "actuation")
+VALID_PREDICATE_OPS = ("eq", "ne", "lt", "le", "gt", "ge", "in", "not_in", "truthy", "falsy")
+FORBIDDEN_SAFETY_KEYS = frozenset({
+    "watchdog_s",
+    "safety_shield_watchdog_s",
+    "geofence_veto",
+    "geofence_radius_m",
+    "require_stop_witness",
+    "require_native_shield",
+    "bypass_precheck",
+    "bypass_verifier",
+    "bypass_shield",
+    "bypass_map_revision_check",
+    "min_steppable_override",
+    "allow_physical_hot_swap",
+    "physical_override",
+    "estop_override",
+})
+
+
+class SitePolicyViolation(ValueError):
+    """Raised when a site overlay attempts to weaken Tier-0/Tier-1 safety invariants or fails core digest pinning."""
 
 
 def canonical_digest(payload):
@@ -28,12 +55,151 @@ def normalize_text(text):
     return unicodedata.normalize("NFKC", str(text or "")).strip().rstrip("。.!！?？")
 
 
+def _validate_predicates(predicates, *, source_name, label):
+    if not isinstance(predicates, list) or not predicates:
+        raise ValueError(f"{source_name}: {label} requires a non-empty predicates list")
+    cleaned = []
+    for idx, pred in enumerate(predicates):
+        if not isinstance(pred, dict):
+            raise ValueError(f"{source_name}: {label}[{idx}] must be an object")
+        metric = pred.get("metric")
+        op = pred.get("op")
+        if not isinstance(metric, str) or not metric.strip():
+            raise ValueError(f"{source_name}: {label}[{idx}].metric must be a non-empty string")
+        if op not in VALID_PREDICATE_OPS:
+            raise ValueError(f"{source_name}: {label}[{idx}].op {op!r} is unsupported")
+        entry = {"metric": metric.strip(), "op": op}
+        if op not in ("truthy", "falsy"):
+            if "value" not in pred:
+                raise ValueError(f"{source_name}: {label}[{idx}] requires 'value' for op {op!r}")
+            entry["value"] = copy.deepcopy(pred["value"])
+        cleaned.append(entry)
+    return cleaned
+
+
+def _validate_staged_workflow(raw, normalized, *, source_name):
+    stages = raw.get("stages")
+    if not isinstance(stages, list) or not 1 <= len(stages) <= 32:
+        raise ValueError(f"{source_name}: staged_workflow requires 1..32 stages")
+    seen_stage_ids = set()
+    validated_stages = []
+    for idx, st in enumerate(stages):
+        if not isinstance(st, dict):
+            raise ValueError(f"{source_name}: stages[{idx}] must be an object")
+        stage_id = st.get("stage_id")
+        if not isinstance(stage_id, str) or not SKILL_ID_RE.fullmatch(stage_id):
+            raise ValueError(f"{source_name}: stages[{idx}].stage_id {stage_id!r} is invalid")
+        if stage_id in seen_stage_ids:
+            raise ValueError(f"{source_name}: duplicate stage_id {stage_id!r}")
+        seen_stage_ids.add(stage_id)
+        primitive = st.get("primitive")
+        if not isinstance(primitive, str) or primitive not in normalized["atomic_tools"]:
+            raise ValueError(f"{source_name}: stages[{idx}].primitive {primitive!r} must be in atomic_tools")
+        effect = st.get("effect", "read")
+        if effect not in VALID_STAGE_EFFECTS:
+            raise ValueError(f"{source_name}: stages[{idx}].effect {effect!r} is invalid")
+        entry = {
+            "stage_id": stage_id,
+            "primitive": primitive,
+            "effect": effect,
+            "args": copy.deepcopy(st.get("args") or {}),
+        }
+        if not isinstance(entry["args"], dict):
+            raise ValueError(f"{source_name}: stages[{idx}].args must be an object")
+        if "precheck" in st and st["precheck"] is not None:
+            pc = st["precheck"]
+            if not isinstance(pc, dict):
+                raise ValueError(f"{source_name}: stages[{idx}].precheck must be an object")
+            entry["precheck"] = {
+                "predicates": _validate_predicates(
+                    pc.get("predicates"), source_name=source_name, label=f"stages[{idx}].precheck.predicates"
+                ),
+                "refusal_code": str(pc.get("refusal_code") or f"skill.{stage_id}.precheck_refused")[:96],
+            }
+        if "verifier" in st and st["verifier"] is not None:
+            vf = st["verifier"]
+            if not isinstance(vf, dict):
+                raise ValueError(f"{source_name}: stages[{idx}].verifier must be an object")
+            entry["verifier"] = {
+                "predicates": _validate_predicates(
+                    vf.get("predicates"), source_name=source_name, label=f"stages[{idx}].verifier.predicates"
+                ),
+                "failure_code": str(vf.get("failure_code") or f"skill.{stage_id}.verification_failed")[:96],
+            }
+        if "local_recovery" in st and st["local_recovery"] is not None:
+            lr = st["local_recovery"]
+            if not isinstance(lr, dict):
+                raise ValueError(f"{source_name}: stages[{idx}].local_recovery must be an object")
+            rtool = lr.get("tool")
+            if not isinstance(rtool, str) or rtool not in normalized["atomic_tools"]:
+                raise ValueError(f"{source_name}: stages[{idx}].local_recovery.tool must be in atomic_tools")
+            max_retries = lr.get("max_retries", 1)
+            if not isinstance(max_retries, int) or isinstance(max_retries, bool) or not 0 <= max_retries <= 5:
+                raise ValueError(f"{source_name}: stages[{idx}].local_recovery.max_retries must be integer 0..5")
+            rargs = lr.get("args") or {}
+            if not isinstance(rargs, dict):
+                raise ValueError(f"{source_name}: stages[{idx}].local_recovery.args must be an object")
+            entry["local_recovery"] = {
+                "tool": rtool,
+                "args": copy.deepcopy(rargs),
+                "max_retries": max_retries,
+            }
+        if "suspend_for_decision" in st and st["suspend_for_decision"] is not None:
+            sd = st["suspend_for_decision"]
+            if not isinstance(sd, dict):
+                raise ValueError(f"{source_name}: stages[{idx}].suspend_for_decision must be an object")
+            trig = _validate_predicates(
+                sd.get("trigger") if isinstance(sd.get("trigger"), list) else ([sd["trigger"]] if isinstance(sd.get("trigger"), dict) else None),
+                source_name=source_name,
+                label=f"stages[{idx}].suspend_for_decision.trigger",
+            )
+            dfield = sd.get("decision_field")
+            allowed = sd.get("allowed_options")
+            fb_verdict = sd.get("fallback_verdict", "refused")
+            if not isinstance(dfield, str) or not dfield.strip():
+                raise ValueError(f"{source_name}: stages[{idx}].suspend_for_decision.decision_field invalid")
+            if not isinstance(allowed, list) or not 2 <= len(allowed) <= 16:
+                raise ValueError(f"{source_name}: stages[{idx}].suspend_for_decision.allowed_options requires 2..16 items")
+            if fb_verdict not in ("refused", "failed"):
+                raise ValueError(f"{source_name}: stages[{idx}].suspend_for_decision.fallback_verdict must be refused|failed")
+            entry["suspend_for_decision"] = {
+                "trigger": trig,
+                "decision_field": dfield.strip(),
+                "allowed_options": list(dict.fromkeys(allowed)),
+                "fallback_verdict": fb_verdict,
+                "fallback_code": str(sd.get("fallback_code") or f"skill.{stage_id}.decision_unavailable")[:96],
+            }
+        validated_stages.append(entry)
+    normalized["stages"] = validated_stages
+    if isinstance(raw.get("goals"), list) and raw["goals"]:
+        normalized["goals"] = [str(g).strip() for g in raw["goals"] if str(g).strip()]
+    if isinstance(raw.get("site_thresholds"), dict):
+        _assert_no_forbidden_safety_keys(raw["site_thresholds"], path="site_thresholds")
+        normalized["site_thresholds"] = copy.deepcopy(raw["site_thresholds"])
+    if isinstance(raw.get("consolidation_provenance"), dict):
+        normalized["consolidation_provenance"] = copy.deepcopy(raw["consolidation_provenance"])
+
+
+def _assert_no_forbidden_safety_keys(obj, *, path=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            key_str = str(k).strip()
+            full = f"{path}.{key_str}" if path else key_str
+            if key_str.lower() in FORBIDDEN_SAFETY_KEYS:
+                raise SitePolicyViolation(f"forbidden safety override key: {full}")
+            _assert_no_forbidden_safety_keys(v, path=full)
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            _assert_no_forbidden_safety_keys(item, path=f"{path}[{idx}]")
+
+
 def validate_skill(raw, *, source_name="<memory>"):
     """Validate a raw skill manifest dict and return an immutable normalized copy with SHA-256 digest."""
     if not isinstance(raw, dict):
         raise ValueError(f"{source_name}: skill manifest must be a JSON object")
-    if raw.get("schema_version") != SCHEMA_VERSION:
-        raise ValueError(f"{source_name}: unsupported schema_version {raw.get('schema_version')!r}")
+    schema_ver = raw.get("schema_version")
+    if schema_ver not in SUPPORTED_SCHEMA_VERSIONS:
+        raise ValueError(f"{source_name}: unsupported schema_version {schema_ver!r}")
     skill_id = raw.get("id")
     if not isinstance(skill_id, str) or not SKILL_ID_RE.fullmatch(skill_id):
         raise ValueError(f"{source_name}: invalid skill id {skill_id!r}")
@@ -49,13 +215,15 @@ def validate_skill(raw, *, source_name="<memory>"):
     kind = raw.get("workflow_kind")
     if kind not in WORKFLOW_KINDS:
         raise ValueError(f"{source_name}: unsupported workflow_kind {kind!r}")
+    if kind == "staged_workflow" and schema_ver != 2:
+        raise ValueError(f"{source_name}: staged_workflow requires schema_version 2")
     atomic_tools = raw.get("atomic_tools")
     if (not isinstance(atomic_tools, list) or not 1 <= len(atomic_tools) <= 32
             or any(not isinstance(t, str) or not TOOL_ID_RE.fullmatch(t) for t in atomic_tools)):
         raise ValueError(f"{source_name}: atomic_tools must be a non-empty list of valid tool ids")
 
     normalized = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": schema_ver,
         "id": skill_id,
         "version": version.strip(),
         "name": name.strip(),
@@ -64,7 +232,9 @@ def validate_skill(raw, *, source_name="<memory>"):
         "atomic_tools": list(dict.fromkeys(atomic_tools)),
     }
 
-    if kind == "feedback_workflow":
+    if kind == "staged_workflow":
+        _validate_staged_workflow(raw, normalized, source_name=source_name)
+    elif kind == "feedback_workflow":
         goals = raw.get("goals")
         if isinstance(raw.get("goal"), str) and not goals:
             goals = [raw["goal"]]
@@ -371,3 +541,342 @@ def summarize_catalog(skills, caps, *, errors=None, enabled=True):
         "skills": rows,
         "errors": list(errors or []),
     }
+
+
+def _lookup_metric(context, dotted_key):
+    cur = context
+    for part in dotted_key.split("."):
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            return None
+    return cur
+
+
+def evaluate_predicates(predicates, context):
+    """Deterministically evaluate a conjunction of typed metric predicates against context."""
+    for pred in predicates or ():
+        actual = _lookup_metric(context, pred["metric"])
+        op = pred["op"]
+        if op == "truthy":
+            ok = bool(actual)
+        elif op == "falsy":
+            ok = not bool(actual)
+        else:
+            target = pred.get("value")
+            if isinstance(target, str) and target.startswith("$threshold."):
+                target = _lookup_metric(context, "site_thresholds." + target[len("$threshold."):])
+            if op == "eq":
+                ok = actual == target
+            elif op == "ne":
+                ok = actual != target
+            elif op == "in":
+                ok = isinstance(target, (list, tuple, set)) and actual in target
+            elif op == "not_in":
+                ok = isinstance(target, (list, tuple, set)) and actual not in target
+            elif op in ("lt", "le", "gt", "ge"):
+                if (actual is None or target is None or isinstance(actual, bool) or isinstance(target, bool)):
+                    ok = False
+                else:
+                    try:
+                        a_num, t_num = float(actual), float(target)
+                    except (TypeError, ValueError):
+                        ok = False
+                    else:
+                        if not (math.isfinite(a_num) and math.isfinite(t_num)):
+                            ok = False
+                        elif op == "lt":
+                            ok = a_num < t_num
+                        elif op == "le":
+                            ok = a_num <= t_num
+                        elif op == "gt":
+                            ok = a_num > t_num
+                        else:
+                            ok = a_num >= t_num
+            else:
+                ok = False
+        if not ok:
+            return False, f"{pred['metric']} {op} {pred.get('value')!r} (actual={actual!r})"
+    return True, None
+
+
+def build_execution_outcome(
+    *,
+    verdict,
+    stage_index,
+    stage_id,
+    motion_started=False,
+    key_metrics=None,
+    boundary_code=None,
+    recovery_attempts=0,
+    llm_calls=0,
+    checkpoint=None,
+):
+    """Build a compact standardized outcome triple r_t = (z_t, m_t, e_t) for Tier-2/Tier-3 consumers."""
+    if verdict not in VALID_OUTCOME_VERDICTS:
+        raise ValueError(f"invalid outcome verdict: {verdict!r}")
+    out = {
+        "schema": OUTCOME_SCHEMA,
+        "verdict": verdict,
+        "motion_started": bool(motion_started),
+        "stage_index": int(stage_index),
+        "stage_id": str(stage_id),
+        "key_metrics": copy.deepcopy(key_metrics or {}),
+        "boundary_code": str(boundary_code) if boundary_code else None,
+        "recovery_attempts": int(recovery_attempts),
+        "llm_calls": int(llm_calls),
+    }
+    if checkpoint is not None:
+        out["checkpoint"] = copy.deepcopy(checkpoint)
+    return out
+
+
+def execute_staged_skill(
+    skill,
+    *,
+    invoke_primitive,
+    read_context,
+    decision_callback=None,
+    initial_checkpoint=None,
+    operation_id="op-0",
+    map_revision="rev-0",
+):
+    """Execute a validated v2 staged_workflow deterministically with bounded local recovery & resumable suspend.
+
+    Each stage executes <g_i, v_i, rho_i> in 0-LLM code. Only an explicit suspend_for_decision
+    ambiguity trigger may request a single bounded discrete choice from decision_callback.
+    """
+    if skill.get("workflow_kind") != "staged_workflow":
+        raise ValueError("execute_staged_skill requires a validated staged_workflow skill")
+    stages = skill["stages"]
+    start_idx = 0
+    motion_started = False
+    recovery_attempts = 0
+    llm_calls = 0
+    stage_decisions = {}
+    key_metrics = {}
+    if initial_checkpoint:
+        if initial_checkpoint.get("skill_digest") != skill["digest"]:
+            return build_execution_outcome(
+                verdict="refused",
+                stage_index=int(initial_checkpoint.get("stage_index", 0)),
+                stage_id=str(initial_checkpoint.get("stage_id", stages[0]["stage_id"])),
+                motion_started=False,
+                boundary_code="skill_checkpoint_digest_mismatch",
+            )
+        if initial_checkpoint.get("map_revision") != map_revision:
+            return build_execution_outcome(
+                verdict="refused",
+                stage_index=int(initial_checkpoint.get("stage_index", 0)),
+                stage_id=str(initial_checkpoint.get("stage_id", stages[0]["stage_id"])),
+                motion_started=False,
+                boundary_code="map_revision_changed",
+            )
+        start_idx = int(initial_checkpoint.get("stage_index", 0))
+        motion_started = bool(initial_checkpoint.get("motion_started", False))
+        recovery_attempts = int(initial_checkpoint.get("recovery_attempts", 0))
+        llm_calls = int(initial_checkpoint.get("llm_calls", 0))
+        stage_decisions = dict(initial_checkpoint.get("stage_decisions") or {})
+
+    site_thresholds = dict(skill.get("site_thresholds") or {})
+    for idx in range(start_idx, len(stages)):
+        st = stages[idx]
+        stage_id = st["stage_id"]
+        ctx = dict(read_context(idx, stage_id, stage_decisions) or {})
+        ctx["site_thresholds"] = site_thresholds
+        ctx["decisions"] = stage_decisions
+
+        # 1. Pre-motion dry-run precheck -> refused with zero new side effects
+        precheck = st.get("precheck")
+        if precheck:
+            pc_ok, pc_detail = evaluate_predicates(precheck["predicates"], ctx)
+            if not pc_ok:
+                key_metrics[f"{stage_id}.precheck_detail"] = pc_detail
+                return build_execution_outcome(
+                    verdict="refused",
+                    stage_index=idx,
+                    stage_id=stage_id,
+                    motion_started=motion_started,
+                    key_metrics=key_metrics,
+                    boundary_code=precheck["refusal_code"],
+                    recovery_attempts=recovery_attempts,
+                    llm_calls=llm_calls,
+                )
+
+        # 2. Resumable coordination: suspend for a single bounded discrete decision only when triggered
+        suspend_cfg = st.get("suspend_for_decision")
+        if suspend_cfg and suspend_cfg["decision_field"] not in stage_decisions:
+            trig_ok, _ = evaluate_predicates(suspend_cfg["trigger"], ctx)
+            if trig_ok:
+                checkpoint = {
+                    "skill_id": skill["id"],
+                    "skill_version": skill["version"],
+                    "skill_digest": skill["digest"],
+                    "operation_id": operation_id,
+                    "map_revision": map_revision,
+                    "stage_index": idx,
+                    "stage_id": stage_id,
+                    "motion_started": motion_started,
+                    "recovery_attempts": recovery_attempts,
+                    "llm_calls": llm_calls,
+                    "stage_decisions": dict(stage_decisions),
+                    "decision_field": suspend_cfg["decision_field"],
+                    "allowed_options": list(suspend_cfg["allowed_options"]),
+                }
+                if decision_callback is None:
+                    return build_execution_outcome(
+                        verdict="suspended",
+                        stage_index=idx,
+                        stage_id=stage_id,
+                        motion_started=motion_started,
+                        key_metrics=key_metrics,
+                        boundary_code=f"skill.{stage_id}.awaiting_decision",
+                        recovery_attempts=recovery_attempts,
+                        llm_calls=llm_calls,
+                        checkpoint=checkpoint,
+                    )
+                llm_calls += 1
+                try:
+                    choice = decision_callback(checkpoint, ctx)
+                except Exception:
+                    choice = None
+                if choice not in suspend_cfg["allowed_options"]:
+                    return build_execution_outcome(
+                        verdict=suspend_cfg["fallback_verdict"],
+                        stage_index=idx,
+                        stage_id=stage_id,
+                        motion_started=motion_started,
+                        key_metrics=key_metrics,
+                        boundary_code=suspend_cfg["fallback_code"],
+                        recovery_attempts=recovery_attempts,
+                        llm_calls=llm_calls,
+                    )
+                stage_decisions[suspend_cfg["decision_field"]] = choice
+                key_metrics[f"{stage_id}.decision"] = choice
+
+        # 3. Primitive execution + deterministic verifier + bounded 0-LLM local recovery
+        max_retries = (st.get("local_recovery") or {}).get("max_retries", 0)
+        attempt = 0
+        while True:
+            call_args = dict(st.get("args") or {})
+            if stage_decisions:
+                call_args = {**call_args, **stage_decisions}
+            res = dict(invoke_primitive(st["primitive"], call_args, {"stage_index": idx, "stage_id": stage_id, "attempt": attempt, "operation_id": operation_id}) or {})
+            if st["effect"] == "actuation" or res.get("motion_started"):
+                motion_started = True
+            if isinstance(res.get("metrics"), dict):
+                for mk, mv in res["metrics"].items():
+                    key_metrics[f"{stage_id}.{mk}"] = mv
+            ver_ctx = {**ctx, **res, "metrics": res.get("metrics") or {}, "site_thresholds": site_thresholds}
+            verifier = st.get("verifier")
+            if verifier:
+                v_ok, v_detail = evaluate_predicates(verifier["predicates"], ver_ctx)
+            else:
+                v_ok, v_detail = (bool(res.get("ok", True)), None)
+            if v_ok:
+                break
+            lr = st.get("local_recovery")
+            if lr and attempt < max_retries:
+                attempt += 1
+                recovery_attempts += 1
+                invoke_primitive(
+                    lr["tool"],
+                    dict(lr.get("args") or {}),
+                    {"stage_index": idx, "stage_id": stage_id, "attempt": attempt, "is_recovery": True, "operation_id": operation_id},
+                )
+                continue
+            key_metrics[f"{stage_id}.failure_detail"] = v_detail
+            return build_execution_outcome(
+                verdict="failed",
+                stage_index=idx,
+                stage_id=stage_id,
+                motion_started=motion_started,
+                key_metrics=key_metrics,
+                boundary_code=(verifier or {}).get("failure_code") or res.get("code") or f"skill.{stage_id}.failed",
+                recovery_attempts=recovery_attempts,
+                llm_calls=llm_calls,
+            )
+
+    return build_execution_outcome(
+        verdict="ok",
+        stage_index=len(stages) - 1,
+        stage_id=stages[-1]["stage_id"],
+        motion_started=motion_started,
+        key_metrics=key_metrics,
+        boundary_code=None,
+        recovery_attempts=recovery_attempts,
+        llm_calls=llm_calls,
+    )
+
+
+def core_library_digest(skills):
+    """Compute a canonical SHA-256 digest pinning the frozen core skill library L_core."""
+    rows = sorted(
+        [(s["id"], s["version"], s["digest"]) for s in (skills or ())],
+        key=lambda row: row[0],
+    )
+    return canonical_digest({"core_skills": rows})
+
+
+def validate_site_policy_overlay(raw, *, source_name="<memory>"):
+    """Validate a site_policy.v1 overlay, rejecting any Tier-0/Tier-1 safety-weakening keys."""
+    if not isinstance(raw, dict):
+        raise SitePolicyViolation(f"{source_name}: site policy overlay must be a JSON object")
+    if raw.get("schema") != SITE_POLICY_SCHEMA:
+        raise SitePolicyViolation(f"{source_name}: unsupported site policy schema {raw.get('schema')!r}")
+    site_id = raw.get("site_id")
+    if not isinstance(site_id, str) or not SKILL_ID_RE.fullmatch(site_id):
+        raise SitePolicyViolation(f"{source_name}: invalid site_id {site_id!r}")
+    _assert_no_forbidden_safety_keys(raw)
+    thresholds = raw.get("work_order_thresholds") or {}
+    if not isinstance(thresholds, dict):
+        raise SitePolicyViolation(f"{source_name}: work_order_thresholds must be an object")
+    stage_overrides = raw.get("stage_overrides") or {}
+    if not isinstance(stage_overrides, dict):
+        raise SitePolicyViolation(f"{source_name}: stage_overrides must be an object")
+    enabled_skills = raw.get("enabled_skills")
+    if enabled_skills is not None and (not isinstance(enabled_skills, list) or not all(isinstance(s, str) for s in enabled_skills)):
+        raise SitePolicyViolation(f"{source_name}: enabled_skills must be a list of skill IDs")
+    out = {
+        "schema": SITE_POLICY_SCHEMA,
+        "site_id": site_id,
+        "version": str(raw.get("version") or "1.0.0")[:32],
+        "core_library_digest": raw.get("core_library_digest"),
+        "work_order_thresholds": copy.deepcopy(thresholds),
+        "stage_overrides": copy.deepcopy(stage_overrides),
+        "enabled_skills": list(enabled_skills) if enabled_skills is not None else None,
+    }
+    out["digest"] = canonical_digest(out)
+    return out
+
+
+def apply_site_policy_overlay(core_skills, overlay):
+    """Bind a validated site_policy.v1 overlay onto a frozen core skill library without mutating core digests."""
+    policy = validate_site_policy_overlay(overlay)
+    actual_core_digest = core_library_digest(core_skills)
+    pinned = policy.get("core_library_digest")
+    if pinned and pinned != actual_core_digest:
+        raise SitePolicyViolation(
+            f"core_library_digest mismatch: overlay pins {pinned[:12]} but loaded core is {actual_core_digest[:12]}"
+        )
+    allowed_ids = set(policy["enabled_skills"]) if policy["enabled_skills"] is not None else None
+    adapted = []
+    for skill in core_skills:
+        if allowed_ids is not None and skill["id"] not in allowed_ids:
+            continue
+        item = copy.deepcopy(skill)
+        item["core_digest"] = skill["digest"]
+        item["site_policy_id"] = policy["site_id"]
+        item["site_policy_digest"] = policy["digest"]
+        merged_thresholds = dict(item.get("site_thresholds") or {})
+        merged_thresholds.update(policy["work_order_thresholds"])
+        item["site_thresholds"] = merged_thresholds
+        per_skill_overrides = policy["stage_overrides"].get(skill["id"])
+        if isinstance(per_skill_overrides, dict) and item.get("workflow_kind") == "staged_workflow":
+            _assert_no_forbidden_safety_keys(per_skill_overrides, path=f"stage_overrides.{skill['id']}")
+            for st in item["stages"]:
+                ov = per_skill_overrides.get(st["stage_id"])
+                if isinstance(ov, dict) and isinstance(ov.get("args"), dict):
+                    st["args"] = {**st.get("args", {}), **ov["args"]}
+        adapted.append(item)
+    return adapted, actual_core_digest
