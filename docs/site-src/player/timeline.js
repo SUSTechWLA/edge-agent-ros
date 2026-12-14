@@ -130,5 +130,8 @@ export function linkTarget(hash){
   if(run && +run[1]<=216)return {mode:'series',index:+run[1]-1};
   if(/^#xl-(004|005|018|216)-(low|high)$/.test(hash))return {mode:'xl',key:hash.slice(1)};
   const stage=hash.match(/^#mission-([a-z]+)(?:\/([a-z0-9-]+))?$/);
-  return {mode:'mission',key:stage?.[1]??'start',id:stage?.[2]??null};
+  if(stage)return {mode:'mission',key:stage[1],id:stage[2]??null};
+  const position=hash.match(/^#continuous@(\d{1,7})$/);
+  const chapter=hash.match(/^#continuous-([\w.-]+)$/);
+  return {mode:'world',sample:position?+position[1]:0,id:chapter?.[1]??null};
 }

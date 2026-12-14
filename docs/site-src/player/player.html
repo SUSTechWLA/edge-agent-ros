@@ -14,13 +14,80 @@
   <a class="brand" href="../index.html"><i></i>Edge Agent <b>ROS</b></a>
   <h1>XLeRobot</h1>
   <div class="modes" role="group" aria-label="回放模式">
-    <button id="mission" aria-pressed="true">任务全程</button>
+    <button id="world" aria-pressed="true">全程仿真</button>
+    <button id="mission">编排复盘</button>
     <button id="xl">姿态对照</button>
     <button id="series">工位档案</button>
   </div>
   <a class="back" href="../index.html">← 返回首页</a>
 </div></header>
 <main>
+<section id="continuous" hidden>
+  <div class="order"><span class="kicker">用户指令</span><p id="worldOrder"></p></div>
+  <div class="world-deck">
+    <section class="box scope">
+      <div id="panorama">
+        <div id="worldVideo"></div>
+        <div class="hud">XLeRobot &nbsp;/&nbsp; MuJoCo</div>
+        <div id="effect" hidden></div>
+        <div id="worldSlate" role="status">正在读取连续仿真画面…</div>
+      </div>
+      <div class="controls">
+        <button id="worldPlay">▶ 播放</button>
+        <div class="world-clock"><b id="worldClock"></b><span> / </span><span id="worldLength"></span></div>
+        <label for="worldSeek" class="signals"><span>车速</span><span>抬升</span></label>
+        <select id="worldRate" aria-label="连续仿真播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+      </div>
+      <div class="signals-track">
+        <canvas id="signals" aria-hidden="true"></canvas>
+        <input type="range" id="worldSeek" min="0" step="1" value="0" aria-label="按采样时刻回放">
+      </div>
+    </section>
+    <aside class="box telemetry">
+      <div class="world-heading"><h3>巡检轨迹</h3><span>自采 LAS · 0.4 m / 格</span></div>
+      <div class="track-map">
+        <canvas id="path" role="img" aria-label="四站轨迹，实线为已走路径，虚线为后续记录，橙色标记封路点"></canvas>
+        <button id="follow" aria-pressed="false">跟随</button>
+        <div class="key" hidden>● 封路</div>
+        <div id="scanInfo" hidden></div>
+      </div>
+      <dl class="dials">
+        <div><dt>底盘速度</dt><dd><b id="worldSpeed"></b> m/s</dd></div>
+        <div><dt>相对抬升</dt><dd><b id="worldHeight"></b> mm</dd></div>
+        <div><dt>本帧指尖接触</dt><dd><b id="worldGrip"></b></dd></div>
+        <div><dt>肩旋</dt><dd><b id="worldShoulder"></b>°</dd></div>
+        <div><dt>肘关节</dt><dd><b id="worldElbow"></b>°</dd></div>
+        <div><dt>夹爪</dt><dd><b id="worldJaw"></b>°</dd></div>
+      </dl>
+    </aside>
+    <section class="box observations">
+      <div class="reading">
+        <div class="event-title">
+          <div id="worldIndex" class="kicker"></div>
+          <h2><span id="worldTitle"></span><small id="worldState"></small></h2>
+        </div>
+        <p id="worldNote"></p>
+        <div class="step-controls">
+          <button id="worldBefore" aria-label="上一事件">‹</button>
+          <button id="worldAfter" aria-label="下一事件">›</button>
+        </div>
+      </div>
+      <div id="events" role="group" aria-label="跳至事件发生时刻"></div>
+    </section>
+  </div>
+  <div class="world-heading summary-line"><h3>各站落位偏差</h3><span id="worldResult"></span></div>
+  <div id="arrivals" role="group" aria-label="跳转到各工位"></div>
+  <details id="checking">
+    <summary>查看四站抓放回执</summary>
+    <div id="commands"></div>
+  </details>
+  <div class="world-proof">
+    <details><summary>回溯当前操作</summary><pre id="worldTrace"></pre></details>
+    <button id="worldCopy">复制此刻链接</button>
+    <a id="worldDownload" download="xlerobot-world.json">导出记录 ↓</a>
+    <input id="worldURL" aria-label="当前时刻链接" hidden readonly>
+  </div>
+</section>
 <section id="brief">
   <div class="order"><span class="kicker">用户指令</span><p id="order"></p></div>
   <div id="chapters" aria-label="任务分解与执行进度"></div>
@@ -133,11 +200,12 @@
 </section>
 <footer>
   <details><summary>实验范围与画面来源</summary>
-    <p>主线是一次中文巡检工单的离线执行。自采 LAS 用于二维栅格路径规划与测距模拟，封路和进程退出为注入故障。恢复过程从已保存的回执续办。工位证据来自 124 条独立 XLeRobot MuJoCo 记录，每次重置物理环境。这里没有连续真机航行数据。</p>
-    <p>各镜头由对应的物理状态重渲染，画面中的时钟仅计该段仿真。右臂使用几何逆解，左臂待机，底盘采用差速代理。高频关节反馈按阶段取样。图中空白表示未取样。未通过的记录也会保留。</p>
+    <p>全程仿真使用自采外场 LAS 栅格和 XLeRobot 的固定朝向平面驱动底盘代理。右臂通过模拟夹爪接触工件，左臂待机。提前接触取自物理步回执，下一帧夹爪可能已经松开。青色射线只显示近期的仿真测距回波，保留采样时的原点。地图、影像和读数共享一次 MuJoCo 运行的仿真时钟，每 0.1 秒采样。图上实线为已走轨迹，虚线为后续轨迹。曲线为车速与当前工件相对初始高度，各自按本次范围缩放。封路与中断为测试注入。受限中文工单，无实机测量。</p>
+    <p>编排复盘是另一次中文巡检工单的离线执行。自采 LAS 用于二维栅格路径规划与测距模拟，封路和进程退出为注入故障。恢复过程从已保存的回执续办。工位证据来自 124 条独立 XLeRobot MuJoCo 记录，每次重置物理环境。这里没有连续真机航行数据。</p>
+    <p>编排复盘的各镜头由对应的物理状态重渲染，画面中的时钟仅计该段仿真。右臂使用几何逆解，左臂待机，底盘采用差速代理。高频关节反馈按阶段取样。图中空白表示未取样。未通过的记录也会保留。</p>
     <p>姿态对照与工位档案来自独立的早期实验，216 种初始偏移分别复跑两种人工接近姿态。它们不计入主任务，未参与策略晋级。</p>
   </details>
-  <div><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd122-mission.md">实验报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可</a></div>
+  <div><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd123-continuous.md">仿真报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd122-mission.md">编排报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可</a></div>
 </footer>
 </main>
 <script>JS_HERE</script>

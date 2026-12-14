@@ -8,7 +8,7 @@ export function localGrid(site){
     grid:route.grid.slice(y-10,y+10).map(line=>line.slice(x-10,x+13))};
 }
 
-const tile = document.createElement('canvas');
+export const tile = document.createElement('canvas');
 tile.width=route.grid[0].length*10;
 tile.height=route.grid.length*10;
 const g=tile.getContext('2d');

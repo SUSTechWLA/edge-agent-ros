@@ -23,7 +23,7 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start">▶ Replay the XLeRobot inspection</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous">▶ Replay one continuous XLeRobot mission</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/#learning">Compare transfer results</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
 </p>

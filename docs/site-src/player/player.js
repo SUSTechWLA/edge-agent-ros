@@ -2,6 +2,7 @@ import series from './xle-series.json';
 import transfers from './transfer.json';
 import station from './station.json';
 import {localGrid} from './survey.js';
+import {continuous} from './continuous.js';
 let world=station;
 import {mission,clips} from './mission.js';
 import {motion,terrain,linkTarget,drawPlacement} from './timeline.js';
@@ -23,6 +24,7 @@ const legacy=location.hash.match(/^#(?:window|so)-(\d+)$/);
 const fallback=legacy&&series[+legacy[1]-1]?+legacy[1]-1:8;
 function readLink(){
   const target=linkTarget(location.hash);
+  if(target.mode==='world')return live.open(target);
   if(target.mode==='mission')return review.open(target.key,target.id);
   if(target.mode==='series')return openWindow(target.index,false,null,'series');
   openWindow(transfers.findIndex(r=>trialId(r)===target.key),false,null,'xl');
@@ -72,6 +74,7 @@ function drawTimeline(){
 }
 
 function switchMode(next){
+  live.leave();
   mode=next;
   rows=sources[mode];
   const pair=mode==='xl', task=mode==='mission';
@@ -275,7 +278,12 @@ function openWindow(id, autoplay=false, start=null, source=mode){
   if(!task)try{history.replaceState(null,'',fragment)}catch{}
 }
 
+const live=continuous(()=>{
+  review.leave();
+  for(const id of ['archive','compare','historyTrack','footage','verdict'])$(id).hidden=true;
+});
 const review=mission({
+  leaveWorld:live.leave,
   clear(){
     pause();clearTimeout(loadTimer);
     const old=clip;clip=null;mode=null;pending=false;index=undefined;

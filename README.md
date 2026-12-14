@@ -23,7 +23,7 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start">▶ 回放 XLeRobot 四站巡检</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous">▶ XLeRobot 四站连续仿真</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/#learning">查看跨站复核</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
