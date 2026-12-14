@@ -78,7 +78,9 @@ async function verify(browser,width,height,fallback) {
     assert.equal(await page.innerText('#result'),s.title);
     assert.equal(await page.innerText('#reason'),s.detail);
     assert.equal(await page.inputValue('#scrub'),String(i+1));
-    assert.equal(await page.getAttribute('#jump','href'),'player/index.html#mission-'+s.id);
+    assert.equal(await page.getAttribute('#jump','href'),'player/index.html#experiment-'+s.id);
+    assert.equal(await page.isVisible('#jumpRepair'),s.id==='practice');
+    assert.equal(await page.getAttribute('#jumpRepair','href'),'player/index.html#perception-repair');
     assert.equal(await page.isDisabled('#prev'),i===0);
     assert.equal(await page.isDisabled('#next'),i===mission.stages.length-1);
     await noOverflow();

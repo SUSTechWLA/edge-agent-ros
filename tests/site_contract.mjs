@@ -538,7 +538,9 @@ test('homepage charts, stage controls and standalone evidence stay in sync', () 
   }
   assert.ok(player.includes("connect-src 'none'"), 'Keep the standalone player offline');
   assert.ok(player.includes('hashchange') && player.includes('mission-') && player.includes('run-'));
-  assert.match(player,/<button id="explore" aria-pressed="true"/);
+  assert.match(player,/<button id="explore"/);
+  assert.doesNotMatch(player.match(/<div class="modes"[^>]*>([\s\S]*?)<\/div>/)[1],/aria-pressed="true"/);
+  assert.ok(player.includes('href="#experiment-practice"')&&player.includes('href="#perception-repair"'));
   assert.ok(player.includes('id="world"'));
   assert.deepEqual([...player.matchAll(/<button\b[^>]*\bdata-camera="([^"]+)"/g)].map(m=>m[1]),['scene','front','wrist']);
   for (const id of ['order','chapters','before','after','flow','field','all','map','slate','time','proof',
@@ -548,15 +550,25 @@ test('homepage charts, stage controls and standalone evidence stay in sync', () 
 });
 
 test('the player resolves mission, archive and paired deep links with a safe default', () => {
-  for (const hash of ['', '#window-9','#window-216','#run-0','#run-217','#mission-','#xl-004','#xl-04-high']) {
+  for(const hash of ['','#window-9','#window-216','#perception-repair','#perception@436']){
+    assert.deepEqual(linkTarget(hash), {mode:'perception',hash});
+  }
+  assert.deepEqual(linkTarget('#mission-practice'), {mode:'perception',hash:'#perception-repair'});
+  assert.ok(perception.events.some(e=>e.id==='repair'));
+  for (const hash of ['#run-0','#run-217','#mission-','#xl-004','#xl-04-high']) {
     const dest = linkTarget(hash);
     assert.deepEqual(dest,{mode:'world',sample:0,id:null},hash);
   }
   assert.deepEqual(linkTarget('#continuous@495'),{mode:'world',sample:495,id:null});
   for (const key of stages) {
-    const dest = linkTarget('#mission-'+key);
-    assert.equal(dest.mode,'mission');
-    assert.equal(dest.key,key);
+    const dest={mode:'mission',key,id:null};
+    assert.deepEqual(linkTarget('#experiment-'+key),dest);
+    if(key!=='practice')assert.deepEqual(linkTarget('#mission-'+key),dest);
+  }
+  for(const id of mission.stages.find(s=>s.id==='practice').run_ids){
+    for(const prefix of ['mission','experiment']){
+      assert.deepEqual(linkTarget('#'+prefix+'-practice/'+id),{mode:'mission',key:'practice',id});
+    }
   }
   for (const id of runIds.slice(3)) {
     assert.deepEqual(linkTarget('#mission-transfer/'+id),{mode:'mission',key:'transfer',id});
@@ -580,11 +592,13 @@ function checkLink(file, value, files, navigation = false) {
     const id = decodeURIComponent(url.hash.slice(1));
     if(path==='player/index.html'&&id.startsWith('perception-')){
       assert.ok(perception.events.some(e=>'perception-'+e.id===id),'Unknown perception stage: '+id);
-    } else if (path === 'player/index.html' && id.startsWith('mission-')) {
-      const [key,variant,...more] = id.slice(8).split('/');
+    } else if (path === 'player/index.html' && /^(mission|experiment)-/.test(id)) {
+      const [key,variant,...more] = id.slice(id.indexOf('-')+1).split('/');
       assert.ok(stages.includes(key) && !more.length, 'Invalid mission stage: ' + id);
       if (variant !== undefined) {
-        assert.ok(key === 'transfer' && runIds.slice(3).includes(variant), 'Invalid transfer clip: ' + id);
+        assert.ok((key==='transfer' && runIds.slice(3).includes(variant)) ||
+          (key==='practice' && mission.stages.find(s=>s.id===key).run_ids.includes(variant)),
+          'Invalid experiment record: ' + id);
       }
     } else if (path === 'player/index.html' && /^(?:window|run)-[1-9]\d*$/.test(id)) {
       assert.ok(Number(id.split('-')[1]) <= 216, 'Invalid replay index: ' + id);
@@ -622,14 +636,22 @@ test('relative assets, anchors and replay entry points work at the repository su
   }
   const home = text('index.html');
   const controller = text('site.js');
-  assert.match(controller, /player\/index\.html#mission-/);
+  assert.match(controller, /player\/index\.html#experiment-/);
   assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
   assert.ok(home.includes('class="btn" href="player/index.html#perception"'), 'No primary continuous replay');
-  assert.ok(home.includes('href="player/index.html#mission-transfer"'), 'No transfer link');
+  assert.ok(home.includes('href="player/index.html#experiment-transfer"'), 'No transfer link');
   assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
-  for (const key of stages) checkLink('index.html','player/index.html#mission-'+key,files,true);
+  for(const prefix of ['mission','experiment']){
+    for (const key of stages) checkLink('index.html','player/index.html#'+prefix+'-'+key,files,true);
+    for (const id of mission.stages.find(s=>s.id==='practice').run_ids){
+      checkLink('index.html','player/index.html#'+prefix+'-practice/'+id,files,true);
+    }
+    for(const id of ['source-direct-0','source-probe1-4','source-probe1-0/extra']){
+      assert.throws(()=>checkLink('index.html','player/index.html#'+prefix+'-practice/'+id,files,true));
+    }
+  }
   for (const id of transferIds) checkLink('index.html', 'player/index.html#' + id, files, true);
   for (const id of ['xl-004', 'xl-04-low', 'xl-006-low', 'xl-216-extra']) {
     assert.throws(() => checkLink('index.html', 'player/index.html#' + id, files, true), /Invalid XLeRobot/);

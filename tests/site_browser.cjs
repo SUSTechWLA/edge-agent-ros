@@ -314,6 +314,8 @@ async function longMission(page,file,all){
     await select(s.id);
     await clip(s.run_id);
     assert.match(await page.textContent('#receiptTitle'),new RegExp(s.operation_id));
+    assert.deepEqual(await page.locator('.modes [aria-pressed="true"]').evaluateAll(buttons=>buttons.map(b=>b.id)),['mission']);
+    assert.equal(new URL(page.url()).hash,'#experiment-'+s.id);
     await noOverflow();
     if(s.id==='failure'){
       assert(+await page.innerText('#height')<0);
@@ -363,21 +365,21 @@ async function longMission(page,file,all){
     await select('failure');
     await page.selectOption('#rate','4');
     await page.click('#flow');
-    await page.waitForFunction(()=>location.hash==='#mission-practice',null,{timeout:12000});
+    await page.waitForFunction(()=>location.hash==='#experiment-practice',null,{timeout:12000});
     await page.click('#flow');
     await page.selectOption('#rate','1');
     if(process.argv.includes('--full-mission')){
       await select('start');
       await page.click('#flow');
       for(const s of job.stages){
-        await page.waitForFunction(id=>location.hash==='#mission-'+id,s.id,{timeout:17000});
+        await page.waitForFunction(id=>location.hash==='#experiment-'+id,s.id,{timeout:17000});
         console.log('Flow:',s.id);
       }
       await page.waitForFunction(()=>document.querySelector('#flow').textContent.includes('从头'),null,{timeout:12000});
     }
   }
   await page.evaluate(()=>location.hash='#mission-unknown');
-  await page.waitForFunction(()=>location.hash==='#mission-start');
+  await page.waitForFunction(()=>location.hash==='#experiment-start');
   await page.click('#series');
 }
 
@@ -399,7 +401,7 @@ async function longMission(page,file,all){
       await page.click('#world');
       await page.waitForFunction(()=>location.hash==='#continuous');
       await continuousTest(page,file,width===1440);
-      await page.waitForFunction(()=>location.hash==='#mission-start');
+      await page.waitForFunction(()=>location.hash==='#experiment-start');
       await longMission(page,file,width===1440);
       await seriesTest(page,file,width===1440);
       await transfer(page,file,width===1440);

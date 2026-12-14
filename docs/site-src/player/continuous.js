@@ -1,3 +1,4 @@
+import {selectMode} from './timeline.js';
 import {paintPath,paintSignals} from './world-map.js';
 
 const source=__WORLD_EXPORT__;
@@ -225,7 +226,7 @@ export function continuous(clearArchives){
   }
   function open({sample=0,id=null}={}){
     clearArchives();root.hidden=false;
-    for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',b.id==='world');
+    selectMode('world');
     const i=events.findIndex(e=>e.id===id);
     if(i>=0)chapter(i);
     else if(sample>0&&sample<=last)jump(sample);

@@ -112,11 +112,14 @@ async function missingVideo(browser){
     else errors.push(url);
     return route.abort();
   });
-  await page.goto(base+'index.html#perception-touch');
+  await page.goto(base+'index.html#mission-practice');
   await page.waitForFunction(()=>document.querySelector('#rgbLoading').textContent.includes('相机不可用'));
   assert(missing);
   assert(await page.isVisible('#rgbLoading'));
-  assert.equal(await page.inputValue('#rgbSeek'),String(frameOf('touch')));
+  assert.equal(await page.inputValue('#rgbSeek'),String(frameOf('repair')));
+  assert.equal(await page.isVisible('#toPractice'),true);
+  assert.equal(JSON.parse(await page.textContent('#rgbTrace')).event.id,'repair');
+  await page.locator('#rgbSeek').fill(String(frameOf('touch')));
   await page.click('#rgbPlay');
   await page.waitForFunction(n=>+document.querySelector('#rgbSeek').value>=n,frameOf('repair'));
   await page.click('#rgbPlay');
@@ -126,6 +129,81 @@ async function missingVideo(browser){
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('Missing video: playback and trace remained available');
+}
+
+async function practiceLinks(page,shot){
+  const task=require('../docs/evidence/sdd122/mission.json');
+  const stage=task.stages.find(e=>e.id==='practice');
+  async function only(id) {
+    assert.deepEqual(await page.locator('.modes [aria-pressed="true"]').evaluateAll(items=>items.map(b=>b.id)),[id]);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  async function recovery(){
+    await synced(page,frameOf('repair'));
+    assert.equal(new URL(page.url()).hash,'#perception-repair');
+    await only('explore');
+    assert.equal(await page.locator('#media video').count(),0);
+    assert(await page.isVisible('#toPractice'));
+    assert.match(await page.innerText('#rgbOrigin'),/连续仿真/);
+    assert.match(await page.innerText('#rgbOrigin'),/重拍/);
+    await page.waitForFunction(()=>document.querySelector('#rgbSource').textContent.includes('实采 LAS'));
+  }
+  async function practice(id){
+    await page.waitForFunction(run=>!document.querySelector('#brief').hidden&&document.querySelector('#practiceRun').value===run,id);
+    await only('mission');
+    assert.equal(await page.locator(video).count(),0);
+    assert.equal(await page.isVisible('#perception'),false);
+    assert.match(await page.innerText('#experimentOrigin'),/独立实验/);
+    assert.equal(await page.textContent('#order'),task.order);
+    const row=task.records[id];
+    assert.equal(JSON.parse(await page.locator('#evidence pre').last().textContent()).run_id,id);
+    assert.match(await page.innerText('#practiceStatus'),new RegExp(id));
+    if(id===stage.run_id){
+      await page.waitForFunction(run=>{
+        const v=document.querySelector('#media video');
+        return v?.currentSrc.endsWith('/media/'+run+'.mp4')&&!v.seeking&&v.readyState>=2;
+      },id);
+      assert(await page.isVisible('#map'));
+      assert.equal(await page.isVisible('#practiceResult'),false);
+    }else{
+      assert.equal(await page.locator('#media video').count(),0);
+      assert.equal(await page.isVisible('#footage'),false);
+      assert.equal(await page.isVisible('#overview'),false);
+      assert.match(await page.innerText('#practiceStatus'),/未收录影像/);
+      const result=await page.innerText('#practiceResult');
+      assert(result.includes('闭爪接触 '+row.grip_contacts+' / 2 指'));
+      assert(result.includes(row.success?'落位偏差 '+row.position_error_mm.toFixed(2)+' mm':'抓持丢失'));
+      assert.match(result,/0 mm 组通过 0 \/ 4，5 mm 组通过 4 \/ 4/);
+    }
+  }
+  await page.goto('about:blank');
+  await page.goto(player+'#mission-practice',{timeout:60000});
+  await recovery();await shot('repair');
+  await page.click('#toPractice');
+  await practice(stage.run_id);
+  assert.equal(new URL(page.url()).hash,'#experiment-practice');
+  await shot('experiment');
+  for(const id of stage.run_ids){
+    await page.selectOption('#practiceRun',id);
+    await practice(id);
+    assert.equal(new URL(page.url()).hash,'#experiment-practice/'+id);
+  }
+  await page.goBack();await recovery();
+  await page.goForward();await practice(stage.run_ids.at(-1));
+  await page.goto(player+'#mission-practice/'+stage.run_ids[0],{timeout:60000});
+  await practice(stage.run_ids[0]);
+  assert.equal(new URL(page.url()).hash,'#experiment-practice/'+stage.run_ids[0]);
+  await page.reload({timeout:60000});await practice(stage.run_ids[0]);
+  await page.click('#receiptTitle');
+  assert(await page.isVisible('#evidence'));
+  await shot('receipt');
+  await page.goto(player+'#mission-practice/source-direct-0',{timeout:60000});
+  await page.waitForFunction(()=>location.hash==='#experiment-start');
+  assert.equal(await page.isVisible('#practicePicker'),false);
+  await page.click('#toRecovery');await recovery();
+  await page.goto(player+'#mission-practice/'+stage.run_id,{timeout:60000});await practice(stage.run_id);
+  await page.click('#explore');await synced(page,frameOf('repair'));
+  await only('explore');
 }
 
 async function verify(browser,width,height,hash,fallback=false){
@@ -250,6 +328,7 @@ async function verify(browser,width,height,hash,fallback=false){
   await page.click('#explore');
   await synced(page,restore);
   assert.equal(await page.locator('#worldVideo video').count(),0);
+  await practiceLinks(page,shot);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(width,fallback?'2D':'WebGL','chapters, media, traces and mode switching OK');

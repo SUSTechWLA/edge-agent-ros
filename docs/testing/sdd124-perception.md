@@ -12,7 +12,7 @@
 | --- | --- |
 | [3.0 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-plan) | 实验前在本机对首单调用一次 Qwen2.5 1.5B，留存模型版本、工具目录、原始回复和调用耗时 620.697 ms。编排器只接受两种约定站序，逐项核对导航、停稳、取放与复验。时间轴上的读单停留供人阅读，不计入模型推理延迟。 |
 | [19.5 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-detour) | 两束以上测距落在计划通道内。保留已走轨迹，从当前位置重算，后续到站继续避开该处。封路为测试布置。 |
-| [41.4 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-touch) | 为检查恢复逻辑，首站按实验设计尝试低位接近。41.358 s 固定指提前接触，物理步中止并撤回。保留工件状态，重拍后按预设规则将间隙调整到 10 mm 再下降。该故障用于隔离仿真，不应在设备上主动复现。 |
+| [41.4 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-touch) | 为检查恢复逻辑，首站按实验设计尝试低位接近。41.358 s 固定指提前接触，物理步中止并撤回。保留工件状态，重拍后按预设规则将间隙调整到 5 mm 再下降。该故障用于隔离仿真，不应在设备上主动复现。 |
 | [113.0 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-resume) | 交付两站后注入进程退出。校验状态、版本、操作账本再续办，前 14 段不重发。无中断的独立积分在断点与保存状态一致。 |
 | [181.0 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-skill) | 四次同序且已核验的工具回执生成复查流程。删除取放步骤，保存导航、停稳检查和复查。拍照会移动肩关节让出视野，仍需动作权限。 |
 | [184.5 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse) | 新工单要求去庭院复查圆柱件，再回北路口复查细件。限定语法、对象、地图、本体、标定和执行版本均匹配，第二单执行 6 个步骤，无新增模型调用和抓取。 |
