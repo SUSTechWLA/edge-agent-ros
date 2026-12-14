@@ -78,6 +78,24 @@ p{color:var(--dim);text-wrap:pretty}
 #graph,#scrub{position:absolute;inset:0;height:100%;width:100%;margin:0;stroke:none}
 #scrub{opacity:0;cursor:ew-resize;touch-action:pan-y}
 #plot:focus-within{outline:1px solid var(--teal)}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.finder,.browse{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.finder{justify-content:space-between;margin:12px 0 22px;color:#cee3eb;font-size:14px}
+.finder button,.finder select,#address{font:inherit;color:inherit;border-radius:8px;min-height:40px;padding:0 12px;border:1px solid #395969;background:#0b1d26}
+.finder button:hover:not(:disabled),.finder select:hover{color:var(--teal);border-color:var(--teal)}
+.finder select{cursor:pointer}
+.finder button:disabled{opacity:.4;cursor:default}
+.browse button{width:40px;padding:0;font-size:20px}
+#position{font:14px var(--mono);text-align:center;min-width:78px}
+#share{color:var(--teal)}
+#address{width:100%;font:13px var(--mono)}
+@media(max-width:480px){
+  .finder{font-size:12px}
+  .browse{gap:3px;justify-content:space-between;width:100%}
+  #position{font-size:12px;min-width:60px}
+  .finder select{padding:0 3px}
+  #share{min-height:36px;width:100%}
+}
 .event{border-top:1px solid #2e4450;padding-top:24px;align-items:center;gap:18px}
 .mono{font-size:12px}
 h3{font-size:23px;letter-spacing:-.02em;line-height:1.5;margin:6px 0}

@@ -63,7 +63,33 @@ function timeline(data) {
     '<polygon fill="url(#fade)" points="'+points+' 1080,105 0,105"/><polyline points="'+points+'" stroke="#61e7d1" stroke-width="2.2" stroke-linejoin="round"/>'+
     events+failures+'<path id="needle" d="M0 0v128" stroke="white" stroke-width="2"/><circle id="cursor" r="5.5" fill="#062327" stroke="white" stroke-width="2.5"/>';
   const slider=one('#scrub');
+  const filter=one('#filter'),share=one('#share'),address=one('#address');
+  const matches={
+    all:()=>true, failed:r=>!r[4], recovered:r=>r[2]===1, charge:r=>r[3]>0, pause:r=>r[1]>0
+  };
+  const options=Array.from(filter.options);
+  const sets=Object.fromEntries(options.map(opt=>{
+    const ids=data.flatMap((row,i)=>matches[opt.value](row)?[i+1]:[]);
+    opt.disabled=!ids.length;
+    return [opt.value,ids];
+  }));
+  let current=4,ids=sets.all,index=3,copySequence=0;
+  function fromAddress(){
+    const key=new URLSearchParams(location.search).get('window');
+    return /^[1-9]\d{0,2}$/.test(key)&&Number(key)<=data.length ? Number(key) : 4;
+  }
   const pick=select('window', n=>{
+    current=n;
+    if(!sets[filter.value].includes(n))filter.value='all';
+    ids=sets[filter.value];
+    index=ids.indexOf(n);
+    one('#position').textContent=(index+1)+' / '+ids.length;
+    one('#prev').disabled=index===0;
+    one('#next').disabled=index===ids.length-1;
+    copySequence++;
+    share.textContent='复制此刻链接';
+    one('#notice').textContent='';
+    address.hidden=true;
     const [pct,interrupted,recovered,charge,ok]=data[n-1];
     const hour=String(Math.floor(n/3)).padStart(2,'0')+':'+String(n%3*20).padStart(2,'0');
     const stamp='窗口 '+String(n).padStart(3,'0')+' / 216　·　'+hour+'　·　'+pct.toFixed(2)+'%';
@@ -86,8 +112,36 @@ function timeline(data) {
     one('#cursor').setAttribute('cy',y(pct));
     slider.value=String(n);
     slider.setAttribute('aria-valuetext',stamp+' '+headline);
-  },4);
-  slider.oninput=()=>pick(Number(slider.value));
+  },fromAddress());
+  function resetFilter(n){filter.value='all';pick(n)}
+  for(const b of all('[data-window]'))b.onclick=()=>resetFilter(Number(b.dataset.window));
+  slider.oninput=()=>resetFilter(Number(slider.value));
+  filter.onchange=()=>{
+    const options=sets[filter.value];
+    pick(options.find(n=>n>=current)??options[0]);
+  };
+  one('#prev').onclick=()=>{if(index>0)pick(ids[index-1])};
+  one('#next').onclick=()=>{if(index<ids.length-1)pick(ids[index+1])};
+  share.onclick=async()=>{
+    const url=new URL('./',location.href);
+    url.searchParams.set('window',String(current));
+    url.hash='mission';
+    const request=++copySequence;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      if(request!==copySequence)return;
+      share.textContent='链接已复制';
+      one('#notice').textContent='已复制窗口 '+current+' 的链接';
+    } catch {
+      if(request!==copySequence)return;
+      address.value=url.href;
+      address.hidden=false;
+      address.select();
+      one('#notice').textContent='请手动复制下方网址';
+    }
+  };
+  window.addEventListener('pageshow',e=>{if(e.persisted)pick(current)});
+  one('#finder').hidden=false;
   one('#plot').hidden=false;
 }
 timeline(JSON.parse(one('#evidence').textContent));

@@ -314,7 +314,8 @@ RULES = [
     (("tests/system/clock_reset_acceptance.py",), ("clock-reset",)),
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
     # The separate Project Pages workflow exercises the public, read-only site.
-    (("tests/site_contract.mjs", ".github/workflows/project-pages.yml"), (R,)),
+    (("tests/site_contract.mjs", "tests/site_browser.cjs", ".github/workflows/project-pages.yml",
+      "docs/site-src/*", "docs/assets/showcase/*"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
       "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
       ".github/rulesets/*.json"), (R,)),
@@ -369,7 +370,8 @@ class TestSelection(unittest.TestCase):
 
     def test_project_pages_do_not_require_robot_fixtures(self):
         for path in ("docs/site/index.html","docs/site/player/index.html","docs/site/mission-windows.csv",
-                     "tests/site_contract.mjs",".github/workflows/project-pages.yml"):
+                     "tests/site_contract.mjs","tests/site_browser.cjs","docs/site-src/inspect.cjs",
+                     "docs/assets/showcase/orbit.webp",".github/workflows/project-pages.yml"):
             self.assertEqual(selection([path])[0], [R])
         self.assertEqual(selection([".github/workflows/ci.yml"])[0], list(STAGES))
 

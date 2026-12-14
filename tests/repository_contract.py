@@ -80,6 +80,19 @@ class SpecCheck(unittest.TestCase):
 
 
 class WikiExportContract(unittest.TestCase):
+    def test_wiki_refresh_preserves_independent_research_and_navigation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(detect_repo_slug(root), "SUSTechWLA/edge-agent-ros")
+            names = ("Home.md", "_Sidebar.md", "_Footer.md", "Paper.md", "Experiments.md")
+            for name in names:
+                (root / name).write_text("author copy " + name, encoding="utf-8")
+            written = export_wiki(root, repo="SUSTechWLA/edge-agent-ros")
+            self.assertIn("Architecture-and-DSH-Harness.md", written)
+            for name in names:
+                self.assertNotIn(name, written)
+                self.assertEqual((root / name).read_text(encoding="utf-8"), "author copy " + name)
+
     def test_publish_wiki_auto_detects_remote_and_bundles_png_assets(self):
         self.assertEqual(
             parse_github_repo_slug("https://github.com/SUSTechWLA/edge-agent-ros.wiki.git"),

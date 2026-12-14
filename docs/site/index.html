@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#071219">
+<link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/">
+<meta property="og:title" content="Edge Agent ROS · 确定性优先的具身自主架构">
+<meta property="og:description" content="从一次失抓追踪到下一次交付。旋转轮臂模型，复查 216 条仿真记录。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
+<meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Edge Agent ROS 轮式移动操作机器人概念模型">
+<meta name="twitter:card" content="summary_large_image">
 <title>Edge Agent ROS · 确定性优先的具身自主架构</title>
 <meta name="description" content="交互式探索移动操作机器人的任务编排、执行验证和持续学习。回放 216 次抓放、37 次模拟补能和一次策略更新。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -22,7 +32,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="favicon.svg" alt="">Edge Agent <b>ROS</b></a>
 <nav aria-label="主要内容" id="links">
-<a href="#mission">任务回放</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a>
+<a href="#mission">任务回放</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
 </nav>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
 <button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links">☰</button>
@@ -79,8 +89,23 @@
 <svg id="graph" viewBox="0 0 1080 128" preserveAspectRatio="none" aria-label="模拟电量曲线，橙点为充电中断"></svg>
 <input aria-label="查看任一任务窗口" type="range" min="1" max="216" value="4" id="scrub">
 </div>
+<div class="finder" id="finder" hidden>
+  <div class="browse">
+    <label><span class="sr">筛选任务事件</span><select id="filter">
+      <option value="all">全部记录</option><option value="failed">抓持丢失</option>
+      <option value="recovered">回执对账</option><option value="charge">模拟补能</option>
+      <option value="pause">充电中断</option>
+    </select></label>
+    <button type="button" id="prev" aria-label="上一条符合条件的记录">←</button>
+    <output id="position" for="filter scrub"></output>
+    <button type="button" id="next" aria-label="下一条符合条件的记录">→</button>
+  </div>
+  <button type="button" id="share">复制此刻链接</button>
+  <input hidden readonly id="address" aria-label="复制所选时刻的网址">
+  <span class="sr" id="notice" role="status"></span>
+</div>
 <div class="event">
-<div><div class="mono" id="stamp">WINDOW 004 &nbsp; / &nbsp; 216</div><h3 id="result">四次失抓，触发练习</h3><p id="reason">独立组合验证从 9/16 提升到 16/16。更新后的策略从下一轮开始工作。</p></div>
+<div aria-live="polite" aria-atomic="true"><div class="mono" id="stamp">WINDOW 004 &nbsp; / &nbsp; 216</div><h3 id="result">四次失抓，触发练习</h3><p id="reason">独立组合验证从 9/16 提升到 16/16。更新后的策略从下一轮开始工作。</p></div>
 <a id="jump" href="player/index.html#window-4">回放这一刻 <svg><use href="#arrow"/></svg></a>
 </div>
 </div>
@@ -132,7 +157,7 @@
 <div class="directory">
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments">实验数据与边界 <svg><use href="#external"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Mission-Replay">逐窗口证据 <svg><use href="#external"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Edge-First-Deployment-and-Self-Test-Guide">开发与部署指南 <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/handbook.md#快速运行">从源码启动仿真 <svg><use href="#external"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki">完整 Wiki <svg><use href="#external"/></svg></a>
 </div></div></section>
 </main>
