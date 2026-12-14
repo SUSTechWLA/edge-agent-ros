@@ -2,7 +2,7 @@
 
 ## 背景与价值
 
-SDD-117 的模型可以旋转和分解，只根据最终交付结果显示工件，不能还原实际机械臂。公开展示需要按工序核对底盘、前置和腕部相机、工件接触及补能。保留旧的窗口链接。修复 Wiki 论文块公式的窄列显示，落实非商业软件许可。
+SDD-117 的模型可以旋转和分解，只根据最终交付结果显示工件，不能还原实际机械臂。公开展示需要按工序核对底盘、前置和腕部相机、工件接触及补能。保留旧的窗口链接。修复 Wiki 论文块公式的窄列显示，标明软件许可。
 
 ## 设计与契约
 
@@ -14,7 +14,7 @@ SDD-117 的模型可以旋转和分解，只根据最终交付结果显示工件
 
 - AC-1 底盘路径、单窗阶段、相机重放、接触与充电事件有来源，可核对失抓、换版、充电中断和结束。错配或缺少证据必须失败。
 - AC-2 桌面与移动端可拖动、播放、步进和跳窗，视图同步，原链接、导航和下载可用。检查媒体预算与访问范围。
-- AC-3 原创软件注明非商业使用许可及适用范围，保留依赖和其他内容的原条款，保持九文件规则。
+- AC-3 核心 AGPL-3.0-only，公共 ROS 接口和 edge_contracts 采用 Apache-2.0，核对两份全文摘要与四份清单，保留依赖和其他内容的原条款，保持九文件规则。
 - AC-4 检查论文全部展示公式，验证代表性长公式的宽度、编号和 TeX 一致性，检查窄屏与深浅主题。
 
 - AC-5 首页模型基于官方 XLeRobot URDF 及可视几何。离线打包，核对双臂、相机、底盘，旋转、拆解、缩放、复位和无 WebGL 预览可用。同步预览与来源声明。
@@ -29,3 +29,4 @@ SDD-117 的模型可以旋转和分解，只根据最终交付结果显示工件
 - 2026-12-14 以 3d920e6 为基线。计划按 AC-1 至 AC-4 单独验证归档、播放器、许可和手稿显示。
 - 2026-12-14 实现见 docs/site-src/player、docs/site、docs/licensing.md 和 [验收报告](../testing/sdd119-simulation-replay.md)。原 SO-101 指令顺序重放 216 窗，XLeRobot 对 216 个偏移各跑两种接近姿态。两者分开展示。保留八段复跑样例与 [432 行配对结果](../evidence/sdd119/xlerobot.csv)。
 - 复测 node --test tests/site_contract.mjs 14 项、node tests/site_browser.cjs 四种视口与本地离线及加载失败、repository_contract、document_contract 和 test_selection 合计 42 项通过。运行 tests/system_suite.py --changed-since HEAD --plan、scripts/check_sdd.py --base sustech/main 和 git diff --check。Wiki 10 章 74 条展示公式独立在线验证。未验证实机、连续双臂任务、跨场地策略迁移。
+- 2026-12-14 AC-3 为允许商业使用并鼓励回馈，更新 docs/licensing.md、两份许可全文、四个 ROS 包、网站与社区模板。node --test tests/site_contract.mjs 15 项、tests/document_contract.py 3 项、tests/repository_contract.py 7 项通过，tests/system_suite.py --changed-since HEAD --plan 已生成计划。未执行完整系统套件。合并前核对既有贡献和组织授权，CLA 尚未启用。回退可撤销本次提交，已授出的许可不追溯撤销。

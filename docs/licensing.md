@@ -2,13 +2,16 @@
 
 [项目首页](../README.md) · [许可原文](LICENSE.md) · [English](#english)
 
-Edge Agent ROS 在本版本中有权许可的原创软件采用 [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)。代码公开可读，使用和修改须符合许可。其 [SPDX 标识](https://spdx.org/licenses/PolyForm-Noncommercial-1.0.0.html) 为 `PolyForm-Noncommercial-1.0.0`。
+本版本中权利人有权授权的原创软件按以下范围提供。既有版本保留原条款。
 
-- **学习与研究**　许可允许非商业用途，并对教育机构、公共研究机构等列明了专门的许可范围。机构使用请查阅原文的 Noncommercial Organizations 条款。
-- **商业使用**　计划将软件用于商业产品、收费服务或企业部署时，请先核对许可范围。超出范围的使用须另行取得相应权利人的授权。
-- **再分发**　分发软件或部分代码时，请向接收者提供[完整条款](LICENSE.md)或[官方链接](https://polyformproject.org/licenses/noncommercial/1.0.0)，并保留许可方随软件提供的所有以 `Required Notice:` 开头的通知。
+| 范围 | 许可 |
+| --- | --- |
+| 公共契约 edge_contracts/ 和 ROS 接口 src/edge_interfaces/ | [Apache-2.0](Apache-2.0.txt) |
+| 其余原创软件，包括核心、网关和官方插件 | [AGPL-3.0-only](LICENSE.md) |
 
-本页帮助定位许可，具体权利和义务以许可原文为准。非商业限制与 [OSI 开源定义第 6 条](https://opensource.org/osd) 不相容。
+两者均允许商用。分发受 AGPL 约束的二进制时，按第 6 条提供对应源代码。修改版支持网络交互时，须依第 13 条显著地向所有远程交互用户免费提供获取该版本对应源码的途径。欢迎[向上游提交 PR](community.md)，许可不强制回传。
+
+独立插件可选择兼容的许可。是否构成组合作品取决于具体集成方式。分发 Apache 部分时请遵守第 4 条，包括附带许可、标明修改及保留适用声明。如需要其他条款，可通过 GitHub Issue 联系维护者，请勿公开商业机密。另行授权须由相关权利人书面同意。[贡献协议草案](CLA-draft.md)尚未生效。
 
 ## 其他内容
 
@@ -26,8 +29,6 @@ Edge Agent ROS 在本版本中有权许可的原创软件采用 [PolyForm Noncom
 
 ## English
 
-The project's original software is offered under the [PolyForm Noncommercial License 1.0.0](LICENSE.md) to the extent the licensors hold the necessary rights. This is a source-available license with a noncommercial restriction. The terms specify permitted purposes, including uses by certain organizations. Uses outside the grant require separate permission from the relevant rights holders.
-
-When distributing any part of the software, pass on the terms or their [official URL](https://polyformproject.org/licenses/noncommercial/1.0.0) and all applicable `Required Notice:` lines. Third-party software and assets retain their own terms and attribution requirements. See the table above for examples.
+Original software in edge_contracts/ and src/edge_interfaces/ uses [Apache-2.0](Apache-2.0.txt). Other original software uses [AGPL-3.0-only](LICENSE.md), to the extent the licensors control the rights. Both allow commercial use. Follow AGPL sections 4–6 for distribution and section 13 for modified versions supporting remote network interaction. Upstream PRs are welcome and voluntary. Separate terms require written permission. Earlier versions and third-party works retain their terms.
 
 The software grant excludes manuscripts, documentation, figures, maps, scans, images, videos, experiment records, datasets and model weights. Check each item's terms and applicable law before reuse. The full license governs.

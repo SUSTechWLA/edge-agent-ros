@@ -7,7 +7,7 @@
 - 准备提交更改？向 [SUSTechWLA/edge-agent-ros 的 main](https://github.com/SUSTechWLA/edge-agent-ros/tree/main) 提交 PR。没有写权限时，可使用自己的 Fork。请核对上游提交号，研究手稿、Wiki 和公开代码各自维护版本。
 
 > [!IMPORTANT]
-> 项目原创软件采用 [PolyForm Noncommercial 1.0.0](docs/LICENSE.md)。请确认有权按该许可贡献相应代码，并保留第三方来源和许可声明。论文、数据、模型等资料须分别核实分发权限。见[适用范围](docs/licensing.md)。Issue、PR 和附件均公开可见。请移除密钥、个人身份、现场地址、原始传感器数据及非公开日志。
+> [新手任务与路线图 / English](docs/community.md) · 请确认有权按[目标目录的许可](docs/licensing.md)提交代码，保留第三方来源与声明。论文、数据、模型另行核权。
 
 ## 从问题到 PR
 

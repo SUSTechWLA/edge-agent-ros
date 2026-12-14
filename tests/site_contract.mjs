@@ -94,13 +94,14 @@ test('the public CSV is the frozen 216-window simulation, including its failures
                'ab0d99140dd436dfdc9a737eea42d18a25c312dddd0c7f7340dd27503a347b50');
 });
 
-test('the software license matches the official PolyForm text and four ROS manifests', () => {
-  // https://polyformproject.org/licenses/noncommercial/1.0.0.txt, with LF line endings.
-  assert.equal(sha256(text('../LICENSE.md')), 'ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8');
+test('the software license matches the SPDX license text and four ROS manifests', () => {
+  // spdx/license-list-data text/AGPL-3.0-only.txt and text/Apache-2.0.txt (LF)
+  assert.equal(sha256(text('../Apache-2.0.txt')), '074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff');
+  assert.equal(sha256(text('../LICENSE.md')), 'd8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee');
   for (const pkg of ['edge_core', 'edge_gateway', 'edge_interfaces', 'edge_perception_cpp']) {
     const manifest = text('../../src/' + pkg + '/package.xml');
     const licenses = [...manifest.matchAll(/<license\b[^>]*>(.*?)<\/license>/gs)].map(m => m[1].trim());
-    assert.deepEqual(licenses, ['PolyForm-Noncommercial-1.0.0'], pkg);
+    assert.deepEqual(licenses, [pkg === 'edge_interfaces' ? 'Apache-2.0' : 'AGPL-3.0-only'], pkg);
   }
 });
 

@@ -28,4 +28,4 @@ Use Docker with Linux containers and Compose v2. The stack runs ROS 2 Jazzy and 
 
 [Engineering handbook](handbook.md) · [Contributing](../CONTRIBUTING.md) · [Report a problem](https://github.com/SUSTechWLA/edge-agent-ros/issues/new/choose)
 
-Original project software is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). See [scope and third-party notices](licensing.md#english) for research materials, external code and assets.
+Core software uses [AGPL-3.0-only](LICENSE.md). Public contracts use [Apache-2.0](Apache-2.0.txt). See [scope](licensing.md#english) and [how to contribute](community.md#english).
