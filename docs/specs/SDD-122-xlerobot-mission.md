@@ -23,3 +23,6 @@
 
 - 2026-12-14 从公开主干 95e80d7 将调度档案移出网站。主线由 [任务编排](../site-src/player/mission.py) 使用 [原始观测投影](../evidence/sdd122/mission.json) 和[外场栅格](../evidence/sdd122/route.json) 重算。仅匹配本实验的中文工单语法，未实现开放指令泛化。
 - 复测 `node --test tests/site_contract.mjs` 16 项、`node tests/site_home.cjs` 四个视口、`node tests/site_browser.cjs --full-mission --all-windows` 十阶段和 216 条档案通过。Python 任务 10 项和选测 32 项通过，命令与限制见[实验记录](../testing/sdd122-mission.md)。候选跨站 45/48，保留 3 次失抓。真实机器人、连续动力学与网络恢复未验收。
+
+
+- 浏览器下载后复核发现，JSON 重新序列化会改写负零和数值表示。改为嵌入三份源文件的 LF 文本，[回放浏览器测试](../../tests/site_browser.cjs)核对下载后每份文本与解析值，确保保留负零。

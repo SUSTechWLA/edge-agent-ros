@@ -1,4 +1,4 @@
-import route from '../../evidence/sdd122/route.json';
+import {route} from './payload.js';
 export {route};
 
 export function localGrid(site){

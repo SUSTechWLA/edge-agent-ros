@@ -12,7 +12,10 @@ for(const [id,clip] of Object.entries(clips)){
 }
 // Emit escaped newlines in shader strings so significant whitespace survives Git checkouts.
 const opts={supported:{'template-literal':false},absWorkingDir:__dirname,nodePaths:[path.resolve(require.resolve('three'),'../../..')],bundle:true,minify:true,write:false,legalComments:'inline',target:'es2021'};
-const script=esbuild.buildSync({...opts,entryPoints:['player.js'],loader:{'.webp':'dataurl'}}).outputFiles[0].text;
+const input=name=>read(name).replace(/\r\n/g,'\n');
+const payload='{"task":'+input('../../evidence/sdd122/mission.json')+
+  ',"route":'+input('../../evidence/sdd122/route.json')+',"clips":'+input('clips.json')+'}';
+const script=esbuild.buildSync({...opts,entryPoints:['player.js'],define:{__MISSION_EXPORT__:JSON.stringify(payload)}}).outputFiles[0].text;
 const css=esbuild.buildSync({...opts,entryPoints:['player.css']}).outputFiles[0].text;
 const license=fs.readFileSync(path.resolve(require.resolve('three'),'../../LICENSE'),'utf8');
 const renderer=esbuild.buildSync({...opts,entryPoints:['rover.js'],format:'iife',globalName:'EdgeModel'}).outputFiles[0].text;

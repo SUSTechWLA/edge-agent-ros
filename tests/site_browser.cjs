@@ -240,6 +240,18 @@ async function longMission(page,file,all){
   await page.locator('#results button').nth(1).click();
   assert.match(await page.textContent('.resultDetail'),/slim-challenge-0/);
   await page.screenshot({path:file+'-report.png',fullPage:true});
+  if(all){
+    const download=page.waitForEvent('download');
+    await page.click('#download');
+    const contents=fs.readFileSync(await (await download).path(),'utf8');
+    const parsed=JSON.parse(contents);
+    for(const [key,name] of Object.entries({task:'evidence/sdd122/mission',route:'evidence/sdd122/route',
+        clips:'site-src/player/clips'})){
+      const raw=fs.readFileSync('docs/'+name+'.json','utf8').replaceAll('\r\n','\n');
+      assert.ok(contents.includes(raw),key+' source bytes changed');
+      assert.deepEqual(parsed[key],JSON.parse(raw));
+    }
+  }
   await noOverflow();
   if(all){
     await select('failure');

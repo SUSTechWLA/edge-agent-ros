@@ -1,5 +1,4 @@
-import task from '../../evidence/sdd122/mission.json';
-import clips from './clips.json';
+import {task,clips,payload} from './payload.js';
 import {route,drawField} from './survey.js';
 export {clips};
 const $=id=>document.getElementById(id);
@@ -111,7 +110,7 @@ export function mission(player) {
   });
   $('chapters').replaceChildren(...steps);
   $('order').textContent=task.order;
-  const exported=new Blob([JSON.stringify({task,route,clips},null,2)],{type:'application/json'});
+  const exported=new Blob([payload],{type:'application/json'});
   $('download').href=URL.createObjectURL(exported);
   $('copy').onclick=async()=>{
     try{await navigator.clipboard.writeText(location.href);$('copy').textContent='已复制'}
