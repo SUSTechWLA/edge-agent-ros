@@ -8,15 +8,16 @@ on:
     paths:
       - 'docs/site/**'
       - 'docs/evidence/sdd119/xlerobot.csv'
-      - 'docs/site-src/player/telemetry.json'
-      - 'docs/site-src/player/transfer.json'
-      - 'docs/site-src/player/xle-series.json'
-      - 'docs/site-src/player/timeline.js'
-      - 'docs/site-src/player/xlerobot.json'
+      - 'docs/evidence/sdd122/**'
+      - 'docs/site-src/**'
+      - 'docs/assets/showcase/**'
+      - 'README.md'
+      - 'docs/README.en.md'
       - 'docs/LICENSE.md'
       - 'docs/Apache-2.0.txt'
       - 'src/*/package.xml'
       - 'tests/site_contract.mjs'
+      - 'tests/test_sdd122_mission.py'
       - '.github/workflows/project-pages.yml'
   workflow_dispatch:
 
@@ -42,11 +43,8 @@ jobs:
             /docs/evidence/sdd119/xlerobot.csv
             /docs/site-src/inspect.cjs
             /docs/site-src/chart.cjs
-            /docs/site-src/player/telemetry.json
-            /docs/site-src/player/transfer.json
-            /docs/site-src/player/xle-series.json
-            /docs/site-src/player/timeline.js
-            /docs/site-src/player/xlerobot.json
+            /docs/evidence/sdd122/
+            /docs/site-src/player/
             /docs/assets/showcase/
             /docs/LICENSE.md
             /docs/Apache-2.0.txt
@@ -54,9 +52,15 @@ jobs:
             /docs/README.en.md
             /README.md
             /tests/site_contract.mjs
+            /tests/test_sdd122_mission.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Reconstruct the four-station route and interrupted mission offline
+        run: |
+          python3 -B docs/site-src/player/field_route.py
+          python3 -B docs/site-src/player/mission.py
+          python3 -B tests/test_sdd122_mission.py -v
       - name: Check public files, links and mission evidence
         run: node --test tests/site_contract.mjs
       - name: Package only the public site

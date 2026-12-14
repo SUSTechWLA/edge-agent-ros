@@ -1,43 +1,43 @@
-# 从第 4 次失抓读懂任务记录
+# XLeRobot 如何在巡检途中修正抓取动作
 
-[首页](../README.md)　/　[文档](README.md)　/　[交互时间轴](https://sustechwla.github.io/edge-agent-ros/#mission)　/　[论文手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)
+[项目首页](../README.md)　/　[文档](README.md)　/　[巡检回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)
 
-另见 [XLeRobot 复跑](https://sustechwla.github.io/edge-agent-ros/player/index.html#xl-004-high) · [配对记录和评估范围](testing/sdd119-simulation-replay.md)。这项独立实验只复用原工件初始偏移，结果不并入下文。
+用户要求机器人先检查广场的标准件，再到其他工位复查。工单还有两条限制。只有连续失抓才能练习，只有独立复验全部通过才能换版。
 
-216 次抓放都通过了最终落位检查，为什么只有 212 次交付成功？对比第 4、5 次的夹指接触和抬升高度，就能看出区别。
+在[首轮观测](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-failure)中，七个操作都有回执。预抓时指尖已低于工件上表面 19.46 mm，闭爪前就有接触，闭合时接触工件的夹指为零。控制端完成了动作，抓持核验仍然失败。
 
-![72 小时调度中的模拟电量、8 次补能中断与各窗口交付状态](assets/showcase/mission.svg)
+## 追踪同一张工单
 
-曲线表示模拟电量，圆点标出充电中断。底部每条短线代表一次抓放，橙色为失败，绿色为核验通过。点击窗口编号可直接定位回放。
+| 阶段 | 依据和决定 |
+| --- | --- |
+| [规划和改道](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-detour) | 在[实扫栅格](evidence/sdd122/route.json)上从北路口出发，经广场、林荫道和庭院返回。测试注入一处封路，规划路径从 41.148 m 增至 42.748 m。 |
+| [隔离练习](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-practice) | 连续四次失抓，检查接近阶段的接触与工件位移。四个配对布局上，零净空方案通过 0/4，5 mm 方案通过 4/4。冻结 5 mm 候选。 |
+| [独立复验](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-promote) | 更换八个布局，原策略通过 0/8，新方案通过 8/8。仅对广场标准件获得仿真换版资格。 |
+| [重启续办](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-resume) | 在换版回执落盘后注入中断。重启时按原操作号和摘要对账，没有重复换版。 |
+| [跨站复核](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-transfer) | 在四个工位的六种工位与工件组合上复核。候选通过 45/48 个布局，四组满足换版条件。 |
+| [提交报告](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-report) | 广场圆柱件有一个布局失抓，广场细件有两个布局失抓。两组保留原策略，工单报告为部分通过。 |
 
-| 窗口 | 观察到的事件 | 怎样解读 |
-| --- | --- | --- |
-| [004](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4) | `reconciled=1`，`grip_lost` | 动作回执已找回。闭合时只有一指接触工件，抬升阶段工件升高 28.69 mm。连续第 4 次抓持未通过，触发 97.66 秒模拟练习。 |
-| [005](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-5) | `promoted`，`verified` | 换版后双指接触，工件抬高 54.44 mm，首次通过完整交付核验。 |
-| [018](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-18) | `interrupted_ms=30000` | 充电接触中断 30 秒，续办后交付成功。 |
-| [216](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-216) | `end_h=72.0` | 同一任务结束，共 212 次交付成功、4 次失败、37 次补能。 |
+![XLeRobot 各工位候选复验结果。六组中有两组仍出现失败](assets/showcase/mission.svg)
 
-闭合、抬升和对齐三个阶段结束时，两根夹指都必须接触工件。抬升和对齐结束时，工件相对初始位置的高度增量还必须超过 35 mm。释放后另查落位和稳定性。这里的“失抓”对应原因码 `grip_lost`，表示抓持核验失败。
+每行代表一个工位与工件组合，八格对应八个布局。绿色表示成功，橙色斜纹表示失抓。每组须全部满足资格判据，新增成功且保留旧能力。图中的决定与结果来自同批配对复核，不能把选版后的结果当作另一组独立盲测。
 
 ## 复核记录
 
-打开窗口编号，在自采外场扫描生成的静态局部地图上查看底盘轨迹，按阶段对照关节回执和接触记录。原始相机帧未保存。前视、腕视和外部观察画面均由 MuJoCo 在原场景中重放 SO-101 冻结指令后重新渲染。
-
-在仓库根目录用 Node.js 22+ 运行。把窗口号替换为 1 到 216 之间的整数，逐条检查。命令读取本机的[公开 CSV](site/mission-windows.csv)，先检查内容摘要，再汇总各列。
+在仓库根目录用 Node.js 22+ 运行。命令从本机读取冻结的[工单与仿真记录](evidence/sdd122/mission.json)和[规划栅格](evidence/sdd122/route.json)，核对文件摘要，按阶段输出结果。无需安装 ROS 或模型。
 
 ```sh
-node docs/site-src/inspect.cjs 18
+node docs/site-src/inspect.cjs failure
+node docs/site-src/inspect.cjs report
+node docs/site-src/chart.cjs --check
 node --test tests/site_contract.mjs
 ```
 
-[检查脚本](site-src/inspect.cjs) · [数据与图表生成](site-src/README.md) · [报告差异](https://github.com/SUSTechWLA/edge-agent-ros/issues/new?template=evidence.yml)
+用 `task_id` 串起整单，按 `stages[].operation_id` 核对当前步骤和回执摘要。含仿真记录的步骤提供 `run_id`，可以到 `records` 查对应观测。最终报告的 `summary.failed_run_ids` 只列跨站复核中未通过的候选试验，早期失抓与练习仍保留在原记录中。
 
-## 哪些结论可以复核
+[检查脚本](site-src/inspect.cjs) · [站点构建](site-src/README.md) · [报告差异](https://github.com/SUSTechWLA/edge-agent-ros/issues/new?template=evidence.yml)
 
-这是单工位分时仿真，216 个窗口共享状态。72 小时指调度时间，物理仿真实际推进 4,061 秒，其余时间按事件推进。公开仓可以复算记录与图表，缺少原始扫描和训练材料，无法由这个命令重训策略或复现完整物理实验。
+## 实验范围与引用
 
-换到其他工位后，三个种子只有一个通过全部晋级条件。单次连续成功不足以证明普遍迁移或实车无人值守能力。[查看跨工位比较](https://sustechwla.github.io/edge-agent-ros/#learning) · [实验限制](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments)
+这份工单验证确定性解析、任务依赖与证据重放。规划路径来自实扫栅格计算。抓放来自既有 XLeRobot 仿真，练习内容是一个几何参数。封路和中断是人为注入的测试条件。结果尚不能证明通用抓取、跨场地稳定迁移或实车长程无人值守。
 
-## 引用与版本
-
-引用代码时使用 [GitHub 提交记录](https://github.com/SUSTechWLA/edge-agent-ros/commits/main/) 中的具体 SHA。引用实验时附上[研究手稿版本](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Versions)、窗口号和 CSV 摘要。手稿状态与正式出版记录分开标注。
+引用时附上[具体提交 SHA](https://github.com/SUSTechWLA/edge-agent-ros/commits/main/)、[规格](specs/SDD-122-xlerobot-mission.md)、工单编号、阶段与回执摘要。引用手稿时另附[手稿版本](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Versions)。较早研究的[冻结数据表](evidence/sdd119/mission-windows.csv)单独归档，不参与本次评价。

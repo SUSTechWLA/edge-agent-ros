@@ -1,6 +1,6 @@
 <h1 align="center">Edge Agent ROS</h1>
 
-<p align="center">让 ROS 2 机器人理解自然语言任务、复用技能，并用传感器数据核验结果。</p>
+<p align="center">让 ROS 2 机器人按自然语言工单执行长程任务，遇到异常能查证、练习并复验。</p>
 
 <p align="center">
   <a href="#快速运行">快速运行</a> ·
@@ -23,27 +23,29 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9">▶ XLeRobot 回放</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4">72 小时仿真回放</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start">▶ 回放 XLeRobot 四站巡检</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/#learning">查看跨站复核</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
 ## 快速运行
 
-用 Node.js 22+ 查看一次抓持核验失败的仿真记录，无需安装 ROS 或连接机器人。
+用 Node.js 22+ 在本地查看一次失抓，无需安装 ROS、下载模型或连接机器人。
 
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git
 cd edge-agent-ros
-node docs/site-src/inspect.cjs 4
+node docs/site-src/inspect.cjs failure
 ```
 
 <details>
-<summary><strong>工件放稳了，为什么任务仍然失败？</strong></summary>
+<summary><strong>动作回执都到了，为什么还要重练？</strong></summary>
 
-第 4 次夹爪闭合时只有一指接触工件，随后仅抬高 28.69 mm，未超过 35 mm。系统触发隔离练习。把命令末尾改成 `5`，查看换版后首次通过核验的记录。
+广场首轮抓放收到了 7 份回执，但夹爪提前碰到工件，闭合时两指都没握住。连续 4 次失抓后，系统调整接近高度，在 8 个独立布局上复验通过。跨站复查时，广场细件和圆柱件仍有失败，保留原策略。
 
-[对照 216 条仿真记录](docs/research.md) · [查看原始表格](docs/site/mission-windows.csv)
+把命令末尾换成 `detour`、`practice` 或 `report`，分别查看封路改道、隔离练习和最终报告。路线来自实扫栅格计算，抓放使用 XLeRobot 仿真记录，任务中断为测试注入。
+
+[核对实验方法](docs/research.md) · [查看工单与证据](docs/evidence/sdd122/mission.json)
 
 </details>
 

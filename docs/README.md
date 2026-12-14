@@ -2,7 +2,7 @@
 
 [项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[软件许可](licensing.md)
 
-第一次来？可以在浏览器里对比[第 4 次抓取失败](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4)和[第 5 次抓取成功](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-5)。先看夹爪有没有握住工件，再看系统怎样判定任务成功。
+第一次来？先打开 [XLeRobot 四站巡检](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)。从一张中文工单出发，追踪绕路、失抓、练习、重启续办和跨站复核。
 
 - 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
 - 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)
@@ -11,25 +11,26 @@
 
 ## 核对实验
 
-[第 4 次失抓的完整记录、指标解释与引用方式 →](research.md)
+[XLeRobot 任务证据、复核方法与引用方式 →](research.md)
 
-### 第 4 次抓取为什么失败？
+### 动作回执齐全，为什么还是失抓？
 
-打开[逐次记录](site/mission-windows.csv)，查找 `window=4`。它的 `reconciled=1` 表示找回了回执，但 `reason=grip_lost` 表示抓持丢失。系统保留了 `FAILED`，并触发练习。第 5 次抓取时，`learning=promoted` 表示新策略已经晋级，`result=SUCCEEDED` 对应这次交付通过核验。
+[广场首轮记录](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-failure)中，七个操作都有回执。夹爪在闭合前已接触工件，闭合时两指均未握住。连续四次失抓后，系统在隔离条件下调整接近高度。
 
-在仓库根目录运行以下命令，使用 Node.js 22 或更高版本，无需 ROS、模型或显卡。
+在仓库根目录用 Node.js 22+ 运行，无需 ROS、模型或显卡。
 
 ```sh
-node docs/site-src/inspect.cjs 4
+node docs/site-src/inspect.cjs failure
+node docs/site-src/inspect.cjs report
 node --test tests/site_contract.mjs
 ```
 
-第一条命令查窗口和汇总，第二条校验公开数据与站点文件。还可以查看[窗口 18 的补能中断](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-18)和[最后一次交付](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-216)，也可以沿[完整时间轴](https://sustechwla.github.io/edge-agent-ros/#mission)自行选取窗口。
+前两条命令分别读取[原始任务记录](evidence/sdd122/mission.json)的失抓诊断和结果汇总。第三条检查公开数据与站点文件。也可以在[交互时间轴](https://sustechwla.github.io/edge-agent-ros/#mission)按阶段查看证据。
 
 > [!NOTE]
-> 这是基于外场扫描场景的一次连续仿真。216 次抓放共享状态，其中 212 次成功。调度推进 72 小时，实际物理仿真推进 4,061 秒。公开文件可用于复核记录，未涵盖复训和重跑完整研究所需的全部资产及代码。三维模型是示意图，不能用于推算实机姿态或续航。
+> 路线在自采外场栅格上计算，封路与重启为故障注入。抓放证据来自 XLeRobot 仿真档案。工单将这些记录按任务依赖重放，无法据此估计实机全程耗时或续航。
 
-[实验口径与限制](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments) · [任务回放说明](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Mission-Replay) · [跨工位学习结果](https://sustechwla.github.io/edge-agent-ros/#learning) · [站点构建](site-src/README.md)
+[查看改道](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-detour) · [查看独立复验](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-promote) · [跨工位学习结果](https://sustechwla.github.io/edge-agent-ros/#learning) · [站点构建](site-src/README.md)
 
 ### 其他实验各自验证了什么？
 

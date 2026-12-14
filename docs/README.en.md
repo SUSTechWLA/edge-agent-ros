@@ -23,8 +23,8 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9">▶ XLeRobot trials</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4">72 h simulation replay</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start">▶ Replay the XLeRobot inspection</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/#learning">Compare transfer results</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
 </p>
 
@@ -35,16 +35,16 @@ Use Node.js 22 or newer. This reads a frozen simulation log locally. No packages
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git
 cd edge-agent-ros
-node docs/site-src/inspect.cjs 4
+node docs/site-src/inspect.cjs failure
 ```
 
-Window 4 reports `FAILED / grip_lost / trigger`. Only one finger touched the part at closure. The lift reached 28.69 mm, below the 35 mm threshold. This triggered practice. Change `4` to `5` to see the first verified delivery after the policy update.
+The first attempt returned all seven action receipts. The gripper made contact too early and closed without holding the part. After four consecutive failures the agent tried a different approach height. All eight independent validation layouts passed.
 
-The replay pairs the local map and base path with joint and contact records. The original frames were not saved. We re-rendered the front, wrist and external views in MuJoCo by replaying the recorded SO-101 commands.
+Run the same command with `report` to see where the adjustment failed. Each row below shows eight candidate trials for one station and object type. Orange marks a failed trial. The two affected groups retained the prior policy.
 
-![Simulated charge and delivery history across 216 windows](assets/showcase/mission.svg)
+![XLeRobot candidate trials by station and object type](assets/showcase/mission.svg)
 
-This single-station simulation covered 72 scheduled hours with 4,061 seconds of active physics. All 216 placements passed the final check. Only 212 also passed the grasp and lift checks. The windows share state. The public [data](site/mission-windows.csv) and [checks](../tests/site_contract.mjs) support inspection of the run. The training pipeline and raw survey assets are outside this snapshot.
+The [mission replay](evidence/sdd122/mission.json) combines route planning on a field scan with archived manipulation trials. Road closure and process interruption were injected to check recovery. No continuous physical run or onboard performance is claimed. [Evaluation details](research.md) · [Automated checks](../tests/site_contract.mjs)
 
 ## Run the simulator
 

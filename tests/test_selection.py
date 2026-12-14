@@ -313,7 +313,8 @@ RULES = [
     (("tests/console_acceptance.py",), ("console-missions",)),
     (("tests/system/clock_reset_acceptance.py",), ("clock-reset",)),
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
-    # The separate Project Pages workflow exercises the public, read-only site.
+    # Public LAS/mission checks run in repository. Project Pages covers the rendered views.
+    (("tests/test_sdd122*.py",), (R,)),
     (("tests/site_contract.mjs", "tests/site_browser.cjs", ".github/workflows/project-pages.yml",
       "docs/site-src/*", "docs/assets/showcase/*"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
@@ -369,7 +370,10 @@ class TestSelection(unittest.TestCase):
         self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/fixtures/sdd090-navigation-admission.json"])[0]))
 
     def test_project_pages_do_not_require_robot_fixtures(self):
-        for path in ("docs/site/index.html","docs/site/player/index.html","docs/site/mission-windows.csv",
+        for path in ("docs/site/index.html","docs/site/player/index.html","docs/evidence/sdd119/mission-windows.csv",
+                     "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
+                     "docs/evidence/sdd122/route.json","docs/evidence/sdd122/mission.json",
+                     "tests/test_sdd122_mission.py","tests/test_sdd122_route.py",
                      "tests/site_contract.mjs","tests/site_browser.cjs","docs/site-src/inspect.cjs",
                      "docs/assets/showcase/orbit.webp",".github/workflows/project-pages.yml"):
             self.assertEqual(selection([path])[0], [R])

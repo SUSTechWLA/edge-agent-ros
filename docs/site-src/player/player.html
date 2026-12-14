@@ -6,21 +6,50 @@
 <meta name="theme-color" content="#071218">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'">
 <link rel="icon" href="data:,">
-<title>轮臂任务回放 · Edge Agent ROS</title>
+<title>XLeRobot · 四站巡检 · Edge Agent ROS</title>
 <style>STYLE_HERE</style>
 </head>
 <body>
 <header><div>
   <a class="brand" href="../index.html"><i></i>Edge Agent <b>ROS</b></a>
-  <h1>轮臂任务回放</h1>
-  <div class="modes" role="group" aria-label="实验切换">
-    <button id="series" aria-pressed="true">XLeRobot · 216 窗</button>
-    <button id="xl" title="条件 004、005、018、216 的低位和高位接近">姿态对照</button>
-    <button id="history">SO-101 · 72 h</button>
+  <h1>XLeRobot</h1>
+  <div class="modes" role="group" aria-label="回放模式">
+    <button id="mission" aria-pressed="true">任务全程</button>
+    <button id="xl">姿态对照</button>
+    <button id="series">工位档案</button>
   </div>
   <a class="back" href="../index.html">← 返回首页</a>
 </div></header>
 <main>
+<section id="brief">
+  <div class="order"><span class="kicker">用户指令</span><p id="order"></p></div>
+  <div id="chapters" aria-label="任务分解与执行进度"></div>
+  <div class="stepbar">
+    <div><span class="kicker" id="stepId"></span><h2><span id="stepTitle"></span><small id="stepState"></small></h2></div>
+    <div class="steer">
+      <button id="before" aria-label="上一阶段">‹</button><button id="flow">▶ 连续回放</button><button id="after" aria-label="下一阶段">›</button>
+    </div>
+  </div>
+  <div id="progress"><div></div></div>
+</section>
+<section id="overview" class="deck">
+  <div class="box space">
+    <canvas id="field" role="img" aria-label="自采外场的模拟路径和四站巡检记录"></canvas>
+    <div id="mapLegend"></div>
+    <div id="mapStats"></div>
+    <button id="stationPreview" hidden aria-label="打开此工位仿真片段"><video muted playsinline preload="metadata"></video><span></span></button>
+    <div id="mapReadout" hidden></div>
+    <div id="recovery" hidden></div>
+    <div id="results" hidden></div>
+  </div>
+  <aside class="box" id="decisions">
+     <div class="kicker" id="activity"></div>
+     <h3 id="decision"></h3><p id="why"></p>
+     <div id="numbers"></div><div id="choices"></div>
+  </aside>
+</section>
+<section id="clipInfo" hidden><p id="clipDetail"></p><div id="variants"></div></section>
+<section id="archive" hidden>
 <div class="heading">
   <div><div class="kicker" id="window"></div>
     <h2><span id="headline"></span> <small id="status"></small></h2>
@@ -28,15 +57,13 @@
   <nav id="runs" aria-label="跳到 XLeRobot 复跑窗口">
     <button data-run="first">首窗</button><button data-run="offset">初始偏移最大</button><button data-run="peak">落位偏差最大</button><button data-run="last">末窗</button>
   </nav>
-  <nav id="windows" aria-label="跳到调度事件" hidden>
-    <button data-index="0">首次失败</button><button data-index="3">触发练习</button><button data-index="4">策略晋级</button><button data-index="17">充电中断</button><button data-index="215">收尾</button>
-  </nav>
   <nav id="conditions" aria-label="选择工件初始条件" hidden>
     <button data-case="4">条件 004</button><button data-case="5">005</button><button data-case="18">018</button><button data-case="216">216</button>
     <button id="low">低位接近</button><button id="high">高位接近</button>
   </nav>
 </div>
-<div class="deck">
+</section>
+<div class="deck" id="footage" hidden>
   <section class="film box" aria-label="仿真多机位回放">
     <div class="screen" data-view="all">
       <div id="media"></div>
@@ -59,7 +86,7 @@
     </div>
   </section>
   <section class="instruments box" aria-label="传感器与状态">
-    <div class="maphead"><h3>工位局部地图</h3><span>LAS · 0.4 m / 格</span><button id="zoom" aria-label="切换地图范围">全图</button></div>
+    <div class="maphead"><h3 id="stationName">工位局部地图</h3><span>LAS · 0.4 m / 格</span><button id="zoom" aria-label="切换地图范围">全图</button></div>
     <canvas id="map" aria-label="静态外场占据栅格与底盘已行轨迹" role="img"></canvas>
     <div class="readings"><div>底盘 X <strong id="x"></strong> m</div><div>速度 <strong id="speed"></strong> m/s</div></div>
     <div class="sensors">
@@ -70,13 +97,13 @@
     </div>
   </section>
 </div>
-<section class="verdict box">
+<section class="verdict box" id="verdict" hidden>
   <div><div class="outcomes"><b id="grip"></b><b id="place"></b><span id="policy"></span></div><p id="story"></p>
     <div id="seriesNote">SDD-119 高位组 · 216 窗独立运行，每窗重置工位</div>
   </div>
   <dl>
     <div><dt>停靠偏差</dt><dd id="error"></dd></div>
-    <div><dt id="metric2">初始偏移</dt><dd id="battery"></dd></div>
+    <div><dt id="metric2">初始偏移</dt><dd id="offsetRead"></dd></div>
     <div><dt id="metric3">落位偏差</dt><dd id="score"></dd></div>
   </dl>
 </section>
@@ -88,7 +115,7 @@
   </div>
   <div id="pair"></div>
 </section>
-<section class="timeline box" id="historyTrack">
+<section class="timeline box" id="historyTrack" hidden>
   <div class="trackhead"><h3 id="trackTitle">落位偏差</h3><span id="schedule"></span>
     <span class="legend" id="legend"></span>
     <div class="jump"><button id="prev" aria-label="上一窗口">‹</button><label>窗口 <input type="number" id="number" min="1" max="216" aria-label="窗口编号"></label><button id="next" aria-label="下一窗口">›</button></div>
@@ -99,18 +126,20 @@
   </div>
   <div class="hours" id="ticks" aria-hidden="true"></div>
 </section>
+<section id="proof">
+  <details><summary id="receiptTitle"></summary><div id="evidence"></div></details>
+  <button id="copy">复制阶段链接</button>
+  <a id="download" download="xlerobot-review.json">导出任务记录 ↓</a>
+</section>
 <footer>
-  <details><summary>画面与记录从哪里来？</summary>
-    <p id="seriesInfo">SDD-119 高位组的 216 次 XLeRobot 独立仿真，窗口编号和 SO-101 归档按工件初始偏移对应。每次重置工位，单独记录运动与接触结果。72 小时调度仅见 SO-101 归档。工位、头部和腕部画面按状态以 10 fps 重渲染，其中第 4、5、18、216 窗另有 10 Hz 原始仿真图像。右臂根据仿真位姿求解，左臂待机，底盘采用差速仿真代理。未进行实机测试。</p>
-    <p id="archiveInfo" hidden>同一座工位，216 个 20 分钟窗口，共 4,061 秒物理仿真。播放只包含移动、补料、操作与回位。补能、学习和待机采用调度时间。原始相机帧未保存，三路画面由冻结的动作指令在相同场景中重渲染，非实机录像。前视和腕视相机分辨率均为 96 × 96，点击画面可放大。</p>
-    <p id="trialInfo" hidden>选取四组相同初始偏移做低位与高位对照。每条画面均来自独立的 XLeRobot 前置双臂 MuJoCo 物理仿真。头部和腕部相机每 100 ms 采样，工位观察画面按 20 Hz 状态重新渲染，光照和配色仅用于展示。点击任一机位可放大。未进行实机测试。</p>
-    <p>地图为自采外场 LAS 的局部静态切片。青线是已行轨迹，浅色是占据，斜纹是未知。底盘移动段每 50 ms 采样。工件和关节显示最近一次记录的时刻与读数，未采样不填零。SO-101 重放画面为 10 fps，末帧可有不足 0.1 秒的取整差异。</p>
-    <p>抓合、抬升和对齐均要求双指接触，抬升及对齐时工件须高出初始位置 35 mm 以上。落位单独检验托盘支撑、姿态和稳定性。模拟工位、轮臂和工件均为实验设备。</p>
+  <details><summary>实验范围与画面来源</summary>
+    <p>主线是一次中文巡检工单的离线执行。自采 LAS 用于二维栅格路径规划与测距模拟，封路和进程退出为注入故障。恢复过程从已保存的回执续办。工位证据来自 124 条独立 XLeRobot MuJoCo 记录，每次重置物理环境。这里没有连续真机航行数据。</p>
+    <p>各镜头由对应的物理状态重渲染，画面中的时钟仅计该段仿真。右臂使用几何逆解，左臂待机，底盘采用差速代理。高频关节反馈按阶段取样。图中空白表示未取样。未通过的记录也会保留。</p>
+    <p>姿态对照与工位档案来自独立的早期实验，216 种初始偏移分别复跑两种人工接近姿态。它们不计入主任务，未参与策略晋级。</p>
   </details>
-  <div><a href="../mission-windows.csv" download>SO-101 CSV ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/evidence/sdd119/xlerobot.csv">XLeRobot CSV ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可</a></div>
+  <div><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd122-mission.md">实验报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可</a></div>
 </footer>
 </main>
-<script id="records" type="application/json">DATA_HERE</script>
 <script>JS_HERE</script>
 </body>
 </html>

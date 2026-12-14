@@ -38,114 +38,162 @@ select('layer',index=>{
     one('#'+id).textContent=(k===3?'边界　':'')+layers[index][k];
   });
 },0);
-const seeds={17:[36,49,64,49,17,2],43:[42,48,69,69,21,0],89:[31,46,66,46,21,1]};
-select('seed',seed=>{
-  const row=seeds[seed];
-  one('#verdict').textContent=row[3]===row[2]?'通过验证，采用候选':'保留既有策略';
-  one('#gain').textContent='候选在独立测试中新增 '+row[4]+' 次成功，丢失 '+row[5]+' 次原有成功。';
-  all('.bars div').forEach((bar,k)=>{
-    bar.querySelector('b').textContent=row[k]+'/72';
-    bar.querySelector('i').style.width=100*row[k]/72+'%';
-  });
-},17);
+const {stages,groups,route}=JSON.parse(one('#evidence').textContent);
 
-function timeline(data) {
-  const y=pct=>94-(pct-35)*2.55;
-  let points='0,'+y(65), failures='',events='';
-  for(const [i,[pct,lost,,,ok]] of data.entries()){
-    const x=(i+1)*5;
-    points+=' '+x+','+y(pct);
-    if(lost)events+='<circle cx="'+x+'" cy="'+y(pct)+'" r="4" fill="#ffae6e"/>';
-    failures+='<rect x="'+(x-5)+'" y="115" width="3.8" height="10" fill="'+(ok?'#67decb':'#ffa668')+'"/>';
-  }
-  one('#graph').innerHTML='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#3ce1c3" stop-opacity=".23"/><stop offset="1" stop-color="#3ce1c3" stop-opacity="0"/></linearGradient></defs>'+
-    [15,45,75,105].map(b=>'<path d="M0 '+b+'h1080" stroke="#294452"/>').join('')+
-    '<polygon fill="url(#fade)" points="'+points+' 1080,105 0,105"/><polyline points="'+points+'" stroke="#61e7d1" stroke-width="2.2" stroke-linejoin="round"/>'+
-    events+failures+'<path id="needle" d="M0 0v128" stroke="white" stroke-width="2"/><circle id="cursor" r="5.5" fill="#062327" stroke="white" stroke-width="2.5"/>';
-  const slider=one('#scrub');
-  const filter=one('#filter'),share=one('#share'),address=one('#address');
-  const matches={
-    all:()=>true, failed:r=>!r[4], recovered:r=>r[2]===1, charge:r=>r[3]>0, pause:r=>r[1]>0
-  };
-  const options=Array.from(filter.options);
-  const sets=Object.fromEntries(options.map(opt=>{
-    const ids=data.flatMap((row,i)=>matches[opt.value](row)?[i+1]:[]);
-    opt.disabled=!ids.length;
-    return [opt.value,ids];
-  }));
-  let current=4,ids=sets.all,index=3,copySequence=0;
-  function fromAddress(){
-    const key=new URLSearchParams(location.search).get('window');
-    return /^[1-9]\d{0,2}$/.test(key)&&Number(key)<=data.length ? Number(key) : 4;
-  }
-  const pick=select('window', n=>{
-    current=n;
-    if(!sets[filter.value].includes(n))filter.value='all';
-    ids=sets[filter.value];
-    index=ids.indexOf(n);
-    one('#position').textContent=(index+1)+' / '+ids.length;
-    one('#prev').disabled=index===0;
-    one('#next').disabled=index===ids.length-1;
-    copySequence++;
-    share.textContent='复制此刻链接';
-    one('#notice').textContent='';
-    address.hidden=true;
-    const [pct,interrupted,recovered,charge,ok]=data[n-1];
-    const hour=String(Math.floor(n/3)).padStart(2,'0')+':'+String(n%3*20).padStart(2,'0');
-    const stamp='窗口 '+String(n).padStart(3,'0')+' / 216　·　'+hour+'　·　'+pct.toFixed(2)+'%';
-    let headline=ok?'交付核验通过':'抓持核验未通过';
-    let reason=ok?'双指接触、抬升高度和最终落位均通过检查。':'工件最终放稳，但抓持阶段未通过核验。';
-    if(charge){
-      headline=interrupted?'充电中断，复核后续办':'进站补能，返回工位';
-      reason=(interrupted?'接触中断 30 秒，期间只扣耗电。恢复后重新确认接触和电流。':'确认接触与电流，累计补能 15 分钟。')+'本轮交付成功。';
+// Grid rows run south to north. Keep the cells square even on a narrow screen.
+function drawRoute(index){
+  const canvas=one('#route'), ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const width=canvas.clientWidth,height=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  ctx.scale(dpr,dpr);
+  const cell=Math.min(width/62,height/66);
+  const x=n=>width/2+(n-59)*cell, y=n=>height/2-(n-37)*cell;
+  route.grid.forEach((row,j)=>{
+    if(y(j)<-cell||y(j)>height+cell)return;
+    for(let i=0;i<row.length;i++){
+      if(row[i]==='?'||x(i)<-cell||x(i)>width+cell)continue;
+      ctx.fillStyle=row[i]==='#'?'#43636f':'#102d39';
+      ctx.fillRect(x(i)-cell/2,y(j)-cell/2,cell-.4,cell-.4);
     }
-    if(recovered)reason+=' 丢失的动作回执已按原操作号对账。';
-    if(n===4){headline='四次失抓，触发练习';reason='回执已找回。夹爪闭合时只有一指接触工件，随后仅抬高 28.69 mm。练习后，组合验证从 9/16 提升至 16/16。'}
-    if(n===5){headline='更换策略，首次成功';reason='双指接触工件，抬高 54.44 mm，超过 35 mm 门槛。抓持和落位首次同时通过核验。'}
-    if(n===216){headline='72 小时调度完成';reason='216 次落位均通过，212 次通过完整交付核验。累计补能 37 次，18 次丢失的动作回执均已对账。'}
-    one('#stamp').textContent=stamp;
-    one('#result').textContent=headline;
-    one('#reason').textContent=reason;
-    one('#jump').href='player/index.html#window-'+n;
-    one('#archive').href='player/index.html#so-'+n;
-    one('#needle').setAttribute('transform','translate('+(5*n)+')');
-    one('#cursor').setAttribute('cx',n*5);
-    one('#cursor').setAttribute('cy',y(pct));
-    slider.value=String(n);
-    slider.setAttribute('aria-valuetext',stamp+' '+headline);
-  },fromAddress());
-  function resetFilter(n){filter.value='all';pick(n)}
-  for(const b of all('[data-window]'))b.onclick=()=>resetFilter(Number(b.dataset.window));
-  slider.oninput=()=>resetFilter(Number(slider.value));
-  filter.onchange=()=>{
-    const options=sets[filter.value];
-    pick(options.find(n=>n>=current)??options[0]);
-  };
-  one('#prev').onclick=()=>{if(index>0)pick(ids[index-1])};
-  one('#next').onclick=()=>{if(index<ids.length-1)pick(ids[index+1])};
+  });
+  const teal='#75f4d5',amber='#ffae6e';
+  ctx.lineJoin=ctx.lineCap='round';
+  function trace(path,stroke,thickness,dash=[]){
+    ctx.beginPath();
+    path.forEach(([a,b])=>ctx.lineTo(x(a),y(b)));
+    ctx.lineWidth=thickness;ctx.strokeStyle=stroke;ctx.setLineDash(dash);ctx.stroke();
+  }
+  const revised=index>=2;
+  if(index>0){
+    const path=revised?route.path:route.original;
+    trace(path,'#07151e',6);
+    if(revised)trace(route.original,'#c0d5e1',1.7,[4,4]);
+    const inspecting=index>=3&&index<=7;
+    trace(path,inspecting?'#328584':teal,2.2);
+    if(inspecting)trace(path.slice(0,route.visits[0]+1),teal,3);
+  }
+  if(revised){
+    for(const [a,b] of route.blocked){
+      ctx.save();ctx.translate(x(a),y(b));ctx.rotate(Math.PI/4);
+      ctx.fillStyle=amber;ctx.fillRect(-4,-4,8,8);
+      ctx.strokeStyle='#301f18';ctx.lineWidth=1.2;ctx.strokeRect(-4,-4,8,8);
+      ctx.restore();
+    }
+  }
+  const point=index<=1?0:index===2?route.stop_index:index<=7?route.visits[0]:route.visits.at(-1);
+  const [a,b]=route.path[point];
+  ctx.fillStyle='#59ffda24';ctx.strokeStyle=teal;ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(x(a),y(b),12,0,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(x(a),y(b),4,0,2*Math.PI);ctx.fillStyle=teal;ctx.fill();
+  ctx.font='600 '+(width<350?11:13)+'px "Segoe UI",sans-serif';
+  ctx.textBaseline='middle';
+  for(const {name,xy:[i,j]} of route.stations){
+    const active=i===a&&j===b;
+    const right=i>=59,labelWidth=ctx.measureText(name).width;
+    const left=x(i)+(right?17:-17-labelWidth);
+    ctx.fillStyle='#07171eed';ctx.fillRect(left-5,y(j)-10,labelWidth+10,20);
+    ctx.fillStyle=active?teal:'#e0eef2';ctx.fillText(name,left,y(j)+.5);
+    ctx.beginPath();ctx.arc(x(i),y(j),4,0,2*Math.PI);
+    ctx.fillStyle=active?teal:'#081822';ctx.strokeStyle=teal;ctx.lineWidth=2;ctx.fill();ctx.stroke();
+  }
+  one('#route-label').textContent=['巡检工位','原路线','封路改道'][index]??(index<8?'首站 · 广场':'四站复核');
+  one('figure').dataset.mode=index===0?'stations':index===1?'planned':'revised';
+}
+
+function timeline(){
+  const slider=one('#scrub'), buttons=all('[data-stage]'),share=one('#share'),address=one('#address');
+  const statuses={passed:'通过',failed:'未通过',recovered:'已恢复',blocked:'部分受阻',partial:'部分通过'};
+  let current=0,copySequence=0;
+  function pick(n,writeAddress=true){
+    current=n;
+    const stage=stages[n],number=String(n+1).padStart(2,'0');
+    buttons.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===n));
+      button.dataset.state=stages[i].status;
+    });
+    one('.event').dataset.state=stage.status;
+    one('#stamp').textContent=number+' / '+stages.length+'　·　'+statuses[stage.status];
+    one('#result').textContent=stage.title;one('#reason').textContent=stage.detail;
+    one('#facts').replaceChildren(...stage.facts.map(([label,value])=>{
+      const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=label;dd.textContent=value;row.append(dt,dd);return row;
+    }));
+    one('#position').textContent=number+' / '+stages.length;
+    slider.style.setProperty('--progress',100*n/(stages.length-1)+'%');
+    slider.value=String(n+1);slider.setAttribute('aria-valuetext',stage.title);
+    one('#prev').disabled=n===0;one('#next').disabled=n===stages.length-1;
+    one('#jump').href='player/index.html#mission-'+stage.id;
+    copySequence++;share.textContent='复制阶段链接';one('#notice').textContent='';address.hidden=true;
+    drawRoute(n);
+    if(writeAddress){
+      const url=new URL(location.href);
+      url.searchParams.set('stage',stage.id);url.hash='mission';
+      try{history.replaceState(null,'',url)}catch{/* Restricted file URL */}
+    }
+  }
+  function initial(){
+    const id=new URLSearchParams(location.search).get('stage');
+    pick(Math.max(0,stages.findIndex(s=>s.id===id)),false);
+  }
+  initial();
+  buttons.forEach((button,i)=>{button.onclick=()=>pick(i)});
+  all('[data-step]').forEach(link=>{
+    link.onclick=event=>{
+      if(event.button||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+      event.preventDefault();
+      pick(Number(link.dataset.step),false);
+      one('#mission').scrollIntoView();
+      try {history.pushState(null,'',link.href)}catch{/* local file URL */}
+    };
+  });
+  window.addEventListener('popstate',initial);
+  slider.oninput=()=>pick(slider.valueAsNumber-1);
+  one('#prev').onclick=()=>pick(current-1);
+  one('#next').onclick=()=>pick(current+1);
   share.onclick=async()=>{
-    const url=new URL('./',location.href);
-    url.searchParams.set('window',String(current));
-    url.hash='mission';
+    const url=new URL(location.href);
+    url.search='';url.searchParams.set('stage',stages[current].id);url.hash='mission';
     const request=++copySequence;
-    try {
+    try{
       await navigator.clipboard.writeText(url.href);
       if(request!==copySequence)return;
-      share.textContent='链接已复制';
-      one('#notice').textContent='已复制窗口 '+current+' 的链接';
-    } catch {
+      share.textContent='链接已复制';one('#notice').textContent='已复制'+stages[current].title+'的链接';
+    }catch{
       if(request!==copySequence)return;
-      address.value=url.href;
-      address.hidden=false;
-      address.select();
+      address.value=url.href;address.hidden=false;address.select();
       one('#notice').textContent='请手动复制下方网址';
     }
   };
-  window.addEventListener('pageshow',e=>{if(e.persisted)pick(current)});
   one('#finder').hidden=false;
-  one('#plot').hidden=false;
+  new ResizeObserver(()=>drawRoute(current)).observe(one('#route'));
 }
-timeline(JSON.parse(one('#evidence').textContent));
+
+function results(){
+  for(const [i,g] of groups.entries()){
+    const button=document.createElement('button'),label=document.createElement('span');
+    const cells=document.createElement('span'),score=document.createElement('strong');
+    label.textContent=g.label;cells.className='cells';
+    button.dataset.group=i;button.dataset.kept=g.kept;
+    for(const [j,ok] of g.trials.entries()){
+      const cell=document.createElement('span');
+      if(!ok)cell.className='miss';
+      cell.title='布局 '+(j+1)+' · '+(ok?'通过':'未通过');
+      cells.append(cell);
+    }
+    score.textContent=g.trials.filter(Boolean).length+'/'+g.trials.length;
+    button.append(label,cells,score);one('#groups').append(button);
+  }
+  select('group',i=>{
+    const g=groups[i], failed=g.trials.flatMap((ok,j)=>ok?[]:[j+1]);
+    one('#target').textContent=g.target.toUpperCase();
+    one('#verdict').textContent=g.kept?'保留原策略':'获得仿真换版资格';
+    one('#gain').textContent=g.label+'。原策略通过 '+g.parent+' 个布局，调整后通过 '+(g.trials.length-failed.length)+' 个。'+
+      (g.kept?'第 '+failed.join('、')+' 个布局仍然失抓。':'全部通过，结论只适用于当前工位和工件。');
+  },groups.findIndex(g=>g.target==='xl-plaza-slim'));
+}
+timeline();
+results();
 
 function studio(){
   const host=one('#model'),canvas=host.querySelector('canvas'),tools=one('.toolbar');
