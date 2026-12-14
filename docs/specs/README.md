@@ -75,6 +75,7 @@
 | [SDD-100](SDD-100-staged-skill-consolidation-and-site-overlays.md) | 阶段化可挂起技能、轨迹自动固化与冻结核站点覆盖层 |
 | [SDD-117](SDD-117-project-site.md) | 公开项目站与三维仿真任务回放 |
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
+| [SDD-119](SDD-119-simulation-replay.md) | 任务画面与传感器回放、XLeRobot 仿真对照、论文排版与许可 |
 
 ## 已合并与清理的过渡规格映射（28 份）
 

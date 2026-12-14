@@ -93,16 +93,16 @@ function timeline(data) {
     const [pct,interrupted,recovered,charge,ok]=data[n-1];
     const hour=String(Math.floor(n/3)).padStart(2,'0')+':'+String(n%3*20).padStart(2,'0');
     const stamp='窗口 '+String(n).padStart(3,'0')+' / 216　·　'+hour+'　·　'+pct.toFixed(2)+'%';
-    let headline=ok?'交付核验通过':'抓持丢失';
-    let reason=ok?'工件经过抓持、放置与稳定性检查。':'执行了抓放动作，独立观测确认未能持续握住工件。';
+    let headline=ok?'交付核验通过':'抓持核验未通过';
+    let reason=ok?'双指接触、抬升高度和最终落位均通过检查。':'工件最终放稳，但抓持阶段未通过核验。';
     if(charge){
       headline=interrupted?'充电中断，复核后续办':'进站补能，返回工位';
       reason=(interrupted?'接触中断 30 秒，期间只扣耗电。恢复后重新确认接触和电流。':'确认接触与电流，累计补能 15 分钟。')+'本轮交付成功。';
     }
     if(recovered)reason+=' 丢失的动作回执已按原操作号对账。';
-    if(n===4){headline='四次失抓，触发练习';reason='先按原操作号对账。隔离练习后，组合验证从 9/16 提升至 16/16。新策略从下一轮生效。'}
-    if(n===5){headline='更换策略，首次成功';reason='新策略接手同一条工单，工件首次通过抓持、放置和稳定性检查。'}
-    if(n===216){headline='72 小时调度完成';reason='216 次抓放中完成 212 次。累计 37 次补能，18 次动作回执丢失均已对账。'}
+    if(n===4){headline='四次失抓，触发练习';reason='回执已找回。夹爪闭合时只有一指接触工件，随后仅抬高 28.69 mm。练习后，组合验证从 9/16 提升至 16/16。'}
+    if(n===5){headline='更换策略，首次成功';reason='双指接触工件，抬高 54.44 mm，超过 35 mm 门槛。抓持和落位首次同时通过核验。'}
+    if(n===216){headline='72 小时调度完成';reason='216 次落位均通过，212 次通过完整交付核验。累计补能 37 次，18 次丢失的动作回执均已对账。'}
     one('#stamp').textContent=stamp;
     one('#result').textContent=headline;
     one('#reason').textContent=reason;
@@ -170,7 +170,7 @@ function studio(){
         onInteract:()=>setSpin(false),onError:fallback
       });
       if(!view)return fallback();
-      view.payload(true);
+
       canvas.addEventListener('webglcontextlost',fallback,{once:true});
       setSpin(spin);
       one('#orbit').onclick=()=>setSpin(!spin);

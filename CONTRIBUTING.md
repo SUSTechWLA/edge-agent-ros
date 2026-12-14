@@ -7,7 +7,7 @@
 - 准备提交更改？向 [SUSTechWLA/edge-agent-ros 的 main](https://github.com/SUSTechWLA/edge-agent-ros/tree/main) 提交 PR。没有写权限时，可使用自己的 Fork。请核对上游提交号，研究手稿、Wiki 和公开代码各自维护版本。
 
 > [!IMPORTANT]
-> 仓库当前没有统一的项目许可证。请只提交有权公开的代码或资料，按各组件的许可范围处理第三方内容。Issue、PR 和附件均公开可见。请移除密钥、个人身份、现场地址、原始传感器数据及非公开日志。
+> 项目原创软件采用 [PolyForm Noncommercial 1.0.0](docs/LICENSE.md)。请确认有权按该许可贡献相应代码，并保留第三方来源和许可声明。论文、数据、模型等资料须分别核实分发权限。见[适用范围](docs/licensing.md)。Issue、PR 和附件均公开可见。请移除密钥、个人身份、现场地址、原始传感器数据及非公开日志。
 
 ## 从问题到 PR
 
@@ -106,7 +106,7 @@ gh api --method POST 'repos/{owner}/{repo}/rulesets' --input .github/rulesets/ta
 gh api 'repos/{owner}/{repo}/rules/branches/main'
 ```
 
-[单维护者分支保护配置](.github/rulesets/branches.json)固定两个来自 GitHub Actions 应用的检查，限制删除及强推。团队具备第二位维护者时，应切换为[双人独立批准与关键路径 Code Owner 保护配置](.github/rulesets/branches-team-review.json)（配合 [`CODEOWNERS`](.github/CODEOWNERS) 对运动授权 `src/edge_{core,gateway}`、`ros_adapter/`、不可变 OCI 镜像与 `scripts/orin_{oci_release.py,site_deploy.sh}` 强制独立复核）。[标签保护配置](.github/rulesets/tags.json)限制修改和删除发布标签。公开发布前由项目所有者确定适用的许可证与数据分发范围。机器人现场消息、真实运行卷和密钥均应留在部署环境。
+[单维护者分支保护配置](.github/rulesets/branches.json)固定两个来自 GitHub Actions 应用的检查，限制删除及强推。团队具备第二位维护者时，应切换为[双人独立批准与关键路径 Code Owner 保护配置](.github/rulesets/branches-team-review.json)（配合 [`CODEOWNERS`](.github/CODEOWNERS) 对运动授权 `src/edge_{core,gateway}`、`ros_adapter/`、不可变 OCI 镜像与 `scripts/orin_{oci_release.py,site_deploy.sh}` 强制独立复核）。[标签保护配置](.github/rulesets/tags.json)限制修改和删除发布标签。发布软件时请随附许可原文或其官方链接，保留适用的通知，并逐项检查第三方依赖与数据分发范围。机器人现场消息、真实运行卷和密钥均应留在部署环境。
 
 维护者应在目标仓库核对 `SDD and contracts` 和 `ROS and Gazebo` 两项检查及未解决的讨论。若服务器暂不支持规则集，仍需核对同一提交的检查结果，不能以其他仓库的运行代替。
 

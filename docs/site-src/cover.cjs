@@ -29,7 +29,7 @@ canvas{position:absolute;right:-4.5%;top:0;height:100%;width:61%}
 <h1>Edge Agent<br><b>ROS</b></h1>
 <p>Plan with language.<br>Verify every action.</p>
 </main>
-<canvas></canvas><footer>CONCEPT &nbsp;/&nbsp; 01</footer>`;
+<canvas></canvas><footer>XLeRobot &nbsp;/&nbsp; DUAL ARM</footer>`;
 
 async function generate() {
   const browser = await chromium.launch({
@@ -53,11 +53,23 @@ async function generate() {
         const a=2*Math.PI*t;
         model.reset();
         model.rotate(.52*Math.sin(a),.09*(1-Math.cos(a)));
-        model.zoom(1.07);
-        model.poster(true);
+        model.zoom(1.01);
+        model.poster();
       },t);
       return tab.screenshot();
     }
+    await setup(720);
+    const preview=await tab.evaluate(()=>{
+      const node=document.querySelector('canvas');
+      node.style.width='1152px';
+      node.style.height='720px';
+      model.dispose();
+      const still=EdgeModel.createRover(node,{capture:true});
+      const data=still.poster();
+      still.dispose();
+      return data;
+    });
+    fs.writeFileSync(path.join(site,'robot.webp'),Buffer.from(preview.split(',')[1],'base64'));
     await setup(640);
     await sharp(await frame(0)).png().toFile(path.join(site,'cover.png'));
     await tab.evaluate(()=>model.dispose());
