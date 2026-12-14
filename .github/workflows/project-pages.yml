@@ -30,6 +30,11 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /docs/site/
+            /docs/site-src/inspect.cjs
+            /docs/site-src/chart.cjs
+            /docs/assets/showcase/
+            /docs/README.en.md
+            /README.md
             /tests/site_contract.mjs
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:

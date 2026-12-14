@@ -1,53 +1,120 @@
-# Edge Agent ROS 文档目录
+# Edge Agent ROS 文档
 
-第一次运行从仓库首页的“快速运行”开始。要知道机器人为什么停下，可以依次读任务会话、对应的现场错误码和该版本的故障实测。要新增能力或使用 AI 辅助编码，则从工程治理规范、插件接口、规格和消费者测试开始。[ROAM 风格项目主页](project-page/index.html) · [GitHub Wiki 全景百科](wiki/Home.md) · [代码仓工程规范](engineering-governance.md) · [快速运行](../README.md#快速运行) · [Coding Agent 开发入口](../AGENTS.md)
+[项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)
 
-| 我想做什么 | 从这里读 |
-|---|---|
-| 浏览项目全景介绍、3D 驾驶舱 UI 升级、ROAM 对比设计、六层交互地图与实测宣传片 | **[ROAM 风格项目展示主页](project-page/index.html)** · **[全景架构技术分享 Deck](architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](wiki/Home.md)** · **[SDD 规格总索引（62 份）](specs/README.md)** · [版本变更记录](../CHANGELOG.md) |
-| 了解确定性 Skill Workflow（5 份 0-LLM 技能）、离线外场 LAS 32/32 验收与任意自然语言边界拦截 | [Skill Workflow 规格 (`SDD-074`)](specs/SDD-074-deterministic-skill-workflows.md) · [离线外场闭环 (`SDD-090`)](specs/SDD-090-offline-field-autonomy-closing-gaps.md) · [真实外场 LAS 上线前验收报告](testing/sdd091-prelaunch-field-acceptance.md) |
-| 查看 Orin NX 嵌入式运行时收敛、C++20 微包点云聚合/避障加速、实机基准与资源模拟编排 | [Orin NX 实机基准 (`SDD-085`)](specs/SDD-085-edge-runtime-consolidation-and-orin-nx-benchmark.md) · [双容器收敛 (`SDD-077`)](specs/SDD-077-orin-nx-two-container-consolidation-and-real-las-field-autonomy.md) · [C++20 避障加速 (`SDD-080`)](specs/SDD-080-cpp20-local-obstacle-tracker-shm-grid-and-fast-astar.md) · [零-rclpy 桥接 (`SDD-083`)](specs/SDD-083-zero-rclpy-agent-core-bridge-and-cpp-supervisor.md) |
-| 了解团队与多 AI Agent 的代码分层规范、分支治理、语义化大版本 Tag（`v1.0.0`）与发版门禁 | **[代码仓工程规范：代码、分支、版本 Tag 与多 AI 协作准则](engineering-governance.md)** · [参与贡献与发版](../CONTRIBUTING.md) |
-| 从头精读全系统每个模块、进程端口、ROS 2 话题、关键算法阈值与故障定位速查表 | **[全系统细节精读与故障定位手册](architecture/system-study-and-troubleshooting.md)** · [具身智能导航核心架构（L4 → L0）](architecture/navigation-core.md) |
-| 接入异构机器人底层 ROS 控制适配层（轮式/四足/无人机/机械臂/人形），复现三阶段闭环，或将整套自主建图与语言导航部署到实车（LingAo + Orin NX） | [异构 ROS 控制适配指南](../ros_adapter/README.md) · [三阶段全自然语言闭环验收报告](testing/end-to-end-autocal-explore-nav.md) · [SDD-067 规格](specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) · [SDD-069 实车自主就绪与 SLAM 解耦规格](specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md) |
-| 系统了解 `L4 → L0` 五层具身导航架构、模块边界、坐标链与实测指标 | [具身智能导航核心架构与实现全景](architecture/navigation-core.md) · [导航规划模块](../navigation/README.md) · [探索与长程接力会话](../exploration/README.md) · [感知与双帧融合](../perception/README.md) |
-| 执行全校数百米多站巡航、LLM 绕楼/跑圈拓扑推理或 `FAST-LIVO2 + RTK` 室内外导航 | [全校超长程多站导航](testing/campus-long-horizon-navigation.md) · [FAST-LIVO2 + 单天线 RTK 融合](testing/fastlivo2-rtk-semantic-fusion.md) · [LLM 拓扑巡圈闭环](testing/llm-topological-patrol.md) |
-| 让机器人在静止或自主换位工位完成相机与雷达标定、时间偏移估计 | [移动四孔板自标定](testing/fixed-rover-calibration.md) · [四孔板与实车采集](testing/four-hole-calibration.md) · [静止棋盘工位](testing/guided-calibration.md) · [软件时间标定](testing/sensor-time-calibration.md) |
-| 看教学楼连续轨迹跟踪、行人动态让行与 ROAM 语义空间代价规划 | [校园平滑导航与日用十服务站](testing/campus-smooth-navigation.md) · [语义场景子图契约](specs/SDD-060-semantic-scene-queries.md) · [ROAM 语义空间代价层](specs/SDD-061-semantic-costmap-corridor.md) |
-| 查看主栈与 60 个分层 Compose 覆盖文件、内核与公共契约边界 | [Docker Compose 分层索引](../compose/README.md) · [内核与契约边界规格](specs/SDD-049-kernel-plugin-boundaries.md) · [仓库结构与文档同步](engineering-governance.md) |
-| 看机器人第一次进入陌生环境怎样选点、在哪儿复查、出故障怎样恢复 | [校园录像与逐步核验](testing/unknown-campus.md) |
-| 给仿真、真机或软件任务按需打开和关闭录制，导出时间线与视频 | [通用录制插件](../task_recorder/README.md) |
-| 看一条真实仿真任务如何下发、运动、遇错、恢复与停车 | [完整任务录像与可点击章节](../artifacts/verification/rover-long-mission/continuous-02/video/index.html) · [原始观测与复现方法](testing/rover-mission-video.md) |
-| 给一台新车交付精简代码、工厂标定，验证第一次进场建图 | [无人车出厂、首次进场与板端交付](rover-commissioning.md) |
-| 准备真机首测，复盘多机体故障，判断哪些问题能自动恢复 | [首测预检与只读任务](testing/hardware-first-run.md) · [现场验收与升级记录](testing/edge-field-readiness.md) · [首次上板](board-first-boot.md) |
-| 启动校园，查看四种机体、具名任务、关节测量和连通步道 | [校园部署](../scene/campus_large/README.md) · [机器人近景与验收](testing/campus-robot-view.md) · [插件边界](testing/campus-plugin.md) |
-| 给工作台加 3D 地图、相机、MID-360 或 RealSense 输入，切换本地 Qwen3 或云端 Claude / GPT-Astra / Gemini / DeepSeek 自修复与直接控车 | [云端智脑自修复与直接控车 (`SDD-070`)](specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [Wiki 专题](wiki/Cloud-Frontier-Brain-and-Direct-Control.md) · [全栈快速上手与逐项撤下](perception-model-quickstart.md) · [真实模型选工具记录](evidence/workbench-model-routing.json) |
-| 部署仿真、模型或板端，知道哪些平台已有实测 | [部署](deployment.md) · [模型配置](model.md) · [板卡验收](architecture/board-validation.md) |
-| 在观测台使用 3D URDF 数字孪生驾驶舱（`#monitor`）、声明式任务展示工作台（`edge.task_presentation.v1`）、前端插件宿主、深浅主题、人机协同中心、一键暂停锁车、独立标定页签（`#calibration`）与六层多模态地图 | [观测台与 3D 驾驶舱手册](console.md) · [声明式任务工作台 (`SDD-092`)](specs/SDD-092-console-query-task-result-workbench.md) · [前端插件宿主 (`SDD-086`)](specs/SDD-086-console-plugin-host.md) · [深浅主题 (`SDD-081`)](specs/SDD-081-console-light-dark-theme-tokens.md) · [仪表与只读守卫 (`SDD-088`/`089`)](specs/SDD-088-console-instrument-readouts.md) · [3D 驾驶舱 (`SDD-071`)](specs/SDD-071-interactive-digital-twin-cockpit-and-uncalibrated-local-fusion.md) · [人机协同 (`SDD-072`)](specs/SDD-072-universal-human-in-the-loop-interaction.md) · [任务暂停恢复 (`SDD-073`)](specs/SDD-073-task-pause-and-resume.md) · [会话与取证](sessions.md) |
-| 看懂任务执行、资源占用、停车与重启 | [ROS 接口](v1/interfaces.md) · [任务内核](v1/core.md) · [执行网关](v1/gateway.md) |
-| 给已有系统增加 Tool、Service 或事件消费者 | [插件开发指南](plugin-development.md) · [术语和已实现的扩展点](harness-extensions.md) |
-| 让 Agent 提出工具，检查谁能发布、如何续办原任务 | [插件作者](plugin-authoring.md) · [插件管理](plugin-manager.md) |
-| 让运行中的 Agent 把能力缺口交给设计与编码插件，查每一步为何继续或停止 | [Compose 安装、暂停与取证](plugin-evolution-operations.md) · [设计与接口快照](specs/SDD-013-plugin-design.md) · [软件编码候选](specs/SDD-014-authored-software-provider.md) |
-| 让新插件记录异常和版本变化，按来源追查事实 | [模块事件总线](module-eventbus.md) · [ROS 消息与归档读取](module-events.md) |
-| 运行巡检、查看人工介入原因或核对失联后的补收 | [Watchdog 手册](watchdog.md) · [故障窗口的实际记录](evidence/watchdog-acceptance.json) |
-| 把 AI 提出的新算法做成可以热装的文本 Tool | [设计草案](specs/SDD-013-plugin-design.md) · [候选、验收和批准发布](specs/SDD-014-authored-software-provider.md) |
-| 对照语言模型实际写对、写错、修正、交付和撤回的案例 | [系统验收与积压复现](testing/event-driven-evolution.md) · [模型正反样本](evidence/software-author-acceptance.json) |
-| 评估下一步的架构与开发范围 | [单机能力评价、EventBus 与插件演进](architecture/plugin-evolution.md) · [目标架构教材](architecture/index.html) · [首版 PRD](v1/PRD.md) · [SDD 规格总索引（62 份）](specs/README.md) |
-| 找到一次测试的输入、运行环境和结论 | [单机故障与选测](testing/single-edge.md) · [Watchdog 与 AI 工具集成实测](testing/plugin-evolution.md) · [实测报告](testing/) · [首版验收](v1/validation.md) · [精选证据](evidence/) |
+第一次来？可以在浏览器里对比[第 4 次抓取失败](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4)和[第 5 次抓取成功](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-5)。先看夹爪有没有握住工件，再看系统怎样判定任务成功。
+
+- 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
+- 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)
+- 想接入自己的系统？[开发插件](#开发插件) · [导航与感知](#导航与感知) · [接入设备](#接入设备)
+- 准备提交改动？[贡献流程](../CONTRIBUTING.md) · [工程规范](engineering-governance.md) · [规格索引](specs/README.md) · [编码助手指引](../AGENTS.md)
+
+## 核对实验
+
+[第 4 次失抓的完整记录、指标解释与引用方式 →](research.md)
+
+### 第 4 次抓取为什么失败？
+
+打开[逐次记录](site/mission-windows.csv)，查找 `window=4`。它的 `reconciled=1` 表示找回了回执，但 `reason=grip_lost` 表示抓持丢失。系统保留了 `FAILED`，并触发练习。第 5 次抓取时，`learning=promoted` 表示新策略已经晋级，`result=SUCCEEDED` 对应这次交付通过核验。
+
+在仓库根目录运行以下命令，使用 Node.js 22 或更高版本，无需 ROS、模型或显卡。
+
+```sh
+node docs/site-src/inspect.cjs 4
+node --test tests/site_contract.mjs
+```
+
+第一条命令查窗口和汇总，第二条校验公开数据与站点文件。还可以查看[窗口 18 的补能中断](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-18)和[最后一次交付](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-216)，也可以沿[完整时间轴](https://sustechwla.github.io/edge-agent-ros/#mission)自行选取窗口。
+
+> [!NOTE]
+> 这是基于外场扫描场景的一次连续仿真。216 次抓放共享状态，其中 212 次成功。调度推进 72 小时，实际物理仿真推进 4,061 秒。公开文件可用于复核记录，未涵盖复训和重跑完整研究所需的全部资产及代码。三维模型是示意图，不能用于推算实机姿态或续航。
+
+[实验口径与限制](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments) · [任务回放说明](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Mission-Replay) · [跨工位学习结果](https://sustechwla.github.io/edge-agent-ros/#learning) · [站点构建](site-src/README.md)
+
+### 其他实验各自验证了什么？
+
+- [外场 LAS 任务与界面检查](testing/sdd091-prelaunch-field-acceptance.md)包括 19 组任务和 13 组界面检查。32 项通过对应该次仿真和浏览器验收，与上方抓放记录分别计数。
+- [Nav2 与 ROAM 同图对照](testing/sdd097-nav2-roam-fusion-acceptance.md)区分只读规划、运动输出和阿克曼底盘适配，附成对结果与轨迹。
+- [单机故障矩阵](testing/single-edge.md)说明如何选测和定位失败阶段。[测试报告目录](testing/)按实验列出版本、输入、命令与未测范围。
+
+## 排查任务
+
+先找到 `task_id`，再用 `operation_id` 核对同一动作的请求、重试与结果。回执缺失时先核对原操作，避免重复执行。
+
+1. **任务停在哪一步？** 从[观测台运行复盘](console.md#从运行复盘读懂一台机器人的工作)进入[会话与证据](sessions.md)，对照[任务账本](../agent/README.md)检查规划、工具和验收状态。
+2. **哪个模块给出这个结论？** 查[事件总线](module-eventbus.md)、[ROS 消息与归档](module-events.md)。事件记录事实，运动授权和任务终态由各自的执行模块决定。
+3. **断连后怎样恢复？** 查看[独立巡检](watchdog.md)的持久游标与人工介入原因，对照[故障窗口样本](evidence/watchdog-acceptance.json)和[现场故障清单](testing/edge-field-faults.md)。
+4. **如何保留下一次现场？** 按需启用[通用录制插件](../task_recorder/README.md)。可参考[仿真任务录像目录](../artifacts/verification/rover-long-mission/continuous-02/video/index.html)及[从原始观测生成录像](testing/rover-mission-video.md)。
+
+<details>
+<summary>观测台、地图与人机交互</summary>
+
+- 查看现场　[操作手册](console.md) · [数字孪生驾驶舱](specs/SDD-071-interactive-digital-twin-cockpit-and-uncalibrated-local-fusion.md) · [六层地图](specs/SDD-068-six-layer-interactive-map-workbench.md) · [仪表读数](specs/SDD-088-console-instrument-readouts.md)
+- 协同操作　[人工协助](specs/SDD-072-universal-human-in-the-loop-interaction.md) · [暂停与恢复](specs/SDD-073-task-pause-and-resume.md) · [只读反馈](specs/SDD-089-console-task-submit-feedback.md)
+- 增加组件　[前端插件宿主](specs/SDD-086-console-plugin-host.md) · [任务结果展示协议](specs/SDD-092-console-query-task-result-workbench.md) · [深浅主题](specs/SDD-081-console-light-dark-theme-tokens.md)
+
+</details>
+
+## 开发插件
+
+先看[插件开发指南](plugin-development.md)和[现有扩展点](harness-extensions.md)。由模型选择操作时注册 Tool，模块间共享能力时提供 Service，只观察事实时实现事件消费者。业务逻辑由提供者持有，消费者通过公开契约调用。
+
+- 复用固定流程　[声明式技能](specs/SDD-074-deterministic-skill-workflows.md) · [现有技能清单](../plugins/skills/) · [工具契约](../plugins/README.md)
+- 验证插件输出　[独立验收器示例](../examples/result-verifiers/README.md) · [插件管理器](plugin-manager.md) · [共享服务与版本绑定](specs/SDD-006-runtime-plugins.md)
+- 接入语言模型　[本地和云端配置](model.md) · [模型路由样本](evidence/workbench-model-routing.json) · [受阻时升级模型的边界](specs/SDD-070-cloud-frontier-escalation-and-direct-control.md) · [历史专题](wiki/Cloud-Frontier-Brain-and-Direct-Control.md)
+- 评估可替换性　[软件与设备两条轨道](specs/SDD-045-plugin-tracks.md) · [内核与公共契约](specs/SDD-049-kernel-plugin-boundaries.md) · [软件换版测试](testing/soft-runtime.md)
+
+<details>
+<summary>追查一次能力缺口如何产生候选工具</summary>
+
+从[插件作者](plugin-authoring.md)读起，沿[设计草案](specs/SDD-013-plugin-design.md)和[软件候选](specs/SDD-014-authored-software-provider.md)追踪。再按[安装、暂停与取证](plugin-evolution-operations.md)检查独立样本、批准、换版与原任务续办。
+
+[模型生成的正反样本](evidence/software-author-acceptance.json) · [事件积压与复现](testing/event-driven-evolution.md) · [巡检与工具联调](testing/plugin-evolution.md) · [现状与演进方向](architecture/plugin-evolution.md)
+
+</details>
+
+## 导航与感知
+
+从[五层导航架构](architecture/navigation-core.md)查坐标系与模块边界，从[系统排障手册](architecture/system-study-and-troubleshooting.md)查进程、端口、话题和算法阈值。
+
+- 从空白地图到目的地　[探索与长程接力](../exploration/README.md) · [导航规划](../navigation/README.md) · [标定、探索与导航联调](testing/end-to-end-autocal-explore-nav.md)
+- 从地点到可执行路线　[场景查询](specs/SDD-060-semantic-scene-queries.md) · [语义代价层](specs/SDD-061-semantic-costmap-corridor.md) · [离线问询、试算与执行](specs/SDD-090-offline-field-autonomy-closing-gaps.md)
+- 检查定位与传感器　[感知与双帧融合](../perception/README.md) · [FAST-LIVO2 与 RTK](testing/fastlivo2-rtk-semantic-fusion.md) · [室外重定位](testing/outdoor-gnss-relocalization-and-hd-map.md) · [地图、相机、雷达与模型接入](perception-model-quickstart.md)
+- 核对标定方式　[移动四孔板工位](testing/fixed-rover-calibration.md) · [四孔板采集](testing/four-hole-calibration.md) · [静止棋盘工位](testing/guided-calibration.md) · [时间偏移](testing/sensor-time-calibration.md)
+
+<details>
+<summary>历史校园仿真与录像</summary>
+
+这些用例使用单独的校园场景，不能并入自采外场的实验统计。
+
+- [场景部署](../scene/campus_large/README.md) · [机体视角](testing/campus-robot-view.md) · [插件边界](testing/campus-plugin.md)
+- [陌生环境探索](testing/unknown-campus.md) · [平滑导航与让行](testing/campus-smooth-navigation.md) · [多站巡航](testing/campus-long-horizon-navigation.md) · [拓扑巡圈](testing/llm-topological-patrol.md)
+
+</details>
+
+## 接入设备
+
+确认[部署环境](deployment.md)和 [Compose 分层](../compose/README.md)后，先按[首次上板](board-first-boot.md)进行只读检查。控制交接、设备标定和真实工况分别验收。判断实车是否可运行时，请核对目标设备和软件版本的现场验收记录。
+
+- 准备现场　[出厂与首次进场](rover-commissioning.md) · [首测预检](testing/hardware-first-run.md) · [现场验收记录](testing/edge-field-readiness.md) · [板卡验证范围](architecture/board-validation.md)
+- 适配机器人　[异构 ROS 适配指南](../ros_adapter/README.md) · [本体控制契约](specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) · [SLAM 解耦与就绪条件](specs/SDD-069-hardware-autonomy-readiness-and-slam-agnostic-adapter.md)
+- 评估 Orin NX　[资源基准](specs/SDD-085-edge-runtime-consolidation-and-orin-nx-benchmark.md) · [运行时与外场 LAS](specs/SDD-077-orin-nx-two-container-consolidation-and-real-las-field-autonomy.md) · [C++20 避障](specs/SDD-080-cpp20-local-obstacle-tracker-shm-grid-and-fast-astar.md) · [ROS 桥接](specs/SDD-083-zero-rclpy-agent-core-bridge-and-cpp-supervisor.md) · [不可变镜像交付](specs/SDD-094-cpp20-data-plane-safety-shield-and-orchestration-optimization.md)
 
 ## 文档与证据放在哪里
 
-仓库根目录的 `evidence/` 是可运行的取证服务源码。`docs/evidence/` 是随代码版本发布的样本，新人可以直接打开。`plugins/derived/` 是 Docker 挂载的现场工具注册目录，清单由受管发布流程写入，空目录也有运行用途。源码目录中的 Python `__pycache__/` 由解释器按需生成，可以清理。
+一次可复核的改动要能从[规格](specs/README.md)找到实现、验收条件和[测试报告](testing/)，再从报告回到对应版本的原件。比如早期一次停车回弹，可对读[联合验收报告](v1/console-validation.md)、[失败样本](../artifacts/verification/20261117-031103-3a9cc1/cancel.json)与[修复后对照](../artifacts/verification/20261117-031532-ae63c8/cancel.json)。
 
-| 内容 | 维护位置 | 何时更新 |
-|---|---|---|
-| 使用手册、架构和公共契约 | `docs/*.md`、`docs/architecture/`；首版模块手册在 `docs/v1/` | 入口、行为或设计改变时更新对应手册。模块目录的 README 维护实现和安装细节 |
-| 开发规格与验收标准 | `docs/specs/SDD-*.md` | 开工前写输入和预期，验收后补实测与变更记录 |
-| 对测试结果的解释 | `docs/testing/` | 标出版本、运行号、环境、命令、结果及待验范围，链接对应样本 |
-| 随版本交付的证据 | `docs/evidence/` 保存界面、发布证据和验收摘要；独立验收的精选原件保存在 [artifacts/verification/](../artifacts/verification/README.md) 对应运行号下 | 报告直接引用原件。界面截图和数值来自同一次实验时放在一起 |
-| 教材插图和示意图 | `docs/assets/` 或所属教材目录 | 图与正文同步维护 |
-| 本机的完整日志、轨迹、镜像包 | 系统套件写入 `.ci-results/system/runs/<运行号>/`，独立验收写入 `artifacts/verification/<运行号>/`，手工导出镜像写入 `artifacts/images/` | 运行工具生成，本地默认保留。需要分发独立验收原件时按运行号逐文件纳入 Git |
+- 使用手册和架构在 `docs/`、[架构目录](architecture/)及各模块 README。改动时同步维护正文、插图和[规格变更记录](specs/TEMPLATE.md)。
+- [精选样本](evidence/)随版本发布。[独立验收原件](../artifacts/verification/README.md)按运行号逐文件选入 Git。报告应标明环境、复测命令、结果和未验证范围。完整日志保留在本地，公开前移除现场身份、凭据和私有数据。
+- [项目站](https://sustechwla.github.io/edge-agent-ros/)只发布[站点目录](site/)。[在线 Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki)独立维护研究手稿和下载。发现差异可[提交资料勘误](https://github.com/SUSTechWLA/edge-agent-ros/issues/new?template=evidence.yml)。
 
-例如复盘 v0.1 的一次停车回弹，先读[联合验收报告](v1/console-validation.md)，再打开[原失败样本](../artifacts/verification/20261117-031103-3a9cc1/cancel.json)和[修复后的对照](../artifacts/verification/20261117-031532-ae63c8/cancel.json)。同一运行号的其他本机日志就在原件旁边。
+<details>
+<summary>本地目录、旧版文档与历史材料</summary>
 
-早期版本的观测台与发布材料现分别位于 [evidence/console/](evidence/console/) 和 [evidence/releases/](evidence/releases/)。运行号与文件名沿用原记录。查看旧提交时，使用该提交对应的路径。
+- 根目录的 [evidence/](../evidence/README.md) 是取证服务源码。`plugins/derived/` 是现场工具注册挂载目录，即使为空也有运行用途。`__pycache__/` 由 Python 自动生成。
+- 系统套件写入 `.ci-results/system/runs/<运行号>/`，独立验收写入 `artifacts/verification/<运行号>/`，手工镜像导出到 `artifacts/images/`。截图与数值使用同一运行号，历史路径按当时提交查阅。
+- 首版资料　[需求](v1/PRD.md) · [ROS 接口](v1/interfaces.md) · [内核](v1/core.md) · [网关](v1/gateway.md) · [验收](v1/validation.md)
+- 历史归档　[观测台](evidence/console/) · [发布记录](evidence/releases/) · [旧版 Wiki 源稿](wiki/Home.md) · [旧项目页](project-page/index.html)
+- 本地 HTML 教材　[目标架构](architecture/index.html) · [团队分享](architecture/team-sharing.html)。在本地浏览器中打开，按当前代码和对应验收记录判断实现范围。
+
+</details>

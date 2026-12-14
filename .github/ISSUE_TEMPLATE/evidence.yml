@@ -1,0 +1,37 @@
+name: 文档勘误或实验复核
+description: 报告 README、Wiki、官网、手稿或公开记录中的问题
+title: "[资料] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你核对公开资料。只需填写位置和问题，其他信息按需补充。
+        如果问题出在任务执行或插件行为，请用[行为改进或缺陷](https://github.com/SUSTechWLA/edge-agent-ros/issues/new?template=behavior.md)。
+        本页公开可见。请勿上传现场原图、个人信息、密钥或未经脱敏的运行日志。
+  - type: input
+    id: location
+    attributes:
+      label: 在哪里看到？
+      description: 请贴公开链接，或写明文件路径与章节、图表编号、回放窗口号等。
+      placeholder: 例如 docs/site/mission-windows.csv 的 window=4
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: 发现了什么问题？
+      description: 说明原文或实际结果、期望看到的内容及依据。链接失效时，请说明点击了哪个入口。
+      placeholder: 例如回放显示任务失败，但图注将找回动作回执解释为抓取成功。
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: 版本或访问时间
+      description: 可填写 Git 提交号、Wiki 修订号、手稿版本或访问日期。
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复核过程与建议
+      description: 可补充最小复现步骤、命令、设备或浏览器、计算口径、脱敏输出和建议改法。请区分数据复算、仿真和实机观测。
+      placeholder: 例如在 Node.js 22 下运行 node docs/site-src/inspect.cjs 4，再对照第 4 个窗口的 result 与 reconciled 字段。

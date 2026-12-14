@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 WIKI_SRC = ROOT / "docs" / "wiki"
-DEFAULT_REPO = "ChaosOrderAI/dsh-edge-agent-ros"
+DEFAULT_REPO = "SUSTechWLA/edge-agent-ros"
 DEFAULT_REF = "main"
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 
@@ -150,7 +150,12 @@ def export_wiki(out_dir: Path, *, repo: str | None = None, ref: str = DEFAULT_RE
     wiki_pages = {p.name for p in md_files}
     asset_sources: dict[str, Path] = {}
     written: list[str] = []
+    # Research navigation is edited separately in the Wiki repository.
+    # Preserve it on refresh, while still bootstrapping an empty export.
     for src in md_files:
+        dst = out_dir / src.name
+        if src.name in {"Home.md", "_Sidebar.md", "_Footer.md"} and dst.exists():
+            continue
         converted = rewrite_markdown(
             src.read_text(encoding="utf-8"),
             source_file=src,
@@ -159,7 +164,6 @@ def export_wiki(out_dir: Path, *, repo: str | None = None, ref: str = DEFAULT_RE
             ref=ref,
             asset_sources=asset_sources,
         )
-        dst = out_dir / src.name
         dst.write_text(converted, encoding="utf-8", newline="\n")
         written.append(src.name)
 

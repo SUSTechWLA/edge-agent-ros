@@ -1,6 +1,6 @@
 # 代码仓工程规范：代码分层、分支治理、版本 Tag 与多 AI 协作准则
 
-本文档是 `ChaosOrderAI/dsh-edge-agent-ros` 的**工程研发硬性规范**。无论由人类工程师直接编写，还是通过各类 Coding Agent（Antigravity、Claude Code、Cursor、Codex、GitHub Copilot、Windsurf、Cline 等）辅助生成代码，**所有改动均须严格遵循本规范并通过自动化契约门禁**。
+本规范适用于 Edge Agent ROS 的工程开发。无论由人类工程师直接编写，还是通过各类 Coding Agent（Antigravity、Claude Code、Cursor、Codex、GitHub Copilot、Windsurf、Cline 等）辅助生成代码，**所有改动均须严格遵循本规范并通过自动化契约门禁**。
 
 关联入口：[Coding Agent 顶层入口](../AGENTS.md) · [贡献与发版流程](../CONTRIBUTING.md) · [插件开发规范](plugin-development.md) · [SDD 规格模板](specs/TEMPLATE.md) · [全系统精读手册](architecture/system-study-and-troubleshooting.md)
 
@@ -102,7 +102,7 @@ gitGraph
 
 | 交付对象 | 定位与包含内容 | 允许的更新方式 | 严禁操作 |
 |---|---|---|---|
-| **`main`（唯一常驻分支）** | **唯一研发真源主干**：完整源码、全部 SDD 规格、Gazebo 仿真、自动化测试、精选验证证据（`artifacts/verification/`）、项目展示页与 GitHub Wiki 源稿（`docs/wiki/`） | 仅通过短期分支发起 Pull Request，通过 `SDD and contracts` 等门禁审查后合入（Squash 或 Merge Commit 保留清晰历史），合入后删除短期分支 | 严禁向 `main` 强推（`git push -f`）、直接提交未经 SDD 覆盖的代码或签入 `.ci-results/` 大体积临时运行产物 |
+| **`main`（唯一常驻分支）** | 本仓的源码、SDD 规格、Gazebo 仿真、自动化测试、精选验证证据（`artifacts/verification/`）、项目展示页与工程 Wiki 源稿（`docs/wiki/`）。研究手稿、下载及 Wiki 导航在独立 Wiki 仓维护。 | 仅通过短期分支发起 Pull Request，通过 `SDD and contracts` 等门禁审查后合入（Squash 或 Merge Commit 保留清晰历史），合入后删除短期分支 | 严禁向 `main` 强推（`git push -f`）、直接提交未经 SDD 覆盖的代码或签入 `.ci-results/` 大体积临时运行产物 |
 | **不可变 OCI 镜像制品（替代原 `deploy/robot` 分支）** | 由 `docker/Dockerfile.orin-runtime` 构建的自包含 `linux/arm64` 镜像（实测 `779 MB`，零编译器/测试/仿真）与 `release-manifest.json`（含 `sha256` 摘要与 `source_revision`） | 仅从已验收的 `main` 提交运行 `scripts/orin_oci_release.py` 构建/导出，并由 `scripts/orin_site_deploy.sh` 在板端 `/home/cas/edge-site/` 原子激活与回退（`scripts/release_robot.py` 仅保留作离线源码投影兼容校验） | 严禁在实机板端克隆开发源码、挂载宿主机 `repo/` 覆盖运行代码，或绕过 `main` 直接在线热修容器内文件 |
 
 ### 3.2 短期工作分支命名规范

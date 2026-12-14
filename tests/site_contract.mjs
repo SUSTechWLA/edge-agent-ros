@@ -8,7 +8,7 @@ import test from 'node:test';
 const root = new URL('../docs/site/', import.meta.url);
 const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
 const required = [
-  'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg',
+  'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'player/index.html', 'player/LICENSE-three.txt', 'mission-windows.csv',
 ];
 const allowed = new Set([...required, '404.html', 'LICENSE-three.txt']);
@@ -166,4 +166,44 @@ test('relative assets, anchors and replay entry points work at the repository su
     assert.ok(home.includes('data-window="' + n + '"'), 'Missing replay selector: ' + n);
     checkLink('index.html', 'player/index.html#window-' + n, files, true);
   }
+});
+
+test('the public entry points embed a compact, animated model and a reduced-motion poster', () => {
+  for (const file of ['../../README.md','../README.en.md']) {
+    const doc = text(file);
+    assert.match(doc, /assets\/showcase\/orbit\.webp/);
+    assert.match(doc, /git clone --depth 1 https:\/\/github\.com\/SUSTechWLA\/edge-agent-ros\.git/);
+    assert.match(doc, /node docs\/site-src\/inspect\.cjs 4/);
+    assert.doesNotMatch(doc, /ChaosOrderAI|localhost:8910/);
+  }
+  assert.match(text('../../README.md'), /prefers-reduced-motion: reduce/);
+  assert.match(text('../../README.md'), /^## 快速运行$/m);
+  const gif = readFileSync(new URL('../assets/showcase/orbit.webp',root));
+  assert.equal(gif.readUInt32LE(4)+8,gif.length);
+  assert.ok(gif.length < 2 * 1024 * 1024 && gif.includes(Buffer.from('ANIM')));
+  for (const [file,w,h] of [['cover.png',1280,640],['../assets/showcase/poster.png',1280,504]]) {
+    const bytes=readFileSync(new URL(file, root));
+    assert.ok(bytes.length < 1024*1024);
+    assert.equal(bytes.readUInt32BE(16),w);
+    assert.equal(bytes.readUInt32BE(20),h);
+  }
+  assert.match(text('index.html'),/og:image" content="https:\/\/sustechwla\.github\.io\/edge-agent-ros\/cover\.png/);
+});
+
+test('offline inspection distinguishes a reconciled failure, a success and a charging pause', () => {
+  function run(file,arg){
+    return spawnSync(process.execPath,[file,arg],{cwd:new URL('../site-src/',root),encoding:'utf8'});
+  }
+  for(const [id,pattern] of [['4', /FAILED +\/ +grip_lost +\/ +trigger[\s\S]+reconciled: yes/],
+                            ['5',/SUCCEEDED +\/ +verified +\/ +promoted/],
+                            ['18', /Charge interruption: 30 s/], ['216', /WINDOW 216/]]){
+    const res=run('inspect.cjs',id);
+    assert.equal(res.status,0,res.stderr);
+    assert.match(res.stdout,pattern);
+    assert.match(res.stdout,/212\/216 verified/);
+    assert.match(res.stdout,/4061 s physics/);
+  }
+  for (const invalid of ['0','217','-2','1.5','a','04']) assert.equal(run('inspect.cjs',invalid).status,2);
+  const chart=run('chart.cjs','--check');
+  assert.equal(chart.status,0,chart.stderr);
 });

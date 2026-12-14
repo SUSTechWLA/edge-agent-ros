@@ -1,12 +1,12 @@
 <div align="center">
 
-# Edge Agent ROS (`v1.1.1`)
+# Edge Agent ROS · 工程索引
 
-### Bridging Vision-Language Reasoning, Multi-Layer Semantic Costmaps, 3D Digital Twin Cockpit, and Verifiable Embodied Control on Real Robots
+[项目介绍](https://sustechwla.github.io/edge-agent-ros/)　·　[在线 Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki)　·　[文档](../README.md)　·　[研究记录](../research.md)
 
-**自然语言任务规划 · 3D URDF 数字孪生驾驶舱与人机协同 · 六层交互式 ROAM 语义图谱 · 异构底盘与 SLAM 无关适配 · 实车自主闭环就绪**
+下列工程资料保留原实验的版本和环境。部署到新的机器人时请重新核验。
 
-[**ROAM 风格交互主页**](../project-page/index.html) · [**全景架构技术分享 Deck**](../architecture/team-sharing.html) · [**边缘端首次部署与自检 QA**](Edge-First-Deployment-and-Self-Test-Guide.md) · [**系统核心架构**](Architecture-and-DSH-Harness.md) · [**六层语义地图与 ROAM 对比**](Six-Layer-Semantic-Atlas-and-ROAM.md) · [**三阶段全自主闭环**](Three-Stage-Autonomy-Closed-Loop.md) · [**异构 ROS 与 SLAM 适配**](Heterogeneous-ROS-Adapter-and-SLAM.md) · [**云端智脑自修复与直接控车**](Cloud-Frontier-Brain-and-Direct-Control.md) · [**实车上车与工程规范**](Real-Robot-Field-Bringup-and-Governance.md)
+[**历史展示页源码**](../project-page/index.html) · [**全景架构技术分享 Deck**](../architecture/team-sharing.html) · [**边缘端首次部署与自检 QA**](Edge-First-Deployment-and-Self-Test-Guide.md) · [**系统核心架构**](Architecture-and-DSH-Harness.md) · [**六层语义地图与 ROAM 对比**](Six-Layer-Semantic-Atlas-and-ROAM.md) · [**三阶段全自主闭环**](Three-Stage-Autonomy-Closed-Loop.md) · [**异构 ROS 与 SLAM 适配**](Heterogeneous-ROS-Adapter-and-SLAM.md) · [**云端智脑自修复与直接控车**](Cloud-Frontier-Brain-and-Direct-Control.md) · [**实车上车与工程规范**](Real-Robot-Field-Bringup-and-Governance.md)
 
 </div>
 
