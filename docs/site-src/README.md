@@ -25,7 +25,7 @@ node --test tests/site_contract.mjs
 
 [工作流](../../.github/workflows/project-pages.yml) 在 PR 校验实际待发布文件。主分支站点变更通过后，仅打包 docs/site。其他分支与仓库不能在该工作流中部署。若验证失败，修正后重试。若已发布版本需要回退，通过 PR 恢复前一版站点文件。历史 Wiki 资料和原 docs/project-page 保持原路径。
 
-站点从子路径提供服务，资源使用相对路径。回放可通过 `player/index.html#window-18` 定位。禁用 WebGL 时，首页显示静态模型，时间轴仍可操作。模拟电量与分时结果只供分析。
+站点从子路径提供服务，资源使用相对路径。XLeRobot 默认回放用 `player/index.html#window-9`，姿态对照用 `#xl-004-high`，原 SO-101 任务用 `#so-18`。三组视图分别读取 xle-series.json、transfer.json、telemetry.json，切勿按窗口号互换观测或任务结果。禁用 WebGL 时，首页显示静态模型，时间轴仍可操作。模拟电量与分时结果只供分析。
 
 ## 维护仓库首页
 

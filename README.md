@@ -8,8 +8,8 @@
 <p align="center"><strong>让 ROS 2 机器人听懂任务、复用技能、核验结果。</strong></p>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#xl-004-high"><strong>▶ XLeRobot 复跑</strong></a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4"><strong>72 h 回放</strong></a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9"><strong>▶ XLeRobot 回放</strong></a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4"><strong>72 h 回放</strong></a> ·
   <a href="docs/README.md">文档</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">论文</a> ·
   <a href="CONTRIBUTING.md">参与开发</a> ·

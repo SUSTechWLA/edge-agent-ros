@@ -1,6 +1,6 @@
 # SDD-119 · 同一抓放工序换机体，哪些部分可以复用？
 
-[打开 XLeRobot 配对回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#xl-004-high) · [432 行结果](../evidence/sdd119/xlerobot.csv) · [SO-101 历史回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4) · [验收规格](../specs/SDD-119-simulation-replay.md)
+[打开 XLeRobot 配对回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#xl-004-high) · [432 行结果](../evidence/sdd119/xlerobot.csv) · [SO-101 历史回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4) · [验收规格](../specs/SDD-119-simulation-replay.md)
 
 ## 结论
 

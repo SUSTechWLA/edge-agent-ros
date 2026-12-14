@@ -46,7 +46,7 @@
 <h2>确定性优先的具身自主架构</h2>
 <p>用语言理解新任务，用已验证的技能执行。每一次移动、抓放和策略更新，都留下可核对的证据。</p>
 <div class="actions">
-<a class="btn" href="player/index.html#xl-004-high"><span class="triangle"></span>XLeRobot 复跑</a>
+<a class="btn" href="player/index.html#window-9"><span class="triangle"></span>XLeRobot 回放</a>
 <a class="btn outline" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">阅读论文 <svg><use href="#external"/></svg></a>
 </div>
 </div>
@@ -75,7 +75,7 @@
 
 <section id="mission" class="block"><div class="wrap">
 <div class="eyebrow">01 &nbsp;/&nbsp; Mission replay</div>
-<div class="lead"><h2>第四次失抓之后</h2><p>216 次抓放，工件最后都放稳了，为什么只有 212 次通过核验？打开回放，对比第 4、5 次的双指接触和抬升高度。</p></div>
+<div class="lead"><h2>SO-101 的第 4 次失抓</h2><p>216 次抓放，工件最后都放稳了，为什么只有 212 次通过核验？打开回放，对比第 4、5 次的双指接触和抬升高度。</p></div>
 <div class="tape">
 <div class="tape-top"><span class="mono"><i></i> SIMULATION &nbsp; / &nbsp;72 H</span><span>同一工位 · 每窗 20 分钟</span></div>
 <div class="moments" aria-label="任务关键时刻">
@@ -106,7 +106,8 @@
 </div>
 <div class="event">
 <div aria-live="polite" aria-atomic="true"><div class="mono" id="stamp">WINDOW 004 &nbsp; / &nbsp; 216</div><h3 id="result">四次失抓，触发练习</h3><p id="reason">回执已找回。夹爪闭合时只有一指接触工件，随后仅抬高 28.69 mm。练习后，组合验证从 9/16 提升至 16/16。</p></div>
-<a id="jump" href="player/index.html#window-4">回放这一刻 <svg><use href="#arrow"/></svg></a>
+<div class="replays"><a id="jump" href="player/index.html#window-4">同条件 XLeRobot 回放 <svg><use href="#arrow"/></svg></a>
+<a id="archive" href="player/index.html#so-4">SO-101 原始记录 <svg><use href="#arrow"/></svg></a></div>
 </div>
 </div>
 <div class="note"><p>前台物理仿真共 4,061 秒，等待、学习和补能按事件计时。橙点标出 8 次充电接触中断。电量为模拟值，未测实车续航。</p><a href="mission-windows.csv" download>下载 216 行 CSV ↓</a></div>

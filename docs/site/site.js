@@ -107,6 +107,7 @@ function timeline(data) {
     one('#result').textContent=headline;
     one('#reason').textContent=reason;
     one('#jump').href='player/index.html#window-'+n;
+    one('#archive').href='player/index.html#so-'+n;
     one('#needle').setAttribute('transform','translate('+(5*n)+')');
     one('#cursor').setAttribute('cx',n*5);
     one('#cursor').setAttribute('cy',y(pct));

@@ -45,14 +45,122 @@ async function transfer(page,file,all=false){
   await page.click('#history');
   await synced(page,samples.at(-1));
 }
-async function synced(page,n){
-  await page.waitForFunction(n=>{
+async function synced(page,n,series=false){
+  await page.waitForFunction(({n,series})=>{
     const video=document.querySelector('#media video');
-    return video?.currentSrc.endsWith('/media/'+String(n).padStart(3,'0')+'.mp4') &&
+    return location.hash===(series?'#window-':'#so-')+n &&
+      video?.currentSrc.endsWith('/media/'+(series?'run-':'')+String(n).padStart(3,'0')+'.mp4') &&
       video.readyState>=2 && !video.seeking && !video.error && document.querySelector('#slate').hidden &&
       Number(document.querySelector('#number').value)===n &&
       Math.abs(video.currentTime-Number(document.querySelector('#clock').textContent))<.16;
-  },n,{timeout:15000});
+  },{n,series},{timeout:15000});
+}
+async function seriesTest(page,file,all=false){
+  const rows=JSON.parse(fs.readFileSync('docs/site-src/player/xle-series.json','utf8'));
+  async function verify(n){
+    await synced(page,n,true);
+    const row=rows[n-1];
+    assert.equal(await page.innerText('#window'),'XLeRobot　·　WINDOW '+String(n).padStart(3,'0')+' / 216');
+    assert.equal(await page.innerText('#height'),row.effects[2][2].toFixed(2));
+    assert.equal(await page.innerText('#battery'),(row.dx_m*1000).toFixed(2)+' mm');
+    assert.equal(await page.innerText('#score'),row.effects.at(-1)[3].toFixed(4)+' mm');
+    assert.equal(await page.innerText('#error'),(row.error_m*1000).toFixed(2)+' mm');
+    assert.equal(await page.innerText('#clock'),'14.30');
+    assert.equal(await page.inputValue('#slider'),String(n));
+  }
+  await verify(9);
+  assert.equal(await page.getAttribute('#series','aria-pressed'),'true');
+  assert.equal(await page.isVisible('#windows'),false);
+  assert.equal(await page.isVisible('#compare'),false);
+  assert.match(await page.innerText('#seriesNote'),/216 窗独立运行/);
+  assert.doesNotMatch(await page.innerText('main'),/电量|补能|充电|触发练习|策略晋级|72 小时调度/);
+  assert.match(await page.innerText('#stamp'),/XLeRobot/);
+  assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  await page.screenshot({path:file+'-run-009.png',fullPage:true});
+  await page.click('#prev');await verify(8);
+  await page.click('#next');await verify(9);
+  await page.focus('#slider');await page.keyboard.press('ArrowRight');await verify(10);
+  await page.locator('#slider').fill('9');await verify(9);
+  for(const camera of ['scene','front','wrist']){
+    await page.click('[data-camera='+camera+']');
+    assert.equal(await page.getAttribute('.screen','data-view'),camera);
+    await page.click('#all');
+  }
+  // Confirm all three image regions change, independently of the DOM labels.
+  // File URLs can taint video canvases, so check pixels on the same-origin site.
+  const pixels=()=>page.locator('video').evaluate(video=>{
+    const c=document.createElement('canvas');
+    c.width=144;c.height=64;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(video,0,0,c.width,c.height);
+    return [[0,0,112,64],[112,0,32,32],[112,32,32,32]].map(rect=>
+      Array.from(ctx.getImageData(...rect).data));
+  });
+  const before=page.url().startsWith(base)?await pixels():null;
+  const initial=await page.locator('#map').evaluate(c=>c.toDataURL());
+  await page.locator('#time').fill('1800');
+  await synced(page,9,true);
+  assert.equal(await page.innerText('#clock'),'1.80');
+  assert.equal(await page.innerText('#height'),'—');
+  assert.notEqual(await page.locator('#map').evaluate(c=>c.toDataURL()),initial);
+  if(before){
+    const after=await pixels();
+    for(let i=0;i<3;i++){
+      const changed=after[i].filter((v,j)=>Math.abs(v-before[i][j])>8).length;
+      assert(changed>after[i].length*.01,'No visible frame change in camera '+i);
+    }
+  }
+  await page.click('#zoom');
+  assert.equal(await page.getAttribute('#zoom','aria-pressed'),'true');
+  await page.click('#zoom');
+  await page.locator('#stops button').filter({hasText:'抓合'}).click();
+  await synced(page,9,true);
+  assert.equal(await page.innerText('#contact'),'固定指 · 活动指 · 取件台');
+  assert.equal(await page.locator('#joints .valid').count(),6);
+  await page.click('[data-run=first]');await verify(1);
+  assert(await page.isDisabled('#prev'));
+  await page.click('[data-run=last]');await verify(216);
+  assert(await page.isDisabled('#next'));
+  const maximum=metric=>rows.reduce((a,b)=>metric(a)>=metric(b)?a:b).window;
+  const peak=Math.max(...rows.map(r=>r.effects.at(-1)[3]));
+  for(const row of rows.filter(r=>r.effects.at(-1)[3]===peak)){
+    await page.click('[data-run=peak]');await verify(row.window);
+  }
+  await page.click('[data-run=offset]');await verify(maximum(r=>Math.abs(r.dx_m)));
+  // A stale media event must not swap in the archive or another trial.
+  await page.evaluate(()=>{
+    const stale=document.querySelector('video');
+    for(const id of ['history','xl','series','history','series'])document.getElementById(id).click();
+    location.hash='#window-9';
+    stale.dispatchEvent(new Event('error'));
+    stale.dispatchEvent(new Event('ended'));
+  });
+  await verify(9);
+  await page.click('#history');await synced(page,9);
+  assert.equal(await page.innerText('#trackTitle'),'72 小时调度');
+  await page.click('#series');await verify(9);
+  await page.evaluate(()=>{location.hash='#so-9'});
+  await synced(page,9);
+  assert.equal(await page.innerText('#metric2'),'末电量');
+  assert.equal(await page.isVisible('#seriesNote'),false);
+  await page.evaluate(()=>{location.hash='#window-9'});
+  await verify(9);
+  assert.equal(await page.innerText('#metric2'),'初始偏移');
+  if(all){
+    await page.locator('#time').fill('18500');
+    await synced(page,9,true);
+    await page.click('#play');
+    await synced(page,10,true);
+    await page.waitForFunction(()=>!document.querySelector('video').paused);
+    await page.click('#play');
+    if(process.argv.includes('--all-windows')){
+      for(let n=1;n<=216;n++){
+        await page.locator('#slider').fill(String(n));
+        await verify(n);
+      }
+      console.log('All 216 XLeRobot videos and corresponding observations verified');
+    }
+  }
 }
 async function exercise(page){
   const stop=async label=>{
@@ -120,7 +228,7 @@ async function exercise(page){
   await page.click('#play');
   assert.equal(await page.locator('video').evaluate(v=>v.playbackRate),4);
   assert.equal(await page.innerText('#score'),'1 / 5');
-  assert.equal(new URL(page.url()).hash,'#window-5');
+  assert.equal(new URL(page.url()).hash,'#so-5');
   await page.evaluate(()=>{
     const stale=document.querySelector('video');
     [17,0,215].forEach(i=>document.querySelector('[data-index="'+i+'"]').click());
@@ -158,7 +266,7 @@ async function fallbackTest(browser){
   assert(await p.isVisible('#slate'));
   assert.match(await p.innerText('#slate'),/定位/);
   fault='missing';
-  await p.click('[data-index="4"]');
+  await p.click('#next');
   await p.waitForFunction(()=>document.querySelector('#play').textContent.includes('重试'));
   assert(await p.isVisible('#slate'));
   await p.locator('#time').fill('1200');
@@ -166,7 +274,7 @@ async function fallbackTest(browser){
   assert.equal(await p.innerText('#height'),'—');
   fault=null;
   await p.click('#play');
-  await synced(p,5);
+  await synced(p,5,true);
   assert.equal(await p.innerText('#clock'),'1.20');
   assert.deepEqual(errors,[]);
   await p.close();
@@ -239,8 +347,10 @@ try{
  await page.click('#jump');
  await page.waitForURL('**/player/index.html#window-18');
  await page.waitForLoadState('networkidle');
- await synced(page,18);
+ await synced(page,18,true);
  await page.screenshot({path:file+'-player.png',fullPage:width<790});
+ await page.evaluate(()=>{location.hash='#window-9'});
+ await seriesTest(page,file,width===1440);
  await transfer(page,file,width===1440);
  if(width===1440){
    await page.click('[data-index="3"]');
@@ -257,7 +367,8 @@ try{
    const offline=await browser.newPage({viewport:{width:390,height:844}});
    const errors=[];
    offline.on('pageerror',e=>errors.push(e.message));
-   await offline.goto(pathToFileURL(path.resolve('docs/site/player/index.html')).href+'#window-4');
+   await offline.goto(pathToFileURL(path.resolve('docs/site/player/index.html')).href);
+   await seriesTest(offline,'.ci-results/showcase/local');
    await transfer(offline,'.ci-results/showcase/local',true);
    await offline.click('[data-index="3"]');
    await exercise(offline);
