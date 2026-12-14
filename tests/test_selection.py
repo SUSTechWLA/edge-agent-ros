@@ -312,6 +312,8 @@ RULES = [
     (("tests/console_acceptance.py",), ("console-missions",)),
     (("tests/system/clock_reset_acceptance.py",), ("clock-reset",)),
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
+    # The separate Project Pages workflow exercises the public, read-only site.
+    (("tests/site_contract.mjs", ".github/workflows/project-pages.yml"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
       "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
       ".github/rulesets/*.json"), (R,)),
@@ -363,6 +365,12 @@ class TestSelection(unittest.TestCase):
         self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/system/sdd090_native_intents.py"])[0]))
         self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/fixtures/sdd090-route-questions.json"])[0]))
         self.assertTrue({"planner", "core", "board"} <= set(selection(["tests/fixtures/sdd090-navigation-admission.json"])[0]))
+
+    def test_project_pages_do_not_require_robot_fixtures(self):
+        for path in ("docs/site/index.html","docs/site/player/index.html","docs/site/mission-windows.csv",
+                     "tests/site_contract.mjs",".github/workflows/project-pages.yml"):
+            self.assertEqual(selection([path])[0], [R])
+        self.assertEqual(selection([".github/workflows/ci.yml"])[0], list(STAGES))
 
     def test_site_sensor_start_selects_board_and_monitor_consumers(self):
         self.assertIn("board", selection(["scripts/robot.sh"])[0])
