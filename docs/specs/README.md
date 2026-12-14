@@ -73,6 +73,7 @@
 | [SDD-096](SDD-096-multi-model-collaboration-evaluation-plugin.md) | 多模型协作评测指标插件：事前故障分层、配对证据归因与离线介入策略复算 |
 | [SDD-117](SDD-117-project-site.md) | 公开项目站与三维仿真任务回放 |
 | [SDD-097](SDD-097-nav2-roam-readonly-planner-fusion-and-ackermann-validation.md) | 第一阶段 Nav2 与 ROAM 只读规划融合及阿克曼异构底盘验证 |
+| [SDD-100](SDD-100-staged-skill-consolidation-and-site-overlays.md) | 阶段化可挂起技能、轨迹自动固化与冻结核站点覆盖层 |
 
 ## 已合并与清理的过渡规格映射（28 份）
 

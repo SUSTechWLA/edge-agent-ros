@@ -157,6 +157,7 @@ def run(args, selected, reasons):
                              test("test_navigation_planner.py","-v"),test("test_local_preview.py","-v"),test("test_navigation_physical.py","-v"),
                              test("test_feedback_planner.py","-v"), test("test_feedback_admission.py","-v"),
                              test("test_skill_workflows.py","-v"),
+                             [PY,"-m","unittest","discover","-s","tests","-p","test_sdd100_*.py","-v"],
                              test("test_sdd090_offline_field_autonomy.py","-v"),
                              test("test_sdd097_nav2_roam_fusion.py","-v"),
                              test("test_outdoor_semantic_scene_navigation.py","-v"),

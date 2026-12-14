@@ -97,7 +97,7 @@ class SessionProvider:
                     if context.get("notes"):
                         raise EvidenceError("session.source_unavailable","任务来源暂不可读，无法确认该会话。",503)
                     raise EvidenceError("session.not_found","没有找到该任务或调用链的公开记录。",404)
-                document = project(context,sanitized(events),coverage)
+                document = project(context, sanitized(events), coverage, include_outcome=self.version == "1.1")
                 remaining(started+DEADLINE)
                 result = {**metadata,"document":document}
                 if len(encoded(result))>MAX_RESPONSE:

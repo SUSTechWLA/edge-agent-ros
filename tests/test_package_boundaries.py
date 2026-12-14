@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_ROOTS = {"calibration", "collab_eval", "evidence", "exploration", "frontier_harness", "model_provider",
-                "navigation", "ros_adapter", "scene", "sessions_plugin", "task_recorder"}
+                "navigation", "ros_adapter", "scene", "sessions_plugin", "skill_consolidator", "task_recorder"}
 GROUPS = {"examples", "perception", "plugins"}
 LAYERS = {"agent", "console", "edge_contracts", "analysis"}
 SHARED_CODECS = {"perception.spatial_facts", "perception.rgbd", "ros_adapter.contract"}
@@ -192,6 +192,9 @@ class PackageBoundaries(unittest.TestCase):
             ("console/server", "from collab_eval import service"),
             ("collab_eval", "from console.server import history"),
             ("edge_contracts", "from collab_eval import store"),
+            ("edge_contracts", "from skill_consolidator import consolidator"),
+            ("agent", "from skill_consolidator import consolidator"),
+            ("skill_consolidator", "from console.server import history"),
         ]:
             with self.subTest(source=source):
                 self.assertTrue(violations(Path(directory, "fixture.py"), source))
