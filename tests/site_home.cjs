@@ -1,4 +1,4 @@
-// SDD-122–123. Run from the repository root with Playwright. Pass --live after deployment.
+// SDD-122–124. Run from the repository root with Playwright. Pass --live after deployment.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -28,7 +28,14 @@ async function verify(browser,width,height,fallback) {
   },fallback);
   await page.goto(base+(fallback?'?stage=unknown':'?stage=detour'),{waitUntil:'networkidle'});
   assert.deepEqual(errors,[]);
-  assert.equal(await page.getAttribute('#top .btn:first-child','href'),'player/index.html#continuous');
+  // These deep links must work without the model renderer or JS navigation.
+  const replay='player/index.html#perception';
+  assert.equal(await page.getAttribute('#top .btn:first-child','href'),replay);
+  assert.equal(await page.getAttribute('#top .btn.outline','href'),replay+'-reuse');
+  assert.deepEqual(await page.locator('#top .flow a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
+    ['plan','detour','touch','resume','skill','reuse'].map(id=>replay+'-'+id));
+  assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*XLeRobot.*连续仿真/);
+  assert.equal(await page.locator('#research a[href="player/index.html#continuous"]').count(),1);
   assert.equal(await page.inputValue('#scrub'),fallback?'1':'3');
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
@@ -60,7 +67,7 @@ async function verify(browser,width,height,fallback) {
     await el.evaluate(element=>element.scrollIntoView({behavior:'instant',block:'center'}));
     await el.screenshot({path:file+suffix+'.png',style:'header,.skip{visibility:hidden!important}'});
   };
-  await page.click('[data-step="2"]');
+  await page.click('[data-stage="detour"]');
   assert.equal(await page.inputValue('#scrub'),'3');
   await sectionShot('.tape','-detour');
   const original = await page.locator('#route').evaluate(c=>c.toDataURL());

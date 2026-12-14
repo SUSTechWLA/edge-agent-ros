@@ -1,4 +1,5 @@
 @import "./continuous.css";
+@import "./perception.css";
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#68efd2;--line:#25404a;--muted:#9db6c1;--warm:#ffb27e;--mono:ui-monospace,Consolas,monospace}
 body{margin:0;color:#eef7fa;background:radial-gradient(ellipse at 18% 0,#0b2730,transparent 58%),#061116;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}

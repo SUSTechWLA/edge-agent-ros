@@ -1,0 +1,41 @@
+{
+  "schema": "edge.xle.eyes.v1",
+  "mujoco": "3.17.0",
+  "ffmpeg": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "video_sha256": "b11307f544dcb11bb7b44812a31536536bf378b7f03e929c136e5cb6d94d63e0",
+  "source_sha256": {
+    "world.xml": "96638243903c261de14604918cda70358c2441d14840cb0ecac238cd00e6c55b",
+    "frames.npz": "820f78d63e93586952363b7735ced1ec61777f329f53f79d74bcc6b6d780ca74",
+    "sdd124_video.py": "ba24e4a1ab52cc0534e8ffa95fa6c7e29931b1f3ab02b192dde3628636329791",
+    "sdd123_render.py": "d47f40244532b9ec5a7d819c4c7c5527971d6e86483fa4097fa375c248c5bae0"
+  },
+  "decoded_manifest_sha256": "10a63c0ebd0d23e6a497445fab71ee64b678f015470469b655c9aaba247e745a",
+  "frames": 2326,
+  "fps": 10,
+  "dimensions": [
+    960,
+    540
+  ],
+  "tiles_xywh": {
+    "front": [
+      0,
+      0,
+      720,
+      540
+    ],
+    "observer": [
+      720,
+      0,
+      240,
+      270
+    ],
+    "wrist": [
+      720,
+      270,
+      240,
+      270
+    ]
+  },
+  "camera_gain": 2.45,
+  "las_group_visible": true
+}

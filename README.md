@@ -23,14 +23,17 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous">▶ XLeRobot 四站连续仿真</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">▶ XLeRobot 点云回放</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse">跳到第二单</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/#learning">查看跨站复核</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
+在自采外场 RGB 点云（LAS）上，跟随同一台 XLeRobot 回看约 4 分钟的连续仿真。首单由本地模型规划，机器人遇阻绕行、提前碰到工件就撤回重试。四站交付后，它把到站复查保存为技能。第二单回访两站，只查不抓，无需再调用模型。
+
 ## 快速运行
 
-用 Node.js 22+ 在本地查看一次失抓，无需安装 ROS、下载模型或连接机器人。
+用 Node.js 22+ 查看另一组实验中的失抓记录，无需安装 ROS、下载模型或连接机器人。
 
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git

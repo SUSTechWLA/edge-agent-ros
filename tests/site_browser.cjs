@@ -284,9 +284,9 @@ async function fallbackTest(browser){
 async function longMission(page,file,all){
   const job=JSON.parse(fs.readFileSync('docs/evidence/sdd122/mission.json','utf8'));
   assert.equal(await page.textContent('#order'),job.order);
-  assert.equal(await page.locator('[data-step]').count(),10);
+  assert.equal(await page.locator('#chapters [data-step]').count(),10);
   assert.equal(await page.locator('#history').count(),0);
-  const select=async id=>page.click('[data-step='+id+']');
+  const select=async id=>page.click('#chapters [data-step='+id+']');
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false,page.url());
   async function clip(id){
     await page.waitForFunction(run=>{
@@ -395,6 +395,8 @@ async function longMission(page,file,all){
       if(!online&&!local)await page.route('**/*',r=>r.request().url().startsWith(base)?serve(r):r.abort());
       const url=local?pathToFileURL(path.resolve('docs/site/player/index.html')).href:base+'player/index.html';
       await page.goto(url+'#window-9',{timeout:45000});
+      await page.waitForFunction(()=>location.hash==='#perception');
+      await page.click('#world');
       await page.waitForFunction(()=>location.hash==='#continuous');
       await continuousTest(page,file,width===1440);
       await page.waitForFunction(()=>location.hash==='#mission-start');

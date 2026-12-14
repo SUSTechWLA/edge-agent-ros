@@ -26,9 +26,25 @@ const renderer=esbuild.buildSync({...opts,entryPoints:['rover.js'],format:'iife'
 const site=path.resolve(__dirname,'../../site');
 fs.writeFileSync(path.join(site,'robot.js'),'/*! Three.js MIT, see LICENSE-three.txt */\n'+renderer);
 fs.writeFileSync(path.join(site,'LICENSE-three.txt'),license);
-const html=read('player.html').replace('STYLE_HERE',()=>css)
+const field=input('../../evidence/sdd124/mission.json');
+const session=JSON.parse(field);
+const eyes=JSON.parse(input('../../evidence/sdd124/eyes.json'));
+const meta=JSON.parse(input('../../evidence/sdd124/cloud.json'));
+const bin=fs.readFileSync(path.resolve(__dirname,'../../evidence/sdd124/cloud.bin'));
+const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+assert.equal(session.schema,'edge.xle.perception.v1');
+assert.equal(session.samples.length,eyes.frames);
+assert.equal(session.perception.length,eyes.frames);
+assert.equal(hash(fs.readFileSync(path.join(site,'player/media/eyes.mp4'))),eyes.video_sha256);
+assert.equal(hash(bin),meta.sha256);
+assert.equal(bin.length,meta.count*9);
+assert.ok(!field.replaceAll('<memory>','').includes('<'),'no HTML allowed in raw session');
+const view=esbuild.buildSync({...opts,entryPoints:['cloud-view.js'],format:'iife',globalName:'Survey'}).outputFiles[0].text;
+const bundle='/*! Three.js MIT, see LICENSE-three.txt */\n'+view+'\nSurvey.meta='+JSON.stringify(meta)+';\nSurvey.base64="'+bin.toString('base64')+'";\n';
+fs.writeFileSync(path.join(site,'player/field.js'),bundle);
+const html=read('player.html').replace('SESSION_HERE',()=>field).replace('STYLE_HERE',()=>css)
   .replace('JS_HERE',()=>script.replace(/<\/script/gi,'<\\/script'))+'\n<!-- '+license+' -->\n';
-assert.equal((html.match(/<\/script>/g)||[]).length,1);
+assert.equal((html.match(/<\/script>/g)||[]).length,2);
 const out=path.resolve(__dirname,'../../site/player');
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,'index.html'),html);
