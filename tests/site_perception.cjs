@@ -84,6 +84,26 @@ async function drag(page,locator,from,to){
   await page.mouse.up();
 }
 
+async function lastFrame(page){
+  // Force the media clock past the last frame in a single task, before the
+  // next animation frame. A 229.0 s container has its last sample at 228.9 s.
+  const last=run.samples.length-1;
+  await page.locator('#rgbSeek').fill(String(last-3));
+  await synced(page,last-3);
+  await page.evaluate(selector=>{
+    document.querySelector('#rgbPlay').click();
+    const v=document.querySelector(selector);
+    v.currentTime=v.duration;
+  },video);
+  await synced(page,last);
+  assert.equal(new URL(page.url()).hash,'#perception-v2@'+last);
+  await page.click('#rgbPlay');
+  await page.waitForFunction(()=>+document.querySelector('#rgbSeek').value<20);
+  await page.click('#rgbPlay');
+  await page.locator('#rgbSeek').fill('0');
+  await synced(page,0);
+}
+
 async function playBothOrders(page){
   await page.locator('#rgbSeek').fill('0');
   await synced(page,0);
@@ -387,6 +407,7 @@ async function verify(browser,width,height,hash,fallback=false){
     await page.click('#rgbDownload');
     const bytes=fs.readFileSync(await (await download).path(),'utf8');
     assert(bytes===source,'Downloaded mission must preserve source bytes');
+    await lastFrame(page);
     if(all)await playBothOrders(page);
   }
   // Only the active recording should keep a video element.

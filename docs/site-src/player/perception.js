@@ -299,8 +299,10 @@ export function perception(clear){
       lastTick=now;
     }else position=video.currentTime*10;
     const n=Math.min(last,Math.floor(position+1e-5));
+    // The container ends one sample interval after the last frame.
+    // Seek even if the final animation callback comes before "ended".
+    if(n===last){jump(last);return}
     if(n!==cursor)read(n);
-    if(n===last){pause();link('-v2@'+last);return}
     raf=requestAnimationFrame(tick);
   }
   function start(){
@@ -356,7 +358,7 @@ export function perception(clear){
     const on=(event,cb)=>v.addEventListener(event,()=>{if(v===video)cb()});
     on('loadedmetadata',locate);on('seeked',ready);on('loadeddata',ready);on('canplay',ready);
     on('error',unavailable);
-    on('ended',()=>{if(playing&&!pending&&!failed&&v.ended){read(last);pause();link('-v2@'+last)}});
+    on('ended',()=>{if(playing&&!pending&&!failed&&v.ended)jump(last)});
     v.src='media/survey-126.mp4';
   }
   function jump(n,suffix='-v2@'+n){
