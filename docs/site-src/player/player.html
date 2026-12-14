@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05121b">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'">
+<link rel="icon" href="data:,">
+<title>72 小时任务回放 · Edge Agent ROS</title>
+<style>STYLE_HERE</style>
+</head>
+<body>
+<a href="#slider" class="skip">跳至回放时间轴</a>
+<main>
+<header>
+  <div class="brand"><i></i>Edge Agent <b>ROS</b></div>
+  <h1><span aria-hidden="true"></span>72 小时任务回放</h1>
+  <a class="back" href="../index.html"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>返回首页</a>
+</header>
+<section class="scene" aria-label="当前窗口与概念模型">
+  <article class="panel" aria-label="窗口解读">
+    <div id="label" class="eyebrow">WINDOW 004 / 216</div>
+    <div id="stories"></div>
+    <dl class="stats">
+      <div><dt>窗口末电量</dt><dd><span id="power"></span><em> %</em></dd></div>
+      <div><dt>累计成功 / 抓放</dt><dd><span id="done"></span></dd></div>
+      <div><dt>累计移动</dt><dd><span id="meters"></span><em> m</em></dd></div>
+    </dl>
+    <div id="status"></div>
+  </article>
+  <figure id="stage" aria-label="轮臂概念模型">
+    <div id="visual">
+      <img id="poster" alt="轮式底盘、相机与夹爪的三维概念图" width="1152" height="720">
+      <canvas tabindex="0" aria-label="轮臂概念模型。方向键旋转，加减号缩放，Home 键复位" aria-describedby="hints" hidden></canvas>
+    </div>
+    <div class="tools" role="group" aria-label="视图控制">
+      <button type="button" id="focus" aria-pressed="false">放大</button>
+      <button type="button" id="spin" aria-pressed="false" aria-label="旋转模型，自动连续转动" class="only3d">旋转</button>
+      <button type="button" id="expand" aria-pressed="false" aria-label="分解结构" class="only3d">分解</button>
+      <button type="button" id="wire" aria-pressed="false" aria-label="线框显示" class="only3d">线框</button>
+      <button type="button" id="top" class="only3d">俯视</button>
+      <button type="button" id="home" class="only3d">复位</button>
+    </div>
+    <figcaption id="hints">概念模型 · 姿态示意</figcaption>
+  </figure>
+</section>
+<section class="tape" aria-label="仿真时钟与事件">
+  <div class="line">
+    <div class="controls">
+      <button type="button" id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2L17 10 4 18Z"/></svg><span>播放</span></button>
+      <button type="button" id="prev" title="上个窗口" aria-label="上个窗口"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h2v14H4zm12 0v14L6 10z"/></svg></button>
+      <button type="button" id="next" title="下个窗口" aria-label="下个窗口"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 3h2v14h-2zM4 3v14l10-7z"/></svg></button>
+      <span class="stamp"><span id="time">01:20</span><span aria-label="共 72 小时"> / 72:00</span></span>
+      <select id="speed" aria-label="播放速度" title="播放速度"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+    </div>
+    <nav aria-label="关键窗口">
+      <button type="button" data-index="0">失抓</button>
+      <button type="button" data-index="3">练习</button>
+      <button type="button" data-index="4">换版</button>
+      <button type="button" data-index="17">中断</button>
+      <button type="button" data-index="215">结束</button>
+      <select id="events" aria-label="按事件跳转" title="按事件跳转"><option value="">事件</option></select>
+    </nav>
+  </div>
+  <div id="rail">
+    <svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <input id="slider" aria-label="选择工序窗口" aria-describedby="legend" type="range" min="1" max="216" value="4">
+    <span id="tip" hidden></span>
+  </div>
+  <div id="hours" aria-hidden="true"><span>00 h</span><span>12 h</span><span>24 h</span><span>36 h</span><span>48 h</span><span>60 h</span><span>72 h</span></div>
+</section>
+<footer>
+  <div id="legend"><i></i>模拟电量　<b></b>充电中断<span>　·　底部色带表示抓放成败</span></div>
+  <span>72 h 调度　·　4,061 s 物理仿真</span>
+  <button type="button" id="inspect" aria-haspopup="dialog">窗口详情 ↗</button>
+</footer>
+<p id="announce" role="status" aria-live="polite" aria-atomic="true" class="sr"></p>
+<dialog aria-labelledby="sheet-title">
+  <div class="line"><h2 id="sheet-title">窗口详情</h2><button id="dismiss" type="button" autofocus>关闭</button></div>
+  <dl id="facts"></dl>
+  <p>每个调度窗口 20 分钟。物理仿真仅在移动、补料、抓放和回位时推进。充电、等待和学习另行计时。电量为模拟值。</p>
+  <p>同一外场工位，外部补料。轮臂与点阵仅作示意。夹爪中的工件表示该窗口抓放成功，模型姿态不代表实际关节轨迹。</p>
+</dialog>
+<noscript>浏览器未启用 JavaScript。请启用后打开本地回放。216 次抓放中 212 次成功，仿真调度 72 小时。</noscript>
+</main>
+<script type="application/json" id="records">DATA_HERE</script>
+<script>JS_HERE</script>
+</body>
+</html>
