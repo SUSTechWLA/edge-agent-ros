@@ -222,6 +222,79 @@ class TopologicalPatrolTest(unittest.TestCase):
         self.assertEqual(quad_res["state"], "resolved")
         self.assertEqual(quad_res["winding"], "clockwise")
 
+    def test_ac6_open_arc_and_double_loop_are_not_one_loop(self):
+        # SDD-066 AC-6: the winding certificate is defined only on closed walks and "one loop" means |w| == 1.
+        nodes = {f"n{k}": [10.0 * math.cos(math.radians(20 * k)), 10.0 * math.sin(math.radians(20 * k))] for k in range(17)}
+        ids = [f"n{k}" for k in range(17)]  # open 320 deg arc, endpoints 6.84 m apart
+        edges = [{"from": ids[i], "to": ids[i + 1], "surface": "paved", "width_m": 3.0} for i in range(16)]
+        open_arc = verify_topological_plan(
+            {"ordered_nodes": ids},
+            walk_graph={"nodes": nodes, "edges": edges, "bidirectional": True},
+            target_structure={"id": "b", "center": [0.0, 0.0]},
+        )
+        self.assertFalse(open_arc["admitted"])
+        self.assertEqual(open_arc["reason"], "loop_not_closed")
+
+        ring_nodes = {f"m{k}": [10.0 * math.cos(math.radians(30 * k)), 10.0 * math.sin(math.radians(30 * k))] for k in range(12)}
+        ring_edges = [{"from": f"m{k}", "to": f"m{(k + 1) % 12}", "surface": "paved", "width_m": 3.0} for k in range(12)]
+        ring_graph = {"nodes": ring_nodes, "edges": ring_edges, "bidirectional": True}
+        double = verify_topological_plan(
+            {"ordered_nodes": [f"m{k % 12}" for k in range(25)]},
+            walk_graph=ring_graph,
+            target_structure={"id": "b", "center": [0.0, 0.0]},
+        )
+        self.assertFalse(double["admitted"])
+        self.assertEqual(double["reason"], "loop_winds_more_than_once")
+
+        single = verify_topological_plan(
+            {"ordered_nodes": [f"m{k % 12}" for k in range(13)]},
+            walk_graph=ring_graph,
+            target_structure={"id": "b", "center": [0.0, 0.0]},
+        )
+        self.assertTrue(single["admitted"])
+        self.assertAlmostEqual(abs(single["winding_deg"]), 360.0, places=1)
+        self.assertAlmostEqual(single["route_winding_deg"], single["winding_deg"], places=1)
+
+    def test_ac7_net_winding_one_is_not_enough_for_one_simple_loop(self):
+        # SDD-066 AC-7: net winding +360 deg can hide extra traversals or a self-intersecting ring.
+        target = {"id": "b", "center": [0.0, 0.0]}
+        sq = {"s0": [-10.0, -10.0], "s1": [10.0, -10.0], "s2": [10.0, 10.0], "s3": [-10.0, 10.0]}
+        sq_graph = {
+            "nodes": sq,
+            "edges": [{"from": f"s{k}", "to": f"s{(k + 1) % 4}", "surface": "paved", "width_m": 3.0} for k in range(4)],
+            "bidirectional": True,
+        }
+        # forward twice, then backward once: ring and full-route net turn are both +360 deg
+        fwd2_back1 = [f"s{k % 4}" for k in range(9)] + ["s3", "s2", "s1", "s0"]
+        rej = verify_topological_plan({"ordered_nodes": fwd2_back1}, walk_graph=sq_graph, target_structure=target)
+        self.assertFalse(rej["admitted"])
+        self.assertEqual(rej["reason"], "loop_repeats_ring_edges")
+        self.assertAlmostEqual(rej["route_winding_deg"], 360.0, places=1)
+
+        # four distinct nodes forming a self-intersecting quadrilateral: +360 deg, signed area +80 m^2
+        bow = {"q0": [-12.0, -12.0], "q1": [-12.0, -8.0], "q2": [-4.0, -12.0], "q3": [8.0, 12.0]}
+        bow_graph = {
+            "nodes": bow,
+            "edges": [{"from": f"q{k}", "to": f"q{(k + 1) % 4}", "surface": "paved", "width_m": 3.0} for k in range(4)],
+            "bidirectional": True,
+        }
+        metrics = compute_winding_metrics([bow[n] for n in ("q0", "q1", "q2", "q3", "q0")], [0.0, 0.0])
+        self.assertAlmostEqual(metrics["winding_deg"], 360.0, places=1)
+        self.assertGreater(metrics["signed_area_m2"], 40.0)
+        rej_bow = verify_topological_plan(
+            {"ordered_nodes": ["q0", "q1", "q2", "q3", "q0"]}, walk_graph=bow_graph, target_structure=target,
+        )
+        self.assertFalse(rej_bow["admitted"])
+        self.assertEqual(rej_bow["reason"], "loop_self_intersecting")
+
+        # control: the same square walked exactly once is admitted and its dispatched stops are re-certified
+        ok = verify_topological_plan(
+            {"ordered_nodes": ["s0", "s1", "s2", "s3", "s0"]}, walk_graph=sq_graph, target_structure=target,
+        )
+        self.assertTrue(ok["admitted"])
+        self.assertEqual(ok["loop_certificate"], "closed_simple_single_loop.v2")
+        self.assertAlmostEqual(ok["dispatched_winding_deg"], 360.0, places=1)
+
     def test_ac2_planner_routing_and_survey_session_with_mock_llm_provider(self):
         tool = json.loads((ROOT / "scene/campus_large/navigation/tools/navigate-survey-place.json").read_bytes())
         self.assertEqual(tool["version"], "6.2")
