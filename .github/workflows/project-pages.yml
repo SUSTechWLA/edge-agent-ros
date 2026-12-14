@@ -14,6 +14,7 @@ on:
       - 'docs/site-src/player/timeline.js'
       - 'docs/site-src/player/xlerobot.json'
       - 'docs/LICENSE.md'
+      - 'docs/Apache-2.0.txt'
       - 'src/*/package.xml'
       - 'tests/site_contract.mjs'
       - '.github/workflows/project-pages.yml'
@@ -48,6 +49,7 @@ jobs:
             /docs/site-src/player/xlerobot.json
             /docs/assets/showcase/
             /docs/LICENSE.md
+            /docs/Apache-2.0.txt
             /src/*/package.xml
             /docs/README.en.md
             /README.md

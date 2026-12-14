@@ -1,8 +1,32 @@
-[![Edge Agent ROS · XLeRobot dual-arm viewer](assets/showcase/orbit.webp)](https://sustechwla.github.io/edge-agent-ros/)
+<h1 align="center">Edge Agent ROS</h1>
 
-**Edge Agent ROS translates language into ROS 2 tasks, reuses verified skills and checks outcomes against sensor evidence.**
+<p align="center">Turn natural language into ROS 2 tasks, reuse skills and verify results with sensor data.</p>
 
-[XLeRobot trials](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9) · [72 h replay](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4) · [English setup guide](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Edge-First-Deployment-and-Self-Test-Guide-EN) · [Research summary](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement) · [中文](../README.md)
+<p align="center">
+  <a href="#inspect-a-failed-grasp">Quick start</a> ·
+  <a href="README.md">Docs</a> ·
+  <a href="community.md"><strong>Contribute</strong></a> ·
+  <a href="licensing.md#english"><strong>Licensing</strong></a> ·
+  <a href="../README.md">中文</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE.md">Core · AGPL-3.0-only</a> ·
+  <a href="Apache-2.0.txt">Interfaces · Apache-2.0</a>
+</p>
+
+<a href="https://sustechwla.github.io/edge-agent-ros/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/poster.png">
+    <img width="100%" src="assets/showcase/orbit.webp" alt="Edge Agent ROS · Open the interactive XLeRobot viewer">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9">▶ XLeRobot trials</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4">72 h simulation replay</a> ·
+  <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
+</p>
 
 ## Inspect a failed grasp
 
@@ -26,6 +50,14 @@ This single-station simulation covered 72 scheduled hours with 4,061 seconds of 
 
 Use Docker with Linux containers and Compose v2. The stack runs ROS 2 Jazzy and Gazebo Harmonic. From the repository root run `sh scripts/deploy.sh sim up` on Linux or `.\scripts\start.ps1` in PowerShell. Open `http://127.0.0.1:8765/` and try `去庭院巡检` (inspect the courtyard). Check the activity log, then stop this stack with `docker compose stop`.
 
-[Engineering handbook](handbook.md) · [Contributing](../CONTRIBUTING.md) · [Report a problem](https://github.com/SUSTechWLA/edge-agent-ros/issues/new/choose)
+[English setup guide](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Edge-First-Deployment-and-Self-Test-Guide-EN) · [Engineering handbook](handbook.md)
 
-Core software uses [AGPL-3.0-only](LICENSE.md). Public contracts use [Apache-2.0](Apache-2.0.txt). See [scope](licensing.md#english) and [how to contribute](community.md#english).
+## Contribute
+
+Pick a [starter task](community.md#english), [build a plugin](plugin-development.md) or [report a reproducible problem](https://github.com/SUSTechWLA/edge-agent-ros/issues/new/choose). Before opening a PR, read the [contribution guide](../CONTRIBUTING.md).
+
+[Roadmap](community.md) · [Contributors](https://github.com/SUSTechWLA/edge-agent-ros/graphs/contributors)
+
+## Software licensing
+
+Commercial use is permitted under the applicable terms. The core and official plugins use [AGPL-3.0-only](LICENSE.md). The public contracts in `edge_contracts/` and `src/edge_interfaces/` use [Apache-2.0](Apache-2.0.txt). See [source obligations and third-party notices](licensing.md#english).
