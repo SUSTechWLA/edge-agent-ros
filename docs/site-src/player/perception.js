@@ -1,4 +1,5 @@
 // All views are derived from the same recorded 100 ms sample. No remote player or control service.
+import {selectMode} from './timeline.js';
 const $=id=>document.getElementById(id);
 const el=key=>$('rgb'+key);
 const asFrame=t=>Math.round(t*10);
@@ -157,6 +158,7 @@ export function perception(clear){
     el('Title').textContent=event.title;
     el('Title').dataset.status=event.status;
     el('Note').textContent=event.note;
+    el('Context').textContent=event.id==='repair'||event.id==='touch'?'触碰后撤回、重拍、重试':'两张工单 · 同一时间轴';
     el('Job').textContent=repeat?'追加工单':'用户工单';
     el('Order').textContent=repeat?d.followup:proposal.order;
     el('Clock').textContent=clock(cursor)+'.'+cursor%10;
@@ -281,7 +283,7 @@ export function perception(clear){
     clear();
     const mount=root.hidden;
     root.hidden=false;
-    for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',b.id==='explore');
+    selectMode('explore');
     if(mount){load();survey()}
     const e=events.find(e=>hash==='#perception-'+e.id);
     const n=Number(hash.match(/^#perception@(\d+)$/)?.[1]);

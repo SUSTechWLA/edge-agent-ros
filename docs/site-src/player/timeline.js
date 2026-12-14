@@ -125,11 +125,20 @@ export function drawPlacement(canvas, values, idx, peaks){
 }
 
 
+// A single mode owns the controls, clock and media, even on a cold deep link.
+export function selectMode(id){
+  for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',String(b.id===id));
+}
+
 export function linkTarget(hash){
+  // The old unqualified practice bookmark opens the comparable retry in the live
+  // timeline. Explicit run IDs always retain the original isolated experiment.
+  if(hash==='#mission-practice')return {mode:'perception',hash:'#perception-repair'};
+  if(!hash||/^#(?:perception(?:[-@].*)?|(?:window|so)-\d+)$/.test(hash))return {mode:'perception',hash};
   const run=hash.match(/^#run-([1-9]\d{0,2})$/);
   if(run && +run[1]<=216)return {mode:'series',index:+run[1]-1};
   if(/^#xl-(004|005|018|216)-(low|high)$/.test(hash))return {mode:'xl',key:hash.slice(1)};
-  const stage=hash.match(/^#mission-([a-z]+)(?:\/([a-z0-9-]+))?$/);
+  const stage=hash.match(/^#(?:experiment|mission)-([a-z]+)(?:\/([a-z0-9-]+))?$/);
   if(stage)return {mode:'mission',key:stage[1],id:stage[2]??null};
   const position=hash.match(/^#continuous@(\d{1,7})$/);
   const chapter=hash.match(/^#continuous-([\w.-]+)$/);

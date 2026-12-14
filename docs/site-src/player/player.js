@@ -6,7 +6,7 @@ import {perception} from './perception.js';
 import {continuous} from './continuous.js';
 let world=station;
 import {mission,clips} from './mission.js';
-import {motion,terrain,linkTarget,drawPlacement} from './timeline.js';
+import {motion,terrain,linkTarget,drawPlacement,selectMode} from './timeline.js';
 
 const $ = id => document.getElementById(id);
 const sources={series,xl:transfers,mission:Object.values(clips)};
@@ -24,8 +24,8 @@ let mode,rows;
 const legacy=location.hash.match(/^#(?:window|so)-(\d+)$/);
 const fallback=legacy&&series[+legacy[1]-1]?+legacy[1]-1:8;
 function readLink(){
-  if(!location.hash || /^#(?:perception(?:[-@].*)?|(?:window|so)-\d+)$/.test(location.hash))return sensory.open(location.hash);
   const target=linkTarget(location.hash);
+  if(target.mode==='perception')return sensory.open(target.hash);
   if(target.mode==='world')return live.open(target);
   if(target.mode==='mission')return review.open(target.key,target.id);
   if(target.mode==='series')return openWindow(target.index,false,null,'series');
@@ -81,7 +81,7 @@ function switchMode(next){
   mode=next;
   rows=sources[mode];
   const pair=mode==='xl', task=mode==='mission';
-  for(const id of Object.keys(sources))$(id).setAttribute('aria-pressed',id===mode);
+  selectMode(mode);
   $('archive').hidden=task;
   $('historyTrack').hidden=mode!=='series';
   $('historyTrack').classList.toggle('series',mode==='series');

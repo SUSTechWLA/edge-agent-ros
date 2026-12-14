@@ -1,5 +1,6 @@
 import {task,clips,payload} from './payload.js';
 import {route,drawField} from './survey.js';
+import {selectMode} from './timeline.js';
 export {clips};
 const $=id=>document.getElementById(id);
 const {stages,plan,summary,records,transfers}=task;
@@ -39,6 +40,12 @@ function proofs(step){
     guard:plan.find(p=>p.id===step.id).guard,result:step.status},null,2));
   block.append(item);
   if(!step.run_ids.length)return;
+  if(step.id==='practice'){
+    // The visible run picker also owns the receipt. Never substitute another run's film.
+    block.prepend(element('b','阶段结果 · 筛选候选净空'));
+    block.append(element('b','单次结果 · '+step.run_id),element('pre',JSON.stringify(records[step.run_id],null,2)));
+    return;
+  }
   const select=element('select'),detail=element('pre');
   select.setAttribute('aria-label','原始试验记录');
   for(const id of step.run_ids)select.add(new Option((failureList.has(id)?'待复核 · ':'')+id,id));
@@ -123,7 +130,29 @@ export function mission(player) {
     const s=stages[i],k=s.id;
     const report=k==='report', resume=k==='resume', transfer=k==='transfer';
     selected=variant||s.run_id;
-    video=milestones.has(k)||transfer&&!!variant;
+    const practice=k==='practice', recordOnly=practice&&!clips[selected];
+    video=!recordOnly&&(milestones.has(k)||transfer&&!!variant);
+    $('practicePicker').hidden=!practice;
+    $('flow').hidden=recordOnly;
+    if(practice){
+      const picker=$('practiceRun');
+      picker.replaceChildren(...s.run_ids.map((id,n)=>{
+        const row=records[id];
+        return new Option('第 '+(n+1)+' 次 · '+row.clearance_m*1000+' mm · '+(row.success?'通过':'未通过')+(clips[id]?' ▶':''),id);
+      }));
+      picker.value=selected;
+      picker.onchange=()=>show(i,false,picker.value);
+      $('practiceStatus').textContent=selected+' · '+(recordOnly?'本次未收录影像':'本次影像');
+      $('practiceResult').hidden=!recordOnly;
+      if(recordOnly){
+        const row=records[selected];
+        const contact=(row.approach_contact?'提前接触':'未提前接触')+'，闭爪接触 '+row.grip_contacts+' / 2 指';
+        const result=row.success?'落位偏差 '+row.position_error_mm.toFixed(2)+' mm':row.reason==='grip_lost'?'抓持丢失':'未通过';
+        const groups=s.metrics.probes.map(p=>p.clearance_mm+' mm 组通过 '+p.successes+' / '+p.total);
+        $('practiceResult').replaceChildren(element('b','本次 · '+contact+'，'+result,row.success?'':'warn'),
+          '阶段汇总 · '+groups.join('，')+'。选用 '+s.metrics.clearance_mm+' mm 进入复验。');
+      }
+    }
     $('copy').textContent='复制阶段链接';
     $('before').disabled=!i;$('after').disabled=report;
     $('flow').textContent=report?'↺ 从头回放':'▶ 连续回放';
@@ -140,14 +169,14 @@ export function mission(player) {
     strip.scrollLeft=steps[i].offsetLeft-strip.offsetLeft-(strip.clientWidth-steps[i].clientWidth)/2;
     for(const id of ['brief','proof'])$(id).hidden=false;
     for(const id of ['archive','conditions','runs','compare','historyTrack'])$(id).hidden=true;
-    for(const id of ['mission','xl','series'])$(id).setAttribute('aria-pressed',id==='mission');
+    selectMode('mission');
     for(const id of ['clipInfo','footage','verdict'])$(id).hidden=!video;
-    $('overview').hidden=video;
+    $('overview').hidden=video||recordOnly;
     $('recovery').hidden=!resume;
-    $('mapReadout').hidden=resume||report||video||i===0;
+    $('mapReadout').hidden=resume||report||video||recordOnly||i===0;
     $('results').hidden=!report;
-    for(const id of ['field','mapLegend','mapStats'])$(id).hidden=resume||report||video;
-    const link='#mission-'+k+(variant?'/'+variant:'');
+    for(const id of ['field','mapLegend','mapStats'])$(id).hidden=resume||report||video||recordOnly;
+    const link='#experiment-'+k+(variant?'/'+variant:'');
     try{history.replaceState(null,'',link)}catch{}
     const choices=$('choices');choices.replaceChildren();
     $('activity').textContent='决策依据  /  '+pad(i+1);
@@ -204,7 +233,7 @@ export function mission(player) {
       cards([['配对复查',summary.transfer_successes+' / '+summary.transfer_total],
         ['需人工复核',summary.failed_run_ids.length+' 条']]);
       choices.append(button('查看失抓证据 ↗',()=>show(8,false,views[0])));
-    }else{
+    }else if(!recordOnly){
       if(!i){
         $('decision').textContent='先巡检，发现异常再练习';
         $('why').textContent='把一份工单拆成 10 个可追踪的阶段。每一步都保存依据和结果，中断后按原单继续。';
@@ -223,7 +252,7 @@ export function mission(player) {
     setFraction(autoplay?0:1);
     if(autoplay)start();
   }
-  $('mission').onclick=()=>show(index);
+  $('mission').onclick=()=>{if(!active)show(index,false,stages[index].id==='practice'?selected:null)};
   $('before').onclick=()=>show(index-1);
   $('after').onclick=()=>show(index+1);
   $('flow').onclick=()=>{
@@ -245,6 +274,7 @@ export function mission(player) {
     progress(t){if(active&&video)setFraction(t)},
     open(key,id){
       const i=stages.findIndex(s=>s.id===key);
+      if(key==='practice'&&id)return stages[i].run_ids.includes(id)?show(i,false,id):show(0);
       show(i<0?0:i,false,key==='transfer'&&views.includes(id)?id:null);
     }};
 }

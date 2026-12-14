@@ -2,7 +2,7 @@
 
 [官网](https://sustechwla.github.io/edge-agent-ros/) · [站点规格](../specs/SDD-117-project-site.md) · [回放规格](../specs/SDD-119-simulation-replay.md) · [公开实验记录](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments)
 
-首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。[感知回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception)跟随一台 XLeRobot 完成四站交付和两站复查。[原版仿真](https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous)保留早期四站记录。[编排复盘](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)展示另一项独立实验，将十阶段回执、扫描栅格改道和历史抓放试验关联到一份工单。项目站不再发布其他机体的画面和调度曲线。历史研究引用的[原调度表](../evidence/sdd119/mission-windows.csv)保留在研究档案。
+首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。[感知回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception)跟随一台 XLeRobot 完成四站交付和两站复查。[原版仿真](https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous)保留早期四站记录。[编排实验](https://sustechwla.github.io/edge-agent-ros/player/index.html#experiment-start)展示另一项独立实验，将十阶段回执、扫描栅格改道和历史抓放试验关联到一份工单。项目站不再发布其他机体的画面和调度曲线。历史研究引用的[原调度表](../evidence/sdd119/mission-windows.csv)保留在研究档案。
 
 ## 本地复建
 
@@ -26,9 +26,11 @@ node --test tests/site_contract.mjs
 
 [工作流](../../.github/workflows/project-pages.yml) 在 PR 校验实际待发布文件。主分支站点变更通过后，仅打包 docs/site。其他分支与仓库不能在该工作流中部署。若验证失败，修正后重试。若已发布版本需要回退，通过 PR 恢复前一版站点文件。历史 Wiki 资料和原 docs/project-page 保持原路径。
 
-站点采用相对路径。默认和旧窗口链接进入感知回放。旧版编排复盘按阶段定位可用 `#mission-detour`、`#mission-failure`、`#mission-resume` 或 `#mission-report`。固定窗口的独立试验改用 `#run-9`，姿态对照用 `#xl-004-high`。深链接只切换观测，不派发机器人任务。
+站点采用相对路径。默认和旧窗口链接进入感知回放。独立编排实验使用 `#experiment-detour`、`#experiment-failure`、`#experiment-resume` 或 `#experiment-report`，旧 `#mission-` 阶段链接仍可用。详见[回放来源与验证](../testing/sdd125-player.md)。固定窗口的独立试验改用 `#run-9`，姿态对照用 `#xl-004-high`。深链接只切换观测，不派发机器人任务。
 
 ### 感知回放
+
+旧入口 `#mission-practice` 定位到 `#perception-repair`，连续工单的第 43.6 秒。要看隔离筛选过程，请用 `#experiment-practice`。附有有效试验编号的旧链接保留原编号，只有收录了对应素材的试验才播放影像。
 
 [SDD-124 报告](../testing/sdd124-perception.md)区分实采背景和模拟测距。构建器核对点云、视频与样本数，任务数据随 HTML 保存，进入感知回放时才读取本地 `field.js`。该文件包含 Three.js、XLeRobot 网格、点云与相对地形，来自 [cloud-view.js](player/cloud-view.js) 及 [点云记录](../evidence/sdd124/cloud.json)。影像为独立的 `media/eyes.mp4`。可离线打开项目站目录，视频失效时可继续查阅记录。无 WebGL 时显示二维真彩俯视投影，点云不可用时只显示测距和轨迹。
 

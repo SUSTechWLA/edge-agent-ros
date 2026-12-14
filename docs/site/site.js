@@ -123,7 +123,8 @@ function timeline(){
     slider.style.setProperty('--progress',100*n/(stages.length-1)+'%');
     slider.value=String(n+1);slider.setAttribute('aria-valuetext',stage.title);
     one('#prev').disabled=n===0;one('#next').disabled=n===stages.length-1;
-    one('#jump').href='player/index.html#mission-'+stage.id;
+    one('#jump').href='player/index.html#experiment-'+stage.id;
+    one('#jumpRepair').hidden=stage.id!=='practice';
     copySequence++;share.textContent='复制阶段链接';one('#notice').textContent='';address.hidden=true;
     drawRoute(n);
     if(writeAddress){

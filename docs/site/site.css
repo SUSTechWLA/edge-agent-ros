@@ -100,6 +100,8 @@ figcaption span:last-child:before{width:7px;height:7px;border:0;background:var(-
 dl{display:flex;gap:clamp(26px,4vw,68px);margin:20px 0;padding-top:15px;border-top:1px solid var(--line)}
 dt{font-size:13px;color:var(--dim)}
 dd{font:500 clamp(18px,1.54vw,25px)/1.6 var(--mono);color:var(--fg);margin:0}
+.experiment-links{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+#jumpRepair{color:var(--amber)}
 .event a,.more{color:var(--teal);font-weight:600;white-space:nowrap}
 .event a svg,.more svg{margin-left:5px}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
