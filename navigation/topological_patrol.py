@@ -249,8 +249,93 @@ def compute_winding_metrics(points_xy, center_xy):
     }
 
 
+def _orient(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _on_segment(a, b, p, eps=1e-9):
+    return (min(a[0], b[0]) - eps <= p[0] <= max(a[0], b[0]) + eps
+            and min(a[1], b[1]) - eps <= p[1] <= max(a[1], b[1]) + eps)
+
+
+def _segments_touch(a, b, c, d, eps=1e-9):
+    """True when closed segments ab and cd share at least one point (proper crossing, touching or overlap)."""
+    d1, d2, d3, d4 = _orient(c, d, a), _orient(c, d, b), _orient(a, b, c), _orient(a, b, d)
+    if ((d1 > eps and d2 < -eps) or (d1 < -eps and d2 > eps)) and ((d3 > eps and d4 < -eps) or (d3 < -eps and d4 > eps)):
+        return True
+    return ((abs(d1) <= eps and _on_segment(c, d, a, eps)) or (abs(d2) <= eps and _on_segment(c, d, b, eps))
+            or (abs(d3) <= eps and _on_segment(a, b, c, eps)) or (abs(d4) <= eps and _on_segment(a, b, d, eps)))
+
+
+def _ring_self_intersects(ring_pts):
+    """Closed ring [p0..pk == p0]: any two non-adjacent edges sharing a point makes the ring non-simple."""
+    m = len(ring_pts) - 1
+    for i in range(m):
+        for j in range(i + 2, m):
+            if i == 0 and j == m - 1:
+                continue  # first and last edge share p0 legitimately
+            if _segments_touch(ring_pts[i], ring_pts[i + 1], ring_pts[j], ring_pts[j + 1]):
+                return True
+    return False
+
+
+def _absolute_sweep_deg(points_xy, center_xy):
+    cx, cy = float(center_xy[0]), float(center_xy[1])
+    total = 0.0
+    for a, b in zip(points_xy, points_xy[1:]):
+        vax, vay, vbx, vby = a[0] - cx, a[1] - cy, b[0] - cx, b[1] - cy
+        total += abs(math.atan2(vax * vby - vay * vbx, vax * vbx + vay * vby))
+    return math.degrees(total)
+
+
+def _undirected_edges(seq):
+    return [frozenset((u, v)) for u, v in zip(seq, seq[1:]) if u != v]
+
+
+def _certify_single_simple_loop(seq, nodes_xy, center_xy):
+    """SDD-066 AC-6/AC-7 certificate on one node sequence (expanded route or dispatched stops).
+
+    "One loop around the structure" is accepted only when the route contains a node-simple,
+    geometrically simple closed ring with winding number |w| == 1 whose edges are traversed exactly
+    once, and the lead-in / lead-out parts neither re-use ring edges nor sweep a full turn.
+    Returns ``(None, info)`` on success or ``(reason, info)`` on rejection.
+    """
+    ring_nodes, metrics = _extract_primary_cycle(seq, nodes_xy, center_xy)
+    if ring_nodes is None:
+        return "loop_not_closed", {"winding_deg": metrics["winding_deg"], "enclosed_area_m2": 0.0}
+    w_deg = metrics["winding_deg"]
+    info = {"ring_nodes": ring_nodes, "metrics": metrics, "winding_deg": w_deg,
+            "enclosed_area_m2": metrics["enclosed_area_m2"]}
+    if abs(w_deg) < 315.0 or metrics["enclosed_area_m2"] < 40.0 or metrics["min_center_clearance_m"] < 1.0:
+        return "loop_does_not_enclose_structure", info
+    if len(set(ring_nodes[:-1])) != len(ring_nodes) - 1:
+        return "loop_not_simple", info
+    route_w_deg = compute_winding_metrics([nodes_xy[nid] for nid in seq], center_xy)["winding_deg"]
+    info["route_winding_deg"] = route_w_deg
+    if abs(w_deg) >= 405.0 or abs(route_w_deg - w_deg) >= 180.0:
+        return "loop_winds_more_than_once", info
+    if _ring_self_intersects([nodes_xy[nid] for nid in ring_nodes]):
+        return "loop_self_intersecting", info
+    # Locate the ring inside seq to split lead-in / lead-out (first occurrence of the extracted window).
+    k = len(ring_nodes)
+    start = next(i for i in range(len(seq) - k + 1) if seq[i:i + k] == ring_nodes)
+    prefix, suffix = seq[: start + 1], seq[start + k - 1:]
+    ring_edges = set(_undirected_edges(ring_nodes))
+    if any(e in ring_edges for e in _undirected_edges(prefix) + _undirected_edges(suffix)):
+        return "loop_repeats_ring_edges", info
+    for part in (prefix, suffix):
+        if len(part) >= 2 and _absolute_sweep_deg([nodes_xy[nid] for nid in part], center_xy) >= 360.0:
+            return "lead_path_circles_structure", info
+    return None, info
+
+
 def _extract_primary_cycle(node_seq, nodes_xy, center_xy):
-    """Extract the strongest simple closed cycle [n_i ... n_j] (n_i == n_j) enclosing center_xy."""
+    """Extract the strongest simple closed cycle [n_i ... n_j] (n_i == n_j) enclosing center_xy.
+
+    Returns ``(None, metrics_of_open_route)`` when the route contains no closed sub-walk. The
+    winding certificate is only defined for closed walks (sum of turning = 2*pi*w), so callers
+    must reject open routes instead of evaluating the open-path turning angle (SDD-066 AC-6).
+    """
     best = None
     n = len(node_seq)
     for i in range(n):
@@ -266,7 +351,7 @@ def _extract_primary_cycle(node_seq, nodes_xy, center_xy):
                 best = (score, sub, metrics)
     if best is None:
         pts = [nodes_xy[nid] for nid in node_seq] if len(node_seq) >= 4 else []
-        return node_seq, compute_winding_metrics(pts, center_xy)
+        return None, compute_winding_metrics(pts, center_xy)
     return best[1], best[2]
 
 
@@ -335,17 +420,20 @@ def verify_topological_plan(
     center = target_structure.get("center")
     if not (isinstance(center, (list, tuple)) and len(center) == 2):
         return {"admitted": False, "reason": "structure_missing_center"}
-    ring_nodes, metrics = _extract_primary_cycle(expanded, nodes, center)
+    reason, info = _certify_single_simple_loop(expanded, nodes, center)
+    if reason is not None:
+        # Open walks, non-simple or self-intersecting rings, |w| != 1, re-used ring edges and lead paths
+        # that circle the structure are not "one loop" (SDD-066 AC-6 / AC-7).
+        out = {"admitted": False, "reason": reason, "winding_deg": info.get("winding_deg", 0.0),
+               "enclosed_area_m2": info.get("enclosed_area_m2", 0.0)}
+        if "route_winding_deg" in info:
+            out["route_winding_deg"] = info["route_winding_deg"]
+        return out
+    ring_nodes, metrics = info["ring_nodes"], info["metrics"]
     w_deg = metrics["winding_deg"]
     s_area = metrics["signed_area_m2"]
     area = metrics["enclosed_area_m2"]
-    if abs(w_deg) < 315.0 or area < 40.0 or metrics["min_center_clearance_m"] < 1.0:
-        return {
-            "admitted": False,
-            "reason": "loop_does_not_enclose_structure",
-            "winding_deg": w_deg,
-            "enclosed_area_m2": area,
-        }
+    route_w_deg = info["route_winding_deg"]
     actual_winding = "clockwise" if w_deg < 0 and s_area < 0 else ("counter_clockwise" if w_deg > 0 and s_area > 0 else "self_intersecting")
     if actual_winding == "self_intersecting":
         return {"admitted": False, "reason": "loop_self_intersecting"}
@@ -362,6 +450,15 @@ def verify_topological_plan(
     if len(compact) > 24:
         # Subsample interior ring stations evenly while preserving closure and winding >= 315 deg
         compact = _downsample_ring_stops(compact, nodes, center, max_stops=24)
+    # The compacted stop list is what is actually dispatched: certify it again on its own geometry.
+    d_reason, d_info = _certify_single_simple_loop(compact, nodes, center)
+    if d_reason is not None:
+        return {
+            "admitted": False,
+            "reason": f"dispatched_stops_not_certified:{d_reason}",
+            "winding_deg": w_deg,
+            "dispatched_winding_deg": d_info.get("winding_deg", 0.0),
+        }
     return {
         "admitted": True,
         "intent": "perimeter_loop",
@@ -370,6 +467,9 @@ def verify_topological_plan(
         "expanded_nodes": expanded,
         "ring_nodes": ring_nodes,
         "winding_deg": w_deg,
+        "route_winding_deg": route_w_deg,
+        "dispatched_winding_deg": d_info["winding_deg"],
+        "loop_certificate": "closed_simple_single_loop.v2",
         "signed_area_m2": s_area,
         "enclosed_area_m2": area,
         "planned_length_m": round(total_len_m, 2),
