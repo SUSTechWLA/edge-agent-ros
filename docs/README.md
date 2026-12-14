@@ -1,6 +1,6 @@
 # Edge Agent ROS 文档
 
-[项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)
+[项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[非商业许可](licensing.md)
 
 第一次来？可以在浏览器里对比[第 4 次抓取失败](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4)和[第 5 次抓取成功](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-5)。先看夹爪有没有握住工件，再看系统怎样判定任务成功。
 

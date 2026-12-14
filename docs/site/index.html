@@ -7,13 +7,13 @@
 <meta name="theme-color" content="#071219">
 <link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:title" content="Edge Agent ROS · 确定性优先的具身自主架构">
-<meta property="og:description" content="从一次失抓追踪到下一次交付。旋转轮臂模型，复查 216 条仿真记录。">
+<meta property="og:description" content="对照底盘轨迹、相机视角与夹指接触，复查 216 次仿真抓放。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Edge Agent ROS 轮式移动操作机器人概念模型">
+<meta property="og:image:alt" content="Edge Agent ROS XLeRobot 双臂模型">
 <meta name="twitter:card" content="summary_large_image">
 <title>Edge Agent ROS · 确定性优先的具身自主架构</title>
 <meta name="description" content="交互式探索移动操作机器人的任务编排、执行验证和持续学习。回放 216 次抓放、37 次模拟补能和一次策略更新。">
@@ -46,16 +46,16 @@
 <h2>确定性优先的具身自主架构</h2>
 <p>用语言理解新任务，用已验证的技能执行。每一次移动、抓放和策略更新，都留下可核对的证据。</p>
 <div class="actions">
-<a class="btn" href="player/index.html#window-4"><span class="triangle"></span>进入 3D 回放</a>
+<a class="btn" href="player/index.html#xl-004-high"><span class="triangle"></span>XLeRobot 复跑</a>
 <a class="btn outline" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">阅读论文 <svg><use href="#external"/></svg></a>
 </div>
 </div>
 <div class="studio" aria-label="交互模型展示">
 <div class="model" id="model">
-<img src="robot.webp" alt="轮臂机器人概念图，四轮底盘搭载关节机械臂，夹爪握住橙色工件" width="1152" height="720" fetchpriority="high">
-<canvas aria-label="轮臂概念模型。拖动旋转，双指缩放，用方向键调整视角。" tabindex="0"></canvas>
+<img src="robot.webp" alt="XLeRobot 前置双臂模型，带云台相机和三层移动底盘" width="1152" height="720" fetchpriority="high">
+<canvas aria-label="XLeRobot 双臂模型。拖动旋转，双指缩放，用方向键调整视角。" tabindex="0"></canvas>
 </div>
-<div class="model-tag"><svg><use href="#cube"/></svg> <span>01 / 轮臂概念模型</span></div>
+<div class="model-tag"><svg><use href="#cube"/></svg> <span>XLeRobot / 前置双臂</span></div>
 <div class="toolbar" aria-label="模型视图" hidden>
 <button id="orbit" aria-pressed="true">暂停旋转</button>
 <button id="explode" aria-pressed="false">分解</button>
@@ -75,7 +75,7 @@
 
 <section id="mission" class="block"><div class="wrap">
 <div class="eyebrow">01 &nbsp;/&nbsp; Mission replay</div>
-<div class="lead"><h2>第四次失抓之后</h2><p>系统找回了丢失的动作回执，却没有把任务判成成功。夹爪没能持续握住工件，四次连续失抓触发了一轮隔离练习。</p></div>
+<div class="lead"><h2>第四次失抓之后</h2><p>216 次抓放，工件最后都放稳了，为什么只有 212 次通过核验？打开回放，对比第 4、5 次的双指接触和抬升高度。</p></div>
 <div class="tape">
 <div class="tape-top"><span class="mono"><i></i> SIMULATION &nbsp; / &nbsp;72 H</span><span>同一工位 · 每窗 20 分钟</span></div>
 <div class="moments" aria-label="任务关键时刻">
@@ -92,7 +92,7 @@
 <div class="finder" id="finder" hidden>
   <div class="browse">
     <label><span class="sr">筛选任务事件</span><select id="filter">
-      <option value="all">全部记录</option><option value="failed">抓持丢失</option>
+      <option value="all">全部记录</option><option value="failed">抓持未通过</option>
       <option value="recovered">回执对账</option><option value="charge">模拟补能</option>
       <option value="pause">充电中断</option>
     </select></label>
@@ -105,7 +105,7 @@
   <span class="sr" id="notice" role="status"></span>
 </div>
 <div class="event">
-<div aria-live="polite" aria-atomic="true"><div class="mono" id="stamp">WINDOW 004 &nbsp; / &nbsp; 216</div><h3 id="result">四次失抓，触发练习</h3><p id="reason">独立组合验证从 9/16 提升到 16/16。更新后的策略从下一轮开始工作。</p></div>
+<div aria-live="polite" aria-atomic="true"><div class="mono" id="stamp">WINDOW 004 &nbsp; / &nbsp; 216</div><h3 id="result">四次失抓，触发练习</h3><p id="reason">回执已找回。夹爪闭合时只有一指接触工件，随后仅抬高 28.69 mm。练习后，组合验证从 9/16 提升至 16/16。</p></div>
 <a id="jump" href="player/index.html#window-4">回放这一刻 <svg><use href="#arrow"/></svg></a>
 </div>
 </div>
@@ -161,5 +161,5 @@
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki">完整 Wiki <svg><use href="#external"/></svg></a>
 </div></div></section>
 </main>
-<footer><div class="wrap"><span>EDGE AGENT ROS &nbsp; / &nbsp; RESEARCH</span><span>研究进度与公开代码版本分别记录。三维外观为概念建模。</span><a href="#top">返回顶部 ↑</a></div></footer>
+<footer><div class="wrap"><span>EDGE AGENT ROS &nbsp; / &nbsp; RESEARCH</span><span>首页展示 XLeRobot。SO-101 长程记录与异构复跑分开核验。</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">非商业许可 ↗</a><a href="#top">返回顶部 ↑</a></div></footer>
 </body></html>

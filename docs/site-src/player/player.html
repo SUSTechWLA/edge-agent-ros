@@ -1,89 +1,108 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05121b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'">
+<meta name="theme-color" content="#071218">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'">
 <link rel="icon" href="data:,">
-<title>72 小时任务回放 · Edge Agent ROS</title>
+<title>轮臂任务回放 · Edge Agent ROS</title>
 <style>STYLE_HERE</style>
 </head>
 <body>
-<a href="#slider" class="skip">跳至回放时间轴</a>
+<header><div>
+  <a class="brand" href="../index.html"><i></i>Edge Agent <b>ROS</b></a>
+  <h1>轮臂任务回放</h1>
+  <div class="modes" aria-label="实验切换">
+    <button id="history">SO-101　72 小时</button><button id="xl">XLeRobot　异构复跑</button>
+  </div>
+  <a class="back" href="../index.html">← 返回首页</a>
+</div></header>
 <main>
-<header>
-  <div class="brand"><i></i>Edge Agent <b>ROS</b></div>
-  <h1><span aria-hidden="true"></span>72 小时任务回放</h1>
-  <a class="back" href="../index.html"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>返回首页</a>
-</header>
-<section class="scene" aria-label="当前窗口与概念模型">
-  <article class="panel" aria-label="窗口解读">
-    <div id="label" class="eyebrow">WINDOW 004 / 216</div>
-    <div id="stories"></div>
-    <dl class="stats">
-      <div><dt>窗口末电量</dt><dd><span id="power"></span><em> %</em></dd></div>
-      <div><dt>累计成功 / 抓放</dt><dd><span id="done"></span></dd></div>
-      <div><dt>累计移动</dt><dd><span id="meters"></span><em> m</em></dd></div>
-    </dl>
-    <div id="status"></div>
-  </article>
-  <figure id="stage" aria-label="轮臂概念模型">
-    <div id="visual">
-      <img id="poster" alt="轮式底盘、相机与夹爪的三维概念图" width="1152" height="720">
-      <canvas tabindex="0" aria-label="轮臂概念模型。方向键旋转，加减号缩放，Home 键复位" aria-describedby="hints" hidden></canvas>
+<div class="heading">
+  <div><div class="kicker" id="window"></div>
+    <h2><span id="headline"></span> <small id="status"></small></h2>
+  </div>
+  <nav id="windows" aria-label="跳到关键窗口">
+    <button data-index="0">首次失败</button><button data-index="3">触发练习</button><button data-index="4">策略晋级</button><button data-index="17">充电中断</button><button data-index="215">收尾</button>
+  </nav>
+  <nav id="conditions" aria-label="选择工件初始条件" hidden>
+    <button data-case="4">条件 004</button><button data-case="5">005</button><button data-case="18">018</button><button data-case="216">216</button>
+    <button id="low">低位接近</button><button id="high">高位接近</button>
+  </nav>
+</div>
+<div class="deck">
+  <section class="film box" aria-label="SO-101 仿真多机位回放">
+    <div class="screen" data-view="all">
+      <div id="media"></div>
+      <button data-camera="scene" title="放大工位视角"><span>01　工位全景</span></button>
+      <button data-camera="front" title="放大前置相机"><span>02　前视</span></button>
+      <button data-camera="wrist" title="放大腕部相机"><span>03　腕视</span></button>
+      <button id="all" hidden>↙ 全部视角</button>
+      <div id="slate" role="status">正在读取仿真画面…</div>
+      <div class="stamp" id="stamp"></div>
     </div>
-    <div class="tools" role="group" aria-label="视图控制">
-      <button type="button" id="focus" aria-pressed="false">放大</button>
-      <button type="button" id="spin" aria-pressed="false" aria-label="旋转模型，自动连续转动" class="only3d">旋转</button>
-      <button type="button" id="expand" aria-pressed="false" aria-label="分解结构" class="only3d">分解</button>
-      <button type="button" id="wire" aria-pressed="false" aria-label="线框显示" class="only3d">线框</button>
-      <button type="button" id="top" class="only3d">俯视</button>
-      <button type="button" id="home" class="only3d">复位</button>
+    <div class="transport">
+      <button id="play">▶ 播放</button>
+      <b id="phase"></b>
+      <span class="clock"><span id="clock"></span> / <span id="duration"></span> s</span>
+      <select id="rate" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
     </div>
-    <figcaption id="hints">概念模型 · 姿态示意</figcaption>
-  </figure>
+    <div class="rail">
+      <input type="range" id="time" min="0" step="50" aria-label="本窗口物理时间">
+      <div id="stops" aria-label="工序定位"></div>
+    </div>
+  </section>
+  <section class="instruments box" aria-label="传感器与状态">
+    <div class="maphead"><h3>工位局部地图</h3><span>LAS · 0.4 m / 格</span><button id="zoom" aria-label="切换地图范围">全图</button></div>
+    <canvas id="map" aria-label="静态外场占据栅格与底盘已行轨迹" role="img"></canvas>
+    <div class="readings"><div>底盘 X <strong id="x"></strong> m</div><div>速度 <strong id="speed"></strong> m/s</div></div>
+    <div class="sensors">
+      <div class="maphead"><h3>工件观测</h3><span id="sample"></span></div>
+      <div class="touch"><div id="contact"></div><div>相对抬高 <strong id="height"></strong> mm</div></div>
+      <div class="maphead"><h3>关节反馈</h3><span id="jointTime"></span></div>
+      <div id="joints"></div>
+    </div>
+  </section>
+</div>
+<section class="verdict box">
+  <div><div class="outcomes"><b id="grip"></b><b id="place"></b><span id="policy"></span></div><p id="story"></p></div>
+  <dl>
+    <div><dt>停靠偏差</dt><dd id="error"></dd></div>
+    <div><dt id="metric2">末电量</dt><dd id="battery"></dd></div>
+    <div><dt id="metric3">累计通过</dt><dd id="score"></dd></div>
+  </dl>
 </section>
-<section class="tape" aria-label="仿真时钟与事件">
-  <div class="line">
-    <div class="controls">
-      <button type="button" id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2L17 10 4 18Z"/></svg><span>播放</span></button>
-      <button type="button" id="prev" title="上个窗口" aria-label="上个窗口"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h2v14H4zm12 0v14L6 10z"/></svg></button>
-      <button type="button" id="next" title="下个窗口" aria-label="下个窗口"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 3h2v14h-2zM4 3v14l10-7z"/></svg></button>
-      <span class="stamp"><span id="time">01:20</span><span aria-label="共 72 小时"> / 72:00</span></span>
-      <select id="speed" aria-label="播放速度" title="播放速度"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
-    </div>
-    <nav aria-label="关键窗口">
-      <button type="button" data-index="0">失抓</button>
-      <button type="button" data-index="3">练习</button>
-      <button type="button" data-index="4">换版</button>
-      <button type="button" data-index="17">中断</button>
-      <button type="button" data-index="215">结束</button>
-      <select id="events" aria-label="按事件跳转" title="按事件跳转"><option value="">事件</option></select>
-    </nav>
+<section id="compare" class="box" hidden>
+  <div>
+    <h3>同一工件位置，切换接近姿态</h3>
+    <p>低位 0/216，高位 216/216。每次从初始状态独立运行，复用原窗口的工件横向偏移、外场栅格、七阶段动作回执和核验规则。工位已适配双臂安装高度，右臂按几何逆解抓放，左臂待机。底盘沿用差速仿真代理。</p>
+    <p>仅改变约 ±2 mm 的初始偏移。两种接近姿态由人设定，控制器读取仿真位姿。未复跑电池、学习或调度事件。</p>
   </div>
-  <div id="rail">
-    <svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <input id="slider" aria-label="选择工序窗口" aria-describedby="legend" type="range" min="1" max="216" value="4">
-    <span id="tip" hidden></span>
+  <div id="pair"></div>
+</section>
+<section class="timeline box" id="historyTrack">
+  <div class="trackhead"><h3>72 小时调度</h3><span id="schedule"></span>
+    <span class="legend"><i></i>电量　<em>●</em> 充电中断　<em>▰</em> 未通过</span>
+    <div class="jump"><button id="prev" aria-label="上一窗口">‹</button><label>窗口 <input type="number" id="number" min="1" max="216" aria-label="窗口编号"></label><button id="next" aria-label="下一窗口">›</button></div>
   </div>
-  <div id="hours" aria-hidden="true"><span>00 h</span><span>12 h</span><span>24 h</span><span>36 h</span><span>48 h</span><span>60 h</span><span>72 h</span></div>
+  <div class="chart">
+    <canvas id="power" aria-label="窗口末电量与核验结果" role="img"></canvas>
+    <input type="range" id="slider" min="1" max="216" step="1" aria-label="切换 20 分钟窗口">
+  </div>
+  <div class="hours"><span>00 h</span><span>12 h</span><span>24 h</span><span>36 h</span><span>48 h</span><span>60 h</span><span>72 h</span></div>
 </section>
 <footer>
-  <div id="legend"><i></i>模拟电量　<b></b>充电中断<span>　·　底部色带表示抓放成败</span></div>
-  <span>72 h 调度　·　4,061 s 物理仿真</span>
-  <button type="button" id="inspect" aria-haspopup="dialog">窗口详情 ↗</button>
+  <details><summary>画面与记录从哪里来？</summary>
+    <p id="archiveInfo">同一座工位，216 个 20 分钟窗口，共 4,061 秒物理仿真。播放只包含移动、补料、操作与回位。补能、学习和待机采用调度时间。原始相机帧未保存，三路画面由冻结的动作指令在相同场景中重渲染，非实机录像。前视和腕视相机分辨率均为 96 × 96，点击画面可放大。</p>
+    <p id="trialInfo" hidden>选取四组相同初始偏移做低位与高位对照。每条画面均来自独立的 XLeRobot 前置双臂 MuJoCo 物理仿真。头部和腕部相机每 100 ms 采样，工位观察画面按 20 Hz 状态重新渲染，光照和配色仅用于展示。点击任一机位可放大。未进行实机测试。</p>
+    <p>地图为自采外场 LAS 的局部静态切片。青线是已行轨迹，浅色是占据，斜纹是未知。底盘移动段每 50 ms 采样。工件和关节显示最近一次记录的时刻与读数，未采样不填零。SO-101 重放画面为 10 fps，末帧可有不足 0.1 秒的取整差异。</p>
+    <p>抓合、抬升和对齐均要求双指接触，抬升及对齐时工件须高出初始位置 35 mm 以上。落位单独检验托盘支撑、姿态和稳定性。模拟工位、轮臂和工件均为实验设备。</p>
+  </details>
+  <div><a href="../mission-windows.csv" download>SO-101 CSV ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/evidence/sdd119/xlerobot.csv">XLeRobot CSV ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">非商业许可</a></div>
 </footer>
-<p id="announce" role="status" aria-live="polite" aria-atomic="true" class="sr"></p>
-<dialog aria-labelledby="sheet-title">
-  <div class="line"><h2 id="sheet-title">窗口详情</h2><button id="dismiss" type="button" autofocus>关闭</button></div>
-  <dl id="facts"></dl>
-  <p>每个调度窗口 20 分钟。物理仿真仅在移动、补料、抓放和回位时推进。充电、等待和学习另行计时。电量为模拟值。</p>
-  <p>同一外场工位，外部补料。轮臂与点阵仅作示意。夹爪中的工件表示该窗口抓放成功，模型姿态不代表实际关节轨迹。</p>
-</dialog>
-<noscript>浏览器未启用 JavaScript。请启用后打开本地回放。216 次抓放中 212 次成功，仿真调度 72 小时。</noscript>
 </main>
-<script type="application/json" id="records">DATA_HERE</script>
+<script id="records" type="application/json">DATA_HERE</script>
 <script>JS_HERE</script>
 </body>
 </html>
