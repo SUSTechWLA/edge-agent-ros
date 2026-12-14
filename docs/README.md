@@ -2,7 +2,7 @@
 
 [项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[非商业许可](licensing.md)
 
-第一次来？可以在浏览器里对比[第 4 次抓取失败](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4)和[第 5 次抓取成功](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-5)。先看夹爪有没有握住工件，再看系统怎样判定任务成功。
+第一次来？可以在浏览器里对比[第 4 次抓取失败](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4)和[第 5 次抓取成功](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-5)。先看夹爪有没有握住工件，再看系统怎样判定任务成功。
 
 - 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
 - 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)
@@ -24,7 +24,7 @@ node docs/site-src/inspect.cjs 4
 node --test tests/site_contract.mjs
 ```
 
-第一条命令查窗口和汇总，第二条校验公开数据与站点文件。还可以查看[窗口 18 的补能中断](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-18)和[最后一次交付](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-216)，也可以沿[完整时间轴](https://sustechwla.github.io/edge-agent-ros/#mission)自行选取窗口。
+第一条命令查窗口和汇总，第二条校验公开数据与站点文件。还可以查看[窗口 18 的补能中断](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-18)和[最后一次交付](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-216)，也可以沿[完整时间轴](https://sustechwla.github.io/edge-agent-ros/#mission)自行选取窗口。
 
 > [!NOTE]
 > 这是基于外场扫描场景的一次连续仿真。216 次抓放共享状态，其中 212 次成功。调度推进 72 小时，实际物理仿真推进 4,061 秒。公开文件可用于复核记录，未涵盖复训和重跑完整研究所需的全部资产及代码。三维模型是示意图，不能用于推算实机姿态或续航。

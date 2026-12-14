@@ -12,10 +12,10 @@
 
 | 窗口 | 观察到的事件 | 怎样解读 |
 | --- | --- | --- |
-| [004](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4) | `reconciled=1`，`grip_lost` | 动作回执已找回。闭合时只有一指接触工件，抬升阶段工件升高 28.69 mm。连续第 4 次抓持未通过，触发 97.66 秒模拟练习。 |
-| [005](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-5) | `promoted`，`verified` | 换版后双指接触，工件抬高 54.44 mm，首次通过完整交付核验。 |
-| [018](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-18) | `interrupted_ms=30000` | 充电接触中断 30 秒，续办后交付成功。 |
-| [216](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-216) | `end_h=72.0` | 同一任务结束，共 212 次交付成功、4 次失败、37 次补能。 |
+| [004](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4) | `reconciled=1`，`grip_lost` | 动作回执已找回。闭合时只有一指接触工件，抬升阶段工件升高 28.69 mm。连续第 4 次抓持未通过，触发 97.66 秒模拟练习。 |
+| [005](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-5) | `promoted`，`verified` | 换版后双指接触，工件抬高 54.44 mm，首次通过完整交付核验。 |
+| [018](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-18) | `interrupted_ms=30000` | 充电接触中断 30 秒，续办后交付成功。 |
+| [216](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-216) | `end_h=72.0` | 同一任务结束，共 212 次交付成功、4 次失败、37 次补能。 |
 
 闭合、抬升和对齐三个阶段结束时，两根夹指都必须接触工件。抬升和对齐结束时，工件相对初始位置的高度增量还必须超过 35 mm。释放后另查落位和稳定性。这里的“失抓”对应原因码 `grip_lost`，表示抓持核验失败。
 

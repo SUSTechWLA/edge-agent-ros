@@ -13,8 +13,10 @@
 <header><div>
   <a class="brand" href="../index.html"><i></i>Edge Agent <b>ROS</b></a>
   <h1>轮臂任务回放</h1>
-  <div class="modes" aria-label="实验切换">
-    <button id="history">SO-101　72 小时</button><button id="xl">XLeRobot　异构复跑</button>
+  <div class="modes" role="group" aria-label="实验切换">
+    <button id="series" aria-pressed="true">XLeRobot · 216 窗</button>
+    <button id="xl" title="条件 004、005、018、216 的低位和高位接近">姿态对照</button>
+    <button id="history">SO-101 · 72 h</button>
   </div>
   <a class="back" href="../index.html">← 返回首页</a>
 </div></header>
@@ -23,7 +25,10 @@
   <div><div class="kicker" id="window"></div>
     <h2><span id="headline"></span> <small id="status"></small></h2>
   </div>
-  <nav id="windows" aria-label="跳到关键窗口">
+  <nav id="runs" aria-label="跳到 XLeRobot 复跑窗口">
+    <button data-run="first">首窗</button><button data-run="offset">初始偏移最大</button><button data-run="peak">落位偏差最大</button><button data-run="last">末窗</button>
+  </nav>
+  <nav id="windows" aria-label="跳到调度事件" hidden>
     <button data-index="0">首次失败</button><button data-index="3">触发练习</button><button data-index="4">策略晋级</button><button data-index="17">充电中断</button><button data-index="215">收尾</button>
   </nav>
   <nav id="conditions" aria-label="选择工件初始条件" hidden>
@@ -32,7 +37,7 @@
   </nav>
 </div>
 <div class="deck">
-  <section class="film box" aria-label="SO-101 仿真多机位回放">
+  <section class="film box" aria-label="仿真多机位回放">
     <div class="screen" data-view="all">
       <div id="media"></div>
       <button data-camera="scene" title="放大工位视角"><span>01　工位全景</span></button>
@@ -66,35 +71,38 @@
   </section>
 </div>
 <section class="verdict box">
-  <div><div class="outcomes"><b id="grip"></b><b id="place"></b><span id="policy"></span></div><p id="story"></p></div>
+  <div><div class="outcomes"><b id="grip"></b><b id="place"></b><span id="policy"></span></div><p id="story"></p>
+    <div id="seriesNote">SDD-119 高位组 · 216 窗独立运行，每窗重置工位</div>
+  </div>
   <dl>
     <div><dt>停靠偏差</dt><dd id="error"></dd></div>
-    <div><dt id="metric2">末电量</dt><dd id="battery"></dd></div>
-    <div><dt id="metric3">累计通过</dt><dd id="score"></dd></div>
+    <div><dt id="metric2">初始偏移</dt><dd id="battery"></dd></div>
+    <div><dt id="metric3">落位偏差</dt><dd id="score"></dd></div>
   </dl>
 </section>
 <section id="compare" class="box" hidden>
   <div>
     <h3>同一工件位置，切换接近姿态</h3>
-    <p>低位 0/216，高位 216/216。每次从初始状态独立运行，复用原窗口的工件横向偏移、外场栅格、七阶段动作回执和核验规则。工位已适配双臂安装高度，右臂按几何逆解抓放，左臂待机。底盘沿用差速仿真代理。</p>
+    <p>低位 0/216，高位 216/216。这里展示其中四组。每次从同一工件偏移独立仿真，使用各自的七阶段动作回执和效果记录。工位已适配双臂安装高度，右臂按几何逆解抓放，左臂待机。底盘沿用差速仿真代理。</p>
     <p>仅改变约 ±2 mm 的初始偏移。两种接近姿态由人设定，控制器读取仿真位姿。未复跑电池、学习或调度事件。</p>
   </div>
   <div id="pair"></div>
 </section>
 <section class="timeline box" id="historyTrack">
-  <div class="trackhead"><h3>72 小时调度</h3><span id="schedule"></span>
-    <span class="legend"><i></i>电量　<em>●</em> 充电中断　<em>▰</em> 未通过</span>
+  <div class="trackhead"><h3 id="trackTitle">落位偏差</h3><span id="schedule"></span>
+    <span class="legend" id="legend"></span>
     <div class="jump"><button id="prev" aria-label="上一窗口">‹</button><label>窗口 <input type="number" id="number" min="1" max="216" aria-label="窗口编号"></label><button id="next" aria-label="下一窗口">›</button></div>
   </div>
   <div class="chart">
-    <canvas id="power" aria-label="窗口末电量与核验结果" role="img"></canvas>
-    <input type="range" id="slider" min="1" max="216" step="1" aria-label="切换 20 分钟窗口">
+    <canvas id="power" aria-label="各窗工件落位偏差" role="img"></canvas>
+    <input type="range" id="slider" min="1" max="216" step="1" aria-label="切换窗口">
   </div>
-  <div class="hours"><span>00 h</span><span>12 h</span><span>24 h</span><span>36 h</span><span>48 h</span><span>60 h</span><span>72 h</span></div>
+  <div class="hours" id="ticks" aria-hidden="true"></div>
 </section>
 <footer>
   <details><summary>画面与记录从哪里来？</summary>
-    <p id="archiveInfo">同一座工位，216 个 20 分钟窗口，共 4,061 秒物理仿真。播放只包含移动、补料、操作与回位。补能、学习和待机采用调度时间。原始相机帧未保存，三路画面由冻结的动作指令在相同场景中重渲染，非实机录像。前视和腕视相机分辨率均为 96 × 96，点击画面可放大。</p>
+    <p id="seriesInfo">SDD-119 高位组的 216 次 XLeRobot 独立仿真，窗口编号和 SO-101 归档按工件初始偏移对应。每次重置工位，单独记录运动与接触结果。72 小时调度仅见 SO-101 归档。工位、头部和腕部画面按状态以 10 fps 重渲染，其中第 4、5、18、216 窗另有 10 Hz 原始仿真图像。右臂根据仿真位姿求解，左臂待机，底盘采用差速仿真代理。未进行实机测试。</p>
+    <p id="archiveInfo" hidden>同一座工位，216 个 20 分钟窗口，共 4,061 秒物理仿真。播放只包含移动、补料、操作与回位。补能、学习和待机采用调度时间。原始相机帧未保存，三路画面由冻结的动作指令在相同场景中重渲染，非实机录像。前视和腕视相机分辨率均为 96 × 96，点击画面可放大。</p>
     <p id="trialInfo" hidden>选取四组相同初始偏移做低位与高位对照。每条画面均来自独立的 XLeRobot 前置双臂 MuJoCo 物理仿真。头部和腕部相机每 100 ms 采样，工位观察画面按 20 Hz 状态重新渲染，光照和配色仅用于展示。点击任一机位可放大。未进行实机测试。</p>
     <p>地图为自采外场 LAS 的局部静态切片。青线是已行轨迹，浅色是占据，斜纹是未知。底盘移动段每 50 ms 采样。工件和关节显示最近一次记录的时刻与读数，未采样不填零。SO-101 重放画面为 10 fps，末帧可有不足 0.1 秒的取整差异。</p>
     <p>抓合、抬升和对齐均要求双指接触，抬升及对齐时工件须高出初始位置 35 mm 以上。落位单独检验托盘支撑、姿态和稳定性。模拟工位、轮臂和工件均为实验设备。</p>

@@ -10,6 +10,7 @@ on:
       - 'docs/evidence/sdd119/xlerobot.csv'
       - 'docs/site-src/player/telemetry.json'
       - 'docs/site-src/player/transfer.json'
+      - 'docs/site-src/player/xle-series.json'
       - 'docs/site-src/player/timeline.js'
       - 'docs/site-src/player/xlerobot.json'
       - 'docs/LICENSE.md'
@@ -42,6 +43,7 @@ jobs:
             /docs/site-src/chart.cjs
             /docs/site-src/player/telemetry.json
             /docs/site-src/player/transfer.json
+            /docs/site-src/player/xle-series.json
             /docs/site-src/player/timeline.js
             /docs/site-src/player/xlerobot.json
             /docs/assets/showcase/

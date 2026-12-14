@@ -116,3 +116,30 @@ export function drawPower(canvas, rows, idx) {
   c.fillStyle='#e3fffc';c.fillRect(x(idx)-1,0,2,h);
   c.beginPath();c.arc(x(idx),y(idx),5,0,2*Math.PI);c.fill();
 }
+
+// Each point is one independent final placement. Avoid implying continuity
+// between trials, and label both ends of the magnified millimetre scale.
+export function drawPlacement(canvas, values, idx, peaks){
+  const {c,w,h}=surface(canvas);
+  const lower=Math.floor(Math.min(...values)*10)/10;
+  const span=Math.max(.1,Math.ceil(Math.max(...values)*10)/10-lower);
+  const x=i=>7+(w-14)*i/(values.length-1);
+  const y=i=>h-8-(values[i]-lower)/span*(h-16);
+  c.strokeStyle='#28434e';
+  for(const line of [8,h/2,h-8]){
+    c.beginPath();c.moveTo(0,line);c.lineTo(w,line);c.stroke();
+  }
+  const bar=Math.max(1,Math.min(4,(w-14)/values.length*.66));
+  for(let i=0;i<values.length;i++){
+    c.fillStyle=peaks.includes(i)?'#ffac7266':'#36d9ba3d';
+    c.fillRect(x(i)-bar/2,y(i),bar,h-8-y(i));
+    c.fillStyle=peaks.includes(i)?'#ffac72':'#58dcc4';
+    c.fillRect(x(i)-bar/2,y(i)-1.5,bar,3);
+  }
+  for(const i of peaks){
+    c.fillStyle='#ffac72';c.beginPath();c.arc(x(i),y(i),4,0,Math.PI*2);c.fill();
+  }
+  c.fillStyle='#efffff';c.fillRect(x(idx)-1,0,2,h);
+  c.beginPath();c.arc(x(idx),y(idx),5,0,Math.PI*2);c.fill();
+  return [lower,lower+span];
+}

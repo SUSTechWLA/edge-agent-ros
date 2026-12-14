@@ -9,6 +9,7 @@ import { motion } from '../docs/site-src/player/timeline.js';
 const root = new URL('../docs/site/', import.meta.url);
 const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
 const clips = Array.from({length: 216}, (_, i) => 'player/media/' + String(i + 1).padStart(3, '0') + '.mp4');
+const series = clips.map(path => path.replace('media/', 'media/run-'));
 const transferCases = [4, 5, 18, 216].flatMap(n => [[n, true], [n, false]]);
 const transferIds = transferCases.map(([n, flat]) =>
   'xl-' + String(n).padStart(3, '0') + (flat ? '-low' : '-high'));
@@ -16,7 +17,7 @@ const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
 const required = [
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'mission-windows.csv',
-  ...clips, ...transferClips,
+  ...clips, ...transferClips, ...series,
 ];
 const allowed = new Set([...required, '404.html', 'LICENSE-three.txt']);
 const text = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, '\n');
@@ -328,8 +329,8 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if (path === 'player/index.html' && /^window-[1-9]\d*$/.test(id)) {
-      assert.ok(Number(id.slice(7)) <= 216, 'Invalid replay index: ' + id);
+    if (path === 'player/index.html' && /^(?:window|so)-[1-9]\d*$/.test(id)) {
+      assert.ok(Number(id.split('-')[1]) <= 216, 'Invalid replay index: ' + id);
     } else if (path === 'player/index.html' && id.startsWith('xl-')) {
       assert.ok(transferIds.includes(id), 'Invalid XLeRobot rerun: ' + id);
     } else {
@@ -369,7 +370,7 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
   assert.ok(home.includes('href="player/index.html#window-4"'), 'No initial replay link');
-  assert.ok(home.includes('href="player/index.html#xl-004-high"'), 'No XLeRobot replay link');
+  assert.ok(home.includes('href="player/index.html#window-9"'), 'No XLeRobot replay link');
   for (const id of transferIds) checkLink('index.html', 'player/index.html#' + id, files, true);
   for (const id of ['xl-004', 'xl-04-low', 'xl-006-low', 'xl-216-extra']) {
     assert.throws(() => checkLink('index.html', 'player/index.html#' + id, files, true), /Invalid XLeRobot/);
@@ -378,6 +379,7 @@ test('relative assets, anchors and replay entry points work at the repository su
   for (const n of [4, 5, 18, 216]) {
     assert.ok(home.includes('data-window="' + n + '"'), 'Missing replay selector: ' + n);
     checkLink('index.html', 'player/index.html#window-' + n, files, true);
+    checkLink('index.html', 'player/index.html#so-' + n, files, true);
   }
 });
 
@@ -488,4 +490,39 @@ test('the eight featured runs are drawn from 216 complete paired XLeRobot trials
     assert.equal(sample.reason,reason);
   }
   assert.equal(images,1512);
+});
+
+test('each default window uses XLeRobot imagery and the matching high approach record', () => {
+  const source=text('../site-src/player/xle-series.json');
+  assert.equal(sha256(source),'707e152d7e639ae11fd6b27cadb32883ae87a27e523e1904c18f7aa6b9a9dc43');
+  const rows=JSON.parse(source);
+  const csv=text('../evidence/sdd119/xlerobot.csv').trim().split('\n').slice(1).filter(line=>line.split(',')[1]==='high');
+  assert.equal(rows.length,216);
+  assert.equal(csv.length,216);
+  const old=telemetry().rows;
+  const digests=new Set(old.map(r=>r.sha256));
+  for(const [i,row] of rows.entries()){
+    const [n,,dx,,dock,,lift,align,placed,passed,reason,error,angle,,duration]=csv[i].split(',');
+    assert.equal(i+1,row.window);
+    assert.equal(row.window,+n);
+    assert.equal(row.flat,false);
+    assert.equal(row.dx_m,+dx);
+    assert.ok(Math.abs(1000*row.error_m-dock)<.00001);
+    assert.equal(row.effects[2][2],+lift);
+    assert.equal(row.effects[3][2],+align);
+    assert.equal(row.placed,Boolean(+placed));
+    assert.equal(row.placed && row.lifted,Boolean(+passed));
+    assert.deepEqual(row.effects.at(-1).slice(3),[+error,+angle]);
+    assert.equal(row.reason,reason);
+    assert.equal(row.active_ms,+duration);
+    assert.ok(!digests.has(row.sha256));
+    digests.add(row.sha256);
+    assert.notDeepEqual(row.joints,old[i].joints);
+    assert.equal(checkTrace(row,series[i],row.active_ms,row.error_m,64).gripped,true);
+    checkClip(series[i],row.sha256,row.active_ms,{width:864,height:384,frameMs:100});
+  }
+  const html=text('player/index.html');
+  assert.ok(html.includes('id="series"'));
+  checkEmbedded(html,rows,series);
+  assert.equal(rows[8].effects[2][2],54.4745);
 });

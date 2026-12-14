@@ -173,3 +173,5 @@ h2{font-size:clamp(26px,6vw,33px)}.tape,.bench{border-radius:14px;padding:20px 1
 footer .wrap{font-size:12px}.end h3{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+.replays{display:grid;gap:8px}
+.event .replays a:last-child{color:#bbced7;font-weight:500;font-size:14px}

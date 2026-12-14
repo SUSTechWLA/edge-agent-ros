@@ -79,6 +79,7 @@ strong{font:600 17px var(--mono)}
 .verdict,.timeline{margin-top:14px;padding:15px 20px}
 .outcomes{font-size:14px;gap:16px}
 .outcomes span{font-size:13px;color:var(--muted)}
+#seriesNote{color:var(--muted);font-size:12px;margin-top:4px}
 p{margin-top:5px;color:#b6cbd3;font-size:14px}
 dl{gap:26px;white-space:nowrap}
 dd{font:600 clamp(17px,1.5vw,22px) var(--mono);margin-top:4px}
@@ -87,6 +88,10 @@ dd{font:600 clamp(17px,1.5vw,22px) var(--mono);margin-top:4px}
 .jump button{font:20px/1 var(--mono);padding:5px 12px}
 #number{width:60px;font:14px var(--mono);padding:6px}
 .chart{position:relative;margin-top:8px}
+#historyTrack.series .chart,#historyTrack.series .hours{margin-left:35px}
+.chart::before,.chart::after{position:absolute;right:calc(100% + 5px);color:var(--muted);font:11px var(--mono)}
+.chart::before{content:attr(data-max);top:1px}
+.chart::after{content:attr(data-min);bottom:1px}
 #power{display:block;width:100%;height:76px}
 #slider{position:absolute;inset:0;height:100%;opacity:0}
 .chart:focus-within{outline:2px solid var(--mint)}
@@ -170,7 +175,7 @@ h1{display:none}
 @media(max-width:720px){
 header>div{flex-wrap:wrap;gap:7px}
 .modes{order:3;width:100%;margin:0}
-.modes button{width:50%;font-size:12px;padding:5px 0}
+.modes button{flex:auto;font-size:12px;padding:7px 3px;white-space:nowrap}
 #conditions #low{margin-left:4px}
 #compare{display:block;padding:12px}
 #pair{margin-top:14px}

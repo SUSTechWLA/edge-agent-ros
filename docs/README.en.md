@@ -2,7 +2,7 @@
 
 **Edge Agent ROS translates language into ROS 2 tasks, reuses verified skills and checks outcomes against sensor evidence.**
 
-[XLeRobot trials](https://sustechwla.github.io/edge-agent-ros/player/index.html#xl-004-high) · [72 h replay](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4) · [English setup guide](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Edge-First-Deployment-and-Self-Test-Guide-EN) · [Research summary](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement) · [中文](../README.md)
+[XLeRobot trials](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9) · [72 h replay](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-4) · [English setup guide](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Edge-First-Deployment-and-Self-Test-Guide-EN) · [Research summary](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement) · [中文](../README.md)
 
 ## Inspect a failed grasp
 
