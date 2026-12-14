@@ -75,6 +75,7 @@
 | [SDD-100](SDD-100-staged-skill-consolidation-and-site-overlays.md) | 阶段化可挂起技能、轨迹自动固化与冻结核站点覆盖层 |
 | [SDD-117](SDD-117-project-site.md) | 公开项目站与三维仿真任务回放 |
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
+| [SDD-123](SDD-123-xlerobot-continuous.md) | XLeRobot 连续四站任务与同一物理时钟回放 |
 | [SDD-120](SDD-120-approach-transfer.md) | 216 窗 XLeRobot 多视角回放、原记录分离与接近策略实验 |
 | [SDD-119](SDD-119-simulation-replay.md) | 任务画面与传感器回放、XLeRobot 仿真对照、论文排版与许可 |
 | [SDD-122](SDD-122-xlerobot-mission.md) | XLeRobot 四站巡检、按证据改道、抓放复核与断点续办 |

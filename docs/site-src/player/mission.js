@@ -118,6 +118,7 @@ export function mission(player) {
   };
   function show(i,autoplay=false,variant=null){
     if(!stages[i])return;
+    player.leaveWorld();
     stop();preview('');player.clear();active=true;index=i;
     const s=stages[i],k=s.id;
     const report=k==='report', resume=k==='resume', transfer=k==='transfer';

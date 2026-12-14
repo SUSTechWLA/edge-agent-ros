@@ -151,6 +151,102 @@ async function seriesTest(page,file,all=false){
     }
   }
 }
+async function continuousTest(page,file,all){
+  const source=fs.readFileSync('docs/evidence/sdd123/world.json','utf8').replaceAll('\r\n','\n');
+  const run=JSON.parse(source);
+  const read=async n=>{
+    await page.waitForFunction(n=>{
+      const v=document.querySelector('#worldVideo video');
+      return v?.currentSrc.endsWith('/media/continuous.mp4')&&v.readyState>=2&&!v.seeking&&
+        document.querySelector('#worldSlate').hidden&&Math.abs(v.currentTime-n/10)<.055;
+    },n,{timeout:25000});
+    assert.equal(await page.inputValue('#worldSeek'),String(n));
+    const [,,speed,height,mask,a,b,c]=run.samples[n];
+    for(const [id,value] of Object.entries({worldSpeed:speed.toFixed(2),worldHeight:height.toFixed(1),
+      worldGrip:['无','固定指','活动指','双指'][mask],worldShoulder:a.toFixed(1),worldElbow:b.toFixed(1),worldJaw:c.toFixed(1)})){
+      assert.equal(await page.innerText('#'+id),value,'Frame '+n+', '+id);
+    }
+    assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  };
+  const map=()=>page.locator('#path').evaluate(c=>c.toDataURL());
+  await read(0);
+  assert.equal(new URL(page.url()).hash,'#continuous');
+  assert.equal(await page.textContent('#worldOrder'),run.order);
+  assert.equal(await page.getAttribute('#world','aria-pressed'),'true');
+  assert.equal(await page.locator('#events button').count(),run.events.length);
+  assert.equal(await page.locator('#commands button').count(),28);
+  await page.screenshot({path:file+'-continuous.png',fullPage:true});
+  const initial=await map();
+  await page.click('#worldPlay');
+  await page.waitForFunction(()=>+document.querySelector('#worldSeek').value>1);
+  await page.click('#worldPlay');
+  assert(await page.locator('#worldVideo video').evaluate(v=>v.paused));
+  await page.click('#worldAfter');
+  await read(Math.round(run.events[1].t*10));
+  await page.click('#worldBefore');await read(0);
+  for(const event of run.events){
+    if(!all&&!['detour','touch','resume','report'].includes(event.id))continue;
+    await page.click('[data-event="'+event.id+'"]');
+    await read(Math.round(event.t*10));
+    assert.equal(new URL(page.url()).hash,'#continuous-'+event.id);
+    assert.equal(await page.innerText('#worldTitle'),event.title);
+    assert.equal(await page.innerText('#worldNote'),event.note);
+    assert.deepEqual(JSON.parse(await page.textContent('#worldTrace')).event,event);
+    if(event.id==='detour'){
+      assert.notEqual(await map(),initial);
+      assert(await page.isVisible('#scanInfo'));
+      const overview=await map();
+      await page.click('#follow');
+      assert.notEqual(await map(),overview);
+      await page.screenshot({path:file+'-continuous-detour.png',fullPage:true});
+      await page.click('#follow');
+    }
+    if(event.id==='touch')assert.match(await page.innerText('#effect'),/提前接触/);
+  }
+  await page.locator('#arrivals button').nth(2).click();
+  await read(Math.round(run.legs[2].t*10));
+  await page.click('#checking summary');
+  await page.locator('#commands button').nth(2).click();
+  const lift=run.results[0].effects.find(e=>e.stage==='lift');
+  const sample=Math.round(lift.ns/1e8);
+  await read(sample);
+  assert.equal(await page.innerText('#worldGrip'),'双指');
+  assert.match(await page.innerText('#effect'),/抬升/);
+  await page.screenshot({path:file+'-continuous-lift.png',fullPage:true});
+  await page.focus('#worldSeek');await page.keyboard.press('ArrowRight');await read(sample+1);
+  await page.locator('#worldSeek').fill(String(sample));await read(sample);
+  if(all){
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+    await page.click('#worldCopy');
+    assert.equal(await page.inputValue('#worldURL'),page.url());
+    await page.reload({timeout:45000});await read(sample);
+    const download=page.waitForEvent('download');
+    await page.click('#worldDownload');
+    assert(fs.readFileSync(await (await download).path(),'utf8')===source,'World source bytes changed');
+    if(process.argv.includes('--full-mission')){
+      await page.locator('#worldSeek').fill('0');await read(0);
+      await page.selectOption('#worldRate','4');
+      await page.click('#worldPlay');
+      const seen=await page.evaluate(async()=>{
+        const active=new Set(),deadline=performance.now()+90000;
+        while(!document.querySelector('#worldVideo video').ended&&performance.now()<deadline){
+          active.add(document.querySelector('#events [aria-pressed=true]').dataset.event);
+          await new Promise(resolve=>setTimeout(resolve,40));
+          if(document.querySelector('#worldVideo video').paused&&!document.querySelector('#worldVideo video').ended)break;
+        }
+        return [...active];
+      });
+      assert.deepEqual(seen,run.events.map(e=>e.id));
+      assert.equal(await page.inputValue('#worldSeek'),String(run.samples.length-1));
+      console.log('All events crossed on one media clock');
+    }
+  }
+  await page.click('#mission');
+  assert.equal(await page.locator('#worldVideo video').count(),0);
+  assert.equal(await page.isVisible('#continuous'),false);
+  console.log('World playback and telemetry OK');
+}
+
 async function fallbackTest(browser){
   const p=await browser.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -171,6 +267,16 @@ async function fallbackTest(browser){
   await p.click('#play');
   await synced(p,5,true);
   assert.equal(await p.innerText('#clock'),'1.20');
+  fault='missing';
+  await p.click('#world');
+  await p.waitForFunction(()=>document.querySelector('#worldPlay').textContent.includes('重试'));
+  await p.click('[data-event="detour"]');
+  assert(await p.isVisible('#worldSlate'));
+  assert(await p.isVisible('#scanInfo'));
+  fault=null;
+  await p.click('#worldPlay');
+  await p.waitForFunction(()=>document.querySelector('#worldSlate').hidden);
+  assert.equal(await p.locator('#worldVideo video').evaluate(v=>v.currentTime),+await p.inputValue('#worldSeek')/10);
   assert.deepEqual(errors,[]);
   await p.close();
 }
@@ -289,6 +395,8 @@ async function longMission(page,file,all){
       if(!online&&!local)await page.route('**/*',r=>r.request().url().startsWith(base)?serve(r):r.abort());
       const url=local?pathToFileURL(path.resolve('docs/site/player/index.html')).href:base+'player/index.html';
       await page.goto(url+'#window-9',{timeout:45000});
+      await page.waitForFunction(()=>location.hash==='#continuous');
+      await continuousTest(page,file,width===1440);
       await page.waitForFunction(()=>location.hash==='#mission-start');
       await longMission(page,file,width===1440);
       await seriesTest(page,file,width===1440);

@@ -13,9 +13,13 @@ for(const [id,clip] of Object.entries(clips)){
 // Emit escaped newlines in shader strings so significant whitespace survives Git checkouts.
 const opts={supported:{'template-literal':false},absWorkingDir:__dirname,nodePaths:[path.resolve(require.resolve('three'),'../../..')],bundle:true,minify:true,write:false,legalComments:'inline',target:'es2021'};
 const input=name=>read(name).replace(/\r\n/g,'\n');
+const world=input('../../evidence/sdd123/world.json');
+const run=JSON.parse(world);
+assert.equal(run.schema,'edge.xle.continuous.v1');
+assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../site/player/media/continuous.mp4'))).digest('hex'),run.video_sha256);
 const payload='{"task":'+input('../../evidence/sdd122/mission.json')+
   ',"route":'+input('../../evidence/sdd122/route.json')+',"clips":'+input('clips.json')+'}';
-const script=esbuild.buildSync({...opts,entryPoints:['player.js'],define:{__MISSION_EXPORT__:JSON.stringify(payload)}}).outputFiles[0].text;
+const script=esbuild.buildSync({...opts,entryPoints:['player.js'],define:{__WORLD_EXPORT__:JSON.stringify(world),__MISSION_EXPORT__:JSON.stringify(payload)}}).outputFiles[0].text;
 const css=esbuild.buildSync({...opts,entryPoints:['player.css']}).outputFiles[0].text;
 const license=fs.readFileSync(path.resolve(require.resolve('three'),'../../LICENSE'),'utf8');
 const renderer=esbuild.buildSync({...opts,entryPoints:['rover.js'],format:'iife',globalName:'EdgeModel'}).outputFiles[0].text;

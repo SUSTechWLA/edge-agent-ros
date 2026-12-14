@@ -1,4 +1,4 @@
-/** SDD-117–119, 122. Run without a package install, a browser, or any private mission files. */
+/** SDD-117–119, 122–123. Run without a package install, a browser, or any private mission files. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -17,7 +17,9 @@ const transferCases = [4, 5, 18, 216].flatMap(n => [[n, true], [n, false]]);
 const transferIds = transferCases.map(([n, flat]) =>
   'xl-' + String(n).padStart(3, '0') + (flat ? '-low' : '-high'));
 const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
+const movie='player/media/continuous.mp4';
 const required = [
+  movie,
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
   ...clips, ...transferClips, ...series,
@@ -39,7 +41,9 @@ function inventory(prefix = '') {
     assert.ok(allowed.has(path), 'Unexpected public file: ' + path);
     const stat = lstatSync(new URL(path, root));
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
-    assert.ok(stat.size > 0 && stat.size <= 2 * 1024 * 1024, 'Check asset size: ' + path);
+    // The only multi-minute stream has its own budget. All archive clips remain bounded at 2 MiB.
+    const limit=path===movie ? 24 : 2;
+    assert.ok(stat.size > 0 && stat.size <= limit * 1024 * 1024, 'Check asset size: ' + path);
     files.add(path);
   }
   return files;
@@ -276,6 +280,76 @@ function checkClip(path, digest, activeMs, {width, height, frameMs}) {
   assert.equal(frames, Math.ceil(activeMs / frameMs) + 1, path); // Include the initial frame.
 }
 
+test('one continuous world binds frame count, timestamps, occupancy, contact and four receipts', () => {
+  const raw=text('../evidence/sdd123/world.json');
+  const run=JSON.parse(raw);
+  const {schema,task_id,video_sha256,dt,samples,duration,events,stations,scans,legs,results,touch}=run;
+  const html=text('player/index.html');
+  assert.equal(schema,'edge.xle.continuous.v1');
+  assert.equal(dt,.1);
+  assert.equal(Math.round(duration*1000),100*(samples.length-1));
+  checkClip(movie,video_sha256,Math.round(duration*1000),{width:1280,height:720,frameMs:100});
+  for(const token of [task_id,video_sha256,'media/continuous.mp4','worldSeek','worldTrace','worldDownload']){
+    assert.ok(html.includes(token),token);
+  }
+  let distance=0;
+  for(const [i,row] of samples.entries()){
+    assert.ok(row.length===8&&row.every(Number.isFinite));
+    const [x,y,speed,,mask]=row;
+    assert.equal(route.grid[Math.round(y)][Math.round(x)],'.');
+    assert.notDeepEqual([Math.round(x),Math.round(y)],run.blocked);
+    assert.ok(speed>=0&&Number.isInteger(mask)&&mask>=0&&mask<=3);
+    if(i){
+      const jump=Math.hypot(x-samples[i-1][0],y-samples[i-1][1])*route.res;
+      assert.ok(jump<.15,'Discontinuous position at '+i);
+      distance+=jump;
+    }
+  }
+  assert.ok(Math.abs(distance-run.distance_m)<.1);
+  assert.equal(events[0].t,0);
+  assert.equal(events.at(-1).id,'report');
+  assert.equal(new Set(events.map(e=>e.id)).size,events.length);
+  for(const [i,e] of events.entries()){
+    assert.equal(e.task_id,task_id);
+    assert.ok(e.operation_id&&html.includes(e.operation_id));
+    assert.deepEqual(linkTarget('#continuous-'+e.id),{mode:'world',id:e.id,sample:0});
+    assert.ok(e.t>=0&&e.t<=duration&&(!i||e.t>events[i-1].t));
+    assert.equal(e.parent_event_id,i?events[i-1].operation_id:task_id);
+    assert.ok(['passed','failed','recovered','blocked','active'].includes(e.status));
+  }
+  for(const id of ['detour','touch','repair','resume'])assert.ok(events.some(e=>e.id===id));
+  assert.ok(touch.ns/1e9<=events.find(e=>e.id==='touch').t);
+  assert.ok(touch.gap_mm<0&&touch.contacts.some(k=>['fixed','moving'].includes(k)));
+  assert.equal(stations.length,4);
+  assert.ok(scans.length>4);
+  for(const s of scans){
+    assert.equal(s.rays.length,72);
+    assert.ok(s.rays.every(r=>r===null||(Number.isFinite(r)&&r>=0&&r<=2.4)));
+    const [x,y]=samples[Math.round(s.t/dt)];
+    assert.ok(Math.hypot(s.xy[0]-x,s.xy[1]-y)<.001);
+  }
+  const operations=[];
+  for(const [i,station] of stations.entries()){
+    assert.deepEqual(station.xy,route.stations[i].xy);
+    const [x,y]=samples[Math.round(legs[i].t/dt)];
+    assert.ok(Math.hypot(station.xy[0]-x,station.xy[1]-y)*route.res<.02);
+    const r=results[i];
+    assert.equal(r.operations.length,7);
+    assert.deepEqual([...new Set(r.effects.map(e=>e.operation_id))],r.operations);
+    assert.equal(r.success,station.status==='passed');
+    assert.equal(r.position_error_mm,station.error_mm);
+    if(r.success){
+      const lift=r.effects.find(e=>e.stage==='lift');
+      const lifted=samples[Math.round(lift.ns/1e9/dt)];
+      assert.ok(lifted[3]>35&&lifted[4]===3);
+      assert.ok(r.position_error_mm<=14&&r.angle_error_deg<=10&&r.lifted&&r.placed);
+    }
+    operations.push(...r.operations);
+  }
+  assert.equal(new Set(operations).size,operations.length);
+  assert.equal(run.status,stations.every(s=>s.status==='passed')?'passed':'partial');
+});
+
 test('six mission clips bind to the original observation, pose, traces and simulated time', () => {
   assert.equal(sha256(text('../site-src/player/clips.json')), 'dcd48f7499bce5eaf6e4a9e85f48fa3917ad14e387e9992aa7ec051c396295fe');
   assert.deepEqual(Object.keys(telemetry),runIds);
@@ -399,7 +473,7 @@ test('homepage charts, stage controls and standalone evidence stay in sync', () 
   }
   assert.ok(player.includes("connect-src 'none'"), 'Keep the standalone player offline');
   assert.ok(player.includes('hashchange') && player.includes('mission-') && player.includes('run-'));
-  assert.match(player,/<button id="mission" aria-pressed="true"/);
+  assert.match(player,/<button id="world" aria-pressed="true"/);
   assert.deepEqual([...player.matchAll(/<button\b[^>]*\bdata-camera="([^"]+)"/g)].map(m=>m[1]),['scene','front','wrist']);
   for (const id of ['order','chapters','before','after','flow','field','all','map','slate','time','proof',
                     'results','recovery','copy','download','media','play','joints','slider']) {
@@ -410,9 +484,9 @@ test('homepage charts, stage controls and standalone evidence stay in sync', () 
 test('the player resolves mission, archive and paired deep links with a safe default', () => {
   for (const hash of ['', '#window-9','#window-216','#run-0','#run-217','#mission-','#xl-004','#xl-04-high']) {
     const dest = linkTarget(hash);
-    assert.equal(dest.mode,'mission',hash);
-    assert.equal(dest.key,'start',hash);
+    assert.deepEqual(dest,{mode:'world',sample:0,id:null},hash);
   }
+  assert.deepEqual(linkTarget('#continuous@495'),{mode:'world',sample:495,id:null});
   for (const key of stages) {
     const dest = linkTarget('#mission-'+key);
     assert.equal(dest.mode,'mission');
@@ -484,7 +558,7 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
-  assert.ok(home.includes('href="player/index.html#mission-start"'), 'No initial mission link');
+  assert.ok(home.includes('class="btn" href="player/index.html#continuous"'), 'No primary continuous replay');
   assert.ok(home.includes('href="player/index.html#mission-transfer"'), 'No transfer link');
   assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
   for (const key of stages) checkLink('index.html','player/index.html#mission-'+key,files,true);

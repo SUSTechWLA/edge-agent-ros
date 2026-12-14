@@ -373,6 +373,8 @@ class TestSelection(unittest.TestCase):
         for path in ("docs/site/index.html","docs/site/player/index.html","docs/evidence/sdd119/mission-windows.csv",
                      "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
                      "docs/evidence/sdd122/route.json","docs/evidence/sdd122/mission.json",
+                     "docs/evidence/sdd123/world.json","docs/site-src/player/continuous.js",
+                     "docs/site-src/player/world-map.js","docs/site/player/media/continuous.mp4",
                      "tests/test_sdd122_mission.py","tests/test_sdd122_route.py",
                      "tests/site_contract.mjs","tests/site_browser.cjs","docs/site-src/inspect.cjs",
                      "docs/assets/showcase/orbit.webp",".github/workflows/project-pages.yml"):

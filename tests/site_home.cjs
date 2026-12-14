@@ -1,4 +1,4 @@
-// SDD-122. Run from the repository root with Playwright. Pass --live after deployment.
+// SDD-122–123. Run from the repository root with Playwright. Pass --live after deployment.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -28,6 +28,7 @@ async function verify(browser,width,height,fallback) {
   },fallback);
   await page.goto(base+(fallback?'?stage=unknown':'?stage=detour'),{waitUntil:'networkidle'});
   assert.deepEqual(errors,[]);
+  assert.equal(await page.getAttribute('#top .btn:first-child','href'),'player/index.html#continuous');
   assert.equal(await page.inputValue('#scrub'),fallback?'1':'3');
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
