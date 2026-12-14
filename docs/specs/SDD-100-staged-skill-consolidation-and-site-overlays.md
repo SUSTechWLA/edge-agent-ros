@@ -60,3 +60,12 @@
     - `python -B -E -s tests/system_suite.py --stages repository planner`（`passed: .ci-results/system/runs/20261210T071627Z-581a206c/summary.json`）；
     - `git diff --check`（零告警）。
   - **待验范围**：当前在纯软件契约、阶段微基准与离线轨迹数据集上验收；板端 Orin NX 真机加载站点覆盖层与 Real-to-Sim-to-Real 现场回流随实车 FT-1 试验一并验收。
+
+- **2026-12-14（公开 PR #16 复核，基线 d525519）**。补足离线契约在异常输入下的验收条件，不接管线上派发或增加模型调用。
+  - AC-7 恢复必须匹配操作、技能版本与摘要、站点策略、地图和挂起阶段。错序、越界或非法选择不得触发工具。缺失、失败或不确定的回执不能判成功，不得据此盲重发。覆盖正常恢复和旧工作流。
+  - AC-8 固化需要独立且结构完整的见证。评价缺样、非有限值或类别不一致不予晋级。发布前按实际清单重算批准摘要，回滚先校验备份与身份，出错保留当前文件。
+  - AC-9 站点策略启用时必须读取成功并绑定冻结核心。站点配置缺失、解析失败或绑定缺失均不得放行默认清单。未配置的旧部署继续沿用现有清单。
+  - 复核入口为 tests/test_sdd100_skill_consolidation.py 及独立故障回归。测试结论在提交前补录。
+  - AC-10 默认会话插件 1 保持旧格式，显式安装 1.1 才增加紧凑投影。非终态不提前判失败，只读步骤通过不代表底盘已运动。用原插件 HTTP 与归档夹具检查两版回执，换版时先排空，服务与清单需同时匹配，回退恢复 1。只涉及阅读服务。
+  - 实测 AC-7 至 AC-10。修复前缺失的回执可判成功，过界阶段可能跳过执行，旧摘要可被复用，只读步骤也可被算成运动。修复 [执行契约](../../edge_contracts/skill_workflow.py)、[加载器](../../agent/skill_workflows.py)、[发布与回滚](../../skill_consolidator/consolidator.py)、[会话投影](../../sessions_plugin/projection.py) 及对应注册、选测。增加 [恢复](../../tests/test_sdd100_resume.py)、[发布](../../tests/test_sdd100_publication.py) 和 [双版本会话](../../sessions_plugin/test_provider.py) 故障用例。
+  - 运行 `python -B -m unittest tests.test_sdd100_resume tests.test_sdd100_skill_consolidation tests.test_skill_workflows tests.test_package_boundaries tests.test_sdd100_publication tests.test_topological_patrol tests.test_selection sessions_plugin.test_provider`，72 项通过。选测计划按共享契约扩大至全量。本轮实际运行 `tests/system_suite.py --stages repository planner` 两阶段通过，运行号 20261214T031952Z-d98849b6。SDD 与差异检查通过。未实施整套 Gazebo、设备或真实权重验收。阶段执行器为离线回调契约，旧汇总缺少逐例轨迹时只能核对分类指标。回退清单需备份及有效的本地回退记录，会话插件按版本 1 回退。

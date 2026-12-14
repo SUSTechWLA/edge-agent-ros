@@ -137,6 +137,8 @@ def plan_text(steps):
 
 def compact_execution_outcome(task, steps, state, diagnosis, events):
     """Collapse archived public facts into a compact stage-indexed outcome triple (SDD-100)."""
+    if state not in ("SUCCEEDED", "BLOCKED", "FAILED", "RECOVERY_REQUIRED", "PAUSED"):
+        return None
     failed_idx = None
     stage_id = "task"
     motion_started = False
@@ -144,16 +146,18 @@ def compact_execution_outcome(task, steps, state, diagnosis, events):
     for idx, step in enumerate(steps or ()):
         if not isinstance(step, dict):
             continue
-        if step.get("physical_pin") or step.get("effect") == "actuation" or step.get("tool") in ("navigate_place", "navigate_survey_place", "move_to_pose", "inspect"):
-            if step.get("status") not in (None, "PENDING", "BLOCKED"):
-                motion_started = True
+        if step.get("motion_started") is True:
+            motion_started = True
         if step.get("status") in ("BLOCKED", "FAILED", "RECOVERY_REQUIRED") and failed_idx is None:
             failed_idx = idx
             stage_id = str(step.get("tool") or step.get("capability") or f"stage_{idx}")
     for ev in events or ():
+        if not isinstance(ev, dict) or (ev.get("task_id") and ev.get("task_id") != task.get("id")):
+            continue
         if ev.get("kind") in ("action.braking", "action.result", "step.verified"):
-            motion_started = True
-            data = ev.get("data") or {}
+            data = object_value(ev.get("data"), {})
+            if ev.get("kind") == "action.braking" or data.get("motion_started") is True:
+                motion_started = True
             for k in ("front_range_m", "observed_x", "observed_y"):
                 if isinstance(data.get(k), (int, float)) and math.isfinite(data[k]):
                     key_metrics[k] = round(float(data[k]), 3)
@@ -183,7 +187,7 @@ def compact_execution_outcome(task, steps, state, diagnosis, events):
     }
 
 
-def project(context, events, coverage):
+def project(context, events, coverage, *, include_outcome=True):
     """Project already bounded public facts; no database, network or filesystem access."""
     task = dict(context["task"]) if context.get("task") else None
     scope = {key:context["scope"].get(key) for key in ("task_id","trace_id")}
@@ -280,12 +284,16 @@ def project(context, events, coverage):
     query = urlencode(filters)
     document = {"schema_version":1,"scope":scope,"task":{key:short(value,800 if key=="text" else 400)
                 if key in ("text","detail") else value for key,value in task.items()},
-                "headline":result,"execution_outcome":compact_execution_outcome(task, steps, state, diagnosis, events),
+                "headline":result,
                 "messages":messages,"diagnosis":diagnosis,
                 "related_tasks":[{**r,"text":short(r["text"],100)} for r in related],
                 "related_tasks_has_more":related_more,"coverage":coverage,
                 "links":{"events":"/api/events?"+query,"export":"/api/export?"+query,
                          "markdown":"/api/session?"+query+"&format=markdown"}}
+    if include_outcome:
+        outcome = compact_execution_outcome(task, steps, state, diagnosis, events)
+        if outcome is not None:
+            document["execution_outcome"] = outcome
     document["markdown"] = markdown(document)
     coverage["summary_characters"] = len(document["markdown"])
     coverage["summary_bytes"] = len(document["markdown"].encode())

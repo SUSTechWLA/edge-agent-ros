@@ -147,6 +147,29 @@ class SessionPluginTest(unittest.TestCase):
         self.assertEqual(status,200,result)
         return result["document"]
 
+    def test_sdd100_outcome_needs_a_terminal_record_and_physical_evidence(self):
+        self.task(steps=[{"tool":"preview_route","status":"SUCCEEDED","effect":"read"},
+                         {"tool":"navigate_survey_place","status":"BLOCKED","effect":"actuation"}])
+        self.event("step.verified")
+        self.assertNotIn("execution_outcome", self.document())
+        self.provider.version = "1.1"
+
+        def read():
+            status, data = self.fetch({**self.request(), "plugin_version":"1.1"})
+            self.assertEqual(status, 200, data)
+            return data["document"]
+
+        outcome = read()["execution_outcome"]
+        self.assertEqual(outcome["verdict"], "refused")
+        self.assertEqual(outcome["stage_index"], 1)
+        self.assertFalse(outcome["motion_started"])
+        for state in ("RUNNING", "PLANNING", "WAITING", "UNKNOWN", "CANCELED"):
+            self.task(state=state)
+            self.assertNotIn("execution_outcome", read())
+        self.task(state="RECOVERY_REQUIRED")
+        self.event("action.braking", source="edge_core/ledger", module="gateway")
+        self.assertTrue(read()["execution_outcome"]["motion_started"])
+
     def test_braking_story_and_more_than_thousand_audits_preserve_true_sources(self):
         self.task()
         self.event("agent.accepted")

@@ -48,6 +48,18 @@ def site_policy_path():
 
 def load_skills(*, directory=None, site_policy=None):
     target = Path(directory) if directory is not None else skill_dir()
+    overlay = site_policy
+    policy_file = site_policy_path() if overlay is None else None
+    if policy_file is not None:
+        # A configured policy is mandatory, even if the core manifest cache is warm.
+        try:
+            overlay = json.loads(policy_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError) as exc:
+            raise contract.SitePolicyViolation(f"cannot load site policy: {policy_file}") from exc
+        if not isinstance(overlay, dict):
+            raise contract.SitePolicyViolation(f"{policy_file}: expected a site policy object")
+    if overlay is not None and (target is None or not target.is_dir()):
+        raise contract.SitePolicyViolation("site policy requires a core skill directory")
     if target is None:
         return [], []
     sig = _dir_signature(target)
@@ -62,12 +74,9 @@ def load_skills(*, directory=None, site_policy=None):
         with _LOCK:
             _CACHE.update(dir=target, sig=sig, skills=skills, errors=errors)
         skills, errors = list(skills), list(errors)
-    overlay = site_policy
-    if overlay is None:
-        policy_file = site_policy_path()
-        if policy_file is not None and policy_file.is_file():
-            overlay = json.loads(policy_file.read_bytes().decode("utf-8"))
     if overlay is not None:
+        if errors:
+            raise contract.SitePolicyViolation("site policy requires a fully validated core skill library")
         skills, _ = contract.apply_site_policy_overlay(skills, overlay)
     return skills, errors
 
