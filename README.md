@@ -2,7 +2,9 @@
 
 **让机器人通过自然语言接受任务，通过插件扩展能力，通过证据解释执行结果。**
 
-> **[ROAM 风格项目主页](docs/project-page/index.html)** · **[全景架构技术分享 Deck](docs/architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](docs/wiki/Home.md)** · **[代码仓工程规范（代码·分支·Tag·多 AI 准则）](docs/engineering-governance.md)** · **[实车自主部署手册](deploy/robot/README.md)** · **[SDD 规格总索引（62 份核心）](docs/specs/README.md)** · **[版本变更记录](CHANGELOG.md)**
+**[交互式项目官网](https://sustechwla.github.io/edge-agent-ros/)**　·　[三维任务回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-4)　·　[研究手稿与附录](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　·　[实验边界](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments)
+
+> **[历史项目页](docs/project-page/index.html)** · **[全景架构技术分享 Deck](docs/architecture/team-sharing.html)** · **[GitHub Wiki 全景百科](docs/wiki/Home.md)** · **[代码仓工程规范（代码·分支·Tag·多 AI 准则）](docs/engineering-governance.md)** · **[实车自主部署手册](deploy/robot/README.md)** · **[SDD 规格总索引（62 份核心）](docs/specs/README.md)** · **[版本变更记录](CHANGELOG.md)**
 
 项目面向部署在机器人计算单元上的单机具身智能 Agent。用户目标转成受契约约束的确定性 Skill Workflow 或工具调用，由 ROS 2 执行与后置见证核验，遇到故障或能力边界诚实保留原因、执行状态与恢复依据。当前主干（基于 `v1.1.1` / ROS 包 `1.1.0` 持续演进至 `SDD-094`）已完成**确定性 Skill Workflow 与原子工具双轨编排（`SDD-074`）、传感器移动自动标定、零预置空白地图探索与六层交互语义图谱、ROAM 四通道长程/拓扑自然语言导航、异构底盘与 SLAM 无关适配层（`ros_adapter/`）、面向 `Jetson Orin NX` 的 C++20 感知/避障/20 Hz SafetyShield 微核加速与 `779 MB` 多阶段不可变 OCI 零源码交付（`SDD-077` ~ `SDD-085` / `SDD-094`）、云端前沿智脑受阻自修复（`SDD-070`），以及新一代零构建 3D 数字孪生驾驶舱（`#monitor`）、可热插拔前端插件宿主（`SDD-086`）、`edge.task_presentation.v1` 声明式任务交互工作台与真实外场 LAS 32/32 端到端离线闭环验收（`SDD-090` / `SDD-092`）**。
 
