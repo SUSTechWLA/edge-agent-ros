@@ -1,14 +1,15 @@
 import series from './xle-series.json';
 import transfers from './transfer.json';
-import world from './telemetry.json';
-import {motion,terrain,drawPower,drawPlacement} from './timeline.js';
+import station from './station.json';
+import {localGrid} from './survey.js';
+let world=station;
+import {mission,clips} from './mission.js';
+import {motion,terrain,linkTarget,drawPlacement} from './timeline.js';
 
 const $ = id => document.getElementById(id);
-const historyRows = JSON.parse($('records').textContent);
-const sources={series, xl:transfers, history:historyRows};
+const sources={series,xl:transfers,mission:Object.values(clips)};
 const pad = n => String(n).padStart(3,'0');
 const trialId=row=>'xl-'+pad(row.window)+'-'+(row.flat?'low':'high');
-const toClock = minutes => [Math.floor(minutes/60), minutes%60].map(v=>String(v).padStart(2,'0')).join(':');
 const sec = ms => (ms/1000).toFixed(2);
 const names = ['肩旋','肩抬','肘屈','腕屈','腕旋','夹爪'];
 const contacts = ['固定指','活动指','取件台','托盘','地面','其他接触'];
@@ -18,12 +19,13 @@ const peakError=Math.max(...errors);
 const peaks=errors.flatMap((v,i)=>v===peakError?[i]:[]);
 const runs={first:0,offset:offsets.indexOf(Math.max(...offsets)),peak:peaks[0],last:series.length-1};
 let mode,rows;
+const legacy=location.hash.match(/^#(?:window|so)-(\d+)$/);
+const fallback=legacy&&series[+legacy[1]-1]?+legacy[1]-1:8;
 function readLink(){
-  const i=transfers.findIndex(r=>'#'+trialId(r)===location.hash);
-  if(i!==-1)return openWindow(i,false,null,'xl');
-  const match=location.hash.match(/^#(window|so)-([1-9]\d{0,2})$/);
-  if(!match||Number(match[2])>series.length)return openWindow(8,false,null,'series');
-  openWindow(Number(match[2])-1,false,null,match[1]==='so'?'history':'series');
+  const target=linkTarget(location.hash);
+  if(target.mode==='mission')return review.open(target.key,target.id);
+  if(target.mode==='series')return openWindow(target.index,false,null,'series');
+  openWindow(transfers.findIndex(r=>trialId(r)===target.key),false,null,'xl');
 }
 const screen = document.querySelector('.screen');
 let index, clip, data, track, wide=false, cursor=0, failed=false, wantsPlay=false, pending=false, raf=0, loadTimer=0;
@@ -57,6 +59,7 @@ function readings(ms) {
   });
   [...$('stops').children].forEach((btn,i)=>btn.setAttribute('aria-pressed',i===frame.checkpoint));
   terrain($('map'),world,frame,wide);
+  if(mode==='mission')review.progress(cursor/data.active_ms);
 }
 
 function drawTimeline(){
@@ -66,34 +69,24 @@ function drawTimeline(){
     axis.max=max.toFixed(2);
     axis.min=min.toFixed(2);
   }
-  if(mode==='history')drawPower($('power'),rows,index);
 }
 
 function switchMode(next){
   mode=next;
   rows=sources[mode];
-  const pair=mode==='xl', archive=mode==='history';
+  const pair=mode==='xl', task=mode==='mission';
   for(const id of Object.keys(sources))$(id).setAttribute('aria-pressed',id===mode);
-  $('historyTrack').hidden=pair;
+  $('archive').hidden=task;
+  $('historyTrack').hidden=mode!=='series';
   $('historyTrack').classList.toggle('series',mode==='series');
-  if(archive){
-    const axis=$('power').parentElement.dataset;
-    delete axis.max;
-    delete axis.min;
-  }
-  for(const id of ['trialInfo','compare','conditions'])$(id).hidden=!pair;
-  for(const id of ['seriesInfo','runs','seriesNote'])$(id).hidden=mode!=='series';
-  for(const id of ['archiveInfo','windows'])$(id).hidden=!archive;
-  $('stamp').textContent=archive?'MuJoCo　/　SO-101　·　仿真重渲染':'MuJoCo　/　XLeRobot　·　独立复跑';
-  $('metric2').textContent=archive?'末电量':'初始偏移';
-  $('metric3').textContent=archive?'累计通过':'落位偏差';
-  if(pair)return;
-  $('trackTitle').textContent=archive?'72 小时调度':'落位偏差';
-  $('legend').innerHTML=archive?'<i></i>电量　<em>●</em> 充电中断　<em>▰</em> 未通过':
-    '216 次独立仿真　<em>● 峰值 '+peaks.map(i=>'#'+pad(i+1)).join(' / ')+'</em>';
-  $('power').setAttribute('aria-label',archive?'窗口末电量与核验结果':'216 窗落位偏差，单位毫米');
-  $('slider').setAttribute('aria-label',archive?'切换 20 分钟调度窗口':'切换独立仿真窗口');
-  const ticks=archive?['00 h','12 h','24 h','36 h','48 h','60 h','72 h']:['001','036','072','108','144','180','216'];
+  for(const id of ['compare','conditions'])$(id).hidden=!pair;
+  for(const id of ['runs','seriesNote'])$(id).hidden=mode!=='series';
+  $('footage').hidden=$('verdict').hidden=false;
+  $('stamp').textContent='MuJoCo  /  XLeRobot  ·  仿真重渲染';
+  $('metric2').textContent=task?'闭爪时接触':'初始偏移';
+  if(pair||task)return;
+  $('legend').innerHTML='216 次独立仿真　<em>● 峰值 '+peaks.map(i=>'#'+pad(i+1)).join(' / ')+'</em>';
+  const ticks=['001','036','072','108','144','180','216'];
   $('ticks').replaceChildren(...ticks.map(value=>{
     const span=document.createElement('span');span.textContent=value;return span;
   }));
@@ -117,24 +110,6 @@ function chooseTrial(n,low){
   openWindow(i<0?1:i,false,mode==='xl'?cursor:null,'xl');
 }
 
-function archiveSummary(row,ok){
-  const n=row.window;
-  $('window').textContent='SO-101　·　WINDOW '+pad(n)+' / 216';
-  $('headline').textContent=n===4?'第四次失败，触发练习':n===5?'新策略首次交付':n===216?'长程任务收尾':
-    row.interrupted_ms?'充电中断后恢复':row.charge_ms?'补能后交付':!ok?'抓持核验失败':'工件交付';
-  $('policy').textContent=(n<5?'原策略':'晋级策略')+(row.reconciled?'　·　原号对账':'');
-  let story=!ok?'抓合时缺少固定指接触，抬升 '+data.effects[2][2].toFixed(2)+' mm。':
-    '双指接触通过，抬升 '+data.effects[2][2].toFixed(2)+' mm，落位偏差 '+data.effects.at(-1)[3].toFixed(2)+' mm。';
-  if(n===4)story+='隔离练习与验证用时 '+sec(row.learning_ms)+' 秒，下一窗切换策略。';
-  if(data.charge.length)story+='补能 '+row.charge_ms/60000+' 分钟。'+(row.interrupted_ms?
-    '供电 '+data.charge.map(s=>s[2]+' A').join(' → ')+'，中断 '+row.interrupted_ms/1000+' 秒。':'');
-  $('story').textContent=story;
-  $('battery').textContent=row.end_pct.toFixed(1)+'%';
-  $('score').textContent=rows.slice(0,n).filter(r=>r.result==='SUCCEEDED').length+' / '+n;
-  $('schedule').textContent=toClock(index*20)+' – '+toClock(n*20);
-  document.querySelectorAll('[data-index]').forEach(btn=>btn.setAttribute('aria-pressed',+btn.dataset.index===index));
-}
-
 function summary(row){
   const ok=data.placed&&data.lifted;
   $('status').textContent=ok?'核验通过':'未通过';
@@ -146,7 +121,14 @@ function summary(row){
   $('error').textContent=(row.error_m*1000).toFixed(2)+' mm';
   $('duration').textContent=sec(row.active_ms);
   $('time').max=row.active_ms;
-  if(mode==='history')archiveSummary(row,ok);
+  if(mode==='mission'){
+    $('policy').textContent=row.clearance_m===null?'原接近轨迹':'预抓净空 '+(row.clearance_m*1000)+' mm';
+    $('story').textContent=ok?'抬升 '+row.effects[2][2].toFixed(2)+' mm，工件由托盘稳定支撑。':
+      '抓持未通过。检查闭爪前的工件位移与抬升时双指接触。';
+    $('offsetRead').textContent=([1,2].filter(bit=>row.effects[1][1]&bit).length)+' / 2 指';
+    $('score').textContent=row.effects.at(-1)[3].toFixed(2)+' mm';
+    return;
+  }
   else {
     const n=pad(row.window), pair=mode==='xl';
     $('window').textContent='XLeRobot　·　'+(pair?'条件 '+n+'　/　'+(row.flat?'低位':'高位')+'接近':'WINDOW '+n+' / 216');
@@ -154,7 +136,7 @@ function summary(row){
     $('policy').textContent='几何逆解 · '+(row.flat?'低位':'高位')+'接近';
     $('story').textContent=ok?'双指夹持，工件抬升 '+row.effects[2][2].toFixed(2)+' mm。松爪后由托盘独立支撑。':
       '低位接近时夹爪碰落工件，抓合未形成双指接触。切到高位接近，对照同一初始位置。';
-    $('battery').textContent=(row.dx_m*1000).toFixed(2)+' mm';
+    $('offsetRead').textContent=(row.dx_m*1000).toFixed(2)+' mm';
     $('score').textContent=row.effects.at(-1)[3].toFixed(4)+' mm';
     if(pair){compare(row);return}
     $('schedule').textContent='#'+n+' · '+$('score').textContent;
@@ -183,12 +165,13 @@ function tick(){
   const frameMs=mode==='xl'?50:100;
   const ms=Math.min(rows[index].active_ms,Math.floor(clip.currentTime*1000/frameMs+1e-5)*frameMs);
   if(ms>cursor)readings(ms);
+  if(mode==='mission'&&review.nextHighlight(cursor-track.arm))return;
   raf=requestAnimationFrame(tick);
 }
 function unavailable(message='画面未载入 · 仍可拖动查看记录。离线使用请完整解压。'){
   clearTimeout(loadTimer);
   failed=true;
-  pause();
+  review.stop();pause();
   $('slate').hidden=false;
   $('slate').textContent=message;
 }
@@ -200,7 +183,7 @@ function play(){
   const current=clip;
   current.play().catch(err=>{
     if(current===clip && wantsPlay && err.name!=='AbortError'){
-      if(err.name==='NotAllowedError')pause();
+      if(err.name==='NotAllowedError'){review.stop();pause()}
       else unavailable();
     }
   });
@@ -229,7 +212,8 @@ function locate(){
   if(clip.currentTime!==cursor/1000)clip.currentTime=cursor/1000;
   ready();
 }
-function seek(ms){
+function seek(ms,loading=false){
+  if(!loading)review.stop();
   pause();
   readings(ms);
   if(!failed)locate();
@@ -237,11 +221,13 @@ function seek(ms){
 function openWindow(id, autoplay=false, start=null, source=mode){
   if(!Number.isInteger(id)||!sources[source]?.[id])return;
   pause();
-  if(source!==mode)switchMode(source);
+  if(source!=='mission')review.leave();
+  switchMode(source);
   const previous=clip;
   index=id;
-  const row=rows[index], trial=mode==='xl', archive=mode==='history';
-  data=archive?world.rows[index]:row;
+  const row=rows[index], trial=mode==='xl', task=mode==='mission';
+  data=row;
+  if(!task){world=station;$('stationName').textContent='工位局部地图'}
   track=motion(data);
   failed=false;
   summary(row);
@@ -260,9 +246,9 @@ function openWindow(id, autoplay=false, start=null, source=mode){
   video.preload='auto';
   video.defaultPlaybackRate=video.playbackRate=Number($('rate').value);
   video.setAttribute('aria-label',trial?'XLeRobot 条件 '+row.window+(row.flat?'低位':'高位'):
-    (archive?'SO-101':'XLeRobot')+' 第 '+row.window+' 窗仿真回放');
+    'XLeRobot '+(task?row.run_id:'第 '+row.window+' 窗')+'仿真回放');
   $('media').replaceChildren(video);
-  seek(start??(autoplay ? 0 : track.arm+2700));
+  seek(start??(autoplay ? 0 : track.arm+2700),true);
   // Each load owns its callbacks. An aborted previous request must never update this window.
   const on=(event,fn)=>video.addEventListener(event,()=>{if(video===clip)fn()});
   on('loadedmetadata',locate);
@@ -279,25 +265,38 @@ function openWindow(id, autoplay=false, start=null, source=mode){
     if(!wantsPlay||failed||pending||!video.ended)return;
     pause();
     readings(row.active_ms);
+    if(task)return review.advance();
     if(!trial && !document.hidden && index+1<rows.length)openWindow(index+1,true);
   });
-  const clipId=trial?trialId(row):(archive?'':'run-')+pad(row.window);
-  const fragment=trial?'#'+clipId:(archive?'#so-':'#window-')+row.window;
+  const clipId=task?row.run_id:trial?trialId(row):'run-'+pad(row.window);
+  const fragment=trial?'#'+clipId:'#run-'+row.window;
   video.src='media/'+clipId+'.mp4';
   if(autoplay)play();
-  try{history.replaceState(null,'',fragment)}catch{}
+  if(!task)try{history.replaceState(null,'',fragment)}catch{}
 }
 
-for(const id of ['history','series'])$(id).onclick=()=>{
-  if(mode!==id)openWindow(rows[index].window-1,false,null,id);
-};
-$('xl').onclick=()=>{if(mode!=='xl')chooseTrial(rows[index].window,false)};
+const review=mission({
+  clear(){
+    pause();clearTimeout(loadTimer);
+    const old=clip;clip=null;mode=null;pending=false;index=undefined;
+    if(old){old.removeAttribute('src');old.load();old.remove()}
+  },
+  load(id,delta,site){
+    world=localGrid(site.id);
+    $('stationName').textContent=site.name+' · 局部地图';
+    const record=clips[id];
+    openWindow(sources.mission.indexOf(record),false,motion(record).arm+delta,'mission');
+  },
+  play,pause
+});
+$('series').onclick=()=>{if(mode!=='series')openWindow(mode==='xl'?data.window-1:fallback,false,null,'series')};
+$('xl').onclick=()=>{if(mode!=='xl')chooseTrial(mode==='series'?data.window:4,false)};
 $('low').onclick=()=>chooseTrial(data.window,true);
 $('high').onclick=()=>chooseTrial(data.window,false);
 for(const b of document.querySelectorAll('[data-case]'))b.onclick=()=>chooseTrial(+b.dataset.case,data.flat);
 $('play').onclick=()=>{
   if(failed){openWindow(index,false,cursor);return}
-  if(wantsPlay){pause();return}
+  if(wantsPlay){review.stop();pause();return}
   if(cursor>=rows[index].active_ms)seek(0);
   play();
 };
@@ -317,7 +316,6 @@ $('zoom').onclick=()=>{
   $('zoom').textContent=wide?'局部':'全图';
   terrain($('map'),world,track.sample(cursor),wide);
 };
-document.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>openWindow(+b.dataset.index,false,null,'history'));
 document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{
   const target=b.dataset.run==='peak'?peaks[(peaks.indexOf(index)+1)%peaks.length]:runs[b.dataset.run];
   openWindow(target,false,null,'series');
@@ -334,6 +332,7 @@ window.addEventListener('pagehide',pause);
 window.addEventListener('hashchange',readLink);
 readLink();
 new ResizeObserver(()=>{
+  if(!clip)return;
   terrain($('map'),world,track.sample(cursor),wide);
   drawTimeline();
 }).observe(document.querySelector('main'));

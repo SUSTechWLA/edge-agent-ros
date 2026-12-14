@@ -1,25 +1,28 @@
-/** SDD-117–119. Run without a package install, a browser, or any private mission files. */
+/** SDD-117–119, 122. Run without a package install, a browser, or any private mission files. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { motion } from '../docs/site-src/player/timeline.js';
+import { linkTarget, motion } from '../docs/site-src/player/timeline.js';
 
 const root = new URL('../docs/site/', import.meta.url);
 const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
-const clips = Array.from({length: 216}, (_, i) => 'player/media/' + String(i + 1).padStart(3, '0') + '.mp4');
-const series = clips.map(path => path.replace('media/', 'media/run-'));
+const stages = ['start','route','detour','inspect','failure','practice','promote','resume','transfer','report'];
+const runIds = ['source-direct-0', 'source-probe1-0', 'validation-challenge-0', 'xl-plaza-slim-challenge-0',
+                'xl-avenue-standard-challenge-0', 'xl-courtyard-cylinder-challenge-0'];
+const clips = runIds.map(id => 'player/media/' + id + '.mp4');
+const series = Array.from({length:216}, (_,i) => 'player/media/run-' + String(i + 1).padStart(3, '0') + '.mp4');
 const transferCases = [4, 5, 18, 216].flatMap(n => [[n, true], [n, false]]);
 const transferIds = transferCases.map(([n, flat]) =>
   'xl-' + String(n).padStart(3, '0') + (flat ? '-low' : '-high'));
 const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
 const required = [
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
-  'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'mission-windows.csv',
+  'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
   ...clips, ...transferClips, ...series,
 ];
-const allowed = new Set([...required, '404.html', 'LICENSE-three.txt']);
+const allowed = new Set([...required, '404.html']);
 const text = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, '\n');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -59,41 +62,6 @@ test('only the reviewed public assets are present, without links to external fil
   assert.equal(webp.readUInt32LE(4) + 8, webp.length);
 });
 
-test('the public CSV is the frozen 216-window simulation, including its failures', () => {
-  const csv = text('mission-windows.csv');
-  const [head, ...lines] = csv.trimEnd().split('\n');
-  assert.equal(head, 'window,start_h,end_h,result,reason,learning,reconciled,distance_m,error_m,begin_pct,end_pct,charge_ms,interrupted_ms,learning_ms,active_ms,decision');
-  assert.equal(lines.length, 216);
-  let failures = 0, charges = 0, breaks = 0, reconciled = 0, physics = 0, level = 65;
-  for (const [i, line] of lines.entries()) {
-    const cells = line.split(',');
-    assert.equal(cells.length, 16);
-    const [id, begin, end, result, reason, learning, replay, , , chargeIn, chargeOut, charging, gap, fit, active, decision] = cells;
-    assert.equal(+id, i + 1);
-    assert.ok(Math.abs(+begin - i / 3) <= .0000005 && Math.abs(+end - (i + 1) / 3) <= .0000005);
-    assert.equal(result, i < 4 ? 'FAILED' : 'SUCCEEDED');
-    assert.equal(reason, i < 4 ? 'grip_lost' : 'verified');
-    assert.equal(learning, i < 3 ? 'parent' : i === 3 ? 'trigger' : 'promoted');
-    assert.equal(+fit, i === 3 ? 97660 : 0);
-    assert.equal(+replay, Number(i % 12 === 3));
-    assert.equal(+chargeIn, level);
-    level = +chargeOut;
-    assert.ok(level >= 20 && level <= 100);
-    assert.equal(decision, +charging ? 'DIVERT_TO_CHARGE' : 'PROCEED');
-    assert.ok(+active > 0 && +active + +charging + +gap + +fit <= 1200000);
-    failures += Number(result === 'FAILED');
-    charges += Number(+charging > 0);
-    breaks += Number(+gap > 0);
-    reconciled += +replay;
-    physics += +active;
-  }
-  assert.deepEqual({failures, charges, breaks, reconciled, physics},
-                   {failures: 4, charges: 37, breaks: 8, reconciled: 18, physics: 4061000});
-  // Line endings differ across Windows and Linux checkouts.
-  assert.equal(createHash('sha256').update(csv).digest('hex'),
-               'ab0d99140dd436dfdc9a737eea42d18a25c312dddd0c7f7340dd27503a347b50');
-});
-
 test('the software license matches the SPDX license text and four ROS manifests', () => {
   // spdx/license-list-data text/AGPL-3.0-only.txt and text/Apache-2.0.txt (LF)
   assert.equal(sha256(text('../Apache-2.0.txt')), '074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff');
@@ -105,8 +73,9 @@ test('the software license matches the SPDX license text and four ROS manifests'
   }
 });
 
-const telemetry = () => JSON.parse(text('../site-src/player/telemetry.json'));
-const windows = () => text('mission-windows.csv').trimEnd().split('\n').slice(1).map(s => s.split(','));
+const mission = JSON.parse(text('../evidence/sdd122/mission.json'));
+const route = JSON.parse(text('../evidence/sdd122/route.json'));
+const telemetry = JSON.parse(text('../site-src/player/clips.json'));
 
 function checkLeg(encoded, leg, where) {
   const bytes = Buffer.from(encoded, 'base64');
@@ -166,34 +135,121 @@ function checkTrace(row, where, activeMs, errorM, maskLimit) {
   return {bay, moves, distance, gripped};
 }
 
-test('telemetry reproduces movement, pauses and the timestamp of each observation', () => {
-  const {grid, origin, res, rows} = telemetry();
-  const csv = windows();
-  assert.deepEqual(origin, [-4, -4]);
+test('the local fixture and the four-station replay have distinct pinned LAS grids', () => {
+  const raw = text('../site-src/player/station.json');
+  assert.equal(sha256(raw), '4b60a4941ed17e6e7ed8e34184b71ea8c996e2c68b923798ba117ccba5dcbe57');
+  const {grid, origin, res} = JSON.parse(raw);
+  assert.deepEqual(origin, [-4,-4]);
   assert.equal(res, .4);
   assert.equal(grid.length, 20);
   for (const line of grid) assert.match(line, /^[.?#]{23}$/);
-  assert.equal(rows.length, csv.length);
-  let samples = 0;
-  for (const [i, row] of rows.entries()) {
-    const where = 'window ' + (i + 1);
-    const {bay, moves, distance, gripped} = checkTrace(row, where, +csv[i][14], +csv[i][8], 16);
-    samples += moves;
-    assert.ok(Math.abs(distance - csv[i][7]) < 3e-6, where);
-    assert.equal(row.placed, true, where);
-    let cursor = bay, charging = 0, gap = 0;
-    for (const [from, to, amps] of row.charge) {
-      assert.ok(from === cursor && to > from && (amps === 0 || amps === 8), where);
-      if (amps === 0) gap += to - from;
-      else charging += to - from;
-      cursor = to;
-    }
-    assert.equal(charging, +csv[i][11], where);
-    assert.equal(gap, +csv[i][12], where);
-    assert.equal(row.lifted && row.placed, csv[i][3] === 'SUCCEEDED', where);
-    assert.equal(gripped ? 'verified' : 'grip_lost', csv[i][4], where);
+  assert.equal(sha256(text('../evidence/sdd122/route.json')), '0c1c4ecf597f461eae99f5e90fa59cc9a2932a58a1031e0c54713bac221d1d0a');
+  assert.equal(route.schema, 'xle.field.replay.v1');
+  assert.equal(route.res, .4);
+  assert.equal(route.grid.length, 74);
+  for (const line of route.grid) assert.match(line, /^[.?#]{118}$/);
+  assert.deepEqual(route.visits.map(i => route.path[i]), route.stations.map(s => s.xy));
+  assert.deepEqual(route.stations.map(s => s.name), ['广场','林荫道','庭院','北路口']);
+  assert.equal(route.scans.length, 4);
+  for (const scan of route.scans) {
+    assert.equal(scan.length, 72);
+    for (const [range, hit] of scan) assert.ok(range > 0 && range <= 6 && /^[.?#]$/.test(hit));
   }
-  assert.equal(samples, 47956);
+  const blocked = new Set(route.blocked.map(String));
+  assert.equal(blocked.size, 1);
+  const end = route.stop_index + 1;
+  assert.deepEqual(route.path.slice(0,end), route.original.slice(0,end));
+  assert.ok(route.original.slice(end).some(p => blocked.has(String(p))));
+  assert.ok(route.path.every(p => !blocked.has(String(p))));
+  for (const [leg, metres] of [[route.original, route.original_m],[route.path, route.distance_m]]) {
+    let distance = 0;
+    assert.deepEqual(leg[0], route.stations.at(-1).xy);
+    assert.deepEqual(leg[0], leg.at(-1));
+    for (const [i,[x,y]] of leg.entries()) {
+      assert.equal(route.grid[y][x], '.');
+      if (!i) continue;
+      const step = Math.hypot(x-leg[i-1][0], y-leg[i-1][1]);
+      assert.ok(step > 0 && step <= Math.SQRT2);
+      distance += step * route.res;
+    }
+    assert.equal(+distance.toFixed(4), metres);
+  }
+  assert.deepEqual([route.original_m, route.distance_m], [41.148, 42.748]);
+});
+
+test('the order, interruption and individual transfer decisions agree with all 124 records', () => {
+  assert.equal(sha256(text('../evidence/sdd122/mission.json')), 'e9cae9534de2f123914f920a8b2c2e0538511bd4ab02e63740fe62f1beafec9f');
+  const {plan, stages: history, summary, records, transfers} = mission;
+  assert.equal(mission.schema, 'edge.xlerobot.mission.v1');
+  assert.equal(mission.task_id, 'xl-' + mission.trace_id.slice(0,16));
+  assert.deepEqual(plan.map(p=>p.id), stages);
+  assert.deepEqual(history.map(s=>s.id), stages);
+  assert.deepEqual(history.map(s=>s.status),
+    ['passed','passed','recovered','passed','failed','passed','passed','recovered','blocked','partial']);
+  for (const [i,s] of history.entries()) {
+    assert.deepEqual(plan[i].depends_on, i ? [stages[i-1]] : []);
+    assert.equal(s.operation_id, mission.task_id + '/' + s.id);
+    assert.equal(s.parent_event_id, i ? history[i-1].event_id : null);
+    assert.equal(s.receipt_state, s.id === 'promote' ? 'reconciled' : 'verified');
+    if (s.run_id) assert.ok(Object.hasOwn(telemetry,s.run_id));
+  }
+  assert.equal(new Set(history.map(s=>s.event_id)).size, stages.length);
+  assert.equal(Object.keys(records).length, 124);
+  assert.deepEqual(new Set(history.flatMap(s=>s.run_ids)), new Set(Object.keys(records)));
+  for (const key of ['receipt_set_sha256','evidence_sha256']) {
+    const hashes = Object.values(records).map(r=>r[key]);
+    assert.equal(new Set(hashes).size, 124);
+    for (const hash of hashes) assert.match(hash, /^[0-9a-f]{64}$/);
+  }
+  for (const [id,row] of Object.entries(records)) {
+    assert.equal(row.run_id,id);
+    assert.equal(row.receipts,7);
+    assert.ok(row.dock_mm >= 0 && row.dock_mm < 20);
+    assert.equal(row.success, row.reason === 'verified');
+    assert.equal(row.success, row.grip_contacts === 2 && row.lift_mm > 35 && row.lifted && row.placed
+      && row.position_error_mm <= 14 && row.angle_error_deg <= 10);
+  }
+  const [start,,detour,,failure,practice,promote,resume,transfer,report] = history;
+  assert.deepEqual(start.metrics.sites, route.stations.map(st=>st.id));
+  assert.equal(detour.metrics.distance_m,route.distance_m);
+  assert.equal(failure.metrics.incident_count,4);
+  assert.deepEqual(practice.metrics.probes.map(p=>[p.clearance_mm,p.successes,p.total]), [[0,0,4],[5,4,4]]);
+  assert.equal(practice.metrics.candidate_sha256,promote.metrics.candidate_sha256);
+  assert.equal(resume.metrics.injected,true);
+  assert.equal(resume.metrics.reconciled_op,promote.operation_id);
+  assert.equal(resume.metrics.confirmed_sha256,promote.receipt_sha256);
+  assert.deepEqual(transfer.metrics.transfers,transfers);
+  assert.deepEqual([summary.reconciled,summary.duplicates,summary.records,summary.status],[1,0,124,'partial']);
+  assert.equal(report.metrics.transfer_successes,summary.transfer_successes);
+  const layouts = new Set(failure.run_ids.map(id=>records[id].layout));
+  assert.equal(layouts.size,4);
+  for (const t of [promote.metrics,...transfers]) {
+    const failed = [];
+    let successes = 0, parent = 0, gains = 0, losses = 0;
+    for (let i=0;i<8;i++) {
+      const old = records[t.target+'-direct-'+i], fresh = records[t.target+'-challenge-'+i];
+      assert.equal(old.layout,fresh.layout);
+      assert.ok(!layouts.has(fresh.layout));
+      layouts.add(fresh.layout);
+      assert.equal(fresh.clearance_m,.005);
+      assert.equal(fresh.scope,t.scope);
+      successes += Number(fresh.success);
+      parent += Number(old.success);
+      gains += Number(!old.success && fresh.success);
+      losses += Number(old.success && !fresh.success);
+      if (!fresh.success || fresh.approach_contact || Math.abs(fresh.reach_mm)>2 ||
+          Math.abs(fresh.pregrasp_mm-5)>2) failed.push(fresh.run_id);
+    }
+    assert.deepEqual([t.successes,t.parent,t.gains,t.losses,t.total],[successes,parent,gains,losses,8]);
+    assert.deepEqual(t.failed_run_ids,failed);
+    assert.equal(t.action, !failed.length && gains && !losses ? 'eligible_in_simulation' : 'keep_parent');
+  }
+  assert.equal(layouts.size,60);
+  assert.deepEqual([summary.validation_successes,summary.validation_total],[8,8]);
+  assert.deepEqual([summary.eligible,summary.groups,summary.transfer_successes,summary.transfer_total],[4,6,45,48]);
+  assert.equal(transfers.reduce((sum,t)=>sum+t.successes,0),45);
+  assert.deepEqual(summary.failed_run_ids,transfers.flatMap(t=>t.failed_run_ids));
+  assert.equal(summary.failed_run_ids.length,3);
 });
 
 function checkClip(path, digest, activeMs, {width, height, frameMs}) {
@@ -220,15 +276,30 @@ function checkClip(path, digest, activeMs, {width, height, frameMs}) {
   assert.equal(frames, Math.ceil(activeMs / frameMs) + 1, path); // Include the initial frame.
 }
 
-test('the 216 local H.264 clips match the pinned telemetry and each window duration', () => {
-  assert.equal(sha256(text('../site-src/player/telemetry.json')),
-               '686521387aa089b005d5bb79ca6df41e08ae2ddd46d92714994301433a6f5715');
-  const {rows} = telemetry();
-  const csv = windows();
-  assert.equal(new Set(rows.map(row => row.sha256)).size, clips.length);
-  for (const [i, path] of clips.entries()) {
-    checkClip(path, rows[i].sha256, +csv[i][14], {width: 864, height: 384, frameMs: 100});
+test('six mission clips bind to the original observation, pose, traces and simulated time', () => {
+  assert.equal(sha256(text('../site-src/player/clips.json')), 'dcd48f7499bce5eaf6e4a9e85f48fa3917ad14e387e9992aa7ec051c396295fe');
+  assert.deepEqual(Object.keys(telemetry),runIds);
+  let frames = 0;
+  for (const [i,id] of runIds.entries()) {
+    const row = telemetry[id], record = mission.records[id];
+    assert.equal(row.run_id,id);
+    assert.equal(row.evidence_sha256,record.evidence_sha256);
+    const group = id.replace(/-(?:direct|challenge|probe1)-0$/,'');
+    assert.equal(row.dx_m, mission.groups[group].cases[0].dx_m);
+    assert.equal(row.clearance_m,record.clearance_m);
+    assert.ok(Math.abs(1000*row.error_m - record.dock_mm) < 1e-8);
+    for (const field of ['lifted','placed','reason']) assert.equal(row[field],record[field]);
+    assert.equal(row.effects[0][2],record.reach_mm);
+    const contact = row.effects[1][1];
+    assert.equal(Number(!!(contact&1)) + Number(!!(contact&2)), record.grip_contacts);
+    assert.equal(row.effects[2][2],record.lift_mm);
+    assert.deepEqual(row.effects.at(-1).slice(3),[record.position_error_mm,record.angle_error_deg]);
+    const {gripped} = checkTrace(row,id,row.active_ms,row.error_m,64);
+    assert.equal(gripped,record.success);
+    checkClip(clips[i],row.sha256,row.active_ms,{width:864,height:384,frameMs:100});
+    frames += row.active_ms/100 + 1;
   }
+  assert.equal(frames,1129);
 });
 
 function checkEmbedded(player, rows, paths) {
@@ -246,28 +317,33 @@ test('the player embeds the matching local tracks and forbids remote media', () 
   const player = text('player/index.html');
   assert.ok(/media-src 'self'(?: file:)?;/.test(player), 'Keep the player media local');
   assert.ok(player.includes('media/') && player.includes('.mp4'), 'Missing clip path');
-  checkEmbedded(player, telemetry().rows, clips);
+  checkEmbedded(player, Object.values(telemetry), clips);
+  for (const id of runIds) assert.ok(player.includes(id),id);
+  assert.doesNotMatch(player,/SO-?101|#so-|mission-windows\.csv|id="history"/i);
 });
 
-test('XLeRobot reruns are paired and independent of the legacy 216 windows', () => {
+test('the featured XLeRobot pairs reproduce the matching high runs and preserve low failures', () => {
   const source = text('../site-src/player/transfer.json');
   assert.equal(sha256(source), '85a3e95647e1be81b6dd76f67f727187e51ca9838f35e55c5b861018112affe6');
   const rows = JSON.parse(source);
   assert.deepEqual(rows.map(r => [r.window, r.flat]), transferCases);
   assert.equal(new Set(rows.map(r => r.dx_m)).size, 4);
-  const original = telemetry().rows;
+  const original = JSON.parse(text('../site-src/player/xle-series.json'));
   const digests = new Set(original.map(r => r.sha256));
   for (const [i, row] of rows.entries()) {
     const path = transferClips[i];
     const previous = original[row.window - 1];
     assert.ok(!digests.has(row.sha256), 'Reused clip: ' + path);
     digests.add(row.sha256);
-    assert.ok(row.out !== previous.out && row.dock !== previous.dock, path);
-    assert.notDeepEqual(row.effects, previous.effects, path);
-    assert.notDeepEqual(row.joints, previous.joints, path);
+    if (row.flat) {
+      assert.ok(row.out !== previous.out && row.dock !== previous.dock, path);
+      assert.notDeepEqual(row.effects, previous.effects, path);
+      assert.notDeepEqual(row.joints, previous.joints, path);
+    } else {
+      for (const key of ['out','dock','effects','joints']) assert.deepEqual(row[key],previous[key],path);
+    }
     assert.ok(Number.isFinite(row.dx_m) && Number.isFinite(row.error_m), path);
-    // Same offset within each pair. Preserve the observed low-surface
-    // failures, even for windows that succeeded on the original platform.
+    // Preserve opposite outcomes on the same offset.
     if (!row.flat) assert.equal(row.dx_m, rows[i-1].dx_m, path);
     const {gripped} = checkTrace(row, path, row.active_ms, row.error_m, 64);
     assert.equal(row.reason, gripped ? 'verified' : 'grip_lost', path);
@@ -285,36 +361,68 @@ test('the player includes all separate XLeRobot reruns', () => {
   const player = text('player/index.html');
   assert.ok(player.includes('xl-') && player.includes('XLeRobot'), 'Missing transfer selector');
   assert.deepEqual([...player.matchAll(/<button\b[^>]*\bdata-case="(\d+)"/g)].map(m => +m[1]), [4, 5, 18, 216]);
-  for (const id of ['history', 'xl', 'low', 'high']) {
+  for (const id of ['mission', 'series', 'xl', 'low', 'high']) {
     assert.ok(player.includes('id="' + id + '"'), 'Missing experiment control: ' + id);
   }
   checkEmbedded(player, JSON.parse(text('../site-src/player/transfer.json')), transferClips);
 });
 
-test('the chart and standalone player expose the same 216 windows as the public download', () => {
+test('homepage charts, stage controls and standalone evidence stay in sync', () => {
   const player = text('player/index.html');
-  const captures = [...player.matchAll(/<script\b[^>]*\bid=["']records["'][^>]*>([\s\S]*?)<\/script>/gi)];
-  assert.equal(captures.length, 1, 'Missing or duplicated player records');
-  const rows = JSON.parse(captures[0][1]);
-  const charts = [...text('index.html').matchAll(/<script\b[^>]*\bid=["']evidence["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  const home = text('index.html');
+  const charts = [...home.matchAll(/<script\b[^>]*\bid=["']evidence["'][^>]*>([\s\S]*?)<\/script>/gi)];
   assert.equal(charts.length, 1, 'Missing or duplicated chart data');
   const chart = JSON.parse(charts[0][1]);
-  const [header, ...lines] = text('mission-windows.csv').trimEnd().split('\n');
-  const fields = header.split(',');
-  const labels = new Set(['result', 'reason', 'learning', 'decision']);
-  assert.equal(rows.length, lines.length);
-  assert.equal(chart.length, lines.length);
-  for (const [i, line] of lines.entries()) {
-    const cells = line.split(',');
-    const expected = Object.fromEntries(fields.map((key, j) => [key, labels.has(key) ? cells[j] : Number(cells[j])]));
-    assert.deepEqual(rows[i], expected, 'Replay diverges at window ' + (i + 1));
-    assert.deepEqual(chart[i], [expected.end_pct, expected.interrupted_ms, expected.reconciled,
-                               expected.charge_ms, expected.result === 'SUCCEEDED'],
-                     'Overview diverges at window ' + (i + 1));
+  assert.deepEqual(chart.stages.map(s=>s.id),stages);
+  assert.deepEqual([...home.matchAll(/<button\b[^>]*\bdata-stage="([^"]+)"/g)].map(m=>m[1]),stages);
+  assert.deepEqual([...home.matchAll(/<button\b[^>]*\bdata-layer="([^"]+)"/g)].map(m=>+m[1]),[0,1,2,3]);
+  for (const [i,s] of mission.stages.entries()) {
+    for (const key of ['title','detail','status']) assert.equal(chart.stages[i][key], s[key]);
+    assert.ok(player.includes(s.receipt_sha256),'Missing stage receipt '+s.id);
+  }
+  for (const key of ['grid','stations','original','path','blocked','visits','stop_index']) {
+    assert.deepEqual(chart.route[key],route[key]);
+  }
+  const station = JSON.parse(text('../site-src/player/station.json'));
+  for (const line of [...route.grid,...station.grid]) assert.ok(player.includes(line),'Missing map crop');
+  for (const record of Object.values(mission.records)) {
+    assert.ok(player.includes(record.evidence_sha256) && player.includes(record.receipt_set_sha256),record.run_id);
+  }
+  for (const id of ['mission','system','learning','research','orbit','reset','mesh','explode','share',
+                    'scrub','prev','next','jump','groups']) assert.ok(home.includes('id="'+id+'"'),id);
+  assert.equal(chart.groups.length,6);
+  for (const [i,group] of chart.groups.entries()) {
+    const t = mission.transfers[i];
+    assert.equal(group.target,t.target);
+    assert.equal(group.kept,t.action === 'keep_parent');
+    assert.deepEqual(group.trials,Array.from({length:8},(_,n)=>mission.records[t.target+'-challenge-'+n].success));
   }
   assert.ok(player.includes("connect-src 'none'"), 'Keep the standalone player offline');
-  assert.ok(player.includes('hashchange') && player.includes('#window-'), 'Replay location handling missing');
-  for (const n of [4, 5, 18, 216]) assert.ok(player.includes('data-index="' + (n - 1) + '"'));
+  assert.ok(player.includes('hashchange') && player.includes('mission-') && player.includes('run-'));
+  assert.match(player,/<button id="mission" aria-pressed="true"/);
+  assert.deepEqual([...player.matchAll(/<button\b[^>]*\bdata-camera="([^"]+)"/g)].map(m=>m[1]),['scene','front','wrist']);
+  for (const id of ['order','chapters','before','after','flow','field','all','map','slate','time','proof',
+                    'results','recovery','copy','download','media','play','joints','slider']) {
+    assert.ok(player.includes('id="'+id+'"'),id);
+  }
+});
+
+test('the player resolves mission, archive and paired deep links with a safe default', () => {
+  for (const hash of ['', '#window-9','#window-216','#run-0','#run-217','#mission-','#xl-004','#xl-04-high']) {
+    const dest = linkTarget(hash);
+    assert.equal(dest.mode,'mission',hash);
+    assert.equal(dest.key,'start',hash);
+  }
+  for (const key of stages) {
+    const dest = linkTarget('#mission-'+key);
+    assert.equal(dest.mode,'mission');
+    assert.equal(dest.key,key);
+  }
+  for (const id of runIds.slice(3)) {
+    assert.deepEqual(linkTarget('#mission-transfer/'+id),{mode:'mission',key:'transfer',id});
+  }
+  for (let index=0;index<216;index++) assert.deepEqual(linkTarget('#run-'+(index+1)),{mode:'series',index});
+  for (const key of transferIds) assert.deepEqual(linkTarget('#'+key),{mode:'xl',key});
 });
 
 function checkLink(file, value, files, navigation = false) {
@@ -330,7 +438,13 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if (path === 'player/index.html' && /^(?:window|so)-[1-9]\d*$/.test(id)) {
+    if (path === 'player/index.html' && id.startsWith('mission-')) {
+      const [key,variant,...more] = id.slice(8).split('/');
+      assert.ok(stages.includes(key) && !more.length, 'Invalid mission stage: ' + id);
+      if (variant !== undefined) {
+        assert.ok(key === 'transfer' && runIds.slice(3).includes(variant), 'Invalid transfer clip: ' + id);
+      }
+    } else if (path === 'player/index.html' && /^(?:window|run)-[1-9]\d*$/.test(id)) {
       assert.ok(Number(id.split('-')[1]) <= 216, 'Invalid replay index: ' + id);
     } else if (path === 'player/index.html' && id.startsWith('xl-')) {
       assert.ok(transferIds.includes(id), 'Invalid XLeRobot rerun: ' + id);
@@ -366,21 +480,26 @@ test('relative assets, anchors and replay entry points work at the repository su
   }
   const home = text('index.html');
   const controller = text('site.js');
-  assert.match(controller, /player\/index\.html#window-/);
+  assert.match(controller, /player\/index\.html#mission-/);
   assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
-  assert.ok(home.includes('href="player/index.html#window-4"'), 'No initial replay link');
-  assert.ok(home.includes('href="player/index.html#window-9"'), 'No XLeRobot replay link');
+  assert.ok(home.includes('href="player/index.html#mission-start"'), 'No initial mission link');
+  assert.ok(home.includes('href="player/index.html#mission-transfer"'), 'No transfer link');
+  assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
+  for (const key of stages) checkLink('index.html','player/index.html#mission-'+key,files,true);
   for (const id of transferIds) checkLink('index.html', 'player/index.html#' + id, files, true);
   for (const id of ['xl-004', 'xl-04-low', 'xl-006-low', 'xl-216-extra']) {
     assert.throws(() => checkLink('index.html', 'player/index.html#' + id, files, true), /Invalid XLeRobot/);
   }
-  assert.ok(home.includes('href="mission-windows.csv"'), 'No public download');
   for (const n of [4, 5, 18, 216]) {
-    assert.ok(home.includes('data-window="' + n + '"'), 'Missing replay selector: ' + n);
     checkLink('index.html', 'player/index.html#window-' + n, files, true);
-    checkLink('index.html', 'player/index.html#so-' + n, files, true);
+    checkLink('index.html', 'player/index.html#run-' + n, files, true);
+  }
+  for (const id of runIds.slice(3)) checkLink('index.html', 'player/index.html#mission-transfer/'+id, files, true);
+  for (const id of ['mission-invented','mission-start/unbound','mission-transfer/source-direct-0',
+                    'mission-transfer/'+runIds[4]+'/extra','run-0','run-217','so-4']) {
+    assert.throws(() => checkLink('index.html','player/index.html#'+id,files,true));
   }
 });
 
@@ -423,7 +542,7 @@ test('the public entry points embed a compact, animated model and a reduced-moti
     const doc = text(file);
     assert.match(doc, /assets\/showcase\/orbit\.webp/);
     assert.match(doc, /git clone --depth 1 https:\/\/github\.com\/SUSTechWLA\/edge-agent-ros\.git/);
-    assert.match(doc, /node docs\/site-src\/inspect\.cjs 4/);
+    assert.match(doc, /node docs\/site-src\/inspect\.cjs failure/);
     assert.doesNotMatch(doc, /ChaosOrderAI|localhost:8910/);
   }
   assert.match(text('../../README.md'), /prefers-reduced-motion: reduce/);
@@ -440,18 +559,18 @@ test('the public entry points embed a compact, animated model and a reduced-moti
   assert.match(text('index.html'),/og:image" content="https:\/\/sustechwla\.github\.io\/edge-agent-ros\/cover\.png/);
 });
 
-test('offline inspection distinguishes a reconciled failure, a success and a charging pause', () => {
-  function run(file,arg){
+test('offline inspection exposes all ten receipts, the failed pickup and the partial outcome', () => {
+  function run(file,arg) {
     return spawnSync(process.execPath,[file,arg],{cwd:new URL('../site-src/',root),encoding:'utf8'});
   }
-  for(const [id,pattern] of [['4', /FAILED +\/ +grip_lost +\/ +trigger[\s\S]+reconciled: yes/],
-                            ['5',/SUCCEEDED +\/ +verified +\/ +promoted/],
-                            ['18', /Charge interruption: 30 s/], ['216', /WINDOW 216/]]){
-    const res=run('inspect.cjs',id);
+  for (const stage of mission.stages) {
+    const res=run('inspect.cjs',stage.id);
     assert.equal(res.status,0,res.stderr);
-    assert.match(res.stdout,pattern);
-    assert.match(res.stdout,/212\/216 verified/);
-    assert.match(res.stdout,/4061 s physics/);
+    for (const part of [mission.order,stage.title,stage.status,stage.operation_id,stage.receipt_sha256]) {
+      assert.ok(res.stdout.includes(part),stage.id);
+    }
+    if (stage.id === 'failure') assert.match(res.stdout,/grip_lost[\s\S]+Pregrasp -19\.46 mm/);
+    if (stage.id === 'report') for (const id of mission.summary.failed_run_ids) assert.ok(res.stdout.includes(id));
   }
   for (const invalid of ['0','217','-2','1.5','a','04']) assert.equal(run('inspect.cjs',invalid).status,2);
   const chart=run('chart.cjs','--check');
@@ -493,15 +612,16 @@ test('the eight featured runs are drawn from 216 complete paired XLeRobot trials
   assert.equal(images,1512);
 });
 
-test('each default window uses XLeRobot imagery and the matching high approach record', () => {
+test('each archive window uses XLeRobot imagery and the matching high approach record', () => {
   const source=text('../site-src/player/xle-series.json');
   assert.equal(sha256(source),'707e152d7e639ae11fd6b27cadb32883ae87a27e523e1904c18f7aa6b9a9dc43');
   const rows=JSON.parse(source);
   const csv=text('../evidence/sdd119/xlerobot.csv').trim().split('\n').slice(1).filter(line=>line.split(',')[1]==='high');
   assert.equal(rows.length,216);
   assert.equal(csv.length,216);
-  const old=telemetry().rows;
-  const digests=new Set(old.map(r=>r.sha256));
+  const others=[...Object.values(telemetry),...JSON.parse(text('../site-src/player/transfer.json'))];
+  const digests=new Set(others.map(r=>r.sha256));
+  assert.equal(digests.size,14);
   for(const [i,row] of rows.entries()){
     const [n,,dx,,dock,,lift,align,placed,passed,reason,error,angle,,duration]=csv[i].split(',');
     assert.equal(i+1,row.window);
@@ -518,7 +638,6 @@ test('each default window uses XLeRobot imagery and the matching high approach r
     assert.equal(row.active_ms,+duration);
     assert.ok(!digests.has(row.sha256));
     digests.add(row.sha256);
-    assert.notDeepEqual(row.joints,old[i].joints);
     assert.equal(checkTrace(row,series[i],row.active_ms,row.error_m,64).gripped,true);
     checkClip(series[i],row.sha256,row.active_ms,{width:864,height:384,frameMs:100});
   }

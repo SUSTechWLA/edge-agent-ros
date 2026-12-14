@@ -12,7 +12,7 @@ export function motion(row) {
   const out = unpack(row.out), dock = unpack(row.dock);
   const bay = (out.length - 1) * 50, back = bay + 500, arm = back + (dock.length - 1) * 50;
   const stages = ['接近','抓合','抬升','对齐','下放','松爪','撤回','复位'];
-  const bayName='flat' in row?'远端停稳':'补料';
+  const bayName='远端停稳';
   const checkpoints = [['出发',0], [bayName,bay], ['返程', back + 1250], ['停靠',arm],
     ['抓合',arm+1800], ['抬升',arm+2700], ['对齐',arm+3600], ['落位',arm+5400], ['撤回',arm+6300]];
   function sample(ms) {
@@ -99,26 +99,6 @@ export function terrain(canvas, world, frame, wide) {
   c.fillStyle='#74f8d8';c.fillText(label,w-14,h-19);
 }
 
-export function drawPower(canvas, rows, idx) {
-  const {c,w,h}=surface(canvas);
-  const step=w/rows.length;
-  const x=i=>(i+.5)*step, y=i=>4+(h-21)*(70-rows[i].end_pct)/52;
-  c.strokeStyle='#23404b';c.lineWidth=1;
-  for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,4+i*(h-21)/2);c.lineTo(w,4+i*(h-21)/2);c.stroke()}
-  c.strokeStyle='#55d8be';c.lineWidth=1.6;c.beginPath();
-  rows.forEach((r,i)=>{
-    c.lineTo(x(i),y(i));
-    c.fillStyle=r.result==='FAILED'?'#ffac72':'#327e79';
-    c.fillRect(i*step,h-8,Math.max(step-1,1),7);
-    if(r.interrupted_ms){c.fillStyle='#ffac72';c.fillRect(x(i)-3,y(i)-3,6,6)}
-  });
-  c.stroke();
-  c.fillStyle='#e3fffc';c.fillRect(x(idx)-1,0,2,h);
-  c.beginPath();c.arc(x(idx),y(idx),5,0,2*Math.PI);c.fill();
-}
-
-// Each point is one independent final placement. Avoid implying continuity
-// between trials, and label both ends of the magnified millimetre scale.
 export function drawPlacement(canvas, values, idx, peaks){
   const {c,w,h}=surface(canvas);
   const lower=Math.floor(Math.min(...values)*10)/10;
@@ -142,4 +122,13 @@ export function drawPlacement(canvas, values, idx, peaks){
   c.fillStyle='#efffff';c.fillRect(x(idx)-1,0,2,h);
   c.beginPath();c.arc(x(idx),y(idx),5,0,Math.PI*2);c.fill();
   return [lower,lower+span];
+}
+
+
+export function linkTarget(hash){
+  const run=hash.match(/^#run-([1-9]\d{0,2})$/);
+  if(run && +run[1]<=216)return {mode:'series',index:+run[1]-1};
+  if(/^#xl-(004|005|018|216)-(low|high)$/.test(hash))return {mode:'xl',key:hash.slice(1)};
+  const stage=hash.match(/^#mission-([a-z]+)(?:\/([a-z0-9-]+))?$/);
+  return {mode:'mission',key:stage?.[1]??'start',id:stage?.[2]??null};
 }

@@ -77,6 +77,7 @@
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
 | [SDD-120](SDD-120-approach-transfer.md) | 216 窗 XLeRobot 多视角回放、原记录分离与接近策略实验 |
 | [SDD-119](SDD-119-simulation-replay.md) | 任务画面与传感器回放、XLeRobot 仿真对照、论文排版与许可 |
+| [SDD-122](SDD-122-xlerobot-mission.md) | XLeRobot 四站巡检、按证据改道、抓放复核与断点续办 |
 
 ## 已合并与清理的过渡规格映射（28 份）
 
