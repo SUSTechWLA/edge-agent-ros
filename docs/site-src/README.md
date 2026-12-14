@@ -30,11 +30,11 @@ node --test tests/site_contract.mjs
 
 ### 感知回放
 
-旧入口 `#mission-practice` 定位到 `#perception-repair`，连续工单的第 43.6 秒。要看隔离筛选过程，请用 `#experiment-practice`。附有有效试验编号的旧链接保留原编号，只有收录了对应素材的试验才播放影像。
+旧入口 `#mission-practice` 定位到 `#perception-repair`，新工单的第 40.0 秒。要看隔离筛选过程，请用 `#experiment-practice`。附有有效试验编号的旧链接保留原编号，只有收录了对应素材的试验才播放影像。
 
-[SDD-124 报告](../testing/sdd124-perception.md)区分实采背景和模拟测距。构建器核对点云、视频与样本数，任务数据随 HTML 保存，进入感知回放时才读取本地 `field.js`。该文件包含 Three.js、XLeRobot 网格、点云与相对地形，来自 [cloud-view.js](player/cloud-view.js) 及 [点云记录](../evidence/sdd124/cloud.json)。影像为独立的 `media/eyes.mp4`。可离线打开项目站目录，视频失效时可继续查阅记录。无 WebGL 时显示二维真彩俯视投影，点云不可用时只显示测距和轨迹。
+[三维场景报告](../testing/sdd126-survey.md)说明了地面重建、视角配准与测距来源。构建器核对任务、视锥、三视图、地形和全场清单。进入感知回放时读取 `field.js`，选择全场后加载 `overview.js`。三视图来自 `media/survey-126.mp4`。可离线打开项目站目录，视频失效时可继续查阅记录。无 WebGL 时显示二维真彩俯视投影，点云不可用时只显示测距和轨迹。
 
-阶段链接如 `#perception-touch`、`#perception-reuse`，逐帧定位如 `#perception@414`。在已配置 Playwright 和浏览器的机器上运行 `node tests/site_perception.cjs --full-mission`，部署后使用 `--live`。修改时间轴时同时检查 `tests/site_browser.cjs` 的旧记录。
+阶段链接如 `#perception-touch`、`#perception-reuse`，新工单逐帧定位如 `#perception-v2@446`。旧 `#perception@482` 按重拍后的时间差换算到这一帧。在已配置 Playwright 和浏览器的机器上运行 `node tests/site_perception.cjs --full-mission`，部署后使用 `--live`。修改时间轴时同时检查 `tests/site_browser.cjs` 的旧记录。
 
 ### 原版全程仿真
 

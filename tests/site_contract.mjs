@@ -1,10 +1,10 @@
-/** SDD-117–119, 122–123. Run without a package install, a browser, or any private mission files. */
+/** SDD-117–119, 122–126. Run without a package install, a browser, or any private mission files. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { linkTarget, motion } from '../docs/site-src/player/timeline.js';
+import { correspondingFrame, linkTarget, motion } from '../docs/site-src/player/timeline.js';
 
 const root = new URL('../docs/site/', import.meta.url);
 const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
@@ -19,7 +19,7 @@ const transferIds = transferCases.map(([n, flat]) =>
 const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
 const movie='player/media/continuous.mp4';
 const required = [
-  movie,'player/media/eyes.mp4','player/field.js',
+  movie,'player/media/survey-126.mp4','player/field.js','player/overview.js',
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
   ...clips, ...transferClips, ...series,
@@ -42,7 +42,7 @@ function inventory(prefix = '') {
     const stat = lstatSync(new URL(path, root));
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
     // The continuous streams, point cloud and synchronized data each have their own budgets. All archive clips remain bounded at 2 MiB.
-    const limit=path===movie ? 24 : path==='player/media/eyes.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/index.html' ? 4 : 2;
+    const limit=path===movie ? 24 : path==='player/media/survey-126.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/overview.js' ? 6 : path==='player/index.html' ? 4 : 2;
     assert.ok(stat.size > 0 && stat.size <= limit * 1024 * 1024, 'Check asset size: ' + path);
     files.add(path);
   }
@@ -77,7 +77,7 @@ test('the software license matches the SPDX license text and four ROS manifests'
   }
 });
 
-const perception = JSON.parse(text('../evidence/sdd124/mission.json'));
+const perception = JSON.parse(text('../evidence/sdd126/mission.json'));
 test('the served RGB points and 3-camera stream match the source scan and one physics audit', () => {
   const meta=JSON.parse(text('../evidence/sdd124/cloud.json'));
   const bytes=readFileSync(new URL('../evidence/sdd124/cloud.bin',root));
@@ -89,10 +89,39 @@ test('the served RGB points and 3-camera stream match the source scan and one ph
   assert.deepEqual(meta.stations.map(s=>s.xy),perception.stations.map(s=>s.xy));
   assert.ok(field.includes('Survey.meta='+JSON.stringify(meta)+';'));
   assert.ok(field.includes('Survey.base64="'+bytes.toString('base64')+'";'));
-  const raw=text('../evidence/sdd124/mission.json');
-  const audit=JSON.parse(text('../evidence/sdd124/audit.json'));
-  const video=JSON.parse(text('../evidence/sdd124/eyes.json'));
+  const raw=text('../evidence/sdd126/mission.json');
+  const audit=JSON.parse(text('../evidence/sdd126/audit.json'));
+  const video=JSON.parse(text('../evidence/sdd126/eyes.json'));
   assert.equal(sha256(raw),audit.report_sha256);
+  assert.equal(video.schema,'edge.xle.eyes.v2');
+  assert.equal(video.background,'survey_rgb');
+  assert.equal(video.las_group_visible,false);
+  assert.equal(video.mission_sha256,sha256(raw));
+  assert.equal(video.cloud_sha256,meta.sha256);
+  const terrain=readFileSync(new URL('../evidence/sdd126/terrain.webp',root));
+  assert.equal(video.terrain_sha256,sha256(terrain));
+  assert.ok(field.includes('Survey.terrain="data:image/webp;base64,'+terrain.toString('base64')+'";'));
+  const wide=readFileSync(new URL('../evidence/sdd126/overview.bin',root));
+  const manifest=text('../evidence/sdd126/overview.json'),overview=JSON.parse(manifest);
+  assert.equal(video.overview_sha256,sha256(manifest));
+  assert.equal(perception.survey_scope.overview_sha256,sha256(manifest));
+  assert.equal(perception.survey_scope.proposal_mode,'frozen_validated_proposal');
+  assert.equal(overview.count,495000);
+  assert.equal(overview.points_total,332019490);
+  assert.equal(overview.points_by_source.reduce((a,b)=>a+b,0),overview.points_total);
+  assert.deepEqual(overview.source_sha256,meta.source_sha256);
+  assert.equal(overview.near_sha256,meta.sha256);
+  assert.equal(wide.length,9*overview.count);
+  assert.equal(sha256(wide),overview.sha256);
+  assert.ok(text('player/overview.js')==='globalThis.SurveyOverview='+JSON.stringify({meta:overview,base64:wide.toString('base64')})+';\n');
+  const beams=JSON.parse(text('../evidence/sdd126/beams.json'));
+  assert.equal(beams.run_id,video.run_id);
+  assert.equal(beams.frames,video.frames);
+  assert.equal(beams.report_sha256,sha256(raw));
+  assert.equal(beams.points_sha256,perception.range_sensor.points_sha256);
+  assert.equal(beams.beams,72*video.frames);
+  assert.deepEqual(beams.counts,{survey:1437,fixture:5111,closure:686,missing:157646});
+  assert.equal(perception.perception.reduce((n,[rays])=>n+rays.filter(v=>v===null).length,0),beams.counts.missing);
   assert.equal(video.source_sha256['frames.npz'],audit.frames_sha256);
   assert.equal(video.frames,audit.samples);
   assert.equal(video.frames,perception.samples.length);
@@ -101,13 +130,78 @@ test('the served RGB points and 3-camera stream match the source scan and one ph
   assert.equal(video.fps,10);
   assert.equal(perception.dt,1/video.fps);
   assert.ok(text('player/index.html').includes('type="application/json">'+raw+'</script>'));
-  checkClip('player/media/eyes.mp4',video.video_sha256,perception.duration*1000,{width:960,height:540,frameMs:100});
+  checkClip('player/media/survey-126.mp4',video.video_sha256,perception.duration*1000,{width:960,height:540,frameMs:100});
   for(const [rays,pose,items] of perception.perception){
     assert.equal(rays.length,72);
     assert.ok(rays.every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=2.4));
     assert.ok(pose.length===14&&pose.every(Number.isFinite));
     assert.ok(items.length===4&&items.every(p=>p.length===7&&p.every(Number.isFinite)));
   }
+});
+
+test('the footprint, camera clock and cargo pixels agree with the archived camera poses',()=>{
+  const raw=text('../evidence/sdd126/frustum.json'),optics=JSON.parse(raw);
+  const video=JSON.parse(text('../evidence/sdd126/eyes.json'));
+  const diag=JSON.parse(text('../evidence/sdd126/diagnostics.json'));
+  assert.equal(diag.frustum_sha256,sha256(raw));
+  assert.equal(video.frustum_sha256,sha256(raw));
+  for(const [file,digest] of Object.entries(diag.sources))assert.equal(digest,video.source_sha256[file]);
+  assert.equal(optics.schema,'edge.xle.frustum.v1');
+  assert.equal(optics.mission_sha256,video.mission_sha256);
+  assert.equal(optics.frames_sha256,video.source_sha256['frames.npz']);
+  assert.equal(optics.camera,'front');
+  assert.equal(optics.fps,video.fps);
+  assert.equal(optics.frames,video.frames);
+  assert.equal(optics.samples.length,optics.frames);
+  assert.deepEqual(optics.size,video.tiles_xywh.front.slice(2));
+  assert.equal(optics.fovy_deg,72);
+  for(const [i,row] of optics.samples.entries()){
+    const [x,y]=perception.samples[i];
+    assert.ok(row.length===14&&row.every(Number.isFinite)&&row[2]>0&&row[5]<0);
+    assert.ok(Math.abs(Math.hypot(...row.slice(3,6))-1)<1e-6);
+    assert.ok(Math.abs(Math.hypot(row[0]-(x-67)*.4,row[1]-(y-43)*.4)-.10577)<.001,'camera mount '+i);
+  }
+  assert.equal(diag.repair_plus_4_6s_index,446);
+  assert.ok(diag.landmarks.some(l=>l.index===446));
+  assert.equal(diag.ground.length,perception.optical.length);
+  for(const {aligned,east_shift_20cm:shifted} of diag.ground){
+    assert.ok(aligned.matched_count>0&&aligned.mean_rgb_mae<shifted.mean_rgb_mae);
+  }
+  // Recover the camera basis independently from the four ground intersections
+  // used for the overlay, then project the simulated object, including its height.
+  const dot=(a,b)=>a.reduce((total,v,i)=>total+v*b[i],0);
+  const diff=(a,b)=>a.map((v,i)=>v-b[i]);
+  const unit=a=>a.map(v=>v/Math.hypot(...a));
+  // Pixel centers have integer indices. For an even-sized image the
+  // principal point lies halfway between the two center pixels.
+  const [cx,cy]=optics.size.map(n=>(n-1)/2);
+  const focal=optics.size[1]/2/Math.tan(optics.fovy_deg*Math.PI/360);
+  for(const {index,station,xy_pixels} of diag.landmarks){
+    const row=optics.samples[index],p=row.slice(0,3),f=row.slice(3,6);
+    const [tl,tr,bl]=[6,8,12].map(k=>{
+      const ray=diff([row[k],row[k+1],0],p);
+      return ray.map(v=>v/dot(ray,f));
+    });
+    const right=unit(diff(tr,tl)),up=unit(diff(tl,bl));
+    const v=diff(perception.perception[index][2][station].slice(0,3),p);
+    const xy=[cx+focal*dot(right,v)/dot(f,v),cy-focal*dot(up,v)/dot(f,v)];
+    assert.ok(Math.hypot(...diff(xy,xy_pixels.cargo))<.01,'cargo projection '+index+' '+xy+' / '+xy_pixels.cargo);
+  }
+});
+
+test('legacy bookmarks preserve event and elapsed time while v2 frames keep their exact index',()=>{
+  const old=JSON.parse(text('../evidence/sdd124/mission.json'));
+  const previous=old.events.map(e=>[e.id,Math.round(e.t*10)]);
+  previous.push([null,old.samples.length]);
+  const map=n=>correspondingFrame(n,previous,perception.events,perception.samples.length);
+  assert.equal(map(482),446);
+  assert.equal(map(436),400);
+  assert.equal(map(-1),null);
+  assert.equal(map(old.samples.length),null);
+  for(const [i,e] of old.events.entries()){
+    assert.equal(map(previous[i][1]),Math.round(perception.events.find(v=>v.id===e.id).t*10));
+  }
+  assert.deepEqual(linkTarget('#perception-v2@446'),{mode:'perception',hash:'#perception-v2@446'});
 });
 
 test('the model plan, obstacle, interrupted reach, resumption, release and reinspection have receipts',()=>{
@@ -590,7 +684,9 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if(path==='player/index.html'&&id.startsWith('perception-')){
+    if(path==='player/index.html'&&/^perception-v2@\d+$/.test(id)){
+      assert.ok(Number(id.split('@')[1])<perception.samples.length,'Unknown perception frame: '+id);
+    } else if(path==='player/index.html'&&id.startsWith('perception-')){
       assert.ok(perception.events.some(e=>'perception-'+e.id===id),'Unknown perception stage: '+id);
     } else if (path === 'player/index.html' && /^(mission|experiment)-/.test(id)) {
       const [key,variant,...more] = id.slice(id.indexOf('-')+1).split('/');

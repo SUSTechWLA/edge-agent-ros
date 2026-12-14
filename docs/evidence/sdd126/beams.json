@@ -1,0 +1,13 @@
+{
+  "frames": 2290,
+  "beams": 164880,
+  "counts": {
+    "survey": 1437,
+    "fixture": 5111,
+    "closure": 686,
+    "missing": 157646
+  },
+  "points_sha256": "52965300a6f6dd5681f697e8eed96aa839c03cdedc0851eddccd2ba8f1fea33d",
+  "run_id": "field-672779c19d5548169378240e33f5eb26",
+  "report_sha256": "56e44058e1b3469e9bdaa1cef0a00c468c9796c69752c8d4fc68208eea8c20b7"
+}
