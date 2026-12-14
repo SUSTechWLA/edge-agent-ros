@@ -34,3 +34,5 @@
      新术语与 dsh / SuperAgent / ROS 的关系和可观察差异写入规格。
      说明跳过的任务、仍需验证的模型或平台和已知风险。
      评审依据见仓库 AGENTS.md、docs/engineering-governance.md 与 docs/plugin-development.md。 -->
+
+- [ ] 我有权按目标目录的许可贡献代码，已保留第三方声明。 / I can contribute under the applicable terms and have preserved third-party notices.

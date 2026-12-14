@@ -35,4 +35,4 @@ node docs/site-src/inspect.cjs 4
 
 </details>
 
-[启动 ROS 2 仿真 →](docs/handbook.md#快速运行) · [开发第一个插件 →](docs/plugin-development.md) · [非商业许可](docs/licensing.md)
+[启动 ROS 2 仿真 →](docs/handbook.md#快速运行) · [开发第一个插件 →](docs/plugin-development.md) · [软件许可](docs/licensing.md) · [参与开发与路线图](docs/community.md) · [贡献者](https://github.com/SUSTechWLA/edge-agent-ros/graphs/contributors)
