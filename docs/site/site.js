@@ -138,15 +138,6 @@ function timeline(){
   }
   initial();
   buttons.forEach((button,i)=>{button.onclick=()=>pick(i)});
-  all('[data-step]').forEach(link=>{
-    link.onclick=event=>{
-      if(event.button||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
-      event.preventDefault();
-      pick(Number(link.dataset.step),false);
-      one('#mission').scrollIntoView();
-      try {history.pushState(null,'',link.href)}catch{/* local file URL */}
-    };
-  });
   window.addEventListener('popstate',initial);
   slider.oninput=()=>pick(slider.valueAsNumber-1);
   one('#prev').onclick=()=>pick(current-1);

@@ -10,6 +10,7 @@ on:
       - 'docs/evidence/sdd119/xlerobot.csv'
       - 'docs/evidence/sdd122/**'
       - 'docs/evidence/sdd123/**'
+      - 'docs/evidence/sdd124/**'
       - 'docs/site-src/**'
       - 'docs/assets/showcase/**'
       - 'README.md'
@@ -46,6 +47,7 @@ jobs:
             /docs/site-src/chart.cjs
             /docs/evidence/sdd122/
             /docs/evidence/sdd123/world.json
+            /docs/evidence/sdd124/
             /docs/site-src/player/
             /docs/assets/showcase/
             /docs/LICENSE.md

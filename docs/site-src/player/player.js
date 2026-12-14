@@ -2,6 +2,7 @@ import series from './xle-series.json';
 import transfers from './transfer.json';
 import station from './station.json';
 import {localGrid} from './survey.js';
+import {perception} from './perception.js';
 import {continuous} from './continuous.js';
 let world=station;
 import {mission,clips} from './mission.js';
@@ -23,6 +24,7 @@ let mode,rows;
 const legacy=location.hash.match(/^#(?:window|so)-(\d+)$/);
 const fallback=legacy&&series[+legacy[1]-1]?+legacy[1]-1:8;
 function readLink(){
+  if(!location.hash || /^#(?:perception(?:[-@].*)?|(?:window|so)-\d+)$/.test(location.hash))return sensory.open(location.hash);
   const target=linkTarget(location.hash);
   if(target.mode==='world')return live.open(target);
   if(target.mode==='mission')return review.open(target.key,target.id);
@@ -74,6 +76,7 @@ function drawTimeline(){
 }
 
 function switchMode(next){
+  sensory.leave();
   live.leave();
   mode=next;
   rows=sources[mode];
@@ -278,12 +281,14 @@ function openWindow(id, autoplay=false, start=null, source=mode){
   if(!task)try{history.replaceState(null,'',fragment)}catch{}
 }
 
-const live=continuous(()=>{
+const hidePanels=()=>{
   review.leave();
   for(const id of ['archive','compare','historyTrack','footage','verdict'])$(id).hidden=true;
-});
+};
+const sensory=perception(()=>{live.leave();hidePanels()});
+const live=continuous(()=>{sensory.leave();hidePanels()});
 const review=mission({
-  leaveWorld:live.leave,
+  leaveWorld(){sensory.leave();live.leave()},
   clear(){
     pause();clearTimeout(loadTimer);
     const old=clip;clip=null;mode=null;pending=false;index=undefined;

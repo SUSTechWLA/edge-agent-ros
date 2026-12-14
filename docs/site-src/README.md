@@ -2,7 +2,7 @@
 
 [官网](https://sustechwla.github.io/edge-agent-ros/) · [站点规格](../specs/SDD-117-project-site.md) · [回放规格](../specs/SDD-119-simulation-replay.md) · [公开实验记录](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments)
 
-首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。[全程仿真](https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous)沿用同一次物理运行的时间轴。[编排复盘](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)展示另一项独立实验，将十阶段回执、扫描栅格改道和历史抓放试验关联到一份工单。项目站不再发布其他机体的画面和调度曲线。历史研究引用的[原调度表](../evidence/sdd119/mission-windows.csv)保留在研究档案。
+首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。[感知回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception)跟随一台 XLeRobot 完成四站交付和两站复查。[原版仿真](https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous)保留早期四站记录。[编排复盘](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)展示另一项独立实验，将十阶段回执、扫描栅格改道和历史抓放试验关联到一份工单。项目站不再发布其他机体的画面和调度曲线。历史研究引用的[原调度表](../evidence/sdd119/mission-windows.csv)保留在研究档案。
 
 ## 本地复建
 
@@ -26,9 +26,15 @@ node --test tests/site_contract.mjs
 
 [工作流](../../.github/workflows/project-pages.yml) 在 PR 校验实际待发布文件。主分支站点变更通过后，仅打包 docs/site。其他分支与仓库不能在该工作流中部署。若验证失败，修正后重试。若已发布版本需要回退，通过 PR 恢复前一版站点文件。历史 Wiki 资料和原 docs/project-page 保持原路径。
 
-站点采用相对路径。默认和旧窗口链接进入全程仿真。旧版编排复盘按阶段定位可用 `#mission-detour`、`#mission-failure`、`#mission-resume` 或 `#mission-report`。固定窗口的独立试验改用 `#run-9`，姿态对照用 `#xl-004-high`。深链接只切换观测，不派发机器人任务。
+站点采用相对路径。默认和旧窗口链接进入感知回放。旧版编排复盘按阶段定位可用 `#mission-detour`、`#mission-failure`、`#mission-resume` 或 `#mission-report`。固定窗口的独立试验改用 `#run-9`，姿态对照用 `#xl-004-high`。深链接只切换观测，不派发机器人任务。
 
-### 全程仿真
+### 感知回放
+
+[SDD-124 报告](../testing/sdd124-perception.md)区分实采背景和模拟测距。构建器核对点云、视频与样本数，任务数据随 HTML 保存，进入感知回放时才读取本地 `field.js`。该文件包含 Three.js、XLeRobot 网格、点云与相对地形，来自 [cloud-view.js](player/cloud-view.js) 及 [点云记录](../evidence/sdd124/cloud.json)。影像为独立的 `media/eyes.mp4`。可离线打开项目站目录，视频失效时可继续查阅记录。无 WebGL 时显示二维真彩俯视投影，点云不可用时只显示测距和轨迹。
+
+阶段链接如 `#perception-touch`、`#perception-reuse`，逐帧定位如 `#perception@414`。在已配置 Playwright 和浏览器的机器上运行 `node tests/site_perception.cjs --full-mission`，部署后使用 `--live`。修改时间轴时同时检查 `tests/site_browser.cjs` 的旧记录。
+
+### 原版全程仿真
 
 - 在 [SDD-123 验证记录](../testing/sdd123-continuous.md) 中核对运行身份。构建器将 [world.json](../evidence/sdd123/world.json) 的原始 LF 文本放入播放器，先比对 [continuous.mp4](../site/player/media/continuous.mp4) 的 SHA-256。必须整包更新。下载按钮保留原始数字表示，禁止用浏览器再次序列化。
 - 影片每秒十帧，采样从零开始，末帧显示 0.1 秒。拖动或用方向键逐帧定位。点击地图跟随按钮放大局部视图。实线为本次已走轨迹，虚线为后续轨迹，橙色虚线为被阻断的原计划路段。地图只在测距后 1.2 秒内显示该次回波，射线原点保持在测量位置，空值没有回波。固定朝向的平面底盘、几何抓放、模拟测距和注入故障仅适用于本次仿真。

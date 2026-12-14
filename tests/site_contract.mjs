@@ -19,7 +19,7 @@ const transferIds = transferCases.map(([n, flat]) =>
 const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
 const movie='player/media/continuous.mp4';
 const required = [
-  movie,
+  movie,'player/media/eyes.mp4','player/field.js',
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
   ...clips, ...transferClips, ...series,
@@ -41,8 +41,8 @@ function inventory(prefix = '') {
     assert.ok(allowed.has(path), 'Unexpected public file: ' + path);
     const stat = lstatSync(new URL(path, root));
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
-    // The only multi-minute stream has its own budget. All archive clips remain bounded at 2 MiB.
-    const limit=path===movie ? 24 : 2;
+    // The continuous streams, point cloud and synchronized data each have their own budgets. All archive clips remain bounded at 2 MiB.
+    const limit=path===movie ? 24 : path==='player/media/eyes.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/index.html' ? 4 : 2;
     assert.ok(stat.size > 0 && stat.size <= limit * 1024 * 1024, 'Check asset size: ' + path);
     files.add(path);
   }
@@ -75,6 +75,71 @@ test('the software license matches the SPDX license text and four ROS manifests'
     const licenses = [...manifest.matchAll(/<license\b[^>]*>(.*?)<\/license>/gs)].map(m => m[1].trim());
     assert.deepEqual(licenses, [pkg === 'edge_interfaces' ? 'Apache-2.0' : 'AGPL-3.0-only'], pkg);
   }
+});
+
+const perception = JSON.parse(text('../evidence/sdd124/mission.json'));
+test('the served RGB points and 3-camera stream match the source scan and one physics audit', () => {
+  const meta=JSON.parse(text('../evidence/sdd124/cloud.json'));
+  const bytes=readFileSync(new URL('../evidence/sdd124/cloud.bin',root));
+  const field=text('player/field.js');
+  assert.equal(bytes.length,9*meta.count);
+  assert.equal(meta.count,779125);
+  assert.equal(sha256(bytes),meta.sha256);
+  assert.equal(meta.occupancy_sha256,perception.identity.las);
+  assert.deepEqual(meta.stations.map(s=>s.xy),perception.stations.map(s=>s.xy));
+  assert.ok(field.includes('Survey.meta='+JSON.stringify(meta)+';'));
+  assert.ok(field.includes('Survey.base64="'+bytes.toString('base64')+'";'));
+  const raw=text('../evidence/sdd124/mission.json');
+  const audit=JSON.parse(text('../evidence/sdd124/audit.json'));
+  const video=JSON.parse(text('../evidence/sdd124/eyes.json'));
+  assert.equal(sha256(raw),audit.report_sha256);
+  assert.equal(video.source_sha256['frames.npz'],audit.frames_sha256);
+  assert.equal(video.frames,audit.samples);
+  assert.equal(video.frames,perception.samples.length);
+  assert.equal(video.frames,perception.perception.length);
+  assert.equal(audit.ticks,perception.duration*500);
+  assert.equal(video.fps,10);
+  assert.equal(perception.dt,1/video.fps);
+  assert.ok(text('player/index.html').includes('type="application/json">'+raw+'</script>'));
+  checkClip('player/media/eyes.mp4',video.video_sha256,perception.duration*1000,{width:960,height:540,frameMs:100});
+  for(const [rays,pose,items] of perception.perception){
+    assert.equal(rays.length,72);
+    assert.ok(rays.every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=2.4));
+    assert.ok(pose.length===14&&pose.every(Number.isFinite));
+    assert.ok(items.length===4&&items.every(p=>p.length===7&&p.every(Number.isFinite)));
+  }
+});
+
+test('the model plan, obstacle, interrupted reach, resumption, release and reinspection have receipts',()=>{
+  const d=perception;
+  assert.equal(d.schema,'edge.xle.perception.v1');
+  assert.equal(d.proposal.calls,1);
+  assert.deepEqual(JSON.parse(d.proposal.reply.message.content),d.proposal.plan);
+  assert.deepEqual(d.proposal.plan.stations,d.sequence.slice(0,4).map(i=>d.stations[i].name));
+  assert.equal(d.events.length,26);
+  for(const [i,e] of d.events.entries()){
+    assert.ok(!i||e.t>d.events[i-1].t);
+    assert.equal(e.parent_event_id,i?d.events[i-1].operation_id:d.task_id);
+  }
+  assert.ok(d.legs[0].initial.some(p=>String(p)===String(d.blocked)));
+  assert.ok(d.legs.every(l=>l.actual.every(p=>String(p)!==String(d.blocked))));
+  assert.ok(d.resumed&&d.touch.gap_mm<0&&d.clearance_m>0);
+  assert.equal(d.results.length,4);
+  assert.equal(new Set(d.results.flatMap(r=>r.operations)).size,28);
+  assert.ok(d.results.every(r=>r.success&&r.eligible&&r.lifted&&r.placed));
+  assert.equal(d.optical.length,11);
+  for(const o of d.optical){
+    assert.ok(o.goal[2]>=.737&&o.goal[2]<=.743);
+    assert.ok(o.deck.blocks>=60&&o.deck.tilt_deg<=.20&&o.deck.rmse_mm<=.35);
+    assert.equal(o.calibration_residual_mm.length,3);
+  }
+  assert.ok(d.inspections.length===6&&d.inspections.every(x=>x.ok&&x.xy_mm<=14&&x.angle_deg<=10));
+  assert.deepEqual(d.sequence,[0,1,2,3,2,3]);
+  assert.equal(new Set(d.calls.map(x=>x.operation_id)).size,22);
+  assert.ok(d.calls.every((c,i)=>c.ok&&c.repeat===(i>=16)&&c.task_id===(i>=16?d.followup_task_id:d.proposal.task_id)));
+  assert.deepEqual(d.skill.summary.sequence,['navigate','dock_check','verify_delivery']);
+  assert.deepEqual(d.calls.slice(16).map(c=>c.tool),[...d.skill.summary.sequence,...d.skill.summary.sequence]);
+  assert.deepEqual(d.outcomes.map(x=>x.llm_calls),[0,0]);
 });
 
 const mission = JSON.parse(text('../evidence/sdd122/mission.json'));
@@ -473,7 +538,8 @@ test('homepage charts, stage controls and standalone evidence stay in sync', () 
   }
   assert.ok(player.includes("connect-src 'none'"), 'Keep the standalone player offline');
   assert.ok(player.includes('hashchange') && player.includes('mission-') && player.includes('run-'));
-  assert.match(player,/<button id="world" aria-pressed="true"/);
+  assert.match(player,/<button id="explore" aria-pressed="true"/);
+  assert.ok(player.includes('id="world"'));
   assert.deepEqual([...player.matchAll(/<button\b[^>]*\bdata-camera="([^"]+)"/g)].map(m=>m[1]),['scene','front','wrist']);
   for (const id of ['order','chapters','before','after','flow','field','all','map','slate','time','proof',
                     'results','recovery','copy','download','media','play','joints','slider']) {
@@ -512,7 +578,9 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if (path === 'player/index.html' && id.startsWith('mission-')) {
+    if(path==='player/index.html'&&id.startsWith('perception-')){
+      assert.ok(perception.events.some(e=>'perception-'+e.id===id),'Unknown perception stage: '+id);
+    } else if (path === 'player/index.html' && id.startsWith('mission-')) {
       const [key,variant,...more] = id.slice(8).split('/');
       assert.ok(stages.includes(key) && !more.length, 'Invalid mission stage: ' + id);
       if (variant !== undefined) {
@@ -558,7 +626,7 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
-  assert.ok(home.includes('class="btn" href="player/index.html#continuous"'), 'No primary continuous replay');
+  assert.ok(home.includes('class="btn" href="player/index.html#perception"'), 'No primary continuous replay');
   assert.ok(home.includes('href="player/index.html#mission-transfer"'), 'No transfer link');
   assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
   for (const key of stages) checkLink('index.html','player/index.html#mission-'+key,files,true);

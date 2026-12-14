@@ -1,0 +1,35 @@
+{
+  "schema": "edge.xle.perception.v1",
+  "task_id": "xle-1adba510dda91c24",
+  "sequence": [
+    0,
+    1,
+    2,
+    3,
+    2,
+    3
+  ],
+  "ticks": 116250,
+  "samples": 2326,
+  "seconds": 232.5,
+  "distance_m": 63.5557,
+  "scans": 147,
+  "ray_frames": 2326,
+  "rgbd_pairs": 11,
+  "actions": 28,
+  "effects": 36,
+  "passed": 4,
+  "inspections": 6,
+  "resumed": true,
+  "handoff_tick": 56500,
+  "max_error_mm": 1.0247,
+  "tools": 22,
+  "llm_calls": [
+    1,
+    0
+  ],
+  "frames_sha256": "820f78d63e93586952363b7735ced1ec61777f329f53f79d74bcc6b6d780ca74",
+  "report_sha256": "b08771defc6bff00b942e7762eec8019a2c85fea3647a2d67e8ceab8045f5bf8",
+  "motion_sha256": "2a6f56d0ee1e36554db373c3d4aed5dd9080f353abcd787ec0a274f4e5b0beb1",
+  "skill_sha256": "0d3a6f520051b46b2069854588df233a9cf4b4d37071df85c2ce08e028855097"
+}

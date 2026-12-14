@@ -23,14 +23,17 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous">▶ Replay one continuous XLeRobot mission</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">▶ XLeRobot point cloud replay</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse">Skip to the second order</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/#learning">Compare transfer results</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
 </p>
 
+Follow one XLeRobot through four minutes of continuous simulation over our outdoor RGB point cloud (LAS). A local model proposes the first plan. The robot detours around a roadblock, retracts after early contact and retries the grasp. After four deliveries, it saves the inspection steps as a skill. On the next order it revisits two stations without calling the model or picking up the parts again.
+
 ## Inspect a failed grasp
 
-Use Node.js 22 or newer. This reads a frozen simulation log locally. No packages, ROS installation, GPU or robot are required.
+Use Node.js 22 or newer to read a local log from a separate grasp experiment. No packages, ROS installation, GPU or robot are required.
 
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git

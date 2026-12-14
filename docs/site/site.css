@@ -61,9 +61,8 @@ p{color:var(--dim);text-wrap:pretty}
 .flow a{padding:30px 12px 38px 0;display:flex;align-items:center;gap:12px;color:#d4e4ea;font-size:clamp(14px,1.15vw,18px)}
 .flow a+a{padding-left:11px}
 .flow .step-icon{color:var(--teal);width:20px;height:20px;flex-shrink:0}
-.flow a[data-step="4"] .step-icon{color:var(--amber)}
+.flow a[href$="#perception-touch"] .step-icon{color:var(--amber)}
 .flow svg:last-child{margin-left:auto;color:#4a727e;transition:transform .2s}
-.flow a:last-child svg:last-child{transform:rotate(90deg)}
 .flow a:hover,.flow a:hover svg{color:var(--teal)}
 .flow a:hover svg:last-child{transform:translateX(4px)}
 .block{border-top:1px solid var(--line);padding:clamp(70px,7vw,124px) 0}
