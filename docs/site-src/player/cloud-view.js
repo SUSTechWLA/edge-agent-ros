@@ -66,27 +66,62 @@ function xleRobot(scene){
   };
 }
 
-function pointCloud(scene,bytes){
+// The raster is north-up (top row = +Y). UV axes and the 10 cm mesh grid
+// use the same crop edges and height interpolation as the offline renderer.
+function terrainLayer(scene,image,floor){
+  const map=new T.Texture(image);
+  map.colorSpace=T.SRGBColorSpace;
+  map.anisotropy=4;
+  map.needsUpdate=true;
+  const material=new T.MeshBasicMaterial({map,alphaTest:.5});
+  const group=add(scene,new T.Group());
+  // Separate tiles for frustum culling when inspecting an individual workstation.
+  for(let y=0;y<296;y+=64)for(let x=0;x<472;x+=64){
+    const width=Math.min(64,472-x),height=Math.min(64,296-y);
+    const geo=new T.PlaneGeometry(width/10,height/10,width,height);
+    const {position,uv}=geo.attributes;
+    for(let j=0;j<=height;j++)for(let i=0;i<=width;i++){
+      const index=j*(width+1)+i;
+      const u=(x+i)/472,v=1-(y+j)/296;
+      const px=(x+i)/10-27,py=12.2-(y+j)/10;
+      position.setXYZ(index,px,py,floor(px/.4+67,py/.4+43));
+      uv.setXY(index,u,v);
+    }
+    add(group,new T.Mesh(geo,material));
+  }
+  return {group,map};
+}
+
+function pointCloud(scene,bytes,terrain,floor){
   if(!bytes.length||bytes.length%9)throw new Error('Invalid LAS projection length');
   // Integer centimetres and 8-bit colours stay packed on the GPU.
   const n=bytes.length/9,pos=new Int16Array(n*3),rgb=new Uint8Array(n*3);
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const liesOnGround=new Uint8Array(n);
   for(let i=0;i<n;i++){
     for(let j=0;j<3;j++){
       pos[i*3+j]=view.getInt16(i*9+j*2,true);
       rgb[i*3+j]=bytes[i*9+6+j];
     }
+    if(terrain){
+      const z=floor(pos[i*3]/40+67,pos[i*3+1]/40+43);
+      liesOnGround[i]=Math.abs(pos[i*3+2]*.01-z)<.07?1:0;
+    }
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.BufferAttribute(pos,3));
   geometry.setAttribute('color',new T.BufferAttribute(rgb,3,true));
+  geometry.setAttribute('liesOnGround',new T.BufferAttribute(liesOnGround,1));
   const uniforms={
-    pixels:{value:1},target:{value:new T.Vector3()},overview:{value:0}
+    floorMap:{value:terrain?.map||null},pixels:{value:1},target:{value:new T.Vector3()},overview:{value:0},spacing:{value:.068}
   };
   const material=new T.ShaderMaterial({
     uniforms,vertexColors:true,
     vertexShader:`
       uniform float pixels;
+      uniform float spacing;
+      uniform sampler2D floorMap;
+      attribute float liesOnGround;
       uniform vec3 target;
       uniform float overview;
       varying vec3 rgb;
@@ -99,16 +134,18 @@ function pointCloud(scene,bytes){
         // Open a sight line through near-camera walls and overhanging foliage.
         float front=smoothstep(focus.z+.2,focus.z+1.4,eye.z);
         float over=smoothstep(.075,.32,p.z-target.z);
-        float cut=max(front*over,smoothstep(0.,.25,eye.z+1.25));
+        float cut=max(front*over,smoothstep(0.,.18,eye.z+.70))*(1.-overview);
         vec2 screen=(eye.xy/max(-eye.z,.01)-focus.xy/max(-focus.z,.01));
+        vec2 uvFloor=(p.xy+vec2(27.,17.4))/vec2(47.2,29.6);
         if(fade<=.01||eye.z>-.45||cut>.90||
-            (eye.z>focus.z+.08 && length(screen)<.15 && p.z>target.z+.09)){
+            (liesOnGround>.5 && texture2D(floorMap,uvFloor).a>=.5)||
+            (overview<.5 && eye.z>focus.z+.08 && length(screen)<.15 && p.z>target.z+.09)){
           gl_Position=vec4(2.,2.,2.,1.);
           gl_PointSize=1.;
           return;
         }
         gl_Position=projectionMatrix*eye;
-        gl_PointSize=clamp(pixels*.068/(-eye.z),1.8,14.)*(1.-cut);
+        gl_PointSize=clamp(pixels*spacing/(-eye.z),1.8,30.)*(1.-cut);
         rgb=mix(vec3(.023,.069,.096),color,fade*(1.-cut));
       }`,
     fragmentShader:`
@@ -122,7 +159,7 @@ function pointCloud(scene,bytes){
   });
   const points=add(scene,new T.Points(geometry,material));
   points.frustumCulled=false;
-  return uniforms;
+  return {...uniforms,points};
 }
 
 function atlas(text,color){
@@ -175,7 +212,7 @@ function pins(scene,frame,world){
     markers.sort((a,b)=>a.group.position.distanceToSquared(pos)-b.group.position.distanceToSquared(pos));
     for(const {group,sprite,pole,incident} of markers){
       const dist=group.position.distanceTo(pos);
-      group.visible=(!incident||!!blocked)&&(frame.full||dist<6.5);
+      group.visible=!frame.overview&&(incident?!!blocked:frame.full||frame.close<.65||dist>.6)&&(frame.full||dist<6.5);
       if(!group.visible)continue;
       const height=frame.full?1.9:1.04+.57*(1-T.MathUtils.smoothstep(dist,.8,2));
       sprite.position.z=height;
@@ -228,12 +265,13 @@ function rangeLayer(scene){
   ring(.98,.012,AQUA,.43);
   ring(1.98,.012,AQUA,.33);
   const color=new T.Color(AQUA);
-  return (position,origin,rays,full)=>{
+  return (position,origin,rays,full,close)=>{
     scan.visible=!full&&rays?.length===72;
     pad.scale.setScalar(full?1.45:1);
     pad.position.copy(position);
     pad.position.z+=.072;
     if(!scan.visible)return;
+    beam.material.opacity=.39-.24*close;
     scan.position.copy(origin);
     scan.position.z+=.38;
     let count=0;
@@ -252,30 +290,85 @@ function rangeLayer(scene){
   };
 }
 
-// Simplified SDD-123 fixture visuals. Object pose comes directly from the
-// simulator's freejoint measurement, including when a transfer fails.
+// These rays come from MuJoCo's registered front camera, not the orbit camera.
+// Their intersections are on the flat simulated ground. Drape the outline
+// over the scan's local floor only for display. It is not a visibility mask.
+function sightLayer(scene,world){
+  const group=add(scene,new T.Group());
+  const gold=0xffce60;
+  const samples=24;
+  const line=(segments,opacity)=>{
+    const geo=new T.BufferGeometry();
+    const coords=new T.BufferAttribute(new Float32Array(segments*6),3).setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('position',coords);
+    const material=new T.LineBasicMaterial({color:gold,transparent:true,opacity,depthWrite:false});
+    const wire=add(group,new T.LineSegments(geo,material));
+    wire.frustumCulled=false;
+    return (i,start,end)=>{
+      coords.setXYZ(i*2,start.x,start.y,start.z);
+      coords.setXYZ(i*2+1,end.x,end.y,end.z);
+      coords.needsUpdate=true;
+    };
+  };
+  const outline=line(4*samples,.99),rays=line(4,.44),axis=line(1,.82);
+  const camera=add(group,new T.Mesh(new T.SphereGeometry(.024,12,8),basic(gold)));
+  const end=add(group,new T.Mesh(new T.RingGeometry(.048,.066,24),basic(gold)));
+  function floor([x,y]){
+    const point=world([x/.4+67,y/.4+43]);
+    point.z+=.108;
+    return point;
+  }
+  return (frame,position)=>{
+    group.visible=!frame.full;
+    if(!group.visible)return;
+    const sight=frame.sight;
+    camera.position.set(...sight.camera);
+    camera.position.z+=position.z;
+    end.position.copy(floor(sight.center));
+    axis(0,camera.position,end.position);
+    sight.corners.forEach(([x,y],i)=>{
+      const [a,b]=sight.corners[(i+1)%4];
+      let point=floor([x,y]);
+      rays(i,camera.position,point);
+      for(let j=1;j<=samples;j++){
+        const next=floor([x+(a-x)*j/samples,y+(b-y)*j/samples]);
+        outline(i*samples+j-1,point,next);
+        point=next;
+      }
+    });
+  };
+}
+
+// SDD-123 fixture dimensions and offsets in metres. Object transforms are
+// recorded freejoint samples. Keep the keyed tab rigidly attached to its part.
 function tables(scene,frame,world){
   const metal=new T.MeshLambertMaterial({color:0x42627a});
-  const guide=basic(AQUA), cargo=new T.MeshLambertMaterial({color:0xff4b17});
+  const guide=basic(AQUA), cargo=basic(0xff3913),key=basic(0xffa629);
   const carton=new T.BoxGeometry(.037,.026,.036);
   const cylinder=new T.CylinderGeometry(.015,.015,.036,20).rotateX(Math.PI/2);
   const slim=new T.BoxGeometry(.033,.024,.036);
+  const tab=new T.BoxGeometry(.006,.014,.022);
+  const foot=new T.BoxGeometry(.104,.088,.028);
   const tray=new T.BoxGeometry(.088,.04,.10);
   const pole=new T.BoxGeometry(.064,.036,.64);
   const rail=new T.BoxGeometry(.07,.0056,.01);
-  const items=frame.stations.map(s=>{
-    const pos=world(s.xy);
-    for(const x of [.07027,.20476]){
-      add(scene,new T.Mesh(pole,metal),pos.x+x,pos.y+.346,pos.z+.32);
-      add(scene,new T.Mesh(tray,metal),pos.x+x,pos.y+.346,pos.z+.69);
+  const mark=new T.CylinderGeometry(.006,.006,.004,12).rotateX(Math.PI/2);
+  const items=frame.stations.map((s,i)=>{
+    const pos=world(s.xy),dx=.20475734,dy=.34550169;
+    for(const [x,y] of [[.07027235,.34599915],[dx,dy]]){
+      add(scene,new T.Mesh(foot,metal),pos.x+x,pos.y+y,pos.z+.014);
+      add(scene,new T.Mesh(pole,metal),pos.x+x,pos.y+y,pos.z+.32);
+      add(scene,new T.Mesh(tray,metal),pos.x+x,pos.y+y,pos.z+.69);
     }
     for(const sign of [-1,1]){
-      const x=pos.x+.20476-sign*.025*Math.sin(.48);
-      const y=pos.y+.34550+sign*.025*Math.cos(.48);
-      add(scene,new T.Mesh(rail,guide),x,y,pos.z+.745).rotation.z=.48;
+      const x=pos.x+dx, y=pos.y+dy, c=Math.cos(.48), t=Math.sin(.48);
+      add(scene,new T.Mesh(rail,guide),x-sign*.025*t,y+sign*.025*c,pos.z+.745).rotation.z=.48;
+      add(scene,new T.Mesh(mark,basic(sign<0?0xff45d8:0x6aff4e)),x+sign*.035*c,y+sign*.035*t,pos.z+.742);
     }
-    const geo=(s.id||"").startsWith('courtyard')?cylinder:(s.id||"").startsWith('junction')?slim:carton;
-    return {mesh:add(scene,new T.Mesh(geo,cargo)),ground:pos.z};
+    const geo=[carton,carton,cylinder,slim][i];
+    const mesh=add(scene,new T.Mesh(geo,geo===cylinder?key:cargo));
+    add(mesh,new T.Mesh(tab,key),[.021,.021,.0175,.019][i],0,.003);
+    return {mesh,ground:pos.z};
   });
   return poses=>items.forEach(({mesh,ground},i)=>{
     const p=poses?.[i];
@@ -308,15 +401,16 @@ function paths(scene,world){
     mesh.count=count;
     mesh.instanceMatrix.needsUpdate=true;
   }
-  return ({samples,n,full,plan:next})=>{
-    path(done,samples,n+1,full?.15:.052,false);
+  return ({samples,n,full,overview,plan:next})=>{
+    done.material.depthTest=plan.material.depthTest=!overview;
+    path(done,samples,n+1,overview?1.35:full?.15:.052,false);
     plan.visible=!!next?.length;
-    if(plan.visible)path(plan,next,next.length,full?.11:.042,true);
+    if(plan.visible)path(plan,next,next.length,overview?.68:full?.11:.042,true);
   };
 }
 
 /** One instance per mounted player. No network, timer, independent clock or autospin. */
-export function cloudView(canvas,bytes,meta,onError=()=>{}){
+export function cloudView(canvas,bytes,meta,onError=()=>{},image=null){
   if(!(bytes instanceof Uint8Array)||!meta||bytes.length!==9*meta.count)throw new Error("LAS length mismatch");
   const options={alpha:false,antialias:true,powerPreference:'low-power'};
   const context=canvas.getContext('webgl2',options);
@@ -324,7 +418,7 @@ export function cloudView(canvas,bytes,meta,onError=()=>{}){
   const renderer=new T.WebGLRenderer({...options,canvas,context});
   const scene=new T.Scene();
   scene.background=new T.Color(0x061218);
-  const camera=new T.PerspectiveCamera(44,1,.06,90);
+  const camera=new T.PerspectiveCamera(44,1,.06,3200);
   camera.up.set(0,0,1);
   const controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;
@@ -332,27 +426,59 @@ export function cloudView(canvas,bytes,meta,onError=()=>{}){
   controls.maxDistance=45;
   controls.minPolarAngle=.045;
   controls.maxPolarAngle=1.38;
-  const survey=pointCloud(scene,bytes);
+  const ground=meta.ground_cm;
+  const terrain=image?terrainLayer(scene,image,floor):null;
+  const survey=pointCloud(scene,bytes,terrain,floor);
+  let overview,manual=false;
+  controls.addEventListener('start',()=>{manual=true});
+  const border=new T.BufferGeometry().setFromPoints([[-27,-17.4],[20.2,-17.4],[20.2,12.2],[-27,12.2]]
+    .map(([x,y])=>new T.Vector3(x,y,.1)));
+  const boundary=add(scene,new T.LineLoop(border,new T.LineBasicMaterial({
+    color:0xffce60,depthTest:false,transparent:true,depthWrite:false
+  })));
+  boundary.renderOrder=9;
+  const beacon=add(scene,new T.Sprite(new T.SpriteMaterial({
+    map:atlas('任务区','#ffce60'),transparent:true,depthTest:false,depthWrite:false
+  })));
+  beacon.renderOrder=10;
+  const tracker=add(scene,new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({
+    color:AQUA,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide
+  })));
+  tracker.renderOrder=11;
   const robot=xleRobot(scene);
   const scan=rangeLayer(scene);
   const ambient=new T.HemisphereLight(0xd8efff,0x7d9dae,1.85);
   scene.add(ambient);
   add(scene,new T.DirectionalLight(0xfffae7,2.1),3,4,7);
   add(scene,new T.DirectionalLight(0x89efff,1.7),-3,-4,3);
-  const ground=meta.ground_cm;
-  function world([x,y]){
+  function floor(x,y){
+    x=Math.max(0,Math.min(x,117));y=Math.max(0,Math.min(y,73));
     const i=Math.min(116,Math.max(0,Math.floor(x))),j=Math.min(72,Math.max(0,Math.floor(y)));
     const u=x-i,v=y-j;
     const z=(1-v)*((1-u)*ground[j][i]+u*ground[j][i+1])+v*((1-u)*ground[j+1][i]+u*ground[j+1][i+1]);
-    return new T.Vector3((x-67)*.4,(y-43)*.4,z*.01);
+    return z*.01;
   }
-  const trail=paths(scene,world);
+  function world([x,y]){
+    return new T.Vector3((x-67)*.4,(y-43)*.4,floor(x,y));
+  }
+  const trail=paths(scene,world),sight=sightLayer(scene,world);
   let labels,objects,mode,last,disposed=false,raf=0;
   let width,height;
   function paint(){
     if(!last||disposed||!width||!height)return;
     camera.updateMatrixWorld();
     survey.pixels.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
+    if(overview)overview.pixels.value=survey.pixels.value;
+    if(last.overview){
+      const mpp=2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*Math.PI/360)/height;
+      const titleHeight=Math.min(18*mpp,28);
+      beacon.scale.set(titleHeight*10/3,titleHeight,1);
+      beacon.position.set(20.2+2*titleHeight,12.2,1);
+      tracker.position.copy(survey.target.value);
+      tracker.position.z+=.3;
+      tracker.scale.setScalar(Math.min(3*mpp,5));
+      tracker.quaternion.copy(camera.quaternion);
+    }
     labels(last,survey.target.value,camera,height);
     renderer.render(scene,camera);
   }
@@ -381,23 +507,54 @@ export function cloudView(canvas,bytes,meta,onError=()=>{}){
       objects=tables(scene,frame,world);
     }
     const position=world(samples[n]);
-    const center=full?new T.Vector3(-2.4,-2.4,0):position.clone();
-    center.z+=full?0:.44;
-    if(mode!==full){
-      mode=full;
-      const offset=full?new T.Vector3(1,-12,28):new T.Vector3(3.68,2.85,2.25);
-      camera.position.copy(center).add(offset);
-    }else{
-      camera.position.add(center).sub(controls.target);
+    const site=frame.overview;
+    if(site&&!overview){
+      overview=pointCloud(scene,site.bytes);
+      const [[x0,y0],[x1,y1]]=site.meta.bounds_cm;
+      const area=(x1-x0)*(y1-y0)*.0001;
+      overview.spacing.value=Math.sqrt(area/site.meta.count)*1.7;
+      overview.overview.value=1;
     }
-    controls.target.copy(center);
+    survey.points.visible=!site;
+    if(terrain)terrain.group.visible=!site;
+    if(overview)overview.points.visible=!!site;
+    boundary.visible=beacon.visible=tracker.visible=!!site;
+    const next=site?'site':full?'region':'follow';
+    const close=frame.close;
+    let center,offset;
+    if(full){
+      const bounds=site?.meta.bounds_cm||meta.bounds_cm;
+      const [lo,hi]=bounds.map(p=>new T.Vector3(...p).multiplyScalar(.01));
+      center=lo.clone().lerp(hi,.5);
+      const span=hi.clone().sub(lo);
+      center.z=0;
+      const fit=Math.max(span.x/camera.aspect,span.y);
+      const dist=fit*.59/Math.tan(camera.fov*Math.PI/360);
+      offset=new T.Vector3(0,-.15*dist,dist+(site?span.z*.45:0));
+    }else{
+      // Tie the automatic approach to the frame index, including on a deep link.
+      // After a user grabs the camera retain their orbit until reset.
+      center=position.clone().add(new T.Vector3(.09*close,.22*close,.44+.16*close));
+      offset=new T.Vector3(3.68,2.85,2.25).lerp(new T.Vector3(1.47,1.54,1.25),close);
+    }
+    controls.enablePan=full;
+    controls.maxDistance=full?offset.length()*2:45;
+    if(mode!==next||!manual){
+      mode=next;manual=false;
+      camera.position.copy(center).add(offset);
+      controls.target.copy(center);
+    }else if(!full){
+      camera.position.add(center).sub(controls.target);
+      controls.target.copy(center);
+    }
     controls.update();
     if(raf){cancelAnimationFrame(raf);raf=0}
     survey.target.value.copy(position);
     survey.overview.value=full?1:0;
     robot(position,joints);
     objects(items);
-    scan(position,frame.scanXY?world(frame.scanXY):position,rays,full);
+    scan(position,frame.scanXY?world(frame.scanXY):position,rays,full,close);
+    sight(frame,position);
     trail(frame);
     paint();
   }

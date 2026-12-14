@@ -13,3 +13,6 @@ artifacts/verification/unified-campus/final.json -text whitespace=trailing-space
 artifacts/verification/edge-field/campus-qualified.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 artifacts/verification/plugin-tracks/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 artifacts/verification/recording-showcase/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/evidence/sdd126/*.json text eol=lf
+docs/evidence/sdd126/*.bin binary
+tests/system/sdd126*.py text eol=lf

@@ -125,6 +125,19 @@ export function drawPlacement(canvas, values, idx, peaks){
 }
 
 
+// Old @frame links belong to the planar run. Match the same event before
+// applying its elapsed frames, and never cross a shorter event silently.
+export function correspondingFrame(n,previous,events,length){
+  const i=previous.findLastIndex(([,start])=>start<=n);
+  if(!Number.isSafeInteger(n)||i<0||i+1>=previous.length)return null;
+  const [id,start]=previous[i];
+  const index=events.findIndex(e=>e.id===id);
+  if(index<0)return null;
+  const frame=Math.round(events[index].t*10);
+  const next=events[index+1]?Math.round(events[index+1].t*10):length;
+  return Math.min(frame+n-start,next-1);
+}
+
 // A single mode owns the controls, clock and media, even on a cold deep link.
 export function selectMode(id){
   for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',String(b.id===id));

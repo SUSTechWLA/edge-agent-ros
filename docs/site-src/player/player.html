@@ -37,17 +37,21 @@
       <canvas id="flatScene" aria-label="外场俯视图与本机测距"></canvas>
       <canvas id="rgbScene" aria-label="跟随 XLeRobot 的外场彩色点云，可拖动旋转、滚轮缩放" hidden></canvas>
       <div class="rgb-hud"><b id="rgbSource">外场地图</b><span id="rgbFrame"></span></div>
-      <div class="rgb-tools"><button id="rgbFull" aria-pressed="false">全图</button><button id="rgbReset">复位</button></div>
-      <div class="rgb-key"><span>已走</span><span>规划</span><span>模拟测距</span><b id="rgbRisk"></b></div>
+      <div class="rgb-tools" role="group" aria-label="点云显示范围">
+        <button id="rgbFollow" aria-pressed="true">跟随</button><button id="rgbFull" aria-pressed="false">任务区</button><button id="rgbWide" aria-pressed="false">全场</button><button id="rgbReset" aria-label="复位视角" title="复位视角">↺</button>
+      </div>
+      <div id="rgbMapStatus" role="status" hidden></div>
+      <div class="rgb-key"><span>已走</span><span>规划</span><span id="rgbRange">模拟测距</span><span id="rgbFoot">前视投影</span><b id="rgbRisk"></b></div>
     </div>
     <aside>
+      <div class="rgb-camera"><b id="rgbLensSource">LAS 重建 + 仿真</b><span id="rgbNow"></span></div>
       <div class="rgb-lens" data-lens="all">
         <div id="rgbEyes"></div>
-        <button data-lens="head"><span>前视</span></button>
-        <button data-lens="actor"><span>跟拍</span></button>
-        <button data-lens="wrist"><span>腕视</span></button>
-        <button id="rgbAll" hidden>三视角</button>
-        <div id="rgbLoading">正在读取仿真相机</div>
+        <button data-lens="head" aria-label="放大前视，对照地图"><span>前视</span></button>
+        <button data-lens="actor" aria-label="放大外部跟拍"><span>跟拍</span></button>
+        <button data-lens="wrist" aria-label="放大腕部相机"><span>腕视</span></button>
+        <button id="rgbAll" hidden>返回三视角</button>
+        <div id="rgbLoading">正在读取重建画面</div>
       </div>
       <div class="rgb-readout">
         <div><strong id="rgbTool"></strong><span id="rgbStation"></span></div>
@@ -73,8 +77,8 @@
     <div class="rgb-evidence">
       <div><h3>这一步怎么决定</h3><p id="rgbDecision"></p>
       <h3>哪些数据来自现场</h3>
-      <p>彩色点云取自自采 LAS，作为静态背景。青色为仿真轨迹，扇形为 72 方向、量程 2.4 m 的模拟射线，白色虚线为当时计划。机器人按仿真位姿叠加到地面高度，实际物理计算采用平面底盘。可拖动旋转，滚轮缩放。</p>
-      <p>前视和腕视为同一次 MuJoCo 轨迹的相机重渲染，亮度统一增强，跟拍为外部视角。右臂避让后单独采集的 RGB-D 用于定位。触碰记录精确至 2 ms，画面间隔 100 ms，短暂接触可能落在两帧之间。</p>
+      <p>局部和全场使用同一次外场真彩 LAS 扫描，按不同密度展示。青色为已走轨迹，白色虚线为当前规划。细射线是 72 个方向的仿真测距，量程 2.4 m。机器人、工位、工件和临时封路均经仿真叠加。</p>
+      <p>前视、腕视和外部跟拍由扫描场景和 MuJoCo 状态重建，未采集现场视频。金色轮廓标出前视相机四角在平地的投影，不扣除机器人和物体的遮挡。点选镜头可放大，地图可拖动旋转或缩放。</p><p>工件定位使用单独采样的 RGB-D。标有时间的最近观测会保留至下一次采样。触碰记录精确至 2 ms，画面间隔 100 ms，短暂接触可能落在两帧之间。</p>
       <button id="rgbCopy">复制此刻链接</button> <button id="rgbDownload">下载本次记录</button>
       <input id="rgbURL" aria-label="本帧链接" hidden readonly>
       </div>
@@ -270,12 +274,13 @@
 </section>
 <footer>
   <details><summary>实验范围与画面来源</summary>
+    <p>感知回放使用四幅自采 LAS 的真彩场景。全场概览展示约 49.5 万个采样点，任务区保留更细的地面与地上点。真彩场景参与模拟相机和测距。导航使用同源栅格，底盘按平面运动。地图中金色线条标示前视投影或任务区。旧时间链接按同一事件内的相对时间定位到本次复跑。</p>
     <p>原版仿真使用自采外场 LAS 栅格和 XLeRobot 的固定朝向平面驱动底盘代理。右臂通过模拟夹爪接触工件，左臂待机。提前接触取自物理步回执，下一帧夹爪可能已经松开。青色射线只显示近期的仿真测距回波，保留采样时的原点。地图、影像和读数共享一次 MuJoCo 运行的仿真时钟，每 0.1 秒采样。图上实线为已走轨迹，虚线为后续轨迹。曲线为车速与当前工件相对初始高度，各自按本次范围缩放。封路与中断为测试注入。受限中文工单，无实机测量。</p>
     <p>编排实验是另一次中文巡检工单的离线执行。自采 LAS 用于二维栅格路径规划与测距模拟，封路和进程退出为注入故障。恢复过程从已保存的回执续办。工位证据来自 124 条独立 XLeRobot MuJoCo 记录，每次重置物理环境。这里没有连续真机航行数据。</p>
     <p>编排实验的各镜头由对应的物理状态重渲染，画面中的时钟仅计该段仿真。右臂使用几何逆解，左臂待机，底盘采用差速代理。高频关节反馈按阶段取样。图中空白表示未取样。未通过的记录也会保留。</p>
     <p>姿态对照与工位档案来自独立的早期实验，216 种初始偏移分别复跑两种人工接近姿态。它们不计入主任务，未参与策略晋级。</p>
   </details>
-  <div><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd124-perception.md">感知与迁移 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd123-continuous.md">仿真报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd122-mission.md">编排报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可</a></div>
+  <div><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd126-survey.md">真彩场景报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd123-continuous.md">仿真报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd122-mission.md">编排报告 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可</a></div>
 </footer>
 </main>
 <script id="rgbData" type="application/json">SESSION_HERE</script>

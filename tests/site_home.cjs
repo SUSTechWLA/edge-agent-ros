@@ -34,7 +34,8 @@ async function verify(browser,width,height,fallback) {
   assert.equal(await page.getAttribute('#top .btn.outline','href'),replay+'-reuse');
   assert.deepEqual(await page.locator('#top .flow a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
     ['plan','detour','touch','resume','skill','reuse'].map(id=>replay+'-'+id));
-  assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*XLeRobot.*连续仿真/);
+  assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*重建.*XLeRobot.*连续仿真.*地图和相机/);
+  assert.equal(await page.locator('a[href$="docs/evidence/sdd126"]').count(),1);
   assert.equal(await page.locator('#research a[href="player/index.html#continuous"]').count(),1);
   assert.equal(await page.inputValue('#scrub'),fallback?'1':'3');
   if(fallback){

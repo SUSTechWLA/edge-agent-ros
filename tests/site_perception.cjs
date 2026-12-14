@@ -1,4 +1,4 @@
-// SDD-124. Run at repository root with Playwright. Default: directly open the
+// SDD-124, 126. Run at repository root with Playwright. Default: directly open the
 // offline player. --live checks Pages. --full-mission also plays through both orders.
 'use strict';
 const assert=require('node:assert/strict');
@@ -12,10 +12,11 @@ const player=live?'https://sustechwla.github.io/edge-agent-ros/player/index.html
   pathToFileURL(path.resolve('docs/site/player/index.html')).href;
 const out='.ci-results/showcase/'+(live?'live':'test')+'-perception-';
 fs.mkdirSync(path.dirname(out),{recursive:true});
-const source=fs.readFileSync('docs/evidence/sdd124/mission.json','utf8').replaceAll('\r\n','\n');
+const source=fs.readFileSync('docs/evidence/sdd126/mission.json','utf8').replaceAll('\r\n','\n');
 // The browser serializes -0 to 0 in the trace. Verify the original bytes separately on download.
 const run=JSON.parse(source,(_,value)=>Object.is(value,-0)?0:value);
-const eyes=require('../docs/evidence/sdd124/eyes.json');
+const eyes=require('../docs/evidence/sdd126/eyes.json');
+const frustum=require('../docs/evidence/sdd126/frustum.json');
 const chapters=['plan','detour','touch','resume','skill','reuse','report'];
 const frameOf=id=>Math.round(run.events.find(e=>e.id===id).t/run.dt);
 const video='#rgbEyes video';
@@ -25,13 +26,21 @@ async function synced(page,n){
   await page.waitForFunction(({n,t,video})=>{
     const v=document.querySelector(video);
     return +document.querySelector('#rgbSeek').value===n&&document.querySelector('#rgbLoading').hidden&&
-      v?.currentSrc.endsWith('/media/eyes.mp4')&&
+      v?.currentSrc.endsWith('/media/survey-126.mp4')&&
       !v.error&&!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-t)<.055;
   },{n,t:n*run.dt,video},{timeout:30000});
   const event=run.events.findLast(e=>e.t<=n*run.dt+1e-6);
   assert.equal(await page.innerText('#rgbTitle'),event.title,'Title at frame '+n);
   const trace=JSON.parse(await page.textContent('#rgbTrace'));
   assert.deepEqual(trace.event,event,'Trace at frame '+n);
+  const p=frustum.samples[n];
+  assert.equal(trace.front.frame,n);
+  assert.deepEqual(trace.front.camera,p.slice(0,3));
+  assert.deepEqual(trace.front.forward,p.slice(3,6));
+  assert.deepEqual(trace.front.corners.flat(),p.slice(6));
+  assert.equal(await page.textContent('#rgbNow'),'#'+n+'  /  '+(n/10).toFixed(1)+' s');
+  const hits=trace.rays_m.filter(v=>v!==null);
+  assert.equal(await page.textContent('#rgbNear'),hits.length?Math.min(...hits).toFixed(2):'—');
   assert.deepEqual(trace.sample,run.samples[n]);
   assert.deepEqual(trace.rays_m,run.perception[n][0]);
   assert.deepEqual(trace.joints_rad,run.perception[n][1]);
@@ -105,10 +114,10 @@ async function missingVideo(browser){
   // renaming files or modifying the shipping page. No requests go to a server.
   await page.route('**/*',route=>{
     const url=route.request().url();
-    if(url===base+'index.html'||url===base+'field.js'){
-      return route.fulfill({path:'docs/site/player/'+url.slice(base.length)});
+    if(url===base+'index.html'||url===base+'field.js?v=126'){
+      return route.fulfill({path:'docs/site/player/'+url.slice(base.length).split('?')[0]});
     }
-    if(url===base+'media/eyes.mp4')missing=true;
+    if(url===base+'media/survey-126.mp4')missing=true;
     else errors.push(url);
     return route.abort();
   });
@@ -206,6 +215,65 @@ async function practiceLinks(page,shot){
   await only('explore');
 }
 
+async function registeredView(page,canvas,shot,desktop){
+  // The original bookmark is 4.6 s after the recovery observation, not the
+  // same frame number in the rerun. Verify the displayed state and video.
+  await page.goto(player+'#perception@482',{timeout:60000});
+  await synced(page,446);
+  assert.equal(new URL(page.url()).hash,'#perception-v2@446');
+  assert.equal(await page.innerText('#rgbContext'),'旧链接 48.2 s → 同阶段 44.6 s');
+  assert.equal(await page.innerText('#rgbTool'),'广场 · 对齐');
+  assert.match(await page.innerText('#rgbVision'),/40\.0 s · 4\.6 s 前/);
+  assert.match(await page.innerText('#rgbLensSource'),/LAS 重建/);
+  assert(await page.isVisible('#rgbFoot'));
+  assert.match(await page.textContent('#rgbFrame'),/^已走 /);
+  await shot('registered');
+  if(desktop){
+    const data=await pixels(page.locator(video));
+    // Sample the yellow road hatch and the red workpiece in the front tile.
+    // The old grey-box render cannot satisfy the first condition.
+    let yellow=0,red=0;
+    for(let y=16;y<=24;y++)for(let x=18;x<=46;x++){
+      const i=4*(y*96+x),r=data[i],g=data[i+1],b=data[i+2];
+      if(x<29&&r-b>30&&g-b>20)yellow++;
+      if(x>=42&&r-g>60)red++;
+    }
+    assert(yellow>60&&red>=3,'Missing road / cargo: '+yellow+' / '+red);
+  }
+  const head=page.locator('button[data-lens="head"]');
+  const tile=await head.boundingBox();
+  await head.click();
+  await synced(page,446);
+  const lens=await page.locator('.rgb-lens').boundingBox();
+  assert(lens.width>tile.width*1.25&&Math.abs(lens.width/lens.height-4/3)<.01);
+  assert(await canvas.isVisible());
+  await shot('front');
+  if(desktop){
+    const viewport=page.viewportSize();
+    for(const width of [320,390,801,960,1024,1440]){
+      await page.setViewportSize({...viewport,width});
+      assert(await page.evaluate(()=>
+        document.querySelector('.rgb-hud').getBoundingClientRect().right<
+          document.querySelector('.rgb-tools').getBoundingClientRect().left&&
+          document.documentElement.scrollWidth<=innerWidth),'Map controls overlap at '+width);
+    }
+    await page.setViewportSize(viewport);
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getAttribute('.rgb-lens','data-lens'),'all');
+  const local=await pixels(canvas);
+  await page.click('#rgbWide');
+  await page.waitForSelector('#rgbWide[aria-pressed="true"]');
+  await synced(page,446);
+  different(local,await pixels(canvas),'Entire survey');
+  assert.equal(await page.textContent('#rgbSource'),'全场 · 409 × 427 m');
+  assert.equal(await page.isVisible('#rgbFrame'),false);
+  await shot('wide');
+  await page.click('#rgbFollow');
+  assert.equal(await page.getAttribute('#rgbWide','aria-pressed'),'false');
+  assert(await page.isVisible('#rgbFoot'));
+}
+
 async function verify(browser,width,height,hash,fallback=false){
   const desktop=width===1440;
   const page=await browser.newPage({viewport:{width,height}});
@@ -262,6 +330,8 @@ async function verify(browser,width,height,hash,fallback=false){
       assert.equal(await page.getAttribute('#rgbFull','aria-pressed'),'false');
       await page.click('#rgbFull');
       assert.equal(await page.getAttribute('#rgbFull','aria-pressed'),'true');
+      assert.equal(await page.textContent('#rgbSource'),'任务区 · 47.2 × 29.6 m');
+      assert.equal(await page.isVisible('#rgbFrame'),false);
       different(follow,await pixels(canvas),'Overview');
       await shot('overview');
       await page.click('#rgbFull');
@@ -305,14 +375,14 @@ async function verify(browser,width,height,hash,fallback=false){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.click('#rgbDetails summary');
   if(desktop){
-    await page.evaluate(k=>{location.hash='#perception@'+k},n);
+    await page.evaluate(k=>{location.hash='#perception-v2@'+k},n);
     await synced(page,n);
     await page.reload({timeout:60000});
     await synced(page,n);
     await page.click('#rgbDetails summary');
     await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
     await page.click('#rgbCopy');
-    assert.equal(await page.inputValue('#rgbURL'),player+'#perception@'+n);
+    assert.equal(await page.inputValue('#rgbURL'),player+'#perception-v2@'+n);
     const download=page.waitForEvent('download');
     await page.click('#rgbDownload');
     const bytes=fs.readFileSync(await (await download).path(),'utf8');
@@ -328,6 +398,7 @@ async function verify(browser,width,height,hash,fallback=false){
   await page.click('#explore');
   await synced(page,restore);
   assert.equal(await page.locator('#worldVideo video').count(),0);
+  await registeredView(page,canvas,shot,desktop);
   await practiceLinks(page,shot);
   assert.deepEqual(errors,[]);
   await page.close();

@@ -7,6 +7,11 @@
 #rgbTitle[data-status=failed]{color:var(--warm)}
 #rgbNote{color:#ccdde5;font-size:clamp(15px,1.1vw,18px);max-width:48em}
 .rgb-deck{display:grid;grid-template-columns:minmax(0,1.97fr) minmax(330px,1fr);gap:14px}
+.rgb-deck.rgb-compare{grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr)}
+.rgb-camera{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;font:600 13px/1.4 var(--mono)}
+#rgbLensSource{color:#ffcf70}
+#rgbNow{color:var(--muted)}
+#rgbMapStatus{position:absolute;bottom:55px;left:12px;color:#fff5d6;background:#05131be8;border-radius:6px;padding:5px 9px;font-size:13px}
 .rgb-map,#perception aside,.rgb-order,#rgbDetails{position:relative;border-radius:15px;border:1px solid var(--line);overflow:hidden;background:#0a1e25;min-width:0}
 .rgb-map{background:#061218;min-height:390px;isolation:isolate}
 .rgb-map canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
@@ -18,9 +23,12 @@
 .rgb-key span:before{content:"";display:inline-block;border-bottom:3px solid var(--mint);width:17px;vertical-align:middle;margin-right:6px}
 .rgb-key span:nth-child(2):before{border-bottom:2px dashed white}
 .rgb-key span:nth-child(3):before{border-bottom-color:#94deff}
+#rgbFoot:before{border-color:#ffcf70}
 .rgb-key b{color:var(--warm)}
 #rgbRisk:empty{display:none}
 .rgb-tools button{font-size:13px}
+.rgb-tools button[aria-pressed=true]{color:var(--mint);border-color:#7dffeb75;background:#083c3cf0}
+#rgbReset{font:600 18px/1.08 var(--mono)}
 .rgb-lens{aspect-ratio:16/9;position:relative;overflow:hidden;background:#031015}
 #rgbEyes,#rgbEyes video,#rgbLoading,.rgb-lens button[data-lens]{position:absolute;inset:0;width:100%;height:100%}
 #rgbEyes video{display:block;max-width:none;object-fit:fill;transform-origin:top left}
@@ -32,9 +40,10 @@
 .rgb-lens span,#rgbAll{position:absolute;top:5px;left:5px;font-size:11px;color:white;padding:2px 6px;border-radius:5px}
 #rgbAll{top:9px;left:auto;right:9px;padding:5px 8px}
 .rgb-lens:not([data-lens=all]) button[data-lens]{display:none}
-.rgb-lens[data-lens=head] video{left:12.5%!important;clip-path:inset(0 25% 0 0)}
-.rgb-lens[data-lens=actor] video,.rgb-lens[data-lens=wrist] video{transform:scale(2);left:-125%!important;clip-path:inset(0 0 0 75%)}
-.rgb-lens[data-lens=wrist] video{top:-100%!important}
+.rgb-lens:not([data-lens=all]){aspect-ratio:4/3}
+.rgb-lens[data-lens=head] #rgbEyes video{width:133.33334%}
+.rgb-lens[data-lens=actor] #rgbEyes video,.rgb-lens[data-lens=wrist] #rgbEyes video{width:266.66667%;height:200%;left:-183.33333%;clip-path:inset(0 0 0 75%)}
+.rgb-lens[data-lens=wrist] #rgbEyes video{top:-100%}
 #rgbLoading{display:grid;place-items:center;background:#08191fee;font-size:14px}
 .rgb-readout{padding:14px 18px}
 .rgb-readout>div:first-child{justify-content:space-between}
@@ -69,8 +78,19 @@
   #rgbChapters button{padding:9px 6px;font-size:13px}
   header .modes button{padding:5px 8px}
 }
+/* The side-by-side comparison also gives the map a narrow column on tablets. */
+@media(min-width:801px) and (max-width:960px){
+  .rgb-tools{right:7px;gap:3px}
+  .rgb-tools button{font-size:12px;padding:5px 7px}
+  .rgb-key,.rgb-hud{font-size:11px;left:7px;gap:6px;letter-spacing:0;padding:5px 7px}
+  .rgb-key span:before{width:11px}
+  #rgbReset{font-size:13px}
+  #rgbFrame,#rgbRisk{display:none}
+}
 @media(max-width:800px){
-  .rgb-deck{grid-template-columns:100%;gap:8px}
+  .rgb-deck,.rgb-deck.rgb-compare{grid-template-columns:100%;gap:8px}
+  .rgb-camera{grid-column:1/-1}
+  #perception .rgb-compare aside{grid-template-columns:58% 42%}
   .rgb-map{min-height:0;height:clamp(242px,38vh,385px)}
   #perception aside{display:grid;grid-template-columns:46% 54%;align-items:center}
   .rgb-head{padding:12px 0;gap:5px;align-items:flex-start;flex-direction:column;min-height:124px}
@@ -85,25 +105,28 @@
   header .modes button{padding:6px 2px}
 }
 @media(max-width:620px){
-  #perception aside{grid-template-columns:50% 50%}
+  #perception aside,#perception .rgb-compare aside{grid-template-columns:100%}
+  .rgb-camera{font-size:12px;padding:6px 10px}
+  .rgb-map{height:clamp(225px,31vh,310px)}
+  .rgb-compare .rgb-map{height:clamp(200px,28vh,280px)}
+  .rgb-tools{gap:3px}
+  #rgbReset{font-size:13px}
   .rgb-hud,.rgb-key{font-size:11px;gap:7px;left:7px;padding:5px 7px}
   .rgb-hud,.rgb-tools{top:7px}
   .rgb-tools{right:7px}
   .rgb-tools button{font-size:12px;padding:5px 8px}
   .rgb-key{bottom:7px}
   .rgb-key span:before{width:11px}
-  .rgb-readout{padding:7px}
-  #rgbTool{font-size:13px}
-  #rgbStation{font-size:11px;white-space:nowrap}
+  .rgb-readout{padding:7px 10px}
+  #rgbTool{font-size:14px}
+  #rgbStation{font-size:12px;white-space:nowrap}
   .rgb-readout>div:first-child{gap:3px}
-  .rgb-metrics{grid-template-columns:repeat(2,1fr);margin:5px 0 0;padding:6px 0 0;gap:3px;font-size:11px;line-height:1.1;border-bottom:0}
-  .rgb-metrics b{font-size:14px;line-height:1.3}
-  .rgb-story{grid-column:1/-1;padding:6px 9px;background:#0b252d}
-  .rgb-readout{display:contents}
-  .rgb-readout>div:first-child,.rgb-metrics{grid-column:2;padding:5px 7px;margin:0}
-  .rgb-lens{grid-row:1/3;width:100%}
+  .rgb-metrics{grid-template-columns:repeat(4,1fr);margin:4px 0;padding:5px 0;gap:3px;font-size:11px}
+  .rgb-metrics b{font-size:14px;line-height:1.25}
+  .rgb-story{min-height:0}
+  .rgb-lens{width:100%}
   #rgbVision,.rgb-story p{font-size:12px;line-height:1.45;margin:0}
-  .rgb-lens span{font-size:9px;padding:1px 2px;top:1px;left:1px}
+  .rgb-lens span{font-size:11px;padding:2px 4px}
   .rgb-clock{font-size:12px;margin:0 3px}
   #rgbPlay{min-width:65px;padding:8px;font-size:13px}
   #rgbPrev,#rgbNext{padding:6px 8px}
@@ -118,17 +141,23 @@
   #rgbRisk{display:none}
 }
 @media(max-width:430px){
-  #perception .rgb-readout>div:first-child{font-size:11px;padding:3px 5px}
-  #rgbTool{font-size:12px}
+  .rgb-tools button{padding:5px 6px}
+  .rgb-camera{letter-spacing:0}
+  .rgb-hud{gap:3px;letter-spacing:0;padding:5px}
   #perception .rgb-bar #rgbRate{min-width:0;width:46px;padding:5px 0}
   #perception .rgb-bar #rgbPlay{padding:6px 3px;min-width:57px}
   #perception .rgb-bar button:not(#rgbPlay){padding:5px;width:26px;min-width:0}
   .rgb-clock{font-size:11px;margin:0;letter-spacing:0}
+}
+@media(max-width:385px){
+  #rgbFrame{display:none}
+  .rgb-hud{font-size:10px}
 }
 @media(max-width:365px){
   #rgbStation{font-size:10px}
   #rgbTool{font-size:11px}
   .rgb-metrics{font-size:10px}
   .rgb-metrics b{font-size:12px}
-  #perception .rgb-readout>div:first-child{flex-direction:column;align-items:flex-start}
+  .rgb-tools button{font-size:11px;padding:5px}
+  .rgb-hud{padding:5px 4px}
 }

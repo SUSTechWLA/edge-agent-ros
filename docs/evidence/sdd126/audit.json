@@ -1,0 +1,45 @@
+{
+  "schema": "edge.xle.perception.v1",
+  "run_id": "field-672779c19d5548169378240e33f5eb26",
+  "task_id": "xle-1adba510dda91c24",
+  "sequence": [
+    0,
+    1,
+    2,
+    3,
+    2,
+    3
+  ],
+  "ticks": 114450,
+  "samples": 2290,
+  "seconds": 228.9,
+  "distance_m": 61.9562,
+  "scans": 143,
+  "ray_frames": 2290,
+  "rgbd_pairs": 11,
+  "actions": 28,
+  "effects": 36,
+  "passed": 4,
+  "inspections": 6,
+  "resumed": true,
+  "handoff_tick": 54700,
+  "max_error_mm": 1.0439,
+  "tools": 22,
+  "proposal_calls": [
+    1,
+    0
+  ],
+  "fresh_llm_calls": [
+    0,
+    0
+  ],
+  "llm_calls": [
+    1,
+    0
+  ],
+  "llm_calls_basis": "legacy alias of proposal_calls including the frozen proposal; use fresh_llm_calls for this run",
+  "frames_sha256": "cf61cc7e873493769b9cc43127968860c878bdd99ccc8c65daf2cf6532e6b902",
+  "report_sha256": "56e44058e1b3469e9bdaa1cef0a00c468c9796c69752c8d4fc68208eea8c20b7",
+  "motion_sha256": "28ebc14e3c90c266b1c8344bdb45baa09bfb0dbc1b98da81c64cbd36ab93eda4",
+  "skill_sha256": "0d3a6f520051b46b2069854588df233a9cf4b4d37071df85c2ce08e028855097"
+}

@@ -1,5 +1,7 @@
 # SDD-125 · 从工单追到同一帧
 
+> 本文保留旧工单的验收时间。当前链接已进入 [SDD-126 重建场景](sdd126-survey.md)，同一重拍事件出现在 40.0 s，先前的 48.2 s 分享链接定位新工单 44.6 s。
+
 [感知回放的重拍事件](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-practice)和[独立练习](https://sustechwla.github.io/edge-agent-ros/player/index.html#experiment-practice)回答不同的问题。前者解释本次交付为什么改变接近高度，后者展示在另一组起始条件下怎样比较候选净空。两项试验都出现 5 mm，不能拼接为一次在线训练。
 
 | 入口 | 使用的记录 | 可核对的内容 |
