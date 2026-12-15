@@ -452,7 +452,7 @@ function checkLink(file, value, files, navigation = false) {
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
     if(path==='lab.html'){
-      assert.ok(['route','bench','door'].includes(id)||lab.route.chapters.some(c=>c.id===id),'Invalid lab step: '+id);
+      assert.ok(['route','bench','door','alert','halt','replan','unload','door-touch','door-press','door-retract','door-open','bench-touch','bench-withdraw','bench-stable','bench-end'].includes(id)||lab.route.chapters.some(c=>c.id===id),'Invalid lab step: '+id);
     }else if(path==='patrol.html'){
       assert.ok(patrol.events.some(e=>e.kind===id||e.id===id),'Invalid patrol event: '+id);
     }else if(path==='player/index.html'){
@@ -503,6 +503,8 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.ok(home.includes('href="player/index.html"'), 'No office delivery replay');
   assert.ok(home.includes('href="lab.html#door"'), 'No contact experiment');
   assert.ok(home.includes('href="patrol.html"'), 'No continuous baseline');
+  assert.match(home,/独立的抓放仿真[\s\S]*48 个布局中的 45 个[\s\S]*32 个成功[\s\S]*固定工单/);
+  for (const target of ['lab.html#alert','/wiki/Paper-Evolution','/downloads/Edge-Agent-ROS-Evolution.zip']) assert.ok(home.includes(target),target);
   assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
   for (const id of officeEvents) checkLink('index.html','player/index.html#'+id,files,true);
   const {samples} = JSON.parse(text('../evidence/sdd131/record.json'));

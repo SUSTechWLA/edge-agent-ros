@@ -23,6 +23,20 @@
 
 每行代表一个工位与工件组合，八格对应八个布局。绿色表示成功，橙色斜纹表示失抓。每组须全部满足资格判据，新增成功且保留旧能力。图中的决定与结果来自同批配对复核，不能把选版后的结果当作另一组独立盲测。
 
+## 持续进化如何计分
+
+在上述 48 个迁移布局中，候选通过 45 个。按每组八个布局全部通过的要求，四组采用候选，两组沿用原策略。沿用原策略的 16 个布局均失败，故按规则选版后通过 32/48。该工单复用了既有的 124 条抓放记录，未再增加独立试次。
+
+下表分别回答三个问题。各项来自独立实验，不能拼接为同一台机器人在现场连续学习的结果。
+
+| 问题 | 对照和发现 | 复核入口 |
+| --- | --- | --- |
+| 旧能力还在吗？ | 三个种子复用 24 个布局、每个布局 3 种安装角。按验证选择的策略比直接父版多通过 21 项，未丢失成功项。追溯到 v4 则新增 66 项、丢失 11 项。 | [VI-Q 逐条件对照](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Continual-Learning) |
+| 发布后接单进程用的是哪一版？ | 开发机上的只读规则经重启与常驻换版后均答对 125/125，撤空后均无新派发。常驻进程的换版首单配对中位耗时少 403.464 ms，常态请求多 13.218 ms。 | [VI-T 软件对照](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evolution) |
+| 到站是否足以卸载？ | 650 g 文件配送中，收件角色错误或缺少确认时均保留载荷。固定工单用于核对执行条件。 | [VI-W 仿真和两项拒交对照](testing/sdd131-office-delivery.md) |
+
+[下载配对表、摘录和复算程序](https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Evolution.zip)。解压后运行 `python3 transfer/verify_transfer.py` 和 `python3 activation/verify.py`。两项程序仅从已记录的结果计数，不运行机器人或模型。
+
 ## 复核记录
 
 在仓库根目录用 Node.js 22+ 运行。命令从本机读取冻结的[工单与仿真记录](evidence/sdd122/mission.json)和[规划栅格](evidence/sdd122/route.json)，核对文件摘要，按阶段输出结果。无需安装 ROS 或模型。
