@@ -129,6 +129,10 @@ footer .wrap{font-size:12px}.end h3{font-size:19px}
 .flow a,.flow a+a{padding:24px 0 27px;gap:6px;justify-content:center}.flow svg:last-child{display:none}
 }
 
+@media(max-width:480px),(min-width:791px) and (max-width:1120px){
+.intro .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,390px)}
+.intro .actions .btn:first-child{grid-column:1/-1}
+}
 @media(max-width:360px){.brand{font-size:16px}.brand img{width:25px;height:25px;margin-right:6px}.github{padding-right:8px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 .dispatch{display:grid;grid-template-columns:1.35fr 1fr;gap:6%;align-items:center}
@@ -151,3 +155,13 @@ footer .wrap{font-size:12px}.end h3{font-size:19px}
 .atlas small{color:var(--dim)}
 @media(min-width:791px) and (max-width:1120px){nav{gap:18px}nav a:last-child{display:none}}
 @media(max-width:790px){.atlas{grid-template-columns:1fr;gap:25px}}
+/* SDD-137. Questions lead to observations, chapter links stay with the delivery. */
+nav{gap:clamp(12px,1.85vw,36px)}
+.flow.questions{grid-template-columns:repeat(3,1fr)}
+.questions a{font-size:clamp(14px,1.15vw,19px);padding-right:20px}
+.questions b{color:var(--teal);font:500 13px var(--mono)}
+.questions a+a{padding-left:20px}
+#mission{padding-top:16px}
+#mission .flow{border-top:0;border-bottom:1px solid var(--line);margin-bottom:50px}
+@media(min-width:791px) and (max-width:965px){nav{gap:10px;font-size:12px}.bar .github{font-size:12px}.bar .brand{font-size:16px}}
+@media(max-width:790px){.flow.questions{grid-template-columns:1fr}.questions a,.questions a+a{padding:11px 6px;justify-content:flex-start;gap:16px;font-size:14px}.questions a svg:last-child{display:block}.questions a+a{border-top:1px solid var(--line)}#mission .flow{margin-bottom:26px}}

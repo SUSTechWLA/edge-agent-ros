@@ -6,6 +6,8 @@ Dockerfile* text eol=lf
 capabilities/hardware-autonomy/releases/livox-1.2.6-transport1/transport.xml text eol=lf
 *.png binary
 docs/site/player/office-data.js text eol=lf
+docs/site/harness-data.js text eol=lf
+docs/site/harness-observer.js text eol=lf
 docs/site/explore/*.bin binary
 docs/site/explore/manifest.json text eol=lf
 docs/evidence/sdd131/*.json text eol=lf

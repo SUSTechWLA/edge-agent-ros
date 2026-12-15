@@ -1,4 +1,4 @@
-// SDD-131. Run from the repository root with Playwright. Pass --live after deployment.
+// SDD-131, SDD-137. Run from the repository root with Playwright. Pass --live after deployment.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -29,11 +29,22 @@ async function verify(browser,width,height,fallback) {
   assert.deepEqual(errors,[]);
   // These deep links must work without the model renderer or JS navigation.
   const replay='player/index.html';
-  assert.equal(await page.getAttribute('#top .btn:first-child','href'),replay);
-  assert.equal(await page.getAttribute('#top .btn.outline','href'),'explore/index.html');
-  assert.deepEqual(await page.locator('#top .flow a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
+  const linksIn=selector=>page.locator(selector+' a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+  assert.deepEqual(await linksIn('#top .intro .actions'),['harness.html',replay,'explore/index.html']);
+  assert.deepEqual(await linksIn('#top .flow'),['route','restart','learning'].map(id=>'harness.html#'+id));
+  assert.deepEqual(await linksIn('#mission .flow'),
     ['pickup','exit','detour','entry','handoff','return'].map(id=>replay+'#'+id));
-  assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*重建.*XLeRobot.*361 米/);
+  const hero=await page.innerText('#top');
+  assert.match(hero,/仿真中.*XLeRobot.*局部感知.*六站.*重启/);
+  assert.match(hero,/学会|学习|技能/);
+  assert.match(await page.innerText('#atlas'),/LAS.*重建.*仿真补建/);
+  assert.match(await page.innerText('#mission'),/361\.09\s*m/);
+  if(width<=480 || width===1024){
+    const [main,office,atlas]=await page.locator('#top .intro .actions a').evaluateAll(links=>
+      links.map(a=>a.getBoundingClientRect().toJSON()));
+    assert.ok(main.bottom < office.top && office.top===atlas.top);
+    assert.ok(main.left===office.left && main.right===atlas.right && Math.abs(office.width-atlas.width)<1);
+  }
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
     assert(await page.isVisible('#model img'));
@@ -78,7 +89,7 @@ async function verify(browser,width,height,fallback) {
   assert.equal(layers.size,4);
   await noOverflow();
   assert.deepEqual(errors,[]);
-  console.log(width,fallback?'fallback':'3D','delivery previews and architecture verified');
+  console.log(width,fallback?'fallback':'3D','Harness entry, delivery previews and architecture verified');
   await page.close();
 }
 

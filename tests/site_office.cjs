@@ -116,6 +116,29 @@ async function verify(browser,site,width,height) {
     await page.evaluate(()=>{for(const key of ['exit','entry','return','finish','pickup'])
       document.getElementById('go-'+key).click()});
     await frame(first.frame);
+    // SDD-137: the comparison uses the pinned frame, even when the camera changes.
+    const pixels=id=>page.locator(id).evaluate(c=>c.toDataURL());
+    await page.click('#road');
+    await frame(at('closure'));
+    assert.match(await page.textContent('#why'),/4\.9.*1\.58.*2\.6/);
+    await page.click('#pin');
+    const base=await pixels('#before');
+    await page.click('#advance');await frame(883);
+    assert.notEqual(await pixels('#after'),base);
+    assert.match(await page.innerText('#measures'),/\+1\.58/);
+    await page.click('#swap');
+    assert.equal(await pixels('#before'),base);
+    await page.click('#moments button:nth-child(3)');await frame(at('replanned'));
+    const planned=await pixels('#map');
+    await page.click('#prior');
+    assert.notEqual(await pixels('#map'),planned);
+    await page.click('#restore');await frame(at('closure'));
+    await page.click('#clear');
+    await page.click('#receipt');await frame(at('recipient_verified'));
+    await page.click('#pin');
+    await page.click('#moments button:nth-child(2)');await frame(at('unload'));
+    assert.match(await page.innerText('#measures'),/-650/);
+    await page.click('#clear');
     assert.deepEqual(errors,[]);
     assert(![...resources].some(x=>/survey-126|field\.js|overview\.js|continuous|\/run-/.test(x)));
     if(!live && width===1440){

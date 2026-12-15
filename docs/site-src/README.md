@@ -4,6 +4,8 @@
 
 首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。[跨楼配送](https://sustechwla.github.io/edge-agent-ros/player/index.html)是独立的静态回放。旧感知链接转到本次取件帧，并提示旧工位已退役。旧帧号和工单时间不可互换。
 
+[双视角实验](https://sustechwla.github.io/edge-agent-ros/harness.html)与[三维随行入口](https://sustechwla.github.io/edge-agent-ros/harness.html?view=follow)来自同一次六站往返仿真。页面先加载局部记录和独立旁观记录，选择随行时再按需读取已有的外场包。数据复建、浏览器复测、误差和回退见 [SDD-137 实验报告](../testing/sdd137-harness-pages.md)。
+
 ## 本地复建
 
 使用 Node.js 22 或更高版本，在仓库根目录执行以下命令。安装过程限定在本站源目录。用静态服务器预览整个 `docs/site` 目录，保留播放器、数据与媒体的相对路径。
@@ -13,7 +15,8 @@ npm ci --prefix docs/site-src --ignore-scripts
 node docs/site-src/chart.cjs
 node docs/site-src/player/build.cjs
 node docs/site-src/explore/build.cjs
-node --test tests/site_contract.mjs tests/site_office_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
+node docs/site-src/harness/build.cjs
+node --test tests/site_harness_contract.mjs tests/site_contract.mjs tests/site_office_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
 ~~~
 
 站点构建不重跑物理仿真。修改首页模型时同步更新备用图 `robot.webp`。

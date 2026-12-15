@@ -316,7 +316,7 @@ RULES = [
     # Public LAS/mission checks run in repository. Project Pages covers the rendered views.
     (("tests/test_sdd122*.py",), (R,)),
     (("tests/site_contract.mjs", "tests/site_office_contract.mjs", "tests/site_explore_contract.mjs",
-      "tests/site_explore_route.mjs", "tests/site_*.cjs",
+      "tests/site_explore_route.mjs", "tests/site_harness_contract.mjs", "tests/site_*.cjs",
       ".github/workflows/project-pages.yml", "docs/site-src/*", "docs/assets/showcase/*"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
       "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
@@ -373,6 +373,8 @@ class TestSelection(unittest.TestCase):
     def test_project_pages_do_not_require_robot_fixtures(self):
         for path in ("docs/site/index.html","docs/site/player/index.html","docs/evidence/sdd119/mission-windows.csv",
                      "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
+                     "tests/site_harness_contract.mjs","tests/site_harness.cjs","docs/site-src/harness/export.py",
+                     "docs/site/harness.html","docs/site/harness.js","docs/site/harness.css","docs/site/harness-data.js",
                      "tests/site_explore.cjs","tests/site_explore_contract.mjs","docs/site-src/explore/loader.js",
                      "docs/evidence/sdd133/coverage.json","docs/site-src/explore/reference.js",
                      "tests/site_explore_route.mjs","tests/site_explore_walk.cjs","docs/site-src/explore/route.js",

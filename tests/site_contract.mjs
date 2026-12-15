@@ -1,4 +1,4 @@
-/** SDD-117–119, 122–126, 129–131, 133. Run without a package install, a browser, or any private mission files. */
+/** SDD-117–119, 122–126, 129–131, 133, 137. Run without a package install, a browser, or any private mission files. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -9,6 +9,9 @@ import { gunzipSync } from 'node:zlib';
 const root = new URL('../docs/site/', import.meta.url);
 const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
 const stages = ['start','route','detour','inspect','failure','practice','promote','resume','transfer','report'];
+const harnessEvents = ['route','restart','learning'];
+const harnessFiles = ['harness.html','harness.css','harness.js','harness-data.js',
+  'harness-observer.js','harness-world.js','harness-overview.webp','harness-scene.js'];
 const officeEvents = ['pickup','exit','detour','entry','handoff','return','home','finish'];
 const officeFiles = ['player/index.html','player/office.js','player/office.css','player/office-data.js',
   'player/media/office.mp4','player/media/head.webp','player/media/follow.webp','player/media/office-map.webp'];
@@ -25,6 +28,7 @@ const required = [
   ...['route','door','bench'].flatMap(id=>['mp4','webp'].map(ext=>'player/media/'+id+'-130.'+ext)),
   ...patrolFiles,
   ...officeFiles,
+  ...harnessFiles,
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
 ];
@@ -470,6 +474,10 @@ function checkLink(file, value, files, navigation = false) {
     const id = decodeURIComponent(url.hash.slice(1));
     if(path==='explore/index.html' && !id.startsWith('ico-')){
       checkMapFragment(id);
+    }else if(path==='harness.html' && harnessEvents.includes(id)){
+      const panel = text(path);
+      assert.ok(panel.includes('href="#'+id+'"') && panel.includes('id="'+id+'Panel"'),
+                'Missing Harness action or panel: '+id);
     }else if(path==='lab.html'){
       assert.ok(['route','bench','door','alert','halt','replan','unload','door-touch','door-press','door-retract','door-open','bench-touch','bench-withdraw','bench-stable','bench-end'].includes(id)||lab.route.chapters.some(c=>c.id===id),'Invalid lab step: '+id);
     }else if(path==='patrol.html'){
@@ -524,6 +532,13 @@ test('relative assets, anchors and replay entry points work at the repository su
   for(const id of ['all','E1-1-focus','W1-1-outside','NW-1-exhibit','E4-13-slice','N1-2-lobby']) visit(id);
   for(const id of ['Z-1-lobby','N1-0-lobby','E4-14-slice','W2-2-outside','E1-2-exhibit','Hall-1-unknown'])
     assert.throws(()=>visit(id), /Invalid map location|Unknown map floor|Invalid upper floor view/);
+  assert.ok(home.includes('href="harness.html"'), 'No sensor-driven Harness experiment');
+  for (const id of harnessEvents) {
+    const href = 'harness.html#' + id;
+    assert.ok(home.includes('href="' + href + '"'), 'No direct Harness entry for ' + id);
+    checkLink('index.html', href, files, true);
+  }
+  assert.throws(()=>checkLink('index.html','harness.html#pickup',files,true), /missing fragment/);
   assert.ok(home.includes('href="player/index.html"'), 'No office delivery replay');
   assert.ok(home.includes('href="lab.html#door"'), 'No contact experiment');
   assert.ok(home.includes('href="patrol.html"'), 'No continuous baseline');
