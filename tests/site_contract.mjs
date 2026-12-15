@@ -20,7 +20,13 @@ const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
 const movie='player/media/continuous.mp4';
 const patrolFiles=['patrol.html','patrol.css','patrol.js','patrol-data.js',
   'player/media/patrol-129.mp4','player/media/map-129.webp','player/media/poster-129.webp'];
+const lab=JSON.parse(textLab());
+function textLab(){
+  return readFileSync(new URL('lab-data.js',root),'utf8').trim().replace(/^window\.FIELD_LAB=/,'').slice(0,-1);
+}
 const required = [
+  'lab.html','lab.css','lab.js','lab-data.js',
+  ...['route','door','bench'].flatMap(id=>['mp4','webp'].map(ext=>'player/media/'+id+'-130.'+ext)),
   ...patrolFiles,
   movie,'player/media/survey-126.mp4','player/field.js','player/overview.js',
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
@@ -46,7 +52,7 @@ function inventory(prefix = '') {
     const stat = lstatSync(new URL(path, root));
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
     // The continuous streams, point cloud and synchronized data each have their own budgets. All archive clips remain bounded at 2 MiB.
-    const limit=path==='player/media/patrol-129.mp4' ? 32 : path===movie ? 24 : path==='player/media/survey-126.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/overview.js' ? 6 : path==='player/index.html' ? 4 : 2;
+    const limit=path==='player/media/route-130.mp4'?8:path==='player/media/patrol-129.mp4' ? 32 : path===movie ? 24 : path==='player/media/survey-126.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/overview.js' ? 6 : path==='player/index.html' ? 4 : 2;
     assert.ok(stat.size > 0 && stat.size <= limit * 1024 * 1024, 'Check asset size: ' + path);
     files.add(path);
   }
@@ -688,7 +694,9 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if(path==='patrol.html'){
+    if(path==='lab.html'){
+      assert.ok(['route','bench','door'].includes(id)||lab.route.chapters.some(c=>c.id===id),'Invalid lab step: '+id);
+    }else if(path==='patrol.html'){
       assert.ok(patrol.events.some(e=>e.kind===id||e.id===id),'Invalid patrol event: '+id);
     }else if(path==='player/index.html'&&/^perception-v2@\d+$/.test(id)){
       assert.ok(Number(id.split('@')[1])<perception.samples.length,'Unknown perception frame: '+id);
@@ -742,7 +750,8 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
-  assert.ok(home.includes('class="btn" href="patrol.html"'), 'No primary continuous replay');
+  assert.ok(home.includes('class="btn" href="lab.html"'), 'No field experiment');
+  assert.ok(home.includes('href="patrol.html"'), 'No continuous baseline');
   assert.ok(home.includes('href="player/index.html#experiment-transfer"'), 'No transfer link');
   assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
   for(const prefix of ['mission','experiment']){
@@ -944,4 +953,43 @@ test('SDD-129 links a single load, closure, stop, replan, handover and return to
     {width:1920,height:540,frameMs:1000/fps});
   for(const f of ['map-129.webp','poster-129.webp'])
     assert.equal(sha256(readFileSync(new URL('player/media/'+f,root))),record.media[f]);
+});
+
+test('SDD-130 binds each rendered frame to its own relative measurements and source',()=>{
+  const rec=JSON.parse(text('../evidence/sdd130/record.json'));
+  assert.equal(sha256(text('lab-data.js')),rec.sha256);
+  assert.deepEqual(Object.keys(lab),['route','door','bench']);
+  for(const id of Object.keys(lab)){
+    const clip=rec.clips[id],{samples,fps}=lab[id];
+    assert.equal(clip.frames,samples.length);
+    assert.equal(clip.fps,fps);
+    const path='player/media/'+id+'-130';
+    checkClip(path+'.mp4',clip.mp4,Math.floor((samples.length-1)*1000/fps),
+      {width:960,height:540,frameMs:1000/fps});
+    assert.equal(sha256(readFileSync(new URL(path+'.webp',root))),clip.webp);
+    for(const [i,row] of samples.entries()){
+      assert.equal(row.length,id==='route'?5:9);
+      assert.ok(row.every((v,j)=>Number.isFinite(v)||(id==='route'&&j===4&&v===null)));
+      if(i)assert.ok(row[0]>samples[i-1][0]);
+      if(id!=='route')assert.equal(row[0],i/fps);
+    }
+    if(id==='route')continue;
+    assert.equal(clip.unrelated_doors_closed,true);
+    assert.deepEqual(clip.events,lab[id].events);
+    assert.ok(clip.contact_steps>0&&clip.peak_n>0);
+    assert.ok(Math.abs(Math.max(...samples.map(s=>s[8]))-clip.peak_n)<.00001);
+  }
+  const {route,door,bench}=lab;
+  assert.deepEqual(route.chapters.map(c=>c.id),['load','press','road','stop','detour','enter','deliver','return']);
+  assert.deepEqual(route.chapters.map(c=>c.frame),[0,84,192,264,312,376,480,520]);
+  assert.equal(route.samples.at(-1)[0],1388.4);
+  assert.equal(route.samples.at(-1)[1],rec.distance);
+  assert.ok(route.samples.every((s,i)=>!i||s[1]>=route.samples[i-1][1]));
+  assert.deepEqual(route.samples.filter((s,i)=>!i||s[3]!==route.samples[i-1][3]).map(s=>s[3]),[0,1,0]);
+  const e=door.events;
+  assert.ok(e.touch_s<e.pressed_s&&e.pressed_s<e.retracted_s&&e.retracted_s<e.opened_s);
+  assert.ok(door.samples.every(([t,,,l,r])=>t>e.retracted_s||Math.max(l,r)<.001));
+  assert.ok(Math.min(...door.samples.at(-1).slice(3,5))>=1.54);
+  assert.ok(bench.samples.every(([,,,l,r])=>l===0&&r===0));
+  assert.ok(Math.abs(bench.samples.at(-1)[5]-90.428)<.01);
 });

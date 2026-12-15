@@ -23,7 +23,8 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">▶ XLeRobot point cloud replay</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html">▶ Door and delivery trials</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">XLeRobot point cloud replay</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse">Skip to the second order</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/#learning">Compare transfer results</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
