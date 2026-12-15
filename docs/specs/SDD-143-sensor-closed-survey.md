@@ -26,6 +26,8 @@ SDD-142 在封存的理想轨迹上生成了全场点云。这里从同一场地
 
 ## 变更记录
 
+- 2026-12-16 SDD-144 `survey_area@3.0.6` 增加 cycle30 至 cycle33。导出器对照同期回执和评分核验栅格元数据、占据图与轨迹。显示实际可用前后雷达回波及深度采样，旧八组只展示原始计数。按实际轮数列出重返后的新增近访格，单格收益保留原判据并注明局限。区分返程余量不足未到桩、充电中缺回执和回桩阻断。复测 `node --test tests/site_survey_contract.mjs` 及 `node tests/site_survey.cjs --raw`，不改变全园与实车待验状态。
+
 - 2026-12-16 SDD-144 补充 `survey_area@3.0.4` 的 cycle26、cycle27 开发复测，与 3.0.0 六组旧记录分列。复核 `dispatch.json` 版本，在 `docs/site-src/survey/export-raw.mjs` 对八组留存的 `occupancy.yaml` 按试次事后固定 SHA-256。仅改原点或任何字节都应阻止导出。复测见 `node --test tests/site_survey_contract.mjs` 与 `node tests/site_survey.cjs --raw`，旧版数据按原字节保留。
 
 - 2026-12-16 SDD-144 对照回放。`docs/site/survey/raw.html`、`docs/site-src/survey/export-raw.mjs` 从原始观测链路的封存记录生成独立回放。`node --test tests/site_survey_contract.mjs tests/site_contract.mjs` 核验摘要、位置边界及补能证据，`node tests/site_survey.cjs --raw` 检查桌面、窄屏与损坏包。未通过全园覆盖，实机待验。
@@ -35,4 +37,4 @@ SDD-142 在封存的理想轨迹上生成了全场点云。这里从同一场地
 
 ## SDD-144 原始传感器对照回放
 
-AC-5 增补。官网入口区分本页简化仿真与原始观测试验。后者只消费封存的 cycle16 至 cycle19、atlas10、atlas11 和 cycle26、cycle27 仿真评分、端侧轨迹和终局占据图，导出前核对摘要，按仿真序号同步位置、电量、充电电流、触点与 ROAM 计数。不得发布场地坐标、原始传感器或真值轨迹。缺帧或缺包停止显示。允许逐帧检查、跳转和切换试次，不允许跨次拼接，不插值生成传感器帧。区分充电、返回中断点、获得新增近访和任务终态。保留未通过全园验收的原因及实机待验说明。只读静态页，不改变 Agent 权限与原任务。撤销页面及入口即可回退。
+AC-5 增补。官网入口区分本页简化仿真与原始观测试验。后者只消费封存的 cycle16 至 cycle19、atlas10、atlas11、cycle26、cycle27 和 cycle30 至 cycle33 的仿真评分、端侧轨迹和终局占据图，导出前核对摘要，按仿真序号同步位置、电量、充电电流、触点与 ROAM 计数。不得发布场地坐标、原始传感器或真值轨迹。缺帧或缺包停止显示。允许逐帧检查、跳转和切换试次，不允许跨次拼接，不插值生成传感器帧。区分充电、返回中断点、获得新增近访和任务终态。保留未通过全园验收的原因及实机待验说明。只读静态页，不改变 Agent 权限与原任务。撤销页面及入口即可回退。

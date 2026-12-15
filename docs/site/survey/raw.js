@@ -93,13 +93,26 @@ function show(i){
   for(const b of $('events').children)b.setAttribute('aria-current',String(+b.value===latest[0]));
   $('seq').textContent='#'+String(i).padStart(5,'0');
   $('phase').textContent=labels[r[3]];
-  $('why').textContent=cycles.length&&i>=cycles[1][3]&&r[3]===3?
-    '第二次回到暂停点后，余量只够返航。没有新增近访格。':reasons[r[3]];
+  const lastReturn=cycles.findLastIndex(c=>i>=c[3]);
+  const cycle=cycles[lastReturn];
+  let why=reasons[r[3]];
+  if(cycle&&r[3]===2){
+    const gain=r[7]-run.trace[cycle[3]][7];
+    why='第 '+(lastReturn+1)+' 次重返后，探索新增 '+gain+' 格。浅色十字表示当前目标。';
+  }
+  if(cycle&&r[3]===3){
+    why='第 '+(lastReturn+1)+' 次重返后，探索新增 '+cycle[4]+' 格。沿已观测路线返航。';
+  }
+  $('why').textContent=why;
   $('soc').textContent=(r[4]/100).toFixed(1)+' %';
   $('amp').textContent=(r[5]/100).toFixed(2)+' A';
   $('contact').textContent=r[6]?'接通':'断开';
   $('laser').textContent=r[9]+' / '+r[10];
-  $('depth').textContent=r[11];
+  const filtered=r.length===18;
+  $('filtered').hidden=!filtered;
+  $('usable').textContent=filtered?r[15]+' / '+r[16]:'';
+  $('depthLabel').textContent=filtered?'采样 / 有效深度':'有效深度像素';
+  $('depth').textContent=filtered?r[17]+' / '+r[11]:r[11];
   $('area').textContent=(r[12]/100).toFixed(2)+' m²';
   $('near').textContent=r[7];$('plans').textContent=r[8];
   $('clock').textContent=clock(i)+' / '+clock(run.trace.length-1);
@@ -122,10 +135,20 @@ function tick(now){
 function mount(d){
   run=d;grid=layer(d);
   $('replay').hidden=false;
-  const end=d.trace.length-1,[a,b]=d.cycles;
+  const end=d.trace.length-1,count=d.cycles.length;
   const first=mode=>d.trace.findIndex(r=>r[3]===mode);
   events=[[0,'空图启动']];
-  if(a)events.push([a[0],'首次返航'],[a[1],'首次补能'],[a[3],'接续探索'],[b[1],'再次补能'],[b[3],'再抵暂停点']);
+  if(count){
+    if(count<3)events.push([d.cycles[0][0],'首次返航']);
+    d.cycles.forEach(([,current,,rejoin,gain],n)=>{
+      events.push([current,'补能 '+(n+1)],[rejoin,'重返 '+(n+1)]);
+      if(gain===1){
+        const base=d.trace[rejoin][7];
+        const at=d.trace.findIndex((r,i)=>i>rejoin&&r[3]===2&&r[7]===base+1);
+        if(at>0)events.push([at,'仅 +1 格']);
+      }
+    });
+  }
   else if(d.reason==='missing_critical_receipt')events.push([first(2),'开始探索'],[first(3),'返航'],[first(4),'补能']);
   else events.push([first(2),'开始探索'],[first(6),'重新观测'],[Math.floor(end/2),'途中'],[first(7),'撤回']);
   events=events.filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
@@ -136,9 +159,16 @@ function mount(d){
     button.onclick=()=>{pause();show(i)};
     return button;
   }));
-  const summary=a?'两次充电，'+d.verified+' 次有效续扫。首次续扫新增 '+a[4]+' 个近访格，第二次新增 '+b[4]+' 格。行程余量不足，回桩停止。':
-    d.reason==='missing_critical_receipt'?'首次补能期间缺少里程计回执，任务在桩上中止，未续扫。':
-    d.reason==='!no_progress'?'探索未能继续取得进展，任务中止。':'位姿、时间或能量校验未通过，任务中止。';
+  const outcome={
+    '!range_limited_at_dock':'行程余量不足，回桩停止。',
+    '!return_reserve':'返航余量低于要求，途中停止，未到桩。',
+    missing_critical_receipt:'首次补能期间缺少关键定位回执，任务在桩上中止，未续扫。',
+    '!no_progress':'探索未能继续取得进展，任务中止。',
+    '!invalid_pose_time_or_energy':'位姿、时间或能量校验未通过，任务中止。'
+  };
+  const gains=d.cycles.map(c=>c[4]);
+  const summary=(count?count+' 次充电，'+d.verified+' 次有效续扫。各轮新增 '+gains.join('、')+' 格。':'')+
+    (gains[1]===1?'第二轮仅 +1 格，不能据此认定持续改善。':'')+outcome[d.reason];
   $('recap').textContent=d.capacity+' Wh 模拟电池。'+summary+'仿真里程 '+d.metres.toFixed(2)+' m，水平定位误差 P95 为 '+(100*d.xyP95).toFixed(2)+' cm。';
   $('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+'　·　末尾 '+d.tail+' 帧未与端侧配对，未纳入回放';
   $('data').href=d.id+'.json';$('data').hidden=false;
@@ -166,6 +196,10 @@ async function load(){
   }
 }
 const hashes={
+  cycle33:'7a661faa65db4c09107271e5ad30ca20960fbfb512c105e31477ba5c7579c904',
+  cycle30:'ca72b0324a3471d5d83f1f46de32ffc0af0ece9a3c9afc1d3fa7fa98bbf6c56a',
+  cycle31:'05367ce6593d2fd0025fef9197a388d037343ef097f6494089f42bb5413556f7',
+  cycle32:'f636dd3f171e09ac5956ca94cc86952a59f4b393fcaafc78c21b9a82ba8ec46e',
   cycle26:'1adbb5fd907ff5b3400d879ec2a3b1fc635745a405c79fd76dcabecec458881e',
   cycle27:'f0e3325149b25aae0d7d838300498a7afa9355cca5ebcfe0dd18c0dfd1ffec7c',
   cycle16:'e0934d899b6a96d874f0e75729875df4a61d8aab7036fd730fd8e5c539b87dea',
