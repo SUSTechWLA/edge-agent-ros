@@ -141,3 +141,13 @@ footer .wrap{font-size:12px}.end h3{font-size:19px}
 .measures{display:flex;gap:8%;border-top:1px solid var(--line);margin-top:22px;padding-top:17px;font-size:13px;color:var(--dim)}
 .measures b{display:block;font:600 clamp(16px,1.6vw,26px) var(--mono);color:#e6f4fa;margin-bottom:6px}
 @media(max-width:790px){.dispatch{grid-template-columns:1fr;gap:22px}.measures{justify-content:space-between;gap:6px}}
+
+
+.atlas{display:grid;align-items:center;grid-template-columns:1.35fr 1fr;gap:5%}
+.atlas img{display:block;width:100%;border-radius:17px;border:1px solid #25424c;transition:transform .25s}
+.atlas a:hover img{transform:translateY(-5px)}
+.atlas h2{margin:14px 0 12px}
+.atlas .actions{margin:20px 0 14px;font-size:15px}
+.atlas small{color:var(--dim)}
+@media(min-width:791px) and (max-width:1120px){nav{gap:18px}nav a:last-child{display:none}}
+@media(max-width:790px){.atlas{grid-template-columns:1fr;gap:25px}}

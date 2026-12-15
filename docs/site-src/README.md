@@ -12,10 +12,18 @@
 npm ci --prefix docs/site-src --ignore-scripts
 node docs/site-src/chart.cjs
 node docs/site-src/player/build.cjs
-node --test tests/site_contract.mjs tests/site_office_contract.mjs
+node docs/site-src/explore/build.cjs
+node --test tests/site_contract.mjs tests/site_office_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
 ~~~
 
 站点构建不重跑物理仿真。修改首页模型时同步更新备用图 `robot.webp`。
+
+## 三维地图
+
+[实景漫游入口](https://sustechwla.github.io/edge-agent-ros/explore/index.html)独立加载，首页只请求全景预览图。使用同源 HTTP 静态服务器并保持目录结构。地图需要支持 WebGL 2、DecompressionStream 及 Web Crypto 的浏览器，远程部署用 HTTPS。无 WebGL 时保留静态图。可用 `#NW-3-slice` 打开图书阅览室三层剖面，`#E1-1-outside` 体验东楼门外，`#E4-13-lobby` 查看高层门厅。
+
+- [加载器](explore/loader.js)固定清单摘要。[参考线](explore/reference.js)只含局部坐标下的四条修正线和门槛面。换版须同步核验地图、修正线、静态测试、[测试记录](../testing/sdd133-explore.md)和打包后的脚本。
+- 页面只读，无机器人授权。测试机另需可用的 Playwright 和 Edge。执行 `node tests/site_explore_walk.cjs`、`node tests/site_explore.cjs`。用 `--live` 检查已部署站点，用 `--poster` 从本地全景画布更新封面。用 `node docs/site-src/explore/build.cjs --check` 校验构建一致性。
 
 ## 配送回放与发布
 

@@ -97,3 +97,5 @@ main{container-type:inline-size}
 #deck:not(:fullscreen){grid-template-rows:21.37cqw 11.82cqw auto auto}
 #deck:not(:fullscreen) .stats{padding:1% 4%}
 }
+
+@media(max-width:510px){.report{display:none}header nav{gap:12px}.brand{margin-right:auto}}

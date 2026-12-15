@@ -15,6 +15,7 @@ on:
       - 'docs/evidence/sdd129/**'
       - 'docs/evidence/sdd130/**'
       - 'docs/evidence/sdd131/**'
+      - 'docs/evidence/sdd133/**'
       - 'docs/site-src/**'
       - 'docs/assets/showcase/**'
       - 'README.md'
@@ -24,6 +25,8 @@ on:
       - 'src/*/package.xml'
       - 'tests/site_contract.mjs'
       - 'tests/site_office_contract.mjs'
+      - 'tests/site_explore_contract.mjs'
+      - 'tests/site_explore_route.mjs'
       - 'tests/test_sdd122_mission.py'
       - '.github/workflows/project-pages.yml'
   workflow_dispatch:
@@ -57,6 +60,7 @@ jobs:
             /docs/evidence/sdd129/
             /docs/evidence/sdd130/
             /docs/evidence/sdd131/
+            /docs/evidence/sdd133/
             /docs/site-src/player/
             /docs/assets/showcase/
             /docs/LICENSE.md
@@ -66,6 +70,10 @@ jobs:
             /README.md
             /tests/site_contract.mjs
             /tests/site_office_contract.mjs
+            /tests/site_explore_contract.mjs
+            /tests/site_explore_route.mjs
+            /docs/site-src/explore/route.js
+            /docs/site-src/explore/reference.js
             /tests/test_sdd122_mission.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -76,7 +84,7 @@ jobs:
           python3 -B docs/site-src/player/mission.py
           python3 -B tests/test_sdd122_mission.py -v
       - name: Check public files, links and mission evidence
-        run: node --test tests/site_contract.mjs tests/site_office_contract.mjs
+        run: node --test tests/site_contract.mjs tests/site_office_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
       - name: Package only the public site
         if: github.repository == 'SUSTechWLA/edge-agent-ros' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

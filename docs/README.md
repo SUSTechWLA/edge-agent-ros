@@ -2,6 +2,8 @@
 
 [项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[软件许可](licensing.md)
 
+[三维地图](https://sustechwla.github.io/edge-agent-ros/explore/index.html)可以逐栋进入 34 栋建筑，在 112 层查看室内布局和路线。[仿真测试范围](testing/sdd133-explore.md)说明了可行区域、通行余量以及尚未验证的条件。
+
 第一次来？先看 [XLeRobot 跨楼配送](https://sustechwla.github.io/edge-agent-ros/player/index.html)。从东楼取件到西楼交接，在同一条记录上核对开门、封路改道、签收与返岗。见[仿真边界和两项拒收测试](testing/sdd131-office-delivery.md)。
 
 - 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
