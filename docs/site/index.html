@@ -31,7 +31,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="favicon.svg" alt="">Edge Agent <b>ROS</b></a>
 <nav aria-label="主要内容" id="links">
-<a href="missions/index.html">跨楼回放</a><a href="explore/index.html">三维地图</a><a href="#mission">任务速览</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
+<a href="survey/index.html">全园建图</a><a href="explore/index.html">三维地图</a><a href="#mission">任务速览</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
 </nav>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
 <button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links">☰</button>
@@ -43,9 +43,9 @@
 <div class="eyebrow"><i></i> Edge Agent ROS &nbsp; / &nbsp; 端侧自主</div>
 <h1>Edge Agent<br><span>Harness</span></h1>
 <h2>给它一句话，让它自己选路。</h2>
-<p>在自采外场重建的仿真中，XLeRobot 靠局部感知从空图出发，穿过两栋楼。跟着点云看它如何复用路线、遇阻重算，在重启后接着返航。</p>
+<p>在自采外场重建的仿真中，XLeRobot 从空图出发，靠局部感知选择下一站。看端侧 Agent 如何进楼、补扫盲区，再沿自己建的地图回到起点。</p>
 <div class="actions">
-<a class="btn" href="missions/index.html">探索与导航回放 <svg><use href="#arrow"/></svg></a>
+<a class="btn" href="survey/index.html">看全园建图 <svg><use href="#arrow"/></svg></a>
 <a class="btn outline" href="atlas/index.html"><span class="triangle"></span>逐层建图</a>
 <a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg>三维地图</a>
 </div>
@@ -72,26 +72,26 @@
 </section>
 
 <section id="mission" class="block">
-<div class="wrap flow" role="group" aria-label="跳转到探索与导航的六个时刻">
-<a href="missions/index.html?at=mapping"><b>01</b>空图出发<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=outside"><b>02</b>驶出 G8<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=indoor"><b>03</b>进入 G4<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=blocked"><b>04</b>遇阻重算<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=restart"><b>05</b>重启续办<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=finish"><b>06</b>停回起点<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<div class="wrap flow" role="group" aria-label="探索园区的五个时刻与地形对照">
+<a href="survey/index.html?at=start"><b>01</b>空图出发<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=indoor"><b>02</b>进入楼内<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=near"><b>03</b>补扫盲区<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=return"><b>04</b>规划返航<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=finish"><b>05</b>拼出全图<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?mode=planar"><b>06</b>对比地形<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 <div class="wrap">
-<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · ROS 2 · MuJoCo</div>
-<div class="lead"><h2>它能靠自己建的图回来吗？</h2><p>从 G8 门内出发，探索到 G4，再沿途访问两个地标。返程两次受阻，Agent 还重启了一次。拖动时间轴，核对车头所见和当时的判断。</p></div>
+<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图仿真</div>
+<div class="lead"><h2>一张地图，怎样从零长出来？</h2><p>从一个起点连续探索，进出 33 栋楼的首层。把时间轴拉到最后，看看还有哪些地方没去成，以及为什么。</p></div>
 <div class="dispatch">
-<a class="preview" href="missions/index.html" aria-label="打开跨楼建图与导航回放">
-<video muted playsinline loop preload="none" id="still" poster="missions/preview.webp" aria-label="跨楼实跑点云、车头相机和局部激光，12 倍速"></video>
+<a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放">
+<video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按里程等距采样的全园点云与局部观测速览"></video>
 <span class="watch"><span class="triangle"></span> 打开交互回放</span></a>
 <div class="readout">
-<div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>12× · 21 秒</span></div>
-<h3>从空图到四次穿门</h3><p>画面来自同一轮仿真。累计点云只展示当时已看到的区域。定位偏差由独立的仿真真值核对。</p>
-<div class="measures"><div><b>49.08 m</b>行驶</div><div><b>8.10 cm</b>定位误差 P95</div><div><b>3.47 cm</b>返航偏差</div></div>
-<a class="more" href="missions/index.html#endurance">查看关门恢复和七次往返 <svg><use href="#arrow"/></svg></a>
+<div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>按里程跳帧 · 20 秒</span></div>
+<h3>一条指令，144 次穿门</h3><p>本地技能根据车心可通行范围选路。每个可达格都曾在 1 米内被观测。按 0.5 m/s 折算约 53 小时。彩色点云由同一轨迹离线投射，采用理想定位。陡坡隔开的 MW 楼未计入。</p>
+<div class="measures"><div><b>191.89 km</b>仿真路径</div><div><b>33 / 34</b>进入首层</div><div><b>0</b>云端调用</div></div>
+<a class="more" href="survey/index.html#results">查看覆盖边界与高差对照 <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>
 
 <section id="atlas" class="block"><div class="wrap atlas">
@@ -167,7 +167,7 @@
 <a href="lab.html#door">电动门按压与接触测力 <svg><use href="#arrow"/></svg></a>
 <a href="missions/index.html#endurance">本地模型读图 · 七次往返全程 <svg><use href="#arrow"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments">实验数据与边界 <svg><use href="#external"/></svg></a>
-<a href="missions/index.html">本轮实验 · 自主建图与跨楼返航 <svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html">独立试验 · 跨楼导航与重启续办 <svg><use href="#arrow"/></svg></a>
 <a href="atlas/index.html">独立探索 · 112 层与室外 <svg><use href="#external"/></svg></a>
 <a href="missions/index.html?at=blocked">通道被挡后，机器人如何改道？ <svg><use href="#arrow"/></svg></a>
 <a href="lab.html#bench">独立接触实验 · 桌面推箱 <svg><use href="#arrow"/></svg></a>

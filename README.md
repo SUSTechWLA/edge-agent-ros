@@ -23,13 +23,13 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/missions/index.html">▶ 从空图出发，跨楼返航</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/survey/index.html">▶ 全园自主建图 · 倍速回放</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">逐层建图</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">三维漫游</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
-XLeRobot 在自采 LAS 重建的仿真环境中探索、建图和返航。同步查看局部激光、累计点云与定位偏差，跳到 [受阻重算](https://sustechwla.github.io/edge-agent-ros/missions/index.html?at=blocked) 或 [重启续办](https://sustechwla.github.io/edge-agent-ros/missions/index.html?at=restart)。室内为仿真补建。
+一句话启动，端侧 Agent 从空图连续探索室外与 33 栋楼的首层。园区仿真基于自采 LAS，室内为补建。查看 [191.89 公里点云回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd142-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
 ## 快速运行
 
@@ -38,7 +38,7 @@ XLeRobot 在自采 LAS 重建的仿真环境中探索、建图和返航。同步
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git
 cd edge-agent-ros
-node --test tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
+node --test tests/site_survey_contract.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
 ```
 
 [跨楼与往返测试记录](docs/testing/sdd141-missions.md) · [开发手册](docs/handbook.md)

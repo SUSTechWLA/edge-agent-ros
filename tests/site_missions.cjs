@@ -140,7 +140,7 @@ async function host() {
         await page.locator('#long').evaluate(v=>v.pause());
         const old=await browser.newPage();
         await old.goto(server.base+'player/index.html#perception-v2@129');
-        await old.waitForURL('**/missions/index.html*',{waitUntil:'domcontentloaded'});
+        await old.waitForURL('**/survey/index.html*',{waitUntil:'domcontentloaded'});
         await old.close();
       }
       assert.deepEqual(errors,[]);

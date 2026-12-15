@@ -34,10 +34,10 @@ function architecture(){
   const docs='https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/';
   const sources={
     learn:['查看六站对照','harness.html#learning'],
-    run:['查看自主探索','missions/index.html?at=outside'],
+    run:['查看自主探索','survey/index.html?at=indoor'],
     proof:['查看中断与恢复','missions/index.html?at=restart'],
     skill:['查看技能固化条件','https://github.com/SUSTechWLA/edge-agent-ros/blob/main/skill_consolidator/README.md'],
-    gate:['核对本轮验收',docs+'testing/sdd141-missions.md'],
+    gate:['核对本轮验收',docs+'testing/sdd142-survey.md'],
     code:['查看受限软件插件实验',docs+'testing/event-driven-evolution.md'],
     gap:['查看能力缺口处理',docs+'plugin-evolution-operations.md'],
     release:['查看版本与回退机制',docs+'plugin-manager.md'],
@@ -174,7 +174,7 @@ function preview() {
     button.setAttribute('aria-pressed',String(!clip.paused));
   };
   function start(){
-    if(!clip.hasAttribute('src'))clip.src='missions/preview.mp4';
+    if(!clip.hasAttribute('src'))clip.src='survey/preview.mp4';
     clip.play().catch(label);
   }
   button.onclick=()=>{disabled=!clip.paused;disabled?clip.pause():start()};

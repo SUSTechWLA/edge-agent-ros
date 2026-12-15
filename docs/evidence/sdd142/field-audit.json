@@ -1,0 +1,672 @@
+{
+  "schema": "edge.field.geometry-audit.v1",
+  "nav": "29327d78d5439c0487aa05227465acaa919981ce6730b7a2fd0085251b5a8b0f",
+  "model": "ab7d6360f2a15ffec0b4c3ebb3d3ae919b38de2d2bff202a671a2a4915b9fbcf",
+  "glb": "c52774515f5d7fcd8e3e4a397d8ccd429d701ad5ca95d5e35fb47eb9c3bbc919",
+  "coverage": {
+    "first": 34,
+    "isolatedUpper": 78
+  },
+  "mesh": {
+    "meshes": 3477,
+    "samples": 8181051,
+    "cuts": [
+      0.15,
+      0.4,
+      0.65,
+      0.9,
+      1.15
+    ],
+    "collisions": 0,
+    "facets": 2,
+    "riseM": 0.31886,
+    "runM": 0.6,
+    "southMWslope": 0.53143,
+    "degrees": 27.99
+  },
+  "wallContacts": {
+    "walls": 57463,
+    "cartMinimum": 425,
+    "doorMinimumCapped": 1000,
+    "segments": 29385719,
+    "minSegment": 425
+  },
+  "edgeOnly": {
+    "freeCells": 14142440,
+    "reachable": 13908082,
+    "components": 2514,
+    "missing": [
+      "MW"
+    ],
+    "exterior": 12247271,
+    "interior": 1660811,
+    "exteriorIslands": 91018,
+    "interiorIslands": 143340
+  },
+  "checked": {
+    "metadataSHA256": "a408248bc711a64f902dc8181b38c171e6aede30ff410e018d0dcd4af5a85a44",
+    "graph": {
+      "freeCells": 14142440,
+      "reachable": 14064069,
+      "components": 178,
+      "missing": [],
+      "exterior": 12259922,
+      "interior": 1804147,
+      "exteriorIslands": 78367,
+      "interiorIslands": 4
+    },
+    "seams": {
+      "edges": 28102169,
+      "peakStepMM": 205,
+      "edgesOver50mm": 67534,
+      "links": 3512230,
+      "missed": 0,
+      "doorEdges": 341,
+      "minimumDoorEdges": 9
+    },
+    "trace": {
+      "framesSHA256": "06af0110c35047ac73549e7f9df233ac22cb4c2efe30d754a5f66f35f699e6c8",
+      "scans": 176199,
+      "steps": 1944444,
+      "unique": 1819757,
+      "peak": 200,
+      "steep": 4282,
+      "uniqueSteep": 4015,
+      "peakGateStep": 0,
+      "reached": 34,
+      "missing": [],
+      "shallowestM": 4.3,
+      "minHalfApertureM": 0.73,
+      "crossings": 140,
+      "visit": [
+        {
+          "key": "NW",
+          "entered": 2,
+          "left": 2,
+          "depth": 21.7,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NM",
+          "entered": 2,
+          "left": 2,
+          "depth": 18.9,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "W1",
+          "entered": 2,
+          "left": 2,
+          "depth": 41,
+          "steep": 0,
+          "minSide": 0.75
+        },
+        {
+          "key": "W2",
+          "entered": 2,
+          "left": 2,
+          "depth": 19.3,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "MW",
+          "entered": 3,
+          "left": 3,
+          "depth": 39.4,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "MW2",
+          "entered": 2,
+          "left": 2,
+          "depth": 60,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NC",
+          "entered": 2,
+          "left": 2,
+          "depth": 24.1,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NE4",
+          "entered": 2,
+          "left": 2,
+          "depth": 9,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NE3",
+          "entered": 2,
+          "left": 2,
+          "depth": 4.3,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NE2",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.7,
+          "steep": 0,
+          "minSide": 0.755
+        },
+        {
+          "key": "NE1",
+          "entered": 2,
+          "left": 2,
+          "depth": 16.075,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "E1",
+          "entered": 2,
+          "left": 2,
+          "depth": 18.3,
+          "steep": 0,
+          "minSide": 0.75
+        },
+        {
+          "key": "E2",
+          "entered": 2,
+          "left": 2,
+          "depth": 41.8,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "E3",
+          "entered": 3,
+          "left": 3,
+          "depth": 22.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "WS",
+          "entered": 2,
+          "left": 2,
+          "depth": 13.2,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "WT",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.6,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G1",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.5,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "G2",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.4,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "G3",
+          "entered": 2,
+          "left": 2,
+          "depth": 9.1,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G4",
+          "entered": 2,
+          "left": 2,
+          "depth": 9.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G5",
+          "entered": 2,
+          "left": 2,
+          "depth": 8.1,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G6",
+          "entered": 1,
+          "left": 1,
+          "depth": 8.3,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G7",
+          "entered": 1,
+          "left": 1,
+          "depth": 7.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G8",
+          "entered": 2,
+          "left": 2,
+          "depth": 7.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "SW",
+          "entered": 2,
+          "left": 2,
+          "depth": 21.5,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "East",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.963,
+          "steep": 0,
+          "minSide": 0.7788
+        },
+        {
+          "key": "N1",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.16,
+          "steep": 0,
+          "minSide": 0.778
+        },
+        {
+          "key": "N2",
+          "entered": 3,
+          "left": 3,
+          "depth": 13.153,
+          "steep": 0,
+          "minSide": 0.7781
+        },
+        {
+          "key": "N3",
+          "entered": 2,
+          "left": 2,
+          "depth": 14.242,
+          "steep": 0,
+          "minSide": 0.7781
+        },
+        {
+          "key": "N4",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.718,
+          "steep": 0,
+          "minSide": 0.7783
+        },
+        {
+          "key": "E4",
+          "entered": 2,
+          "left": 2,
+          "depth": 17.935,
+          "steep": 0,
+          "minSide": 0.7783
+        },
+        {
+          "key": "E5",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.318,
+          "steep": 0,
+          "minSide": 0.7795
+        },
+        {
+          "key": "Hall",
+          "entered": 2,
+          "left": 2,
+          "depth": 69.5,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "Annex",
+          "entered": 3,
+          "left": 3,
+          "depth": 36.3,
+          "steep": 0,
+          "minSide": 0.73
+        }
+      ]
+    }
+  },
+  "strict": {
+    "metadataSHA256": "9f096621107973644660f8b19cb7f0331a59800bfab8f325fcc56a72d27611c5",
+    "graph": {
+      "freeCells": 14065308,
+      "reachable": 13831090,
+      "components": 354,
+      "missing": [
+        "MW"
+      ],
+      "exterior": 12170279,
+      "interior": 1660811,
+      "exteriorIslands": 90878,
+      "interiorIslands": 143340
+    },
+    "seams": {
+      "edges": 27935319,
+      "peakStepMM": 50,
+      "edgesOver50mm": 0,
+      "links": 3512230,
+      "missed": 0,
+      "doorEdges": 341,
+      "minimumDoorEdges": 9
+    },
+    "trace": {
+      "framesSHA256": "db1f4e61a24e9ba93e22e249d897ae442b2b2d9c009aef12467a1245ad154a30",
+      "scans": 175261,
+      "steps": 1918898,
+      "unique": 1785954,
+      "peak": 50,
+      "steep": 0,
+      "uniqueSteep": 0,
+      "peakGateStep": 0,
+      "reached": 33,
+      "missing": [
+        "MW"
+      ],
+      "shallowestM": 4.3,
+      "minHalfApertureM": 0.73,
+      "crossings": 144,
+      "visit": [
+        {
+          "key": "NW",
+          "entered": 2,
+          "left": 2,
+          "depth": 21.7,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NM",
+          "entered": 3,
+          "left": 3,
+          "depth": 18.9,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "W1",
+          "entered": 2,
+          "left": 2,
+          "depth": 41,
+          "steep": 0,
+          "minSide": 0.75
+        },
+        {
+          "key": "W2",
+          "entered": 2,
+          "left": 2,
+          "depth": 19.3,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "MW",
+          "entered": 0,
+          "left": 0,
+          "depth": 0,
+          "steep": 0,
+          "minSide": null
+        },
+        {
+          "key": "MW2",
+          "entered": 2,
+          "left": 2,
+          "depth": 60,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NC",
+          "entered": 3,
+          "left": 3,
+          "depth": 24.1,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NE4",
+          "entered": 2,
+          "left": 2,
+          "depth": 9,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NE3",
+          "entered": 1,
+          "left": 1,
+          "depth": 4.3,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "NE2",
+          "entered": 3,
+          "left": 3,
+          "depth": 12.7,
+          "steep": 0,
+          "minSide": 0.755
+        },
+        {
+          "key": "NE1",
+          "entered": 2,
+          "left": 2,
+          "depth": 16.075,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "E1",
+          "entered": 2,
+          "left": 2,
+          "depth": 18.3,
+          "steep": 0,
+          "minSide": 0.75
+        },
+        {
+          "key": "E2",
+          "entered": 2,
+          "left": 2,
+          "depth": 41.8,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "E3",
+          "entered": 3,
+          "left": 3,
+          "depth": 22.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "WS",
+          "entered": 3,
+          "left": 3,
+          "depth": 13.2,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "WT",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.6,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G1",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.5,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "G2",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.4,
+          "steep": 0,
+          "minSide": 0.78
+        },
+        {
+          "key": "G3",
+          "entered": 2,
+          "left": 2,
+          "depth": 9.1,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G4",
+          "entered": 2,
+          "left": 2,
+          "depth": 9.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G5",
+          "entered": 2,
+          "left": 2,
+          "depth": 8.1,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G6",
+          "entered": 2,
+          "left": 2,
+          "depth": 8.3,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G7",
+          "entered": 1,
+          "left": 1,
+          "depth": 7.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "G8",
+          "entered": 1,
+          "left": 1,
+          "depth": 7.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "SW",
+          "entered": 3,
+          "left": 3,
+          "depth": 21.5,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "East",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.963,
+          "steep": 0,
+          "minSide": 0.7788
+        },
+        {
+          "key": "N1",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.16,
+          "steep": 0,
+          "minSide": 0.778
+        },
+        {
+          "key": "N2",
+          "entered": 2,
+          "left": 2,
+          "depth": 13.153,
+          "steep": 0,
+          "minSide": 0.7781
+        },
+        {
+          "key": "N3",
+          "entered": 2,
+          "left": 2,
+          "depth": 14.242,
+          "steep": 0,
+          "minSide": 0.7781
+        },
+        {
+          "key": "N4",
+          "entered": 3,
+          "left": 3,
+          "depth": 12.718,
+          "steep": 0,
+          "minSide": 0.7783
+        },
+        {
+          "key": "E4",
+          "entered": 2,
+          "left": 2,
+          "depth": 17.967,
+          "steep": 0,
+          "minSide": 0.7783
+        },
+        {
+          "key": "E5",
+          "entered": 2,
+          "left": 2,
+          "depth": 12.318,
+          "steep": 0,
+          "minSide": 0.7795
+        },
+        {
+          "key": "Hall",
+          "entered": 3,
+          "left": 3,
+          "depth": 69.4,
+          "steep": 0,
+          "minSide": 0.73
+        },
+        {
+          "key": "Annex",
+          "entered": 3,
+          "left": 3,
+          "depth": 36.3,
+          "steep": 0,
+          "minSide": 0.73
+        }
+      ]
+    }
+  }
+}

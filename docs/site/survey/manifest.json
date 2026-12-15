@@ -1,0 +1,88 @@
+{
+  "schema": "edge.survey.display.v1",
+  "count": 175261,
+  "totalM": 191889.8,
+  "observations": 175261,
+  "globalPoints": 3338994,
+  "localPoints": 2103132,
+  "cell": 0.02,
+  "step": 0.1,
+  "rooms": {
+    "1": "NW",
+    "2": "NM",
+    "3": "W1",
+    "4": "W2",
+    "5": "MW",
+    "6": "MW2",
+    "7": "NC",
+    "8": "NE4",
+    "9": "NE3",
+    "10": "NE2",
+    "11": "NE1",
+    "12": "E1",
+    "13": "E2",
+    "14": "E3",
+    "15": "WS",
+    "16": "WT",
+    "17": "G1",
+    "18": "G2",
+    "19": "G3",
+    "20": "G4",
+    "21": "G5",
+    "22": "G6",
+    "23": "G7",
+    "24": "G8",
+    "25": "SW",
+    "26": "East",
+    "27": "N1",
+    "28": "N2",
+    "29": "N3",
+    "30": "N4",
+    "31": "E4",
+    "32": "E5",
+    "33": "Hall",
+    "34": "Annex"
+  },
+  "field": {
+    "reachable": 13831090,
+    "total": 14065308,
+    "visited": 1785954,
+    "near": 13831090,
+    "radius": 1,
+    "seen": 13831090,
+    "rooms": 33,
+    "crossings": 144,
+    "planar": false
+  },
+  "rawPoints": 712540861,
+  "fusedPoints": 39939434,
+  "sensorHeight": 1.15,
+  "rangeM": 40,
+  "beamsPerFrame": 5120,
+  "displayVoxel": 0.2,
+  "voxel": 0.1,
+  "displayLODM": {
+    "ground": 0.56,
+    "vegetation": 0.56,
+    "building": 0.25,
+    "detail": 0.2
+  },
+  "sources": {
+    "scene": "c52774515f5d7fcd8e3e4a397d8ccd429d701ad5ca95d5e35fb47eb9c3bbc919",
+    "poses": "dd71e3b55f4a23eee7fe2db5f4a9c5948bbaf878e058c4b55fabbfc8de85de16",
+    "trace": "2842e106fdcbdde8b11311fdf53a6f3caa4dde553011408be6a17bed33154e80",
+    "audit": "25307c625aa564d28aa90276ab395fc9235df83b68e26e0f3ef8933bdc3d725d"
+  },
+  "files": {
+    "trace.bin": {
+      "sha256": "9f6143234bad5164b94cdfb6d6ebb9b3ef9bf3c61f47db5a00c5c740e0ed88e8",
+      "bytes": 3809236,
+      "rawBytes": 10515660
+    },
+    "cloud.bin": {
+      "sha256": "267d8ea959b9a70341812e1e207a0fd757e6f9d1c6056bb686aec4cd21e2df5f",
+      "bytes": 33446425,
+      "rawBytes": 48979134
+    }
+  }
+}

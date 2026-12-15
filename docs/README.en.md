@@ -23,12 +23,12 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/missions/index.html">▶ Map and return</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/survey/index.html">▶ Watch the whole-site survey</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">Floor coverage</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>
 </p>
 
-Start with an empty map, follow XLeRobot through two buildings and check how it handles blocked routes and an Agent restart. The simulator uses our outdoor LAS surveys and reconstructed interiors. The floor-by-floor study uses independent starts.
+The offline Agent surveys 33 ground floors and the outdoor network from one starting point. The 191.89 km route uses ideal grid poses in our LAS-derived simulation with reconstructed interiors. [Inspect coverage](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
 
 ## Verify a replay
 
@@ -37,7 +37,7 @@ Node.js 22 or newer can check the recorded trajectory, video hashes, and coverag
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git
 cd edge-agent-ros
-node --test tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
+node --test tests/site_survey_contract.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
 ```
 
 [Simulation report](testing/sdd141-missions.md) · [Developer guide](handbook.md)
