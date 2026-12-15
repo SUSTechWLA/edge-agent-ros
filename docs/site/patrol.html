@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#081317">
+<meta name="description" content="沿 XLeRobot 的同一段行程，核对场馆室内取件、北路临停改道、西看台交接和返场。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>开场前，送达计时箱 · Edge Agent ROS</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="patrol.css">
+<script defer src="patrol-data.js"></script>
+<script defer src="patrol.js"></script>
+</head>
+<body>
+<header><a class="logo" href="index.html"><img src="favicon.svg" alt="" width="29" height="29">Edge Agent <b>ROS</b></a>
+<span class="status">XLeRobot &nbsp; / &nbsp; 室内外仿真</span><a href="index.html">← 返回首页</a></header>
+<main>
+<div class="heading"><div><div class="kicker" id="phase">01　/　E1 · 器材室</div>
+<h1 id="title">开场前，送达计时箱</h1></div>
+<div class="metrics">
+<div><small>仿真时间</small><strong id="elapsed">00:00</strong><em> / 22:17.7</em></div>
+<div><small>累计里程</small><strong id="distance">0</strong><em> m</em></div>
+<div><small>车速</small><strong id="speed">0.00</strong><em> m/s</em></div>
+<div><small>运输箱</small><strong id="load">空载</strong></div>
+</div></div>
+<div id="deck">
+<div class="mainView"><canvas id="camera" width="960" height="540" aria-label="仿真随行视角"></canvas>
+<span class="tag" id="viewName">01　随行</span><span class="tag" id="state">等待出发</span>
+<p role="alert" hidden id="error">视频暂不可用。可拖动进度查看对应的地图和任务记录。</p>
+</div>
+<div class="plan"><canvas id="map" aria-label="北向上，绿色轨迹为已走路线，橙色区域为临时管制"></canvas><span class="tag" id="mapName">局部地图 ↑ 北</span><button id="zoom">看全程</button><small id="key">青色实线 · 已行驶</small></div>
+<button class="other" id="swap" aria-label="交换主画面与机器人头部视角"><canvas id="aux" width="960" height="540"></canvas><span class="tag" id="altName">02　头部前视</span><span class="tag switch">切换 ↗</span></button>
+</div>
+<video id="stream" preload="auto" playsinline muted src="player/media/patrol-129.mp4"></video>
+<div class="controls">
+<div class="line">
+<button id="play">▶ 播放</button><button id="prev" aria-label="上一事件">‹</button><button id="next" aria-label="下一事件">›</button>
+<output id="clock">00:00 / 01:55</output>
+<label><span>视频倍速</span><select id="rate" aria-label="回放倍速"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+<span id="receipt"></span><button id="share">复制此刻链接</button>
+</div>
+<div class="track"><canvas id="bar"></canvas><input type="range" min="0" max="2759" step="1" value="0" aria-label="回放进度" id="slider"></div>
+<nav id="events" aria-label="关键节点"></nav>
+</div>
+<section class="brief"><div><small>任务记录</small><h2 id="action">在器材室取件</h2></div><p id="note"></p></section>
+<details><summary>查看工单、仿真方法和验证边界</summary>
+<blockquote id="order"></blockquote>
+<p>自采 RGB LAS 外场重建。房间、通道和门厅为推测设计。播放时间轴是变速剪辑，全程连续采样，重点动作放慢。上方读数使用仿真时钟。地图显示场景俯视和底盘轨迹，头部视角由模型外参渲染。</p>
+<p>500 Hz 动力学积分，10 Hz 轨迹记录，双视角共用 24 fps 视频。实时里程由采样点折线估计，终点采用物理步累计值。未扫描的现场变化未建模。临时管制来自注入通知，装卸模拟人工交接，橙箱以固定载荷建模。没有运行机械臂抓取、视觉识别或实车定位。</p>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs/evidence/sdd129">实验记录 ↗</a>　<a href="player/index.html#perception">查看独立的抓放与技能复用实验 →</a>
+</details>
+<noscript>请启用脚本查看联动回放。<a href="player/media/patrol-129.mp4">直接打开双视角视频</a></noscript>
+</main>
+</body></html>
