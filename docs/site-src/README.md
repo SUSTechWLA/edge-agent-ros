@@ -2,7 +2,7 @@
 
 [官网](https://sustechwla.github.io/edge-agent-ros/) · [站点规格](../specs/SDD-117-project-site.md) · [回放规格](../specs/SDD-141-sensor-missions.md) · [公开实验记录](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments)
 
-首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。[全园连续建图](https://sustechwla.github.io/edge-agent-ros/survey/index.html)为默认演示。[打包与核验说明](survey/README.md)包含两次现场几何仿真。`node tests/site_survey.cjs` 可复测互动，`--live` 核对部署，`--record` 录制全园速览。独立的[跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)按采样时标呈现，旧地址跳转到新入口。
+首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。默认演示为 [FAST-LIVO2 与在线 ROAM](https://sustechwla.github.io/edge-agent-ros/survey/raw.html)。[全园连续建图](https://sustechwla.github.io/edge-agent-ros/survey/index.html)使用简化观测。[打包与核验说明](survey/README.md)包含两次现场几何仿真。`node tests/site_survey.cjs` 可复测互动，`--live` 核对部署，`--record` 录制全园速览。独立的[跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)按采样时标呈现，旧地址跳转到新入口。
 
 [双视角实验](https://sustechwla.github.io/edge-agent-ros/harness.html)与[三维随行入口](https://sustechwla.github.io/edge-agent-ros/harness.html?view=follow)来自同一次六站往返仿真。页面先加载局部记录和独立旁观记录，选择随行时再按需读取已有的外场包。数据复建、浏览器复测、误差和回退见 [SDD-137 实验报告](../testing/sdd137-harness-pages.md)。
 

@@ -177,3 +177,59 @@ test('local poster and 20 second preview are usable without WebGL',()=>{
   assert.equal(clip.readUInt32BE(h+20)/clip.readUInt32BE(h+16),20);
   assert.match(asset('index.html').toString(),/preview\.mp4/);
 });
+
+// SDD-144 AC-5. A recharge alone must never be counted as successful exploration.
+test('raw sensor playback preserves sealed trials and distinguishes stopped runs',()=>{
+  const js=asset('raw.js').toString(),html=asset('raw.html').toString();
+  assert.match(html,/全园未通过/);
+  assert.match(html,/终局占据图/);
+  assert.match(asset('index.html').toString(),/简化仿真/);
+  for(const [id,frames,reason,gains] of [
+    ['cycle16',2139,'!range_limited_at_dock',[1301,0]],
+    ['cycle17',2098,'!range_limited_at_dock',[1256,0]],
+    ['cycle18',528,'missing_critical_receipt',[]],
+    ['cycle19',2192,'!range_limited_at_dock',[1274,0]],
+    ['atlas10',16976,'!invalid_pose_time_or_energy',[]],
+    ['atlas11',10470,'!no_progress',[]]
+  ]){
+    const bytes=asset(id+'.json'),d=JSON.parse(bytes);
+    assert.ok(js.includes(id+":'"+sha(bytes)+"'"));
+    assert.ok(html.includes('value="'+id+'"'));
+    assert.equal(d.id,id);
+    assert.equal(d.trace.length,frames);
+    assert.equal(d.reason,reason);
+    assert.equal(d.tail,1);
+    assert.deepEqual(d.cycles.map(c=>c[4]),gains);
+    assert.equal(d.verified,gains.filter(n=>n>0).length);
+    if(gains.length)assert.ok(d.docked);
+    const cells=[0,0,0];
+    for(const n of d.grid)cells[n%3]+=Math.floor(n/3);
+    assert.equal(cells[0]+cells[1]+cells[2],d.width*d.height);
+    assert.equal(cells[1]+cells[2],d.trace.at(-1)[12]);
+    // The first 30 rows precede pose estimation. Never draw a world pose as a substitute.
+    for(const [i,row] of d.trace.entries()){
+      assert.equal(row.length,15);
+      assert.ok(row.slice(3).every(Number.isSafeInteger));
+      assert.ok(row[4]>=0&&row[4]<=10000);
+      const [x,y]=row;
+      if(i<30)assert.deepEqual(row.slice(0,3),[null,null,null]);
+      else{
+        assert.ok(row.slice(0,3).every(Number.isSafeInteger));
+        assert.ok(x/1000>=d.ox&&x/1000<=d.ox+d.width/10);
+        assert.ok(y/1000>=d.oy&&y/1000<=d.oy+d.height/10);
+      }
+    }
+    for(const [interrupt,current,resume,rejoin,gain] of d.cycles){
+      assert.ok(interrupt<current&&current<resume&&resume<rejoin);
+      assert.equal(d.trace[interrupt][3],3);
+      for(let i=current;i<=resume;i++){
+        const row=d.trace[i];
+        assert.ok(row[5]>0&&row[6]===1&&row[4]>d.trace[i-1][4]);
+      }
+      assert.equal(d.trace[resume][3],5);
+      let last=rejoin;
+      while(d.trace[last+1]?.[3]===2)last++;
+      assert.equal(d.trace[last][7]-d.trace[rejoin][7],gain);
+    }
+  }
+});

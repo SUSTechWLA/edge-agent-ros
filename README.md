@@ -23,13 +23,13 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/survey/index.html">▶ 全园自主建图 · 倍速回放</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/survey/raw.html">▶ FAST-LIVO2 × ROAM · 原始观测回放</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">逐层建图</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">三维漫游</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
-一条指令，端侧 Agent 自主探索室外与 33 栋楼的首层，途中 37 次回桩充电再续扫。园区仿真基于自采 LAS，室内为补建。查看 [207.65 公里点云回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd143-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
+自采 LAS 重建外场，室内为仿真补建。新试验使用模拟原始观测定位与在线规划。四组 5 Wh 压缩电池试验中，三组各一次有效续扫，一组在补能时丢失里程计回执。全园覆盖未通过。另见 [207.65 公里简化仿真](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd143-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
 ## 快速运行
 

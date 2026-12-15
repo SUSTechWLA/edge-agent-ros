@@ -17,7 +17,8 @@ function textLab(){
 }
 const required = [
   ...['index.html','survey.css','survey.js','preview.mp4','preview.webp',
-    'manifest.json','cloud.bin','trace.bin'
+    'manifest.json','cloud.bin','trace.bin','raw.html','raw.js','raw.css',
+    'cycle16.json','cycle17.json','cycle18.json','cycle19.json','atlas10.json','atlas11.json'
   ].map(name=>'survey/'+name),
   ...['index.html','atlas.js','atlas.css','indoor.bin','outdoor.bin'].map(name=>'atlas/'+name),
   ...['index.html','mission.css','mission.js','mission.json','decisions.json','camera.mp4','survey.mp4',

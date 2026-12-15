@@ -29,7 +29,7 @@ async function verify(browser,width,height,fallback) {
   assert.deepEqual(errors,[]);
   // These deep links must work without the model renderer or JS navigation.
   const linksIn=selector=>page.locator(selector+' a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
-  assert.deepEqual(await linksIn('#top .intro .actions'),['survey/index.html','atlas/index.html','explore/index.html']);
+  assert.deepEqual(await linksIn('#top .intro .actions'),['survey/raw.html','atlas/index.html','explore/index.html']);
   assert.deepEqual(await linksIn('#top .flow'),['missions/index.html?at=blocked','missions/index.html?at=restart','#learning']);
   assert.deepEqual(await linksIn('#mission .flow'),
     ['start','indoor','dock','charge','resume','finish'].map(id=>'survey/index.html?at='+id));
