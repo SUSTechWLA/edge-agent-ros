@@ -1,0 +1,141 @@
+{
+  "schema": "edge.explore.coverage.v1",
+  "source": "SDD-130",
+  "date": "2026-12-15",
+  "web": {
+    "meshes": 344,
+    "vertices": 3808748,
+    "triangles": 4135063,
+    "building_delta_m": 0.000125885009765625,
+    "organic_delta_m": 0.0020008087158203125,
+    "steps": 28383,
+    "exhibit_toggles": 68
+  },
+  "geometry": {
+    "pitch_m": {
+      "inside": 0.05,
+      "outside": 0.1,
+      "height": 0.2,
+      "sample_max": 0.025
+    },
+    "radius_m": {
+      "planner": 0.315,
+      "stowed": 0.3650850490036252,
+      "tilt": 0.419067027337495
+    },
+    "entries": 34,
+    "floors": 112,
+    "doors_requiring_actuation": 2,
+    "reachable_from_E1_grid": 34,
+    "first_floor_round_trips": 34,
+    "negative_disk_cases": 112,
+    "negative_display_cases": 34,
+    "eligible_by_radius": {
+      "planner": 146,
+      "stowed": 146,
+      "tilt": 146
+    },
+    "original_rejections": {
+      "floor/NE1/1": 0.4000356580651596,
+      "floor/G5/1": 0.3959813080207449,
+      "floor/East/2": 0.4150024414062443,
+      "floor/East/3": 0.4150024414062443
+    },
+    "revised": {
+      "floor/NE1/1": 0.5307159423828125,
+      "floor/G5/1": 0.529998779296875,
+      "floor/East/2": 0.5150024414062528,
+      "floor/East/3": 0.5150024414062528
+    },
+    "raw_visual_misses": 16,
+    "visual_sills": 32,
+    "missing_support": 0,
+    "min_static_clearance_m": 0.5150024414062528,
+    "floor_path_m": 3772.6,
+    "samples": 156052
+  },
+  "probe": {
+    "mode": "centre-space-static-contacts",
+    "mujoco": "3.17.0",
+    "pitch_m": 0.05,
+    "probe_radius_m": 0.002,
+    "disk_radius_m": 0.12,
+    "bytes": 6670939,
+    "wall_boxes": 71797,
+    "free_cells": 19663997,
+    "path_samples": 153414,
+    "disk_contacts": 1132,
+    "fixture": 34,
+    "blocked_routes": 112,
+    "reference_contacts": 0
+  },
+  "physics": {
+    "door": {
+      "pressed_s": 1.814,
+      "retracted_s": 4,
+      "opened_s": 6.418,
+      "min_leaf_open_m": 1.54957,
+      "peak_n": 2.1215,
+      "peak_stroke_m": 0.01092,
+      "max_parcel_drift_m": 0.000603,
+      "steps": 3500,
+      "unrelated_gate_closed": true
+    },
+    "station_controls": [
+      {
+        "task": "bench",
+        "zero_control": true,
+        "steps": 500,
+        "contact_steps": 0,
+        "box_delta_mm": [
+          0,
+          0,
+          -0.6034
+        ]
+      },
+      {
+        "task": "bench",
+        "zero_control": false,
+        "steps": 2500,
+        "contact_steps": 431,
+        "box_delta_mm": [
+          90.4281,
+          0.1704,
+          -0.6034
+        ]
+      },
+      {
+        "task": "door",
+        "zero_control": true,
+        "steps": 500,
+        "contact_steps": 0,
+        "box_delta_mm": [
+          0,
+          0,
+          -0.6034
+        ]
+      },
+      {
+        "task": "door",
+        "zero_control": false,
+        "steps": 3500,
+        "contact_steps": 362,
+        "box_delta_mm": [
+          0,
+          0,
+          -0.6034
+        ]
+      }
+    ],
+    "overlay": {
+      "vertices": 128,
+      "triangles": 64,
+      "collidable": false
+    }
+  },
+  "sha256": {
+    "scenarios": "b68dc912529fcc8b520ff2df848a4283b04caf2d1a9744ac6e9c16ff9124d843",
+    "manifest": "f65a51e04a8e4a5403e73adb1c5b20d21c47ce61125e1113b5623cc33a016a89",
+    "levels_summary": "486bd64eed3b47d37dad26c7b5b9cb31218deab7be06c0f49d91aa0cfdb9cb6b"
+  }
+}

@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html">▶ Office delivery</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#detour">Road closure</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#handoff">Receipt check</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/lab.html#door">Door interaction</a> ·

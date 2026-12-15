@@ -31,7 +31,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="favicon.svg" alt="">Edge Agent <b>ROS</b></a>
 <nav aria-label="主要内容" id="links">
-<a href="#mission">跨楼配送</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
+<a href="explore/index.html">三维地图</a><a href="#mission">跨楼配送</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
 </nav>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
 <button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links">☰</button>
@@ -46,7 +46,7 @@
 <p>在自采 RGB 点云（LAS）重建的外场，看 XLeRobot 走完 361 米。出楼要开门，路被封了要改道，到了西楼还得确认谁能签收。</p>
 <div class="actions">
 <a class="btn" href="player/index.html"><span class="triangle"></span>看配送仿真</a>
-<a class="btn outline" href="lab.html#door">看开门测力 <svg><use href="#arrow"/></svg></a>
+<a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg>漫游三维地图</a>
 </div>
 </div>
 <div class="studio" aria-label="交互模型展示">
@@ -87,6 +87,14 @@
 <a class="more" href="player/index.html#handoff">直接看收件核验 <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>
 
+<section id="atlas" class="block"><div class="wrap atlas">
+<a href="explore/index.html" aria-label="打开室内外三维地图"><img src="explore/poster.webp" loading="lazy" alt="体育场、街道及周边楼栋的全景三维模型"></a>
+<div class="readout"><div class="eyebrow">3D &nbsp;/&nbsp; Field Atlas</div>
+<h2>从全景走进每栋楼</h2>
+<p>沿着外场道路进入东楼资料室，或者切开一栋楼，挑选任一层，试算机器人从入口到目标位置的通行路线。</p>
+<div class="measures"><div><b>34</b>栋建筑</div><div><b>112</b>个楼层</div><div><b>5 cm</b>室内栅格</div></div>
+<div class="actions"><a class="btn" href="explore/index.html">打开三维地图 <svg><use href="#arrow"/></svg></a><a href="explore/index.html#E1-1-exhibit">参观资料室 →</a></div>
+<small>外场由自采 LAS 重建，室内与交互设施为仿真补建。</small></div></div></section>
 <section id="system" class="block"><div class="wrap">
 <div class="eyebrow">02 &nbsp;/&nbsp; System architecture</div>
 <div class="lead"><h2>谁决定下一步？</h2><p>从工单到动作，任务、技能、地图和控制各自保留证据。选择一层，了解它能决定什么，遇到异常会停在哪里。</p></div>
@@ -124,6 +132,7 @@
 <a class="btn outline" href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Paper.zip">下载论文与插图 ↓</a></div>
 </div>
 <div class="directory">
+<a href="lab.html#door">电动门按压与接触测力 <svg><use href="#arrow"/></svg></a>
 <a href="patrol.html">常开门运输基线 · 全程双视角 <svg><use href="#arrow"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments">实验数据与边界 <svg><use href="#external"/></svg></a>
 <a href="player/index.html#detour">办公配送 · 临时封路与改道 <svg><use href="#arrow"/></svg></a>

@@ -1,9 +1,10 @@
-/** SDD-117–119, 122–126, 129–131. Run without a package install, a browser, or any private mission files. */
+/** SDD-117–119, 122–126, 129–131, 133. Run without a package install, a browser, or any private mission files. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 
 const root = new URL('../docs/site/', import.meta.url);
 const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
@@ -18,6 +19,8 @@ function textLab(){
   return readFileSync(new URL('lab-data.js',root),'utf8').trim().replace(/^window\.FIELD_LAB=/,'').slice(0,-1);
 }
 const required = [
+  ...['index.html','explore.css','explore.js','poster.webp','manifest.json',
+      'core.bin','trees.bin','rooms.bin','nav.bin'].map(name=>'explore/'+name),
   'lab.html','lab.css','lab.js','lab-data.js',
   ...['route','door','bench'].flatMap(id=>['mp4','webp'].map(ext=>'player/media/'+id+'-130.'+ext)),
   ...patrolFiles,
@@ -36,15 +39,18 @@ function inventory(prefix = '') {
   const files = new Set();
   for (const name of readdirSync(folder)) {
     const path = prefix + name;
-    if (path === 'player' || path === 'player/media') {
+    if (path === 'player' || path === 'player/media' || path === 'explore') {
       for (const child of inventory(path + '/')) files.add(child);
       continue;
     }
     assert.ok(allowed.has(path), 'Unexpected public file: ' + path);
     const stat = lstatSync(new URL(path, root));
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
-    // Only the three explicitly reviewed motion exports can exceed 2 MiB.
+    // Explicit ceilings for the reviewed motion exports and compressed display meshes.
     const limit = {
+      'explore/core.bin': 6,
+      'explore/trees.bin': 18,
+      'explore/rooms.bin': 1,
       'player/media/office.mp4': 50,
       'player/media/patrol-129.mp4': 32,
       'player/media/route-130.mp4': 8
@@ -438,6 +444,17 @@ test('SDD-123 archived continuous world binds timestamps, occupancy, contact and
   assert.equal(run.status,stations.every(s=>s.status==='passed')?'passed':'partial');
 });
 
+let mapRooms;
+function checkMapFragment(id) {
+  if (id==='all') return;
+  const match=/^([A-Za-z0-9]+)-([1-9]\d*)-(focus|outside|lobby|exhibit|slice)$/.exec(id);
+  assert.ok(match,'Invalid map location: '+id);
+  const [,key,floor,mode]=match;
+  mapRooms??=JSON.parse(gunzipSync(readFileSync(new URL('explore/nav.bin',root)),{maxOutputLength:32*1024*1024})).rooms;
+  assert.ok(Object.hasOwn(mapRooms,key) && Number(floor)<=mapRooms[key].levels,'Unknown map floor: '+id);
+  assert.ok(floor==='1' || ['lobby','slice'].includes(mode),'Invalid upper floor view: '+id);
+}
+
 function checkLink(file, value, files, navigation = false) {
   if (value === 'data:,' || value.startsWith('data:image/')) return;
   const url = new URL(value, new URL(file, base));
@@ -451,7 +468,9 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if(path==='lab.html'){
+    if(path==='explore/index.html' && !id.startsWith('ico-')){
+      checkMapFragment(id);
+    }else if(path==='lab.html'){
       assert.ok(['route','bench','door','alert','halt','replan','unload','door-touch','door-press','door-retract','door-open','bench-touch','bench-withdraw','bench-stable','bench-end'].includes(id)||lab.route.chapters.some(c=>c.id===id),'Invalid lab step: '+id);
     }else if(path==='patrol.html'){
       assert.ok(patrol.events.some(e=>e.kind===id||e.id===id),'Invalid patrol event: '+id);
@@ -500,6 +519,11 @@ test('relative assets, anchors and replay entry points work at the repository su
       for (const camera of ['head','follow']) checkLink('index.html',value+camera+'.webp',files);
     } else checkLink('index.html', value, files);
   }
+  assert.ok(home.includes('href="explore/index.html"'), 'No interactive map');
+  const visit=id=>checkLink('index.html','explore/index.html#'+id,files,true);
+  for(const id of ['all','E1-1-focus','W1-1-outside','NW-1-exhibit','E4-13-slice','N1-2-lobby']) visit(id);
+  for(const id of ['Z-1-lobby','N1-0-lobby','E4-14-slice','W2-2-outside','E1-2-exhibit','Hall-1-unknown'])
+    assert.throws(()=>visit(id), /Invalid map location|Unknown map floor|Invalid upper floor view/);
   assert.ok(home.includes('href="player/index.html"'), 'No office delivery replay');
   assert.ok(home.includes('href="lab.html#door"'), 'No contact experiment');
   assert.ok(home.includes('href="patrol.html"'), 'No continuous baseline');

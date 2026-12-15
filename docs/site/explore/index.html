@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#08171f">
+<title>三维地图 · 室内外漫游 | Edge Agent ROS</title>
+<meta name="description" content="自由探索自采 LAS 重建的外场。在 34 栋建筑间移动，打开剖面，进入 112 层仿真室内。">
+<link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="explore.css">
+<script defer src="explore.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="ico-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></symbol>
+<symbol id="ico-floor" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="ico-eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="ico-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+<symbol id="ico-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="ico-pin" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="ico-north" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4zM12 2v15"/></symbol>
+<symbol id="ico-fit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/></symbol>
+<symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+</defs></svg>
+<header>
+<a class="brand" href="../index.html"><img width="30" height="30" alt="" src="../favicon.svg">Edge Agent <b>ROS</b></a>
+<nav aria-label="视角" class="hud">
+<button id="all"><svg><use href="#ico-map"/></svg>全景</button>
+<button id="slice"><svg><use href="#ico-floor"/></svg>剖层</button>
+<button id="walk"><svg><use href="#ico-eye"/></svg>漫游</button>
+</nav>
+<div class="links"><a href="../player/index.html">配送回放 ↗</a><a href="../index.html">返回首页</a></div>
+</header>
+<main id="viewport">
+<canvas id="world" tabindex="0" aria-label="三维场景。拖动旋转，滚轮缩放，点击楼栋。漫游时方向键移动。"></canvas>
+<div id="markers"></div>
+<div id="reticle" hidden></div>
+<section id="picker" class="hud">
+<button id="browse" aria-expanded="false" aria-controls="directory"><svg><use href="#ico-search"/></svg>找楼栋 <small>34</small><span>⌄</span></button>
+<div id="directory" hidden>
+<div class="input"><input type="search" id="filter" placeholder="名称或编号，如图书、E1" aria-label="按楼栋名或编号搜索"><button id="close" aria-label="关闭楼栋列表">×</button></div>
+<div id="list"></div><p id="noMatch" hidden>换个名称或编号试试</p>
+</div>
+</section>
+<aside class="hud" aria-label="地图控制">
+<button id="north" title="朝北" aria-label="朝北"><small>N</small><svg><use href="#ico-north"/></svg></button>
+<div class="tools">
+<button id="labels" title="显示或隐藏地标" aria-label="显示或隐藏地标" aria-pressed="true"><svg><use href="#ico-pin"/></svg></button>
+<button id="sun" title="切换日光与傍晚" aria-label="切换日光与傍晚" aria-pressed="false"><svg><use href="#ico-sun"/></svg></button>
+<button id="reset" title="恢复视角" aria-label="恢复视角"><svg><use href="#ico-fit"/></svg></button>
+<button id="fullscreen" title="全屏" aria-label="全屏"><svg><use href="#ico-expand"/></svg></button>
+<button id="help" title="操作说明" aria-label="操作说明">?</button>
+</div>
+</aside>
+<div id="floorbar" class="hud" hidden>
+<button id="up" aria-label="上一层">＋</button><select id="floor" aria-label="楼层"></select><button id="down" aria-label="下一层">−</button>
+</div>
+<section id="panel" class="hud">
+<div class="meta"><i></i><span id="kicker">LAS　/　FIELD ATLAS</span></div>
+<h1 id="title">室内外三维地图</h1>
+<p id="caption">自采外场重建 · 室内为仿真补建</p>
+<div class="actions">
+<button id="enter" class="primary"><span>走进东楼</span><svg><use href="#ico-arrow"/></svg></button>
+<button id="secondary">楼层剖面</button><button id="third" hidden>参观展台</button>
+</div>
+</section>
+<div id="bottom" class="hud"><span id="hint"></span></div>
+<button id="minimap" class="hud" hidden title="查看楼层或外场" aria-label="查看楼层或外场"><canvas id="radar" width="360" height="360"></canvas><small>N</small></button>
+<div id="stick" class="hud" hidden aria-label="拖动摇杆行走"><div></div></div>
+<button id="use" class="hud" hidden></button>
+<output id="message" hidden></output>
+<section id="splash">
+<img src="poster.webp" alt="自采外场三维重建全景">
+<div class="load">
+<div class="meta"><i></i> EDGE AGENT　/　3D</div>
+<h2>室内外三维地图</h2><p id="phase">正在准备 34 栋建筑与 112 个楼层…</p>
+<progress max="1" value=".015"></progress>
+<div id="fallback" hidden><a href="poster.webp">查看静态全景</a><a href="../player/index.html">观看配送</a><button id="retry">重新加载</button></div>
+<noscript>请启用 JavaScript 使用三维漫游，或<a href="poster.webp">查看静态全景</a>。</noscript>
+</div></section>
+</main>
+<dialog id="guide">
+<button id="dismiss" aria-label="关闭说明">×</button>
+<div class="meta"><i></i> FIELD GUIDE</div><h2>怎样参观</h2>
+<p><b>全景</b>　点楼或地标查看外观。拖动旋转，右键拖动平移，滚轮缩放。触屏可双指缩放和平移。</p>
+<p><b>剖层</b>　切换楼层，点可行走的地面进入。“通行试算”先显示本层仿真参考线。点绿色区域更换橙色终点，按 5 厘米栅格检查连通性，不代表整车可通过。楼层按钮直接切换位置。</p>
+<p><b>漫游</b>　拖动转头，用 WASD、方向键或摇杆行走。按住 Shift 加速。靠近电动门和展台时，按 E 或点操作按钮。</p>
+<p><b>快捷键</b>　Esc 返回全景，R 重置视角。点击指北针朝北，太阳切换光照。</p>
+<p class="note">自采 LAS 外场重建。楼栋用途、室内和门位为模拟设计。参观视角和场景交互仅用于浏览。</p>
+</dialog>
+</body></html>

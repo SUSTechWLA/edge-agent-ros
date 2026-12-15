@@ -315,7 +315,8 @@ RULES = [
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
     # Public LAS/mission checks run in repository. Project Pages covers the rendered views.
     (("tests/test_sdd122*.py",), (R,)),
-    (("tests/site_contract.mjs", "tests/site_office_contract.mjs", "tests/site_*.cjs",
+    (("tests/site_contract.mjs", "tests/site_office_contract.mjs", "tests/site_explore_contract.mjs",
+      "tests/site_explore_route.mjs", "tests/site_*.cjs",
       ".github/workflows/project-pages.yml", "docs/site-src/*", "docs/assets/showcase/*"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
       "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
@@ -372,6 +373,13 @@ class TestSelection(unittest.TestCase):
     def test_project_pages_do_not_require_robot_fixtures(self):
         for path in ("docs/site/index.html","docs/site/player/index.html","docs/evidence/sdd119/mission-windows.csv",
                      "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
+                     "tests/site_explore.cjs","tests/site_explore_contract.mjs","docs/site-src/explore/loader.js",
+                     "docs/evidence/sdd133/coverage.json","docs/site-src/explore/reference.js",
+                     "tests/site_explore_route.mjs","tests/site_explore_walk.cjs","docs/site-src/explore/route.js",
+                     "docs/site-src/explore/walk.js","docs/site-src/explore/build.cjs","docs/site-src/explore/venues.js",
+                     "docs/site/explore/index.html","docs/site/explore/explore.js","docs/site/explore/manifest.json",
+                     "docs/site/explore/core.bin","docs/site/explore/trees.bin","docs/site/explore/rooms.bin",
+                     "docs/site/explore/nav.bin","docs/site/explore/poster.webp","docs/site/explore/explore.css",
                      "docs/evidence/sdd122/route.json","docs/evidence/sdd122/mission.json",
                      "docs/evidence/sdd123/world.json","docs/site-src/player/build.cjs",
                      "docs/evidence/sdd126/overview.bin", "docs/evidence/sdd126/terrain.webp",

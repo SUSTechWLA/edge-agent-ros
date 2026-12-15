@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html">▶ 跨楼送会议资料</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">三维地图</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#detour">封路绕行</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#handoff">核对签收</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/lab.html#door">按门测力</a> ·
