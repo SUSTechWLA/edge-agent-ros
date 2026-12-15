@@ -88,6 +88,14 @@ test('six delivery links remain attached to the independent office record',()=>{
   assert.doesNotMatch(read('../harness.html').toString(),/office-data\.js|media\/office\.mp4/);
 });
 
+test('the delivery header exposes a direct project-home link without a JS history dependency',()=>{
+  const header=read('index.html').toString().match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1];
+  assert.ok(header);
+  const link=header.match(/<a\b[^>]*href="\.\.\/"[^>]*>([\s\S]*?)<\/a>/i);
+  assert.ok(link,'missing project-home anchor');
+  assert.match(link[1].replace(/<[^>]+>/g,''),/返回首页/);
+});
+
 test('the site does not request retired dependencies',()=>{
   for(const name of ['index.html','office.js','../index.html','../site.js','../patrol.html','../lab.html',
                      '../harness.html','../harness.js','../harness-data.js']){

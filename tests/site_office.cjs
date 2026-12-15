@@ -17,7 +17,7 @@ async function host() {
   const state = {blocked:'', ranges:0, failures:0};
   const server = http.createServer((req, res) => {
     const pathname = new URL(req.url,'http://localhost').pathname;
-    const name = pathname.slice(prefix.length);
+    const name = pathname.slice(prefix.length) || 'index.html';
     const file = path.resolve(root,name);
     const type = mime[path.extname(file)];
     const endWith = code => res.writeHead(code,{'Cache-Control':'no-store'}).end();
@@ -160,6 +160,32 @@ async function verify(browser,site,width,height) {
   } finally {await page.close()}
 }
 
+// AC-6. A shared chapter may be the first page visited, even without JavaScript.
+async function verifyHome(browser,site,width,height) {
+  const mobile=width<600;
+  const page=await browser.newPage({viewport:{width,height},javaScriptEnabled:false,isMobile:mobile,hasTouch:mobile});
+  try {
+    await page.goto(site.base+'player/index.html#handoff',{waitUntil:'domcontentloaded'});
+    const home=page.locator('header a.home');
+    assert(await home.isVisible(),'missing home link on direct entry');
+    assert.match(await home.innerText(),/返回首页/);
+    assert.equal(await home.getAttribute('href'),'../');
+    const inView=()=>home.evaluate(a=>{
+      const r=a.getBoundingClientRect();
+      return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+        a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+    assert(await inView(),'home link not reachable on entry');
+    await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+    assert(await page.evaluate(()=>scrollY>0),'expected a scrollable replay');
+    assert(await inView(),'home link not reachable at the bottom');
+    if(mobile)await home.tap();else await home.click();
+    await page.waitForURL(site.base,{waitUntil:'domcontentloaded'});
+    assert(await page.isVisible('main #top'));
+    console.log(width,'direct handoff to project home without history or JS OK');
+  } finally {await page.close()}
+}
+
 (async()=>{
   const opts={channel:process.env.BROWSER_CHANNEL || 'msedge',headless:true};
   if(live && process.env.PAGES_PROXY)opts.proxy={server:process.env.PAGES_PROXY};
@@ -167,6 +193,8 @@ async function verify(browser,site,width,height) {
   let browser;
   try {
     browser=await chromium.launch(opts);
+    await verifyHome(browser,site,1280,600);
+    await verifyHome(browser,site,320,560);
     await verify(browser,site,1440,900);
     if(!live){
       await verify(browser,site,390,844);

@@ -104,19 +104,40 @@
 <small>外场由自采 LAS 重建，室内与交互设施为仿真补建。</small></div></div></section>
 <section id="system" class="block"><div class="wrap">
 <div class="eyebrow">02 &nbsp;/&nbsp; System architecture</div>
-<div class="lead"><h2>谁决定下一步？</h2><p>从工单到动作，任务、技能、地图和控制各自保留证据。选择一层，了解它能决定什么，遇到异常会停在哪里。</p></div>
-<div class="layers">
-<div class="stack" aria-label="架构层级">
-<button data-layer="0" aria-pressed="true"><b>04</b>按需推理 <span>Reasoning</span></button>
-<button data-layer="1" aria-pressed="false"><b>03</b>技能编排 <span>Orchestration</span></button>
-<button data-layer="2" aria-pressed="false"><b>02</b>空间准入 <span>Spatial checks</span></button>
-<button data-layer="3" aria-pressed="false"><b>01</b>运动执行 <span>Control</span></button>
+<div class="lead"><h2>任务怎样执行，能力怎样进化？</h2><p>端侧 Harness 优先复用已验证的技能。成功经验可以固化，能力缺口可以交给 Coding Agent。两条路径都要经过独立验收与授权，才能影响下一次任务。</p></div>
+<div class="arch-tabs" role="group" aria-label="高亮架构路径">
+<button data-path="all" aria-pressed="true">全景</button>
+<button data-path="run" aria-pressed="false">任务执行</button>
+<button data-path="learn" aria-pressed="false">经验固化</button>
+<button data-path="code" aria-pressed="false">能力补齐</button>
+<button data-path="reject" aria-pressed="false">验收与回退</button>
 </div>
-<div class="readout" aria-live="polite">
-<div class="mono" id="level">04 / LANGUAGE</div><h3 id="function">理解目标，提出候选</h3>
-<p id="explain">模型接收有来源和时间的观测摘要，提出已登记的对象和工具。目标有歧义时先向用户澄清。</p>
-<div class="rule" id="limit">边界　模型提案没有运动权限。</div>
-<a class="more" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Architecture">查看执行契约 <svg><use href="#external"/></svg></a>
+<div class="architecture">
+<div class="arch-figure">
+<div class="arch-map" id="arch-map" role="group" aria-label="执行与持续进化架构图，选择节点查看职责和实例">
+<svg class="arch-wires" aria-hidden="true"></svg>
+<button data-node="intent" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8h8M8 12h5"/></svg><strong>理解目标</strong><small>意图与约束</small></button>
+<button data-node="harness" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg><strong>端侧 Harness</strong><small>技能优先 · 按需规划</small></button>
+<button data-node="control" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6"/></svg><strong>授权与执行</strong><small>Core → ROS</small></button>
+<button data-node="proof" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><strong>核验结果</strong><small>回执与独立观测</small></button>
+<button data-node="traces" class="arch-learn" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/></svg><strong>成功轨迹</strong><small>归档 · 去重</small></button>
+<button data-node="skill" class="arch-learn" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 14v6M4 17h6"/></svg><strong>技能固化</strong><small>参数化工作流</small></button>
+<button data-node="gap" class="arch-code" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6v8H4zM14 5h6v14h-6zM2 12h2M20 12h2"/></svg><strong>能力缺口</strong><small>受阻事件与证据</small></button>
+<button data-node="coding" class="arch-code" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg><strong>Coding Agent</strong><small>开发机 · 受限提案</small></button>
+<button data-node="candidate" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5"/></svg><strong>候选版本</strong><small>技能或软件插件</small></button>
+<button data-node="gate" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 12l3 3 6-6"/></svg><strong>独立验收</strong><small>新旧对照 · 防退化</small></button>
+<button data-node="publish" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg><strong>授权发布</strong><small>审批 · 换版 · 撤回</small></button>
+<button data-node="registry" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 18h7M17.5 15v6"/></svg><strong>能力目录</strong><small>发现 · 绑定 · 复核</small></button>
+</div>
+<div class="arch-key"><span class="arch-run">端侧执行</span><span class="arch-learn">经验复用</span><span class="arch-code">插件开发</span><span class="arch-version">验证发布</span></div>
+</div>
+<div class="arch-detail" id="arch-detail" aria-live="polite" aria-atomic="true">
+<div class="mono" id="level">HARNESS / OVERVIEW</div>
+<h3 id="function">执行与进化如何衔接</h3>
+<p id="explain">任务中，Harness 选择工具、核对授权与结果。任务留下的成功轨迹和受阻记录分别进入两条进化路径。通过验证的新版本重新进入能力目录。</p>
+<div class="arch-case"><strong id="case-title">六站探路 · 仿真</strong><p id="case-text">第 1 站规划如何读取位置和净空。重启后，其余 5 站沿用方法，每站重新采样。</p></div>
+<p id="limit">选择一条路径或任意节点，查看证据与权限边界。</p>
+<a class="more" id="arch-source" href="harness.html#learning">查看六站对照 →</a>
 </div></div>
 </div></section>
 
