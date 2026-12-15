@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071118">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>XLeRobot 跨楼运输与接触实验 · Edge Agent ROS</title>
-<meta name="description" content="逐帧核对 XLeRobot 遇到封路后如何制停与改道，以及两次独立 MuJoCo 实验中的按压、撤臂和推箱结果。">
+<title>XLeRobot 按压开门与推箱实验 · Edge Agent ROS</title>
+<meta name="description" content="逐帧核对 XLeRobot 在两次独立 MuJoCo 定点实验中的按压、撤臂和推箱结果。">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="lab.css">
 <script defer src="lab-data.js"></script>
@@ -21,21 +21,20 @@
 <main class="wrap">
 <section class="head" aria-labelledby="title">
 <nav aria-label="切换独立仿真实验">
-<a id="route" href="#route"><img src="player/media/route-130.webp" alt="" width="48" height="32">跨楼运输</a>
 <a id="door" href="#door"><img src="player/media/door-130.webp" alt="" width="48" height="32">按压开门</a>
 <a id="bench" href="#bench"><img src="player/media/bench-130.webp" alt="" width="48" height="32">桌面推箱</a>
 </nav>
 <div class="intro">
 <div class="eyebrow" id="kind">XLeRobot · 仿真回放</div>
-<h1 id="title">途中封路，计时箱送到了吗？</h1>
-<p class="result"><strong id="outcome">已交付</strong><span id="answer">西看台模拟人工卸载，空车返回东馆。全程 505.23 m。</span></p>
+<h1 id="title">按压开门与推箱</h1>
+<p class="result"><strong id="outcome">独立实验</strong><span id="answer">按仿真采样时刻查看接触力、开度和工件位移。</span></p>
 </div>
 </section>
 <div class="layout">
 <section class="player panel" aria-label="实验画面与播放控制">
 <div class="screen">
 <div id="surface"></div>
-<div class="lens"><span id="camera">随行镜头</span><span>仿真 <time id="clock">—</time></span></div>
+<div class="lens"><span id="camera">固定镜头</span><span>仿真 <time id="clock">—</time></span></div>
 <button id="big" aria-label="播放本段" hidden>▶</button>
 <div class="facts"><div><small id="name0"></small><strong id="value0">—</strong></div><div><small id="name1"></small><strong id="value1">—</strong></div><div><small id="name2"></small><strong id="value2">—</strong></div></div>
 <div id="failure" hidden role="alert"><span id="errorText">画面无法加载</span><button id="retry">重新加载</button></div>
@@ -59,10 +58,10 @@
 <input id="shareUrl" aria-label="当前画面链接" readonly hidden>
 </div>
 </section>
-<aside class="panel" aria-label="决策和证据">
+<aside class="panel" aria-label="接触事件与测量记录">
 <div class="review"><div class="eyebrow" id="step">实验记录</div><h2 id="phase">准备画面</h2>
 <p id="story"></p></div>
-<div class="label"><h3 id="checkTitle">关键决策</h3><button id="review" disabled>▶ 慢放复查</button></div>
+<div class="label"><h3 id="checkTitle">接触事件</h3><button id="review" disabled>▶ 慢放复查</button></div>
 <div id="checkpoints" role="group" aria-label="定位事件发生后首帧"></div>
 <p id="alignment"></p>
 <div class="comparison"><h3 id="difference"></h3><p id="interpretation"></p></div>
@@ -73,10 +72,10 @@
 <div id="events" role="group" aria-label="定位到对应的仿真帧"></div>
 </section>
 <section class="notes"><div><h3 id="finding">实验条件</h3><p id="limits"></p></div><div class="links">
-<a href="patrol.html">常开门基线 · 独立地图与双视角 ↗</a>
+<a href="missions/index.html">自主建图与跨楼返航 ↗</a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd130-field-interactions.md">数据列说明与实验条件 ↗</a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/evidence/sdd130/record.json">核对源记录与视频摘要 ↗</a>
 </div></section>
-<noscript>请启用脚本联动查看数据，或直接打开 <a href="player/media/route-130.mp4">运输视频</a>。</noscript>
+<noscript>请启用脚本联动查看数据，或直接打开 <a href="player/media/door-130.mp4">开门录像</a> 或 <a href="player/media/bench-130.mp4">推箱录像</a>。</noscript>
 </main>
 </body></html>

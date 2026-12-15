@@ -23,41 +23,24 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html">▶ Office delivery</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#detour">Road closure</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#handoff">Receipt check</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html#door">Door interaction</a> ·
-  <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
+  <a href="https://sustechwla.github.io/edge-agent-ros/missions/index.html">▶ Map and return</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">Floor coverage</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>
 </p>
 
-Follow XLeRobot on a 361 m round trip between two offices. It opens powered doors, stops for a road closure and delivers the packet after confirmation. Both views and the map follow one simulation, using a LAS-based exterior, reconstructed interiors and simulated staff handoffs.
+Start with an empty map, follow XLeRobot through two buildings and check how it handles blocked routes and an Agent restart. The simulator uses our outdoor LAS surveys and reconstructed interiors. The floor-by-floor study uses independent starts.
 
-## Inspect a failed grasp
+## Verify a replay
 
-Use Node.js 22 or newer to read a local log from a separate grasp experiment. No packages, ROS installation, GPU or robot are required.
+Node.js 22 or newer can check the recorded trajectory, video hashes, and coverage against the public maps.
 
 ```sh
 git clone --depth 1 https://github.com/SUSTechWLA/edge-agent-ros.git
 cd edge-agent-ros
-node docs/site-src/inspect.cjs failure
+node --test tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
 ```
 
-The first attempt returned all seven action receipts. The gripper made contact too early and closed without holding the part. After four consecutive failures the agent tried a different approach height. All eight independent validation layouts passed.
-
-Run the same command with `report` to see where the adjustment failed. Each row below shows eight candidate trials for one station and object type. Orange marks a failed trial. The two affected groups retained the prior policy. The candidate passed 45 of 48 layouts. Applying the group decisions to the same trials gave 32 of 48. These are two scores on one dataset.
-
-[Continual improvement and rollback](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evolution) · [Download paired outcomes and verification scripts](https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Evolution.zip)
-
-![XLeRobot candidate trials by station and object type](assets/showcase/mission.svg)
-
-The [mission replay](evidence/sdd122/mission.json) combines route planning on a field scan with archived manipulation trials. Road closure and process interruption were injected to check recovery. No continuous physical run or onboard performance is claimed. [Evaluation details](research.md) · [Automated checks](../tests/site_contract.mjs)
-
-## Run the simulator
-
-Use Docker with Linux containers and Compose v2. The stack runs ROS 2 Jazzy and Gazebo Harmonic. From the repository root run `sh scripts/deploy.sh sim up` on Linux or `.\scripts\start.ps1` in PowerShell. Open `http://127.0.0.1:8765/` and try `去庭院巡检` (inspect the courtyard). Check the activity log, then stop this stack with `docker compose stop`.
-
-[English setup guide](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Edge-First-Deployment-and-Self-Test-Guide-EN) · [Engineering handbook](handbook.md)
+[Simulation report](testing/sdd141-missions.md) · [Developer guide](handbook.md)
 
 ## Contribute
 

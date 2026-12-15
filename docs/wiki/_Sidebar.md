@@ -2,7 +2,7 @@
 
 * [项目概览 (Home)](Home.md)
 * [边缘端首次部署与自检 QA](Edge-First-Deployment-and-Self-Test-Guide.md)
-* [跨楼配送仿真](https://sustechwla.github.io/edge-agent-ros/player/index.html)
+* [自主建图与跨楼导航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)
 * [全景架构技术分享 Deck](../architecture/team-sharing.html)
 
 #### 核心设计与理论

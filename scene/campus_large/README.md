@@ -89,7 +89,7 @@ node tests/system/campus_mission_browser.cjs --url http://127.0.0.1:8766 \
 
 ## 4　独立运维与故障定位
 
-从地图页头直接选择“任务会话”“运行复盘”或“原始事件”。读一次任务优先打开会话，里面的证据链接可以定位到同一归档中的原始事件。如果工作台显示 `session.service_missing`，为当前校园执行 `python scene/campus_large/run.py review --image <当前校园镜像>` 即可补装。已经有绑定但提供者离线时，查看 Session 容器日志，期间仍可使用其他两种记录页。[任务会话](http://127.0.0.1:8766/#sessions) · [验收记录](../../docs/evidence/campus-workbench-replay.json)
+从地图页头直接选择“任务会话”“运行复盘”或“原始事件”。读一次任务优先打开会话，里面的证据链接可以定位到同一归档中的原始事件。如果工作台显示 `session.service_missing`，为当前校园执行 `python scene/campus_large/run.py review --image <当前校园镜像>` 即可补装。已经有绑定但提供者离线时，查看 Session 容器日志，期间仍可使用其他两种记录页。[任务会话](http://127.0.0.1:8766/#sessions) · [验收记录](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/campus-workbench-replay.json)
 
 ```sh
 python scene/campus_large/run.py logs
@@ -111,4 +111,4 @@ Compose 覆盖文件、截图回归和部署隔离检查均可独立阅读。[�
 python tests/system/campus_acceptance.py --verify-reload --image edge-agent-ros:v0.1 --out .ci-results/system/campus-reload.json
 ```
 
-本次独立运行两次均完成 3 个航点。重载后可查到此前相同的逐点回执，第二次停车的 Gazebo 真值距目标 6.46 cm。两轮均在仿真执行。[两次任务与独立量测](../../docs/evidence/campus-reload.json)
+本次独立运行两次均完成 3 个航点。重载后可查到此前相同的逐点回执，第二次停车的 Gazebo 真值距目标 6.46 cm。两轮均在仿真执行。[两次任务与独立量测](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/campus-reload.json)

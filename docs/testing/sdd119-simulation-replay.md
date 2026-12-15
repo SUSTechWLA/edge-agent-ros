@@ -1,6 +1,6 @@
 # SDD-119 · 同一抓放工序换机体，哪些部分可以复用？
 
-> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
+> **历史验收记录。** 旧播放器已退役。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
 
 [432 行结果](../evidence/sdd119/xlerobot.csv) · [验收规格](../specs/SDD-119-simulation-replay.md)
 

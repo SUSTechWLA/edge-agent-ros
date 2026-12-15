@@ -2,7 +2,7 @@
   "name": "edge-agent-project-site",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "build": "node player/build.cjs && node explore/build.cjs && node harness/build.cjs" },
+  "scripts": { "build": "node player/build.cjs && node explore/build.cjs && node harness/build.cjs && node missions/build.cjs" },
   "devDependencies": {
     "esbuild": "0.25.2",
     "three": "0.170.0"

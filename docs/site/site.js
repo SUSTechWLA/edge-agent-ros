@@ -34,10 +34,10 @@ function architecture(){
   const docs='https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/';
   const sources={
     learn:['查看六站对照','harness.html#learning'],
-    run:['查看局部选路','harness.html#route'],
-    proof:['查看中断与恢复','harness.html#restart'],
+    run:['查看自主探索','missions/index.html?at=outside'],
+    proof:['查看中断与恢复','missions/index.html?at=restart'],
     skill:['查看技能固化条件','https://github.com/SUSTechWLA/edge-agent-ros/blob/main/skill_consolidator/README.md'],
-    gate:['查看分组验收记录',docs+'testing/sdd122-mission.md'],
+    gate:['核对本轮验收',docs+'testing/sdd141-missions.md'],
     code:['查看受限软件插件实验',docs+'testing/event-driven-evolution.md'],
     gap:['查看能力缺口处理',docs+'plugin-evolution-operations.md'],
     release:['查看版本与回退机制',docs+'plugin-manager.md'],
@@ -166,11 +166,29 @@ function architecture(){
   new ResizeObserver(draw).observe(map);
 }
 architecture();
-select('camera',index=>{
-  one('#still').src='player/media/'+(index?'head':'follow')+'.webp';
-  one('#still').alt='XLeRobot 配送'+(index?'车载':'随行')+'视角';
-  one('#lens').textContent=index?'从车头观察前方通道':'看机器人和周围环境';
-},0);
+function preview() {
+  const clip=one('#still'),button=one('#clip');
+  let disabled=reduced.matches;
+  const label=()=>{
+    button.textContent=clip.paused?'播放速览':'暂停速览';
+    button.setAttribute('aria-pressed',String(!clip.paused));
+  };
+  function start(){
+    if(!clip.hasAttribute('src'))clip.src='missions/preview.mp4';
+    clip.play().catch(label);
+  }
+  button.onclick=()=>{disabled=!clip.paused;disabled?clip.pause():start()};
+  clip.onplay=clip.onpause=label;
+  const watch=new IntersectionObserver(entries=>{
+    for(const e of entries){
+      if(!e.isIntersecting)clip.pause();
+      else if(!disabled)start();
+    }
+  },{threshold:.2});
+  watch.observe(clip);
+  reduced.addEventListener('change',e=>{if(e.matches){disabled=true;clip.pause()}});
+}
+preview();
 
 function studio(){
   const host=one('#model'),canvas=host.querySelector('canvas'),tools=one('.toolbar');

@@ -1,0 +1,150 @@
+{
+  "schema": "sdd141.diagnosis.v1",
+  "version": "1.0.0",
+  "mode": "offline_after_confirmed_stop",
+  "operation": "navigation/step/1",
+  "basis": "odom_xy",
+  "representation": "character_grid",
+  "files": {
+    "tools.jsonl": "0e5fce9d5affb889de4c5e01aeae4df63ef48ea2ed51266b3505d32aa693f197",
+    "survey.jsonl": "1878d3a6ebf08394741e70dd92dcf61cd9832b1e34544585a93b60a4e5b7f48a",
+    "fusion/trajectory.csv": "ff1abeb055b1817b0a622ee74f82c6c36abb11ec4b66519534ba7f45919407e5",
+    "fusion/scan.jsonl": "22df2503926af93dc525e447f74a24f13dbbf7c37a0dd016a19bdf6f6c202702",
+    "fusion/summary.json": "8a3c74fc771314ef1624442a2a0dcdd39469b4ca2e197ab09309b6672e72124d"
+  },
+  "profile": {
+    "name": "qwen2.5:1.5b",
+    "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+    "bytes": 986061892,
+    "ollama_image": "sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592",
+    "client_image": "sha256:9a9e120f7745dc91acc99c09fdd8b89d36dfd15849f164747cdfedc464321fcb"
+  },
+  "source": "fa3f719fd663a87d94d1a68195863a0b5f38fd73427b100fb48e59276881f1df",
+  "audit_source": "0aaf15873e9a75926480f9165739f16a1827a6422515da2ea8de185eecbd23a9",
+  "recording_sha256": "ba8ef45e3dc4dd67aff69acf0138a786723a810aae5a4247348b2b44576e8992",
+  "application": "offline_only",
+  "cases": [
+    {
+      "attempt": "navigation/step/1",
+      "crop": {
+        "rows": [
+          "??????????????#....#?",
+          "??#############....#?",
+          "??######...........#?",
+          "??##.###...........#?",
+          "####.###...........#?",
+          "......##...........#?",
+          "......##...........#?",
+          ".....#####.........#?",
+          ".....#####.........#?",
+          "...................#?",
+          "..........R........#?",
+          "...................#?",
+          "...................#?",
+          ".....#####.........#?",
+          ".....#####.........#?",
+          "......##...........#?",
+          "......##...........#?",
+          "####..##...........#?",
+          "??##..##...........#?",
+          "??######...........#?",
+          "??????##...........#?"
+        ],
+        "meters_per_cell": 0.4,
+        "goal_delta_m": [
+          0.43,
+          0.01
+        ]
+      },
+      "crop_sha256": "9681cf25f0e606f8c0873322bd24340123c3b50d969cd8aa2fdb3784b8cdb550",
+      "scan_sha256": "0cabaf583a344a3c32960461518ab9cdd9e320ee642150851e5546a5d3e76e2a",
+      "inference": {
+        "request_sha256": "62170bf101691531a313661701215ad68665f5320f08ab241c588699573a9b6f",
+        "context_sha256": "3f8c2e4f0a546ae576ef5dfcda733e453629ea07ae4b36480f5840e1fb2575e9",
+        "reply_sha256": "133b9d533b0b83fe8ee28a93f767c0e50e8dd1cd0a2e4426c47b27e6c99d1d36",
+        "generation_ms": 3707.592,
+        "prompt_tokens": 251,
+        "output_tokens": 9
+      },
+      "stop_to_scan_ms": 92.85,
+      "candidate": {
+        "source": "roam_global",
+        "length_m": 0.5172,
+        "admitted": true,
+        "path_sha256": "e96c8278a0e0de40daeadedc0e3ea91208bdbcf5cbb02b811d04a5c7c29262b3"
+      },
+      "baseline": "no_advice",
+      "decision": "timeout",
+      "diagnosis": {
+        "advice": "replan",
+        "latencyMs": 4683.178,
+        "windowMs": 499.419,
+        "reason": "timeout",
+        "late": true,
+        "offline": true,
+        "eligible": false,
+        "dispatch_count": 0
+      }
+    },
+    {
+      "attempt": "navigation/step/1/resume/1",
+      "crop": {
+        "rows": [
+          "?????????????##....#?",
+          "??#############....#?",
+          "??######...........#?",
+          "??##.###...........#?",
+          "####.###...........#?",
+          ".....###...........#?",
+          ".....###...........#?",
+          ".....#####.........#?",
+          ".....#####.........#?",
+          "...................#?",
+          "..........R........#?",
+          "...................#?",
+          "...................#?",
+          ".....#####.........#?",
+          ".....#####.........#?",
+          ".....###...........#?",
+          ".....###...........#?",
+          "####.###...........#?",
+          "??##.###...........#?",
+          "??######...........#?",
+          "??????##...........#?"
+        ],
+        "meters_per_cell": 0.4,
+        "goal_delta_m": [
+          0.37,
+          0.01
+        ]
+      },
+      "crop_sha256": "54a148d57573251690b4d7c94c41c96e97b768e0d853c038f165b75f7f4b418a",
+      "scan_sha256": "fd7a9a97a8779d8e750988d8445bdac0a8ced34000ffb1f60661b668254217e8",
+      "inference": {
+        "request_sha256": "ada1ac2b1610589b6b0e68d2ed2360b9f78ca0a8aabdf9ee840c3f17f11da87d",
+        "context_sha256": "28bf8ec82b52c4b11acf42f2da4b2dfdd4e914025e3299a85d1edf2f509141cb",
+        "reply_sha256": "74e615ff185d2b357adc13c4e516ea3f98e331a645db12c81bf88130fa0a4cfb",
+        "generation_ms": 2281.59,
+        "prompt_tokens": 251,
+        "output_tokens": 9
+      },
+      "stop_to_scan_ms": 17.599,
+      "candidate": {
+        "admitted": false,
+        "reason": "endpoint_without_clearance"
+      },
+      "baseline": "no_advice",
+      "decision": "timeout",
+      "diagnosis": {
+        "advice": "replan",
+        "latencyMs": 3205.54,
+        "windowMs": 1243.746,
+        "reason": "endpoint_without_clearance",
+        "late": true,
+        "offline": true,
+        "eligible": false,
+        "dispatch_count": 0
+      }
+    }
+  ]
+}

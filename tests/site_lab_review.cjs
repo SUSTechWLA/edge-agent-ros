@@ -7,7 +7,6 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const base=pathToFileURL(path.resolve(__dirname,'../docs/site/lab.html')).href;
 const cases={
-  route:{alert:[345.3,275],halt:[350.2,299],replan:[352.8,311],unload:[527.7,513]},
   door:{'door-touch':[1.614,33],'door-press':[1.814,37],'door-retract':[4,80],'door-open':[6.418,129]},
   bench:{'bench-touch':[1.286,26],'bench-withdraw':[2.9,58],'bench-stable':[3.428,69],'bench-end':[4.95,99]}
 };
@@ -42,7 +41,6 @@ async function point(page,key,id) {
   assert.equal(c.current,id);
   assert(c.before<time && time<=c.time,'must seek to the first sample at or after the event');
   assert(c.description.includes('画面 '+c.clock+'（帧 '+index+'）'));
-  if(id==='halt')assert(c.description.includes('05:50.2 → 画面 05:50.3'));
   if(id==='door-open')assert(c.description.includes('6.418 s → 画面 6.45 s'));
 }
 async function review(page) {
@@ -50,20 +48,19 @@ async function review(page) {
   await page.click('#review');
   await page.waitForFunction(()=>{
     const v=document.querySelector('video');
-    return !v.paused && v.playbackRate===0.5 && Number(document.body.dataset.frame)<275;
+    return !v.paused && v.playbackRate===0.5 && Number(document.body.dataset.frame)<50;
   });
   assert.equal(await page.inputValue('#rate'),'0.5');
-  await paused(page,'route',324);
+  await paused(page,'bench',76);
   assert.equal(await page.inputValue('#rate'),'2');
   assert.equal(await page.locator('video').evaluate(v=>v.playbackRate),2);
   assert.equal(await page.isDisabled('#rate'),false);
   await page.click('#review');
   await page.waitForFunction(()=>!document.querySelector('video').paused);
-  await page.locator('#seek').fill('512');
-  await paused(page,'route',512);
-  assert.equal(await page.textContent('#value2'),'1 kg');
-  await page.click('#next');await point(page,'route','unload');
-  assert.equal(await page.textContent('#value2'),'0 kg');
+  await page.locator('#seek').fill('68');
+  await paused(page,'bench',68);
+  await page.click('#next');await point(page,'bench','bench-stable');
+  assert.equal(await page.textContent('#value0'),'90.43 mm');
   await page.click('#begin');
   await page.waitForFunction(()=>!document.querySelector('video').paused && Number(document.body.dataset.frame)<60);
   await page.click('#play');
@@ -87,17 +84,17 @@ async function verify(browser,width,height,start) {
   const visit=id=>page.goto(base+(id?'#'+id:''),{waitUntil:'domcontentloaded'});
   try {
     await visit(start);
-    const key=width===1440?'route':width===390?'door':'bench';
-    await point(page,key,start||'alert');
+    if(start)await point(page,start.split('-')[0],start);
+    else await paused(page,'door',0);
     if(process.env.LAB_SCREENSHOT_DIR){
       await page.screenshot({path:path.join(process.env.LAB_SCREENSHOT_DIR,'review-'+width+'.png'),fullPage:true});
     }
-    await visit('stop');
-    const c=await paused(page,'route',264);
-    assert.equal(c.clock,'05:43.0');
+    await visit('door');
+    const c=await paused(page,'door',0);
+    assert.equal(c.clock,'0.00 s');
     assert.equal(c.current,undefined);
-    assert.match(await page.textContent('#difference'),/4\.9 s/);
-    assert.match(await page.textContent('#interpretation'),/1\.59 m/);
+    assert.match(await page.textContent('#difference'),/4\.604 s/);
+    assert.match(await page.textContent('#interpretation'),/开口为 0\.00 m/);
     for(const [clip,entries] of Object.entries(cases)){
       await page.click('#'+clip);
       await paused(page,clip,0);
@@ -109,7 +106,7 @@ async function verify(browser,width,height,start) {
         assert(box.y>=-1 && box.y+box.height<=height,'video visible after event jump');
       }
       const frame=Object.values(entries).at(-1)[1];
-      const units={route:['m/s','m','kg'],door:['N','mm','m'],bench:['mm','mm','N']}[clip];
+      const units={door:['N','mm','m'],bench:['mm','mm','N']}[clip];
       for(const [j,unit] of units.entries()){
         const button=page.locator('#signals button').nth(j);
         await button.click();
@@ -126,10 +123,11 @@ async function verify(browser,width,height,start) {
         await visit(id);await point(page,clip,id);
       }
     }
-    await visit('bench@100');await paused(page,'route',0);
+    await visit('bench@100');await paused(page,'door',0);
+    await visit('bench');await paused(page,'bench',0);
     if(width===1440)await review(page);
     assert.deepEqual(errors,[]);
-    console.log('OK',width,height,'12 event jumps, 9 signal views, 3 frame links',
+    console.log('OK',width,height,'8 event jumps, 6 signal views, 2 frame links',
       width===1440?'all event links, slow playback, auto-stop, seek and switch':'touch and clipboard fallback');
   }finally{await page.close()}
 }

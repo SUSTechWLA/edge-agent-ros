@@ -10,9 +10,6 @@
     return;
   }
   const main = {
-    route: ['途中封路，计时箱送到了吗？', '运输剪辑', '随行镜头 · 变速剪辑',
-      '505.23 m 往返 · 18 次驻留 · 4 次开门',
-      '原任务 23 分 08.4 秒，剪成 28.5 秒。自采 LAS 重建室外，室内与门厅为推测布局。行车时按轮矩仿真，停稳后分段求解机械臂接触，装卸由模拟人员完成。里程按仿真采样显示。画面右上角为任务时间，下方为剪辑进度。'],
     door: ['按下触板，何时能通行？', '定点实验 01', 'MuJoCo · E1 门内',
       '固定车位 · 双扇分别打开至少 1.54 m',
       '完整场景中的独立 7 秒实验。右爪与触板接触，压力至少 1 N、行程至少 8 mm，持续 40 ms 才算按下。确认撤臂后才驱动电动门。固定车位，未测试手拉门。'],
@@ -20,25 +17,14 @@
       '240 g 自由刚体 · 目标前移 90 mm',
       '完整场景中的独立 5 秒实验。箱子由接触推动，目标框没有碰撞。控制器已知物品起始位置。该实验验证推送和撤臂后的稳定性，未验证抓起或自主装卸。']
   };
-  const narration = {
-    load: '在东区器材室接收计时箱。模拟人员完成装载后，托盘载荷从 0 变为 1 kg。',
-    press: '先在门内停稳。右臂按下触板并收回，双扇开到位后，底盘才穿过门厅。',
-    road: '沿北路向西看台行驶。运输全程保留载荷，逐站检查通道。',
-    stop: '前方是临时管制区。画面从通报前 2.3 秒开始，留意车速如何变化。',
-    detour: '已完成的站点保持不变。重新规划去程和返程，绕开橙色警戒带所标出的禁行区。',
-    enter: '在西馆门外再次停靠。这次从另一侧操作触板，直到车尾出清才能关门。',
-    deliver: '抵达西看台服务厅。模拟人员在 08:47.7 取下计时箱，托盘载荷恢复为零。',
-    return: '从西馆出门，复核沿途通道，再次穿过东馆服务门，回到器材室交班。'
-  };
   function chapters(key, record) {
-    if (key === 'route') return record.chapters.map(c => [c.frame, c.title, narration[c.id]]);
     const e = record.events;
     const rows = key === 'door' ? [
       [0, '右臂接近触板', '右爪前伸。仅仅靠近触板，门扇仍保持关闭。'],
       [e.touch_s, '接触触板', '从机械臂与触板的接触点读取法向力，同时检查触板行程。'],
       [e.pressed_s, '按压有效', '压力和行程连续满足判据。机械臂先松开触板并退回，门扇暂时不动。'],
       [e.retracted_s, '确认撤臂', '触板已释放，机械臂已收回。门电机启动，分别读取两扇门的位移。'],
-      [e.opened_s, '净开口达标', '两扇门分别通过 1.54 m 判据。实际过门见跨楼运输。']
+      [e.opened_s, '净开口达标', '两扇门分别通过 1.54 m 判据。本次只测开门，底盘保持静止。']
     ] : [
       [0, '对准工件', '固定底盘，沿工作台轴线伸出右爪，预留接触前的减速距离。'],
       [e.touch_s, '指尖推动箱体', '接触力来自指尖与箱体的碰撞。绿色框标出期望落点，可以拖动曲线查看前移量。'],
@@ -48,24 +34,9 @@
     ];
     return rows.map(([t,name,story])=>[Math.ceil(t*record.fps),name,story]);
   }
-  const stamp = sec => String(Math.floor(sec/60)).padStart(2,'0')+':'+(sec%60).toFixed(1).padStart(4,'0');
   const val = (v,n) => (Math.abs(v)<.5*10**(-n)?0:v).toFixed(n);
-  // Event times come from the published experiment report. Do not infer a stop
-  // from rounded video speed, or an opening authorization from a single frame.
+  // The physical event can precede its first visible 20 Hz sample.
   const reviews = {
-    route:{
-      outcome:'已交付', answer:'08:47.7，模拟人员在西看台卸下 1 kg 计时箱。机器人空载返场，全程 505.23 m。',
-      label:'追查封路处置', range:[264,324],
-      points:[
-        ['alert',345.3,'收到封路通报',r=>val(r[2],3)+' m/s','前方临时封路，车仍在行驶。警戒带是场景标记，触发重规划的是注入的通报。'],
-        ['halt',350.2,'确认停稳',r=>val(r[2],3)+' m/s','任务记录已确认停稳，计时箱仍在托盘上。05:50.3 的样本仍有微小残速。'],
-        ['replan',352.8,'重算往返路线',r=>val(r[1],2)+' m','已完成的站点保留，去程和返程都绕开管制区。重算后车速逐渐回升。'],
-        ['unload',527.7,'西看台交接',r=>'载荷 '+r[3]+' kg','模拟人员取下计时箱。对照第 512 帧和第 513 帧，载荷由 1 kg 变为 0 kg。']
-      ],
-      compare:([a,b])=>['从通报到停稳，用了 '+val(b.time-a.time,1)+' s',
-        '两处取样的累计里程相差 '+val(b.row[1]-a.row[1],2)+' m。期间包括继续行驶和减速，不能把这段距离当作纯制动距离。'],
-      signals:[['车速','m/s',r=>r[2],3],['里程','m',r=>r[1],2],['载荷','kg',r=>r[3],0]]
-    },
     door:{
       outcome:'开度达标', answer:'按压有效后仍需撤臂并等候双扇打开。6.418 s 达标，底盘固定，未驶过门口。',
       label:'核对开门顺序', range:[29,132],
@@ -73,7 +44,7 @@
         ['door-touch',data.door.events.touch_s,'右爪接触',r=>val(r[1],2)+' N','接触瞬间还不能判定按压有效。需同时满足 1 N 和 8 mm 两项下限，持续 40 ms。'],
         ['door-press',data.door.events.pressed_s,'按压有效',r=>val(r[2],2)+' mm','系统已记录按压有效，双扇仍保持关闭。下一步必须释放触板并撤回右臂。'],
         ['door-retract',data.door.events.retracted_s,'撤臂确认',r=>'开口 '+val(opening(r),2)+' m','撤臂已确认。电机开始开门，左右门扇的位移都要达到 1.54 m。'],
-        ['door-open',data.door.events.opened_s,'双扇到位',r=>'开口 '+val(opening(r),2)+' m','左右门扇位移均已达到 1.54 m，满足开口要求。实际穿行见独立的运输剪辑。']
+        ['door-open',data.door.events.opened_s,'双扇到位',r=>'开口 '+val(opening(r),2)+' m','左右门扇位移均已达到 1.54 m，满足开口要求。本次未测试底盘通过。']
       ],
       compare:([,a,,b])=>['按压有效后又等了 '+val(b.time-a.time,3)+' s',
         '按压时开口为 '+val(opening(a.row),2)+' m。达标后的首帧，左右门扇各移动 '+val(b.row[3],3)+' m、'+val(b.row[4],3)+' m。保守开口取较小位移的两倍。'],
@@ -102,7 +73,7 @@
       return {id,time,name,value:format(row),story,frame,row};
     });
   }
-  const moment=(key,t)=>key==='route'?stamp(t):t.toFixed(3)+' s';
+  const moment=t=>t.toFixed(3)+' s';
   let current;
   function setSignal(s,index) {
     s.signal=reviews[s.key].signals[index];
@@ -142,7 +113,7 @@
     if(s!==current||s.failed||s.frame===i)return;
     const {key,rows,marks,fps}=s,r=rows[i];
     const n=marks.findLastIndex(m=>m[0]<=i);
-    const route=key==='route', p=s.points.findLast(point=>point.frame<=i);
+    const p=s.points.findLast(point=>point.frame<=i);
     s.frame=i;
     document.body.dataset.frame=i;
     text('step',String(n+1).padStart(2,'0')+' / '+String(marks.length).padStart(2,'0')+'　'+main[key][1]);
@@ -154,15 +125,13 @@
     Array.from($('checkpoints').children).forEach((btn,j)=>{
       if(s.points[j].frame===i)btn.setAttribute('aria-current','true');else btn.removeAttribute('aria-current');
     });
-    const t=route?stamp(r[0]):r[0].toFixed(2)+' s';
+    const t=r[0].toFixed(2)+' s';
     text('clock',t);
     text('timer',(i/fps).toFixed(2)+' / '+(rows.length/fps).toFixed(2)+' s');
-    text('alignment',p?.frame===i ? '事件 '+moment(key,p.time)+' → 画面 '+t+'（帧 '+i+'）' :
+    text('alignment',p?.frame===i ? '事件 '+moment(p.time)+' → 画面 '+t+'（帧 '+i+'）' :
       '点选事件，跳到该时刻或其后首帧。当前帧 '+i+'。');
     $('seek').value=i;$('seek').setAttribute('aria-valuetext',t+' '+marks[n][1]);
-    const metrics=route?
-      [['累计里程',val(r[1],1)+' m'],['车速',val(r[2],2)+' m/s'],r[4]===null?['托盘载荷',r[3]+' kg']:['保守开口',val(r[4],2)+' m']]:
-      key==='door'?
+    const metrics=key==='door'?
       [['触板行程',val(r[2],1)+' mm'],['接触力',val(r[1],2)+' N'],['保守开口',val(opening(r),2)+' m']]:
       [['前移',val(r[5],2)+' mm'],['横移',val(r[6],2)+' mm'],['接触力',val(r[1],3)+' N']];
     metrics.forEach(([k,v],j)=>{text('name'+j,k);text('value'+j,v)});
@@ -232,7 +201,7 @@
     reset();
     const v=document.createElement('video');
     v.muted=true;v.playsInline=true;v.preload='auto';
-    const rec=data[id],marks=chapters(id,rec),rows=rec.samples,route=id==='route',review=reviews[id];
+    const rec=data[id],marks=chapters(id,rec),rows=rec.samples,review=reviews[id];
     const s=current={key:id,marks,video:v,frame:-1,rows,last:rows.length-1,fps:rec.fps,
       pending:initial,initial,rate,points:checkpoints(id),stopAt:null,autoPlay:false};
     buttons(s);
@@ -249,19 +218,18 @@
     text('outcome',review.outcome);text('answer',review.answer);text('checkTitle',review.label);
     const [difference,interpretation]=review.compare(s.points);
     text('difference',difference);text('interpretation',interpretation);
-    text('chartHint',route?'拖动复查 · 剪辑会跳时，橙色为复查段':'拖动复查 · 橙色为复查段');
+    text('chartHint','拖动复查 · 橙色为复查段');
     for(const [i,name] of marks){
       const b=document.createElement('button'),label=document.createElement('span'),t=document.createElement('time');
-      label.textContent=name;t.textContent=route?stamp(rows[i][0]):rows[i][0].toFixed(2)+' s';
+      label.textContent=name;t.textContent=rows[i][0].toFixed(2)+' s';
       b.append(label,t);b.onclick=()=>jump(s,i);$('events').append(b);
     }
-    const signalAt=frame=>id==='route'?(frame>=s.points[3].frame?2:0):
-      id==='door'?(frame>=s.points[2].frame?2:frame>=s.points[1].frame?1:0):
+    const signalAt=frame=>id==='door'?(frame>=s.points[2].frame?2:frame>=s.points[1].frame?1:0):
       frame===s.points[0].frame?2:0;
     for(const p of s.points){
       const b=document.createElement('button'),t=document.createElement('time');
       const label=document.createElement('span'),value=document.createElement('strong');
-      t.textContent=moment(id,p.time);label.textContent=p.name;value.textContent=p.value;
+      t.textContent=moment(p.time);label.textContent=p.name;value.textContent=p.value;
       b.dataset.event=p.id;
       b.append(t,label,value);b.onclick=()=>{setSignal(s,signalAt(p.frame));jump(s,p.frame)};
       $('checkpoints').append(b);
@@ -356,15 +324,15 @@
   });
   new ResizeObserver(()=>{if(current&&!current.failed)plot(current)}).observe($('curve'));
   function visit(){
-    const id=location.hash.slice(1)||'alert';
+    const id=location.hash.slice(1)||'door';
     if(Object.hasOwn(main,id))return load(id);
-    const frame=/^(route|door|bench)@(\d+)$/.exec(id);
+    const frame=/^(door|bench)@(\d+)$/.exec(id);
     if(frame&&+frame[2]<data[frame[1]].samples.length)return load(frame[1],+frame[2]);
     for(const key of Object.keys(main)){
       const point=checkpoints(key).find(p=>p.id===id);
       if(point)return load(key,point.frame);
     }
-    load('route',data.route.chapters.find(c=>c.id===id)?.frame);
+    load('door');
   }
   addEventListener('hashchange',visit);visit();
 })();

@@ -41,9 +41,7 @@
 |---|---|
 | ![新图多站到达](../../artifacts/verification/sdd067-autocal-explore-nav-20261128/stage3a-fresh-map-multistop-arrived.png) | ![口语化园区到达](../../artifacts/verification/sdd067-autocal-explore-nav-20261128/stage3b-colloquial-llm-campus-arrived.png) |
 
-| 顺时针绕教学楼整圈重返无 GPS 门厅（`185.82 m`） | 逆时针绕八道运动场跑一圈（`435.83 m`） |
-|---|---|
-| ![绕教学楼闭环](../../artifacts/verification/sdd066-llm-topological-patrol-20261127/04-teaching-loop-arrived.png) | ![运动场跑圈闭环](../../artifacts/verification/sdd066-llm-topological-patrol-20261127/05-stadium-loop-arrived.png) |
+以下数值来自旧版测试环境。当前自采外场的[探索与导航回放](https://sustechwla.github.io/edge-agent-ros/missions/index.html)单独核验。
 
 - **超长程滚动子走廊接力**：面对 `400 m+` 跨区路线，系统不会一次性构建巨型稠密栅格，而是沿全局拓扑路径按滚动局部窗口分段生成四通道 ROAM 子走廊，单次不重启完成 **`414.61 m`** 连续巡航。
 - **室内外无缝消漂交接**：室外段利用单天线 RTK 运动航向与位置观测平滑修正 `map -> odom`（消除 `8.89 m` 注入漂移，消漂率 **`97.5%`**）；进入教学楼门厅 GPS 遮挡区自动切换 `INDOOR_ODOM_HOLD`，实现 **`0.111 m`** 世界真值闭环归位。

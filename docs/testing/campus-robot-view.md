@@ -1,5 +1,7 @@
 # 在校园地图中辨认机器人并核实它的动作
 
+> 历史回归手册。仅供复测旧版场景插件，原始截图与验收记录保存在[历史版本](sdd141-cleanup.md)。
+
 打开三维地图后，先选“校园总览”找到教学楼、广场、运动场与树林，再从“场内机器人”选一台机体。相机会移到机体旁边并跟随它。鼠标拖动能绕机体旋转，滚轮能放大手臂、机腿或轮子。右键平移后可以自由看周围环境。选择地点与机体只改变当前浏览器视角。实际任务从 8766 工作台提交。[三维地图](http://127.0.0.1:8773/?view=3d) · [任务工作台](http://127.0.0.1:8766/) · [Gazebo 原生广场快照](http://127.0.0.1:8780/robots.png)
 
 | 要观察的现象 | 直接进入 | 在工作台输入的示例 | 如何确认 |
@@ -17,7 +19,7 @@
 
 ## 校园步道可以证明什么
 
-![Gazebo 南侧斜视。左侧是运动场，右侧是教学楼和广场，前景的林道把两处连在一起。](../evidence/console/campus-unified.png)
+[历史截图 · Gazebo 南侧斜视。左侧是运动场，右侧是教学楼和广场，前景的林道把两处连在一起。](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/console/campus-unified.png)
 
 从轮式车已经可以到达的教学楼门外，沿步道经过入口广场、运动场、草坪和林带，最后接入 Mekelweg 西侧人行道。验收程序分别读取构建输出和运行中 Gazebo 导出的 SDF，核对每条路的长度、宽度、接点，以及机器人高度范围内距障碍物的净距。专题测试使用 0.32 m 的水平半径和 0.065–0.60 m 的障碍物高度区间。末端路段每米抽样比对荷兰 BGT 人行道原始多边形，并把同一点投影到官方航片 UV 坐标。[路线几何验收](../../tests/system/campus_route_geometry.py)
 
@@ -25,13 +27,13 @@
 
 ## 重复验证
 
-![Gazebo 广场的实物比例。从左到右可看到 Crazyflie、Go1 和 G1。](../evidence/console/campus-robot-plaza.png)
+[历史截图 · Gazebo 广场的实物比例。从左到右可看到 Crazyflie、Go1 和 G1。](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/console/campus-robot-plaza.png)
 
 ### 怎样用这座校园做长时间回归
 
 在二维或三维页面的“可见图层”中打开“已核查测试步道”，点击“查看整条步道”。青线表示由场景几何核查过的 26 个路点。实际行驶里程应从任务对应的 Gazebo 真值或里程计取得。旋转三维视角或缩放二维视图时，路线会继续与路面配准。
 
-![可开关的步道叠加。教学楼位于右侧，青线经过运动场入口、草地与林带，终点接到 Mekelweg 人行道。](../evidence/console/campus-walk-3d.png)
+[历史截图 · 可开关的步道叠加。教学楼位于右侧，青线经过运动场入口、草地与林带，终点接到 Mekelweg 人行道。](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/console/campus-walk-3d.png)
 
 | 实验 | 应保存的证据 | 如何判断有进步 |
 |---|---|---|
@@ -43,7 +45,7 @@
 
 ### 本次基线（2026-11-18）
 
-在 Docker 的独立 ROS 域、Gazebo 分区中完成三次连续导航、六次机体动作、一次不支持动作、热重载后的再次出门和三个激光测站。返程与第二次出门实驶共 6.369 m，停稳后离目标点分别为 5.92 cm 和 7.25 cm。球场、林间和教学楼前三处测站各采集三帧单平面扫描，每帧含 360 条射线，三处每帧分别有 0、9、69 个有效回波。浏览器在 1440 px 与 390 px 两种宽度核对了机体、地图与路线。另完成 46 项校园及地图相关测试和 16 项部署测试。[版本、任务标识与测量摘要](../evidence/unified-campus.json) · [本机完整验收原件](../../artifacts/verification/unified-campus/final.json)
+在 Docker 的独立 ROS 域、Gazebo 分区中完成三次连续导航、六次机体动作、一次不支持动作、热重载后的再次出门和三个激光测站。返程与第二次出门实驶共 6.369 m，停稳后离目标点分别为 5.92 cm 和 7.25 cm。球场、林间和教学楼前三处测站各采集三帧单平面扫描，每帧含 360 条射线，三处每帧分别有 0、9、69 个有效回波。浏览器在 1440 px 与 390 px 两种宽度核对了机体、地图与路线。另完成 46 项校园及地图相关测试和 16 项部署测试。[版本、任务标识与测量摘要](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/unified-campus.json) · [本机完整验收原件](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/artifacts/verification/unified-campus/final.json)
 
 开发机另保存了离线导出的 `scene.glb`（校园网格）、`campus.json`（米制路线与测站）和 `ATTRIBUTION.txt`（署名），目录为 `artifacts/sim-assets/generated/tu-delft-x/`。新检出的工作区可从已签入的场景源和素材清单重新生成地图。网格预期大小与 SHA-256 见上述测量摘要。Gazebo 的碰撞、传感器和控制器由校园构建器生成。[生成并启动校园](../../scene/campus_large/README.md) · [路线、场景数据与素材出处](../../scene/campus_large/ASSETS.md) · [机器人模型授权](../../scene/campus_large/robots/assets.json)
 

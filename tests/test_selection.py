@@ -315,8 +315,9 @@ RULES = [
     (("tests/model_trace_acceptance.py",), ("agent-contracts","model")),
     # Public LAS/mission checks run in repository. Project Pages covers the rendered views.
     (("tests/test_sdd122*.py",), (R,)),
-    (("tests/site_contract.mjs", "tests/site_office_contract.mjs", "tests/site_explore_contract.mjs",
+    (("tests/site_contract.mjs", "tests/site_archive_contract.mjs", "tests/site_explore_contract.mjs",
       "tests/site_explore_route.mjs", "tests/site_harness_contract.mjs", "tests/site_*.cjs",
+      "tests/site_missions_contract.mjs", "tests/site_atlas_contract.mjs",
       ".github/workflows/project-pages.yml", "docs/site-src/*", "docs/assets/showcase/*"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
       "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
@@ -373,6 +374,8 @@ class TestSelection(unittest.TestCase):
     def test_project_pages_do_not_require_robot_fixtures(self):
         for path in ("docs/site/index.html","docs/site/player/index.html","docs/evidence/sdd119/mission-windows.csv",
                      "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
+                     "tests/site_missions_contract.mjs","tests/site_missions.cjs","tests/site_atlas_contract.mjs","tests/site_atlas.cjs",
+                     "docs/site/missions/cloud.bin","docs/site/atlas/indoor.bin","docs/evidence/sdd141/media.json",
                      "tests/site_harness_contract.mjs","tests/site_harness.cjs","docs/site-src/harness/export.py",
                      "docs/site/harness.html","docs/site/harness.js","docs/site/harness.css","docs/site/harness-data.js",
                      "tests/site_explore.cjs","tests/site_explore_contract.mjs","docs/site-src/explore/loader.js",
@@ -385,15 +388,14 @@ class TestSelection(unittest.TestCase):
                      "docs/evidence/sdd122/route.json","docs/evidence/sdd122/mission.json",
                      "docs/evidence/sdd123/world.json","docs/site-src/player/build.cjs",
                      "docs/evidence/sdd126/overview.bin", "docs/evidence/sdd126/terrain.webp",
-                     "docs/evidence/sdd126/frustum.json","docs/site/player/media/office.mp4",
-                     "docs/site/player/office.js", "docs/evidence/sdd126/mission.json",
+                     "docs/evidence/sdd126/frustum.json",
+                     "docs/evidence/sdd126/mission.json",
                      "docs/evidence/sdd124/cloud.bin","docs/evidence/sdd124/cloud.json",
-                     "docs/site/player/office-data.js","docs/site/player/office.css",
-                     "tests/site_home.cjs","tests/site_patrol.cjs","tests/site_lab.cjs","tests/site_lab_review.cjs","tests/site_office.cjs",
-                     "docs/site-src/player/rover.js","docs/site/player/media/office-map.webp",
-                     "tests/test_sdd122_mission.py","docs/evidence/sdd131/drive.json",
-                     "tests/site_contract.mjs","tests/site_office_contract.mjs","docs/site-src/inspect.cjs",
-                     "docs/evidence/sdd131/record.json","docs/site/lab.html","docs/site/lab-data.js","docs/site-src/lab.cjs",
+                     "tests/site_home.cjs","tests/site_lab.cjs","tests/site_lab_review.cjs",
+                     "docs/site-src/player/rover.js",
+                     "tests/test_sdd122_mission.py",
+                     "tests/site_contract.mjs","tests/site_archive_contract.mjs","docs/site-src/inspect.cjs",
+                     "docs/site/lab.html","docs/site/lab-data.js","docs/site-src/lab.cjs",
                      "docs/assets/showcase/orbit.webp",".github/workflows/project-pages.yml"):
             self.assertEqual(selection([path])[0], [R])
         self.assertEqual(selection([".github/workflows/ci.yml"])[0], list(STAGES))

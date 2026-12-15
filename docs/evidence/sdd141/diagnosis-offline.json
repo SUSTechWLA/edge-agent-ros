@@ -1,0 +1,112 @@
+{
+  "schema": "sdd141.offline-recovery.v1",
+  "operation": "navigation/step/1",
+  "files": {
+    "tools.jsonl": "0e5fce9d5affb889de4c5e01aeae4df63ef48ea2ed51266b3505d32aa693f197",
+    "survey.jsonl": "1878d3a6ebf08394741e70dd92dcf61cd9832b1e34544585a93b60a4e5b7f48a",
+    "fusion/trajectory.csv": "ff1abeb055b1817b0a622ee74f82c6c36abb11ec4b66519534ba7f45919407e5",
+    "fusion/scan.jsonl": "22df2503926af93dc525e447f74a24f13dbbf7c37a0dd016a19bdf6f6c202702",
+    "fusion/summary.json": "8a3c74fc771314ef1624442a2a0dcdd39469b4ca2e197ab09309b6672e72124d",
+    "identity.json": "786241feecacc7e2a8947fc4d849d76c6783e384d66a2c2a20c5a53feaecdbb7",
+    "edge.json": "13c687d34ad2d98dbf9923754d68524082e232d3f2ec5bda73ea04e23165ea32"
+  },
+  "original": {
+    "model": false,
+    "network": "loopback_only",
+    "attempts": [
+      "navigation/step/1",
+      "navigation/step/1/resume/1",
+      "navigation/step/1/resume/2"
+    ],
+    "recoveries": [
+      {
+        "attempt": "navigation/step/1/resume/1",
+        "source": "roam_global",
+        "revision": 356,
+        "length_m": 0.5152,
+        "planning_ms": 31.525,
+        "stop_to_plan_ms": 692.269,
+        "fresh_scan_age_ms": 199.419
+      },
+      {
+        "attempt": "navigation/step/1/resume/2",
+        "source": "roam_global",
+        "revision": 360,
+        "length_m": 0.4748,
+        "planning_ms": 34.808,
+        "stop_to_plan_ms": 1361.345,
+        "fresh_scan_age_ms": 243.746
+      }
+    ],
+    "terminal": "SUCCEEDED",
+    "estimated_endpoint_residual_m": 0.01098
+  },
+  "original_provider": "bae8c1eed1e4d68824c24742fcf830165d00d1fd9b719e33992b13d6b7aefc89",
+  "source_sha256": {
+    "tests/system/sdd139_navigation.py": "b75cb5f96a53e48bb43f204b62cd9da9b95f32dc010cee7830b4476ec9057976",
+    "tests/system/sdd141_diagnosis.py": "0aaf15873e9a75926480f9165739f16a1827a6422515da2ea8de185eecbd23a9",
+    "tests/system/sdd141_diagnosis_offline.py": "e9c41ec8551f6f939047c1ec7b45685d2a098927ed303f3d4ce5b62f62d247f8",
+    "exploration/survey_grid.py": "2de980a2a31bde350d98e1557cbbb822bff0a4828451c1a8b5aeeffa278eed86",
+    "exploration/survey_route.py": "841daf563b3d3fa88fa58060ced584e17a05bb4f76ef1118310ec1ee0cc8d54b",
+    "exploration/coverage_policy.py": "9ecdd1d93e95f8c4dc95f3ff2ca6c137439b62bc9afb0c0bc4fbb64eb48fa3b1",
+    "navigation/grid_corridor.py": "933382b1981c263a0792a70d9e4e91c918c46b419ff1c8d7577b3a6f0a6e9937",
+    "navigation/landmark_route.py": "b26e1029a90da353e928ee4ccf1c906994872297f206d8f4f856255671f53706",
+    "navigation/route_experience.py": "521e25688cdfa9e7fdba6e444a03ef7c3df584b809c2196c4ec950b69094c208",
+    "tests/system/sdd136_local.py": "33e93a0d02c21c0a99e6544f731c731cd60ae34c773385acde361aab74d3c949",
+    "tests/system/sdd140_passage_replay.py": "ad3893529c15603906eb6ffe9dc6b4c2d845660df60a8a095ac15dca8191b0e9"
+  },
+  "probes": [
+    {
+      "attempt": "navigation/step/1",
+      "scan_sha256": "0cabaf583a344a3c32960461518ab9cdd9e320ee642150851e5546a5d3e76e2a",
+      "crop_sha256": "9681cf25f0e606f8c0873322bd24340123c3b50d969cd8aa2fdb3784b8cdb550",
+      "faults": {
+        "disabled": {
+          "outcome": "candidate_only",
+          "key": "navigation/step/1/resume/1",
+          "path_sha256": "46e2f238c01cc8636976f8ac5a29b18303585d95f341ad1bbe7e92473a9fe5a8"
+        },
+        "connection_refused": {
+          "outcome": "candidate_only",
+          "key": "navigation/step/1/resume/1",
+          "path_sha256": "46e2f238c01cc8636976f8ac5a29b18303585d95f341ad1bbe7e92473a9fe5a8"
+        },
+        "timeout": {
+          "outcome": "candidate_only",
+          "key": "navigation/step/1/resume/1",
+          "path_sha256": "46e2f238c01cc8636976f8ac5a29b18303585d95f341ad1bbe7e92473a9fe5a8"
+        }
+      },
+      "expired": {
+        "outcome": "BLOCKED",
+        "reason": "route recovery exhausted"
+      }
+    },
+    {
+      "attempt": "navigation/step/1/resume/1",
+      "scan_sha256": "fd7a9a97a8779d8e750988d8445bdac0a8ced34000ffb1f60661b668254217e8",
+      "crop_sha256": "54a148d57573251690b4d7c94c41c96e97b768e0d853c038f165b75f7f4b418a",
+      "faults": {
+        "disabled": {
+          "outcome": "RUNNING",
+          "reason": "endpoint_without_clearance"
+        },
+        "connection_refused": {
+          "outcome": "RUNNING",
+          "reason": "endpoint_without_clearance"
+        },
+        "timeout": {
+          "outcome": "RUNNING",
+          "reason": "endpoint_without_clearance"
+        }
+      },
+      "expired": {
+        "outcome": "BLOCKED",
+        "reason": "route recovery exhausted"
+      }
+    }
+  ],
+  "mode": "first_stationary_scan_injected_exceptions",
+  "real_core_calls": 0,
+  "external_requests": 0
+}

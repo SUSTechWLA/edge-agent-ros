@@ -1,0 +1,129 @@
+{
+  "id": 146,
+  "passed": true,
+  "scene": "0c0ad8280fa84fab3b58f88f8230a57d1fd3b078119b80de5dbb1747fc807e72",
+  "local": {
+    "loopback": true,
+    "simulationNetwork": "none",
+    "edgeMiB": 1536,
+    "edgeCpu": 2,
+    "modelMiB": 3072,
+    "model": "qwen2.5:1.5b",
+    "exclusive": true
+  },
+  "chapters": [
+    {
+      "t": 68.824618,
+      "kind": "finish",
+      "op": "mapping"
+    },
+    {
+      "t": 90.888273,
+      "kind": "blocked",
+      "op": "navigation/step/1"
+    },
+    {
+      "t": 94.839601,
+      "kind": "replan",
+      "op": "navigation/step/1"
+    },
+    {
+      "t": 109.168143,
+      "kind": "resume",
+      "op": "navigation/step/1"
+    },
+    {
+      "t": 229.572217,
+      "kind": "restart",
+      "op": "navigation"
+    },
+    {
+      "t": 1086.959891,
+      "kind": "finish",
+      "op": "navigation"
+    }
+  ],
+  "outcomes": [
+    "SUCCEEDED",
+    "SUCCEEDED"
+  ],
+  "archives": {
+    "mapping": {
+      "events": 450,
+      "dispatched": 5
+    },
+    "navigation": {
+      "events": 6546,
+      "dispatched": 15
+    }
+  },
+  "entered": [],
+  "visits": 16,
+  "durationS": 1096.54,
+  "requests": [
+    "从这里自主探索15米，建立室内外全局地图并记住终点。",
+    "沿自建地图回到起点，再连续往返探索终点7次，最后停在起点。"
+  ],
+  "mapM2": 315.025,
+  "distanceM": 239.65228,
+  "contacts": 0,
+  "checks": {
+    "map_integrity": true,
+    "isolated": true,
+    "clean_exit": true,
+    "physics": true,
+    "valid_commands": true,
+    "receipts": true,
+    "restarted": true,
+    "tasks": true,
+    "crossed": true,
+    "localization": true,
+    "parked": true,
+    "recovered": true,
+    "no_contact": true,
+    "lidar_continuity": true,
+    "timely_samples": true
+  },
+  "movingWithoutScanS": 0,
+  "posePairs": 10883,
+  "p95M": 0.03838,
+  "peakM": 0.04391,
+  "finalM": 0.03741,
+  "planSources": {
+    "roam_frontier": {
+      "n": 3,
+      "median_ms": 24.691,
+      "p95_ms": 27.02341
+    },
+    "roam_verified_reuse": {
+      "n": 13,
+      "median_ms": 2.423,
+      "p95_ms": 15.36469
+    },
+    "roam_global": {
+      "n": 3,
+      "median_ms": 33.502,
+      "p95_ms": 42.26386
+    }
+  },
+  "diagnoses": [
+    "replan"
+  ],
+  "recoveryDelayS": [
+    18.28
+  ],
+  "laps": 7,
+  "peakEdgeMiB": 619.65,
+  "maxLagMs": 15.8464,
+  "rejections": {
+    "route obstruction": 1
+  },
+  "hashes": {
+    "identity.json": "c9ebe6ed318d4e09c8ba629f1a0b4353807c5cd95e2f475d38b40a21249fd616",
+    "isolation.json": "425dba51f6b24149f3817fdd6464480a14c8c407411cf5fd2d5e91b5db343920",
+    "edge/survey.jsonl": "e49249b0b14b7f9cb25dea46353116ac288c157282a92287301991893597a849",
+    "edge/intent/result.json": "e6677c4621f6490eea65431ad18fb7846b760e6045e96a552d99940a4f5a6285",
+    "edge/fusion/trajectory.csv": "b650232295eca736e659cd6a9e063e4b351ac31b676a9e49b3cac157a01224bd",
+    "sim/world.csv": "83e42347e4a21d627d227d9074f31496fa8cff94cd8e6a4fbebdc8e4f9604e94"
+  }
+}
