@@ -1,11 +1,11 @@
-// SDD-142 AC-4. Local and deployed smoke tests and the optional homepage timelapse.
+// SDD-143 AC-5. Local and deployed smoke tests and the optional homepage timelapse.
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const args=process.argv.slice(2),live=args.includes('--live'),record=args.includes('--record');
 const root=path.resolve(__dirname,'../docs/site/survey');
-const out=path.resolve(process.env.SURVEY_OUT||'artifacts/verification/sdd142-pages');
+const out=path.resolve(process.env.SURVEY_OUT||'artifacts/verification/sdd143-pages');
 fs.mkdirSync(out,{recursive:true});
 const type={'.js':'text/javascript','.html':'text/html','.json':'application/json','.css':'text/css',
   '.mp4':'video/mp4','.webp':'image/webp','.bin':'application/octet-stream','.svg':'image/svg+xml'};
@@ -15,7 +15,7 @@ async function host(){
     const p=new URL(req.url,'http://127.0.0.1').pathname;
     const name=p==='/edge-agent-ros/favicon.svg'?'../favicon.svg':p.replace(/^\/edge-agent-ros\/survey\//,'');
     const file=path.resolve(root,name),mime=type[path.extname(file)];
-    if((name!=='../favicon.svg'&&![root,path.join(root,'planar')].includes(path.dirname(file)))||!mime||!fs.existsSync(file)){
+    if((name!=='../favicon.svg'&&path.dirname(file)!==root)||!mime||!fs.existsSync(file)){
       return res.writeHead(404).end();
     }
     res.writeHead(200,{'Content-Type':mime,'Content-Length':fs.statSync(file).size});
@@ -66,10 +66,22 @@ async function smoke(browser,url,w){
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   page.setDefaultTimeout(60000);
-  const planar=w===820,buildings=planar?34:33;
-  await page.goto(url+(planar?'?mode=planar':w<600?'?at=indoor':''));await ready(page);
-  assert.equal(await page.getAttribute(planar?'#planar':'#strict','aria-current'),'page');
-  const check=async()=>assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  const buildings=33;
+  const {charges,tiles}=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
+  await page.goto(url+(w===820?'?at=charge':w<600?'?at=indoor':''));await ready(page);
+  assert.equal(await page.locator('#cycles>div').count(),charges);
+  if(w===820)assert.equal(await page.innerText('#action'),'停靠充电');
+  const check=async()=>{
+    const problems=await page.evaluate(()=>{
+      const overflow=document.body.scrollWidth>innerWidth;
+      const boxes=['.figures','.key','.head','#decision','#chapters','.controls','#mini'].map(q=>{
+        const el=document.querySelector(q);
+        return el.scrollWidth>el.clientWidth+1?q:'';
+      }).filter(Boolean);
+      return overflow?['body',...boxes]:boxes;
+    });
+    assert.deepEqual(problems,[],'layout at '+page.viewportSize().width);
+  };
   const photo=async suffix=>page.screenshot({path:path.join(out,(live?'live':'local')+'-'+w+suffix+'.png')});
   await check();await photo('');
   assert.equal(await page.locator('#doors button').count(),buildings);
@@ -79,22 +91,58 @@ async function smoke(browser,url,w){
     await page.click('#mini');await page.waitForTimeout(400);await photo('-rgb-follow');
     await page.close();return
   }
-  for(const [jump,pattern] of [['finish',/完成返航/],['return',/返回起点/],['near',/补扫/],['start',/开始扫描/]]){
+  await page.click('#sem');
+  assert.equal(await page.getAttribute('#sem','aria-pressed'),'true');
+  assert.equal(await page.isVisible('#legend'),true);
+  let saved=0,power=0;
+  for(const [jump,pattern] of [['finish',/完成返航/],['return',/返回起点/],['near',/补扫/],['dock',/低电回桩/],
+                                ['charge',/停靠充电/],['resume',/恢复探索/],['start',/开始扫描/]]){
     await page.click('[data-at="'+jump+'"]');
     await page.locator('#action').filter({hasText:pattern}).waitFor();
     await check();
     if(jump==='finish'){
       assert.equal(await page.innerText('#seen'),'100%');assert.equal(await page.innerText('#near'),'100%');
+      assert.equal(await page.innerText('#charges'),String(charges));
+      await page.waitForFunction(n=>document.querySelector('#legend').dataset.tiles===String(n),tiles);
       await photo('-end');
+      await page.click('#sem');
+    }
+    if(jump==='charge'){
+      assert.equal(await page.innerText('#charges'),'1');
+      assert.equal(await page.innerText('#semantic'),'充电桩');
+      saved=Number((await page.innerText('#rev')).replace(/\D/g,''));
+      power=parseFloat(await page.innerText('#battery'));
+      const frame=await page.getAttribute('#replay','data-frame');
+      const distance=await page.innerText('#distance');
+      await page.click('#next');
+      await page.waitForFunction(i=>Number(document.querySelector('#replay').dataset.frame)===i,Number(frame)+1);
+      assert.equal(await page.innerText('#distance'),distance);
+      assert.ok(parseFloat(await page.innerText('#battery'))>power);
+      if(w===1440||w===390)await photo('-charge');
+    }
+    if(jump==='resume'){
+      assert.ok(Number((await page.innerText('#rev')).replace(/\D/g,''))>=saved&&saved>0);
+      assert.ok(parseFloat(await page.innerText('#battery'))>power);
     }
   }
   assert.equal(await page.locator('#doors button.past').count(),0);
+  assert.equal(await page.innerText('#charges'),'0');
+  await page.click('#sem');
+  await page.waitForFunction(()=>document.querySelector('#legend').dataset.tiles==='1');
+  await page.click('#sem');
   assert.equal(await page.getAttribute('#replay','data-frame'),'0');
   await page.click('#next');await page.waitForSelector('#replay[data-frame="1"]');
   await page.click('#prev');await page.waitForSelector('#replay[data-frame="0"]');
   await page.selectOption('#speed','128×');await page.click('#play');
   await page.waitForFunction(()=>Number(document.getElementById('seek').value)>20);
   await page.click('#play');assert.equal(await page.getAttribute('#play','aria-pressed'),'false');
+  await page.locator('#moreCycles').click();
+  assert.equal(await page.locator('#cycles>div:visible').count(),charges);
+  await page.locator('#moreCycles').click();
+  assert.equal(await page.locator('#cycles>div:visible').count(),3);
+  await page.locator('#cycles div:last-child button:last-of-type').click();
+  await page.locator('#action').filter({hasText:'恢复探索'}).waitFor();
+  assert.equal(await page.innerText('#charges'),String(charges));
   await page.locator('#doors button').last().click();
   await page.waitForFunction(n=>document.querySelectorAll('#doors .past').length===n,buildings);
   assert.equal(await page.getAttribute('#follow','aria-pressed'),'true');
@@ -113,7 +161,7 @@ async function smoke(browser,url,w){
     }
   }
   assert.deepEqual(errors,[]);
-  console.log(w,'views, trajectory, progress, room visits, seek, playback and reverse OK');
+  console.log(w,'views, energy, semantics, visits, seek, playback and reverse OK');
   await page.close();
 }
 (async()=>{
@@ -124,9 +172,10 @@ async function smoke(browser,url,w){
   try{
     if(record){assert(!live);return await movie(browser,server.url)}
     for(const w of (args.includes('--quick')?[1440,390]:[1440,390,320,820]))await smoke(browser,server.url,w);
-    if(!live&&!args.includes('--quick'))for(const mode of ['no-webgl','corrupt']){
+    if(!live&&!args.includes('--quick'))for(const mode of ['no-webgl','corrupt','missing']){
       const page=await browser.newPage({viewport:{width:390,height:810}});
       if(mode==='no-webgl')await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
+      else if(mode==='missing')await page.route('**/cloud.bin',r=>r.fulfill({status:404,body:'missing'}));
       else await page.route('**/trace.bin',r=>r.fulfill({body:'invalid'}));
       await page.goto(server.url);
       await page.locator('#retry').waitFor();

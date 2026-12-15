@@ -1,10 +1,10 @@
 {
-  "schema": "edge.survey.display.v1",
-  "count": 175261,
-  "totalM": 191889.8,
-  "observations": 175261,
-  "globalPoints": 3338994,
-  "localPoints": 2103132,
+  "schema": "edge.survey.display.v2",
+  "count": 196467,
+  "totalM": 207647.2,
+  "duration": 628374.5,
+  "globalPoints": 1567447,
+  "localPoints": 1571736,
   "cell": 0.02,
   "step": 0.1,
   "rooms": {
@@ -46,43 +46,39 @@
   "field": {
     "reachable": 13831090,
     "total": 14065308,
-    "visited": 1785954,
+    "visited": 1836459,
     "near": 13831090,
     "radius": 1,
     "seen": 13831090,
     "rooms": 33,
-    "crossings": 144,
-    "planar": false
+    "crossings": 142
   },
-  "rawPoints": 712540861,
-  "fusedPoints": 39939434,
+  "charges": 37,
+  "revision": 37598,
+  "tiles": 37186,
+  "ate": 0.005496743149877308,
+  "peakError": 0.04782850313240484,
   "sensorHeight": 1.15,
   "rangeM": 40,
-  "beamsPerFrame": 5120,
-  "displayVoxel": 0.2,
-  "voxel": 0.1,
-  "displayLODM": {
-    "ground": 0.56,
-    "vegetation": 0.56,
-    "building": 0.25,
-    "detail": 0.2
-  },
+  "cloudPoints": 12537806,
+  "rays3d": 100591104,
+  "hits3d": 82537861,
   "sources": {
-    "scene": "c52774515f5d7fcd8e3e4a397d8ccd429d701ad5ca95d5e35fb47eb9c3bbc919",
-    "poses": "dd71e3b55f4a23eee7fe2db5f4a9c5948bbaf878e058c4b55fabbfc8de85de16",
-    "trace": "2842e106fdcbdde8b11311fdf53a6f3caa4dde553011408be6a17bed33154e80",
-    "audit": "25307c625aa564d28aa90276ab395fc9235df83b68e26e0f3ef8933bdc3d725d"
+    "labels": "9f096621107973644660f8b19cb7f0331a59800bfab8f325fcc56a72d27611c5",
+    "frames": "9db4d9d5bd44ad082aab12c17cb65e2f418ca9ecc89bb00bb5bac3eeb4315a74",
+    "trace": "51b05d4e23809846dcec33851f77f16cfa699f7bd3aa2d8d30ec4a0530b345d6",
+    "audit": "cfb85378b9cb9630b7761ac3a698be2dffe7e178460e5c17da1037593bbe4717"
   },
   "files": {
     "trace.bin": {
-      "sha256": "9f6143234bad5164b94cdfb6d6ebb9b3ef9bf3c61f47db5a00c5c740e0ed88e8",
-      "bytes": 3809236,
-      "rawBytes": 10515660
+      "sha256": "0c4d853072b4c53bc5668c1a73ace553d73a55ac52f2cda04c28791a1ec1e9cc",
+      "bytes": 7447854,
+      "rawBytes": 12573888
     },
     "cloud.bin": {
-      "sha256": "267d8ea959b9a70341812e1e207a0fd757e6f9d1c6056bb686aec4cd21e2df5f",
-      "bytes": 33446425,
-      "rawBytes": 48979134
+      "sha256": "3ad22a41c0361bd67ec5b8b50626caa7e5d005e4d3de329f202b001937b7fb24",
+      "bytes": 21342563,
+      "rawBytes": 28252647
     }
   }
 }

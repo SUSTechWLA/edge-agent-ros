@@ -7,9 +7,9 @@ function manifest(dir){
   if(raw.length>16384)throw Error('Display envelope too large');
   return {sha256:createHash('sha256').update(raw).digest('hex'),bytes:raw.length};
 }
-const digest=manifest('.'),planar=manifest('planar');
+const digest=manifest('.');
 const js=require('esbuild').buildSync({
-  absWorkingDir:__dirname,entryPoints:['main.js'],bundle:true,write:false,define:{__RECEIPT__:JSON.stringify(digest),__PLANAR__:JSON.stringify(planar)},
+  absWorkingDir:__dirname,entryPoints:['main.js'],bundle:true,write:false,define:{__RECEIPT__:JSON.stringify(digest)},
   target:'es2021',format:'iife',minify:true,legalComments:'inline',
   supported:{'template-literal':false},charset:'utf8',
   banner:{js:'/*! Three.js MIT, see ../LICENSE-three.txt. XLeRobot Apache-2.0, see ../LICENSE-XLeRobot.txt. */'}

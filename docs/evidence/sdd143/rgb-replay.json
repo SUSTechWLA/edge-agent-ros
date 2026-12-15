@@ -1,0 +1,11 @@
+{
+  "schema": "edge.rgb.replay.v1",
+  "frames": 196467,
+  "rays": 100591104,
+  "echoes": 82537861,
+  "differences": 0,
+  "xyzDifferences": 0,
+  "firstFrameWithDifference": -1,
+  "sensorSHA256": "0e2d16c2a5d01aceb439362fd2f859d0725224d4765ba04c247cc30a53467744",
+  "worldSHA256": "34eefd1a349790890f73cacf76efb59bb461082c78a1145c6974984a431cdc9e"
+}

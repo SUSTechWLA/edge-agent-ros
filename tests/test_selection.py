@@ -376,7 +376,7 @@ class TestSelection(unittest.TestCase):
                      "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
                      "tests/site_missions_contract.mjs","tests/site_missions.cjs","tests/site_atlas_contract.mjs","tests/site_atlas.cjs",
                      "tests/site_survey_contract.mjs","tests/site_survey.cjs","docs/site/survey/cloud.bin",
-                     "docs/site/survey/planar/trace.bin","docs/evidence/sdd142/summary.json",
+                     "docs/site/survey/trace.bin","docs/evidence/sdd143/summary.json","docs/evidence/sdd142/summary.json",
                      "docs/site/missions/cloud.bin","docs/site/atlas/indoor.bin","docs/evidence/sdd141/media.json",
                      "tests/site_harness_contract.mjs","tests/site_harness.cjs","docs/site-src/harness/export.py",
                      "docs/site/harness.html","docs/site/harness.js","docs/site/harness.css","docs/site/harness-data.js",
