@@ -171,10 +171,12 @@ async function rawReplay(browser,url,width){
   await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
   await page.goto(new URL('raw.html',url).href);
   await page.locator('#replay').waitFor({timeout:8000});
-  for(const id of ['cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
-    if(id!=='cycle16')await page.selectOption('#run',id);
+  assert.equal(await page.inputValue('#run'),'cycle26');
+  for(const id of ['cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+    if(id!=='cycle26')await page.selectOption('#run',id);
     await page.locator('#replay').waitFor({timeout:8000});
     assert.equal(await page.getAttribute('#data','href'),id+'.json');
+    assert.equal(await page.innerText('#version'),/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.equal(await page.inputValue('#seek'),'0');
     await page.locator('#seek').focus();
@@ -182,13 +184,13 @@ async function rawReplay(browser,url,width){
     assert.equal(await page.innerText('#seq'),'#00001');
     await page.locator('#events button').last().click();
     assert.match(await page.innerText('#stop'),/BLOCKED/);
-    if(id==='cycle16'){
+    if(id==='cycle26'){
       await page.click('#play');
       await page.waitForFunction(()=>+document.querySelector('#seek').value>2,null,{timeout:3000});
       await page.click('#play');
       await page.locator('#events button').nth(2).click();
       assert.equal(await page.innerText('#contact'),'接通');
-      assert.equal(await page.innerText('#seq'),'#00270');
+      assert.equal(await page.innerText('#seq'),'#00260');
       await page.locator('#events button').nth(5).click();
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:path.join(out,'raw-'+width+'.png')});

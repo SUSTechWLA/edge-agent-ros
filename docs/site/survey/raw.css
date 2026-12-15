@@ -59,6 +59,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;flex-wrap:wrap}
 .head small{font-size:11px;letter-spacing:0}
 .head{flex-wrap:wrap;margin:14px 0}
 .head label{font-size:14px}
+#version{display:inline-block;font-size:13px;color:var(--a)}
+@media(max-width:365px){#version{display:block;margin-bottom:5px}}
 .map{min-height:0;height:clamp(270px,80vw,400px)}
 aside{border-left:none;border-top:1px solid var(--line);padding:12px 16px}
 aside p{min-height:auto}

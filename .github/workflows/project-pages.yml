@@ -60,6 +60,7 @@ jobs:
             /docs/evidence/sdd143/
             /docs/evidence/sdd142/
             /docs/site-src/player/
+            /docs/site-src/survey/export-raw.mjs
             /docs/assets/showcase/
             /docs/LICENSE.md
             /docs/Apache-2.0.txt

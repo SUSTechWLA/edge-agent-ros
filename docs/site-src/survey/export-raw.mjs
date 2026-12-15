@@ -3,6 +3,32 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+// Retrospective pins for the retained metadata bytes. These runs did not sign the YAML.
+const sharedOrigin='0a1399fbb72c27dbf6bb902f8e9d3a84ac20e3fd5ab1f04f303d0ab9b000fa36';
+const trials={
+  cycle26:['3.0.4',sharedOrigin],
+  cycle27:['3.0.4',sharedOrigin],
+  cycle16:['3.0.0',sharedOrigin],
+  cycle17:['3.0.0','4156d9f6a1411c3a584c9fc122295b3147d86c7d7eb3c733e1f0c46fe3f025fa'],
+  cycle18:['3.0.0',sharedOrigin],
+  cycle19:['3.0.0',sharedOrigin],
+  atlas10:['3.0.0','e211ccc5520c05b0e404ac4f9387a18ea923e9108dce6f23a1edc838668a0c36'],
+  atlas11:['3.0.0','829d6ed9d70eca06e34ef0e6904c74729266d348400bdfd0b05b75a487f1e16a']
+};
+
+export function readGridOrigin(id,version,bytes){
+  assert.ok(Object.hasOwn(trials,id),'unknown trial');
+  const [expectedVersion,hash]=trials[id];
+  assert.equal(version,expectedVersion,'dispatch version');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),hash,id+' occupancy.yaml');
+  const yaml=bytes.toString();
+  assert.match(yaml,/^image: occupancy\.pgm$/m);
+  assert.match(yaml,/^resolution: 0\.1$/m);
+  const [,ox,oy]=/^origin: \[(-?[\d.]+), (-?[\d.]+), 0\]$/m.exec(yaml);
+  return [+ox,+oy];
+}
 
 function pack(id) {
   const root=join(process.argv[2],id);
@@ -22,9 +48,8 @@ function pack(id) {
   const [header,width,height]=/^P5\n(\d+) (\d+)\n255\n/.exec(pgm.toString('ascii',0,48));
   const raster=pgm.subarray(header.length);
   assert.equal(raster.length,width*height);
-  const yaml=file('occupancy.yaml').toString();
-  assert.match(yaml,/^resolution: 0\.1$/m);
-  const [,ox,oy]=/^origin: \[(-?[\d.]+), (-?[\d.]+), 0\]$/m.exec(yaml);
+  const version=JSON.parse(file('dispatch.json')).version;
+  const [ox,oy]=readGridOrigin(id,version,file('occupancy.yaml'));
   // Encode each equal run as length * 3 + class (unknown, free, occupied).
   const grid=[];
   for(let i=0;i<raster.length;){
@@ -62,6 +87,8 @@ function pack(id) {
   console.log(id,bytes.length,createHash('sha256').update(bytes).digest('hex'));
   return bytes;
 }
-const ids=['cycle16','cycle17','cycle18','cycle19','atlas10','atlas11'];
-const packets=ids.map(pack);
-ids.forEach((id,i)=>writeFileSync(new URL('../../site/survey/'+id+'.json',import.meta.url),packets[i]));
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  const ids=Object.keys(trials);
+  const packets=ids.map(pack);
+  ids.forEach((id,i)=>writeFileSync(new URL('../../site/survey/'+id+'.json',import.meta.url),packets[i]));
+}
