@@ -72,17 +72,7 @@ p{color:var(--dim);text-wrap:pretty}
 .more svg{margin-left:5px}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 h3{font-size:23px;letter-spacing:-.02em;line-height:1.5;margin:6px 0}
-#system{background:#0a1821}
-.layers,.end{display:grid;grid-template-columns:1.1fr 1fr;gap:8.5%;align-items:center}
-.stack{display:grid;gap:10px}
-.stack button{display:flex;align-items:center;gap:28px;padding:22px 24px;border:1px solid #2b414f;border-radius:9px;font-size:17px;text-align:left;position:relative;background:#0b1d28}
-.stack button b,.stack button span{font:13px var(--mono);color:var(--dim)}
-.stack button span{margin-left:auto}
-.stack button[aria-pressed=true]{background:linear-gradient(90deg,#16413f,#0c2632);border-color:#4aa997}
-.stack button[aria-pressed=true] b{color:var(--teal)}
-.readout .mono{color:var(--teal)}
-.rule{color:#ffbf8b;margin:20px 0 24px;border-left:2px solid var(--amber);padding:3px 12px;font-size:15px}
-.end{grid-template-columns:1.55fr 1fr}
+.end{display:grid;align-items:center;gap:8.5%;grid-template-columns:1.55fr 1fr}
 #research{background:radial-gradient(ellipse at 15% 100%,#103238,#08151e 70%)}
 .end h2{margin:25px 0 10px;font-size:clamp(26px,2.72vw,48px)}
 .end h3{font-weight:450}
@@ -93,7 +83,7 @@ footer .wrap{font:13px/1.5 var(--mono);padding:32px 0;color:#96acb7;gap:1rem}
 @media(max-width:1000px){
 .wrap{width:91%}.front{min-height:560px}.intro h2{font-size:22px}.intro p{max-width:95%}
 .studio{right:-5%;width:61%;height:88%;top:6%}.btn{padding:0 16px;gap:10px;height:46px}
-.layers,.end,.bench{gap:5%}.stack button{gap:15px;padding:19px 14px}
+.end,.bench{gap:5%}
 }
 @media(max-width:790px){
 :root{scroll-padding-top:62px}
@@ -120,8 +110,7 @@ h1 br{display:none}h1 span:before{content:" "}
 h2{font-size:clamp(24px,5.85vw,33px)}
 .readout h3,h3{font-size:21px}
 .readout p{font-size:14px}
-.layers,.end{grid-template-columns:minmax(0,1fr);gap:24px}
-.stack button{padding:14px 17px;font-size:15px}.stack button span{font-size:12px}
+.end{grid-template-columns:minmax(0,1fr);gap:24px}
 footer .wrap{flex-direction:column;gap:12px;align-items:flex-start}
 footer .wrap{font-size:12px}.end h3{font-size:19px}
 }
@@ -165,3 +154,100 @@ nav{gap:clamp(12px,1.85vw,36px)}
 #mission .flow{border-top:0;border-bottom:1px solid var(--line);margin-bottom:50px}
 @media(min-width:791px) and (max-width:965px){nav{gap:10px;font-size:12px}.bar .github{font-size:12px}.bar .brand{font-size:16px}}
 @media(max-width:790px){.flow.questions{grid-template-columns:1fr}.questions a,.questions a+a{padding:11px 6px;justify-content:flex-start;gap:16px;font-size:14px}.questions a svg:last-child{display:block}.questions a+a{border-top:1px solid var(--line)}#mission .flow{margin-bottom:26px}}
+
+
+/* SDD-117. The two sources of candidates share verification and publication. */
+#system{background:#091721;padding:clamp(40px,4.6vw,80px) 0}
+#system .lead{align-items:center;margin:14px 0 27px}
+#system h2{font-size:clamp(27px,2.65vw,44px);text-wrap:balance}
+#system .lead p{font-size:15px;line-height:1.7;max-width:570px}
+.arch-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:15px}
+.arch-tabs button{font-size:14px;border:1px solid #2b4653;padding:7px 17px;border-radius:24px;color:#bcd2db}
+.arch-tabs button:not([aria-pressed=true]):hover{color:var(--fg);border-color:#66a8b0}
+.arch-tabs [aria-pressed=true]{background:var(--teal);color:#052829;border-color:var(--teal);font-weight:600}
+.architecture{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,26%);gap:clamp(18px,2.5vw,42px);align-items:center}
+.arch-figure{background:radial-gradient(#344f604f .8px,transparent 1px) 0 0/17px 17px,#06131c;border:1px solid #253e4b;border-radius:16px;overflow:hidden;min-width:0}
+.arch-map{position:relative;display:grid;grid-template-areas:"intent harness control proof" "registry gap coding traces" "publish gate candidate skill";grid-template-columns:repeat(4,minmax(0,1fr));gap:40px clamp(24px,2.7vw,53px);padding:45px 25px 44px}
+.arch-run{--tone:var(--teal)}
+.arch-code{--tone:#c2a7ff}
+.arch-learn{--tone:#79c6ff}
+.arch-version{--tone:#ffc081}
+.arch-reject{--tone:#ff988e}
+.arch-map button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:84px;line-height:1.35;border-radius:10px;background:#10222e;border:1px solid color-mix(in srgb,var(--tone) 40%,#0f2330);transition:opacity .18s,background .18s,border-color .18s}
+.arch-map button svg{color:var(--tone);width:19px;height:19px;margin-bottom:4px}
+.arch-map button strong{font-size:clamp(14px,1.12vw,18px);font-weight:600}
+.arch-map button small{color:#a8c1cf;font-size:clamp(11px,.9vw,13px);margin-top:2px}
+.arch-map button[data-node=harness]{background:#123a38;border-color:#65ddc1}
+.arch-map button:hover,.arch-map button[aria-pressed=true]{color:var(--fg);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 17%,#0c1923);box-shadow:0 0 16px #80dfef10}
+.arch-map .muted:not(:hover,:focus-visible){opacity:.54}
+.arch-wires{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;overflow:visible}
+.arch-wires g{color:var(--tone)}
+.arch-wires path{stroke-width:1.5}
+.arch-wires polygon{stroke:none;fill:currentColor}
+.arch-wires g:not(.visible){opacity:.15}
+.arch-wires text{fill:currentColor;stroke:#06131c;paint-order:stroke;stroke-width:6px;font-size:12px;text-anchor:middle}
+.arch-reject path{stroke-dasharray:4 5}
+.arch-map.highlight path.is-lit{stroke-dasharray:6 5;animation:signal 1.6s linear infinite}
+@keyframes signal{to{stroke-dashoffset:-22}}
+.arch-key{border-top:1px solid #223949;background:#0c1c26;display:flex;justify-content:center;gap:5%;padding:11px 0;color:#c8dce3;font-size:13px}
+.arch-key span{display:flex;align-items:center;gap:7px}
+.arch-key span:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.arch-detail{padding:8px 0;min-width:0}
+.arch-detail .mono{color:var(--teal);font:12px/1.5 var(--mono);letter-spacing:.08em}
+.arch-detail h3{font-size:clamp(21px,1.65vw,28px);line-height:1.4;margin:10px 0 14px}
+.arch-detail p{font-size:15px;line-height:1.75;color:#c4d5dd}
+.arch-case{margin:18px 0 15px;padding:12px 14px;border-left:2px solid var(--teal);background:#0f2630}
+.arch-case strong{font-size:14px;color:var(--teal)}
+.arch-case p,#limit{font-size:14px}
+#limit{color:#aec5d0;margin:10px 0 18px}
+.arch-detail .more{font-size:14px}
+[data-node="intent"]{grid-area:intent}
+[data-node="harness"]{grid-area:harness}
+[data-node="control"]{grid-area:control}
+[data-node="proof"]{grid-area:proof}
+[data-node="traces"]{grid-area:traces}
+[data-node="skill"]{grid-area:skill}
+[data-node="gap"]{grid-area:gap}
+[data-node="coding"]{grid-area:coding}
+[data-node="candidate"]{grid-area:candidate}
+[data-node="gate"]{grid-area:gate}
+[data-node="publish"]{grid-area:publish}
+[data-node="registry"]{grid-area:registry}
+@media(max-width:1110px){
+.architecture{grid-template-columns:minmax(0,1fr)}
+.arch-detail{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.arch-detail h3,.arch-detail #explain{grid-column:1}
+.arch-case{grid-area:1/2/4/3;margin:0;align-self:center}
+.arch-detail .more{align-self:center}
+#system .lead{gap:16px}
+#system .lead p{font-size:14px}
+}
+@media(max-width:790px){
+#system .lead{align-items:flex-start;margin-bottom:18px}
+#system .lead h2{font-size:clamp(22px,5.9vw,28px)}
+.arch-tabs button{padding:6px 11px;font-size:13px}
+.arch-detail{display:block;padding-top:0;scroll-margin-top:10px}
+.arch-case{margin:12px 0}
+.arch-detail h3{margin:6px 0}
+.arch-map{column-gap:19px;padding-inline:18px}
+}
+@media(max-width:670px){
+.arch-map{grid-template-areas:"intent harness" "proof control" "traces gap" "skill coding" "candidate gate" "registry publish";grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 30px;padding:28px 20px}
+.arch-map button{height:64px}
+.arch-map button svg{width:15px;height:15px;margin-bottom:1px}
+.arch-map button strong{font-size:14px}
+.arch-map button small{font-size:11px}
+.arch-wires text{font-size:10px}
+.arch-key{font-size:11px;gap:3%;padding:9px 0}
+.arch-key span{gap:4px}
+.arch-key span:before{width:6px;height:6px}
+.arch-tabs{gap:5px}
+.arch-tabs button{font-size:12px;flex:auto;padding-inline:4px}
+.arch-detail p{font-size:14px}
+}
+@media(max-width:370px){
+.arch-tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+.arch-tabs button:first-child{grid-row:span 2;height:100%;border-radius:12px}
+.arch-map{column-gap:21px;padding-inline:15px}
+.arch-key{font-size:10px}
+}

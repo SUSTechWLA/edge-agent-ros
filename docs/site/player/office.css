@@ -8,10 +8,15 @@ button:hover,select:hover,a:hover{color:var(--mint);border-color:var(--mint)}
 :focus-visible{outline:3px solid var(--warm);outline-offset:2px}
 button:disabled{opacity:.6;cursor:progress}
 p,dl,dd,h1{margin:0}
-header{border-bottom:1px solid var(--line);background:#08161dea}
+html{scroll-padding-top:64px}
+header{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);background:#08161d}
 header nav,main{width:min(94%,1440px,calc(202px + 137vh));margin:auto}
 header nav,.brand,.title,.controls,.cue,.notes{display:flex;align-items:center}
-header nav{height:58px;gap:27px;color:#cadde4;font-size:14px}
+header nav{width:min(94%,1440px,max(925px,202px + 137vh));height:58px;gap:27px;color:#cadde4;font-size:14px;white-space:nowrap}
+.home{gap:18px;min-height:44px}
+.home-label,.wordmark{display:inline-flex;align-items:center}
+.home-label{gap:6px;padding:6px 10px;border:1px solid #365460;border-radius:8px;color:#e4f4fa;font:500 14px/1.5 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:normal}
+.home:hover .home-label,.home:focus-visible .home-label{background:#153539;border-color:var(--mint);color:var(--mint)}
 .brand{font-size:19px;font-weight:700;color:white;letter-spacing:-.7px}
 .brand img{margin-right:10px}.brand b{margin-left:.25em;color:var(--mint)}
 .kind{border-left:1px solid #324c57;padding-left:23px;font:14px var(--mono);color:var(--mute)}
@@ -99,7 +104,7 @@ main{container-type:inline-size}
 #deck:not(:fullscreen) .stats{padding:1% 4%}
 }
 
-@media(max-width:510px){.report{display:none}header nav{gap:12px}.brand{margin-right:auto}}
+@media(max-width:530px){.wordmark{display:none}}
 
 /* SDD-137. Questions and their original event samples share one navigation strip. */
 .harness{padding:6px 12px;color:var(--mint);background:#153539;border:1px solid #32605c;border-radius:7px;white-space:nowrap}
@@ -161,7 +166,7 @@ td:last-child{color:var(--mint)}
 }
 @media(min-width:821px) and (max-width:925px){
 #moments button:after{display:none}
-header nav{gap:19px}
+header nav{gap:19px}.kind{display:none}
 .topics button{padding-inline:10px}
 }
 @media(max-width:820px){

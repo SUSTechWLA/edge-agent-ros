@@ -82,11 +82,51 @@ async function verify(browser,width,height,fallback) {
     await noOverflow();
   }
   await sectionShot('#mission','-mission');
-  const layers=new Set();
-  for(const b of await page.locator('[data-layer]').all()){
-    await b.click();layers.add(await page.innerText('#function'));
+  // SDD-117 AC-4/5. Bring each control clear of the fixed header on narrow screens.
+  const map=page.locator('#system #arch-map');
+  const nodes=map.locator('button[data-node]');
+  const paths=page.locator('#system button[data-path]');
+  const edges=map.locator('svg.arch-wires path[data-edge]');
+  const heading=page.locator('#system #function');
+  assert.equal(await nodes.count(),12);
+  assert.deepEqual(await paths.evaluateAll(buttons=>buttons.map(b=>b.dataset.path)),
+    ['all','run','learn','code','reject']);
+  const choose=async button=>{
+    await button.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'),'true',width+'px '+await button.innerText());
+    assert.equal(await page.locator('#system button[aria-pressed="true"]').count(),1);
+    const title=(await heading.innerText()).trim();
+    assert.ok(title);
+    await noOverflow();
+    return title;
+  };
+  const nodeTitles=new Set();
+  for(const button of await nodes.all())nodeTitles.add(await choose(button));
+  assert.equal(nodeTitles.size,12);
+  assert.ok(await edges.evaluateAll(lines=>lines.filter(line=>line.getTotalLength()>0).length)>=12);
+  const connections=await edges.evaluateAll(lines=>lines.map(p=>p.dataset.edge));
+  assert.deepEqual(connections.filter(id=>id.startsWith('coding-')),['coding-candidate']);
+  for(const edge of ['proof-harness','skill-candidate','candidate-gate','gate-publish','gate-registry','registry-harness']){
+    assert(connections.includes(edge),'missing architecture edge '+edge);
   }
-  assert.equal(layers.size,4);
+  const pathTitles=new Set(),highlights=new Set();
+  for(const button of await paths.all()){
+    pathTitles.add(await choose(button));
+    const key=await button.getAttribute('data-path');
+    const lit=await edges.evaluateAll(lines=>lines.filter(line=>line.classList.contains('is-lit'))
+      .map(line=>line.dataset.edge).sort());
+    assert.ok(lit.length>0,key);
+    assert.equal(lit.length===await edges.count(),key==='all',key);
+    if(key!=='all')assert(lit.includes({run:'harness-control',learn:'skill-candidate',code:'gap-coding',reject:'gate-registry'}[key]));
+    if(key==='code')assert(!lit.includes('harness-control'));
+    highlights.add(lit.join(','));
+  }
+  assert.equal(pathTitles.size,5);
+  assert.equal(highlights.size,5);
+  await paths.first().press('Enter');
+  assert.equal(await paths.first().getAttribute('aria-pressed'),'true');
+  await sectionShot('#system','-system');
   await noOverflow();
   assert.deepEqual(errors,[]);
   console.log(width,fallback?'fallback':'3D','Harness entry, delivery previews and architecture verified');
