@@ -171,12 +171,15 @@ async function rawReplay(browser,url,width){
   await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
   await page.goto(new URL('raw.html',url).href);
   await page.locator('#replay').waitFor({timeout:8000});
-  assert.equal(await page.inputValue('#run'),'cycle26');
-  for(const id of ['cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
-    if(id!=='cycle26')await page.selectOption('#run',id);
+  assert.equal(await page.inputValue('#run'),'cycle33');
+  for(const id of ['cycle33','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+    if(id!=='cycle33')await page.selectOption('#run',id);
     await page.locator('#replay').waitFor({timeout:8000});
     assert.equal(await page.getAttribute('#data','href'),id+'.json');
-    assert.equal(await page.innerText('#version'),/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
+    const sealed=id.startsWith('cycle3');
+    assert.equal(await page.innerText('#version'),sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
+    assert.equal(await page.isVisible('#filtered'),sealed);
+    assert.equal(await page.innerText('#depthLabel'),sealed?'采样 / 有效深度':'有效深度像素');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.equal(await page.inputValue('#seek'),'0');
     await page.locator('#seek').focus();
@@ -184,6 +187,22 @@ async function rawReplay(browser,url,width){
     assert.equal(await page.innerText('#seq'),'#00001');
     await page.locator('#events button').last().click();
     assert.match(await page.innerText('#stop'),/BLOCKED/);
+    if(id==='cycle33'){
+      assert.match(await page.innerText('#recap'),/3 次充电，2 次有效续扫.*924、1、0 格.*仅 \+1 格/);
+      await page.getByRole('button',{name:'重返 2'}).click();
+      assert.match(await page.innerText('#why'),/探索新增 0 格/);
+      await page.getByRole('button',{name:'仅 +1 格'}).click();
+      assert.equal(await page.innerText('#seq'),'#01405');
+      assert.match(await page.innerText('#why'),/探索新增 1 格/);
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:path.join(out,'raw-306-'+width+'.png')});
+      await page.getByRole('button',{name:'补能 3'}).click();
+      assert.equal(await page.innerText('#contact'),'接通');
+    }
+    if(id==='cycle30'||id==='cycle32'){
+      assert.match(await page.innerText('#recap'),/途中停止，未到桩/);
+      assert.doesNotMatch(await page.innerText('#recap'),/回桩停止/);
+    }
     if(id==='cycle26'){
       await page.click('#play');
       await page.waitForFunction(()=>+document.querySelector('#seek').value>2,null,{timeout:3000});
@@ -197,7 +216,7 @@ async function rawReplay(browser,url,width){
       await page.click('#zoom');
       assert.equal(await page.getAttribute('#zoom','aria-pressed'),'true');
     }
-    if(id==='cycle18')assert.match(await page.innerText('#recap'),/未续扫/);
+    if(id==='cycle18'||id==='cycle31')assert.match(await page.innerText('#recap'),/未续扫/);
     if(id==='atlas11')assert.match(await page.innerText('#recap'),/进展/);
   }
   if(!live){

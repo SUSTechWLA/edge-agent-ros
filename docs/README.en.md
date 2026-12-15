@@ -28,7 +28,7 @@
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>
 </p>
 
-The site combines outdoor LAS scans with reconstructed interiors. In two 5 Wh simulations with raw sensor input on version 3.0.4, the robot gained coverage after its first recharge, then stopped at the dock after its second return yielded no new cells. The 3.0.0 runs are reported separately. None achieved full coverage. [Inspect the separate 207.65 km simplified simulation](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
+The site combines outdoor LAS scans with reconstructed interiors. In four 5 Wh simulations on version 3.0.6, two runs stopped before reaching the dock and one stopped during charging. The fourth added 924, 1 and 0 cells after its three recharges. None achieved full coverage. [Inspect the separate 207.65 km simplified simulation](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
 
 ## Verify a replay
 
