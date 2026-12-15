@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#071219">
 <link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:title" content="Edge Agent ROS · 确定性优先的具身自主架构">
-<meta property="og:description" content="一句话让 XLeRobot 自选路线探路。移动路障，看端侧 Harness 如何重选方向、拒绝未知空间、跨重启续办和复用技能。">
+<meta property="og:description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png">
@@ -16,7 +16,7 @@
 <meta property="og:image:alt" content="Edge Agent ROS XLeRobot 双臂模型">
 <meta name="twitter:card" content="summary_large_image">
 <title>Edge Agent ROS · 确定性优先的具身自主架构</title>
-<meta name="description" content="一句话让 XLeRobot 自选路线探路。移动路障，看端侧 Harness 如何重选方向、拒绝未知空间、跨重启续办和复用技能。">
+<meta name="description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="site.css">
 <script defer src="site.js"></script>
@@ -31,7 +31,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="favicon.svg" alt="">Edge Agent <b>ROS</b></a>
 <nav aria-label="主要内容" id="links">
-<a href="harness.html?view=follow">三维随行</a><a href="explore/index.html">三维地图</a><a href="#mission">跨楼配送</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
+<a href="missions/index.html">跨楼回放</a><a href="explore/index.html">三维地图</a><a href="#mission">任务速览</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
 </nav>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
 <button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links">☰</button>
@@ -43,10 +43,10 @@
 <div class="eyebrow"><i></i> Edge Agent ROS &nbsp; / &nbsp; 端侧自主</div>
 <h1>Edge Agent<br><span>Harness</span></h1>
 <h2>给它一句话，让它自己选路。</h2>
-<p>仿真中，XLeRobot 靠局部感知走完六站，两个 Agent 重启后接着做。对照局部点云和全局场景，放个路障，看端侧 Harness 何时转向、何时停下。</p>
+<p>在自采外场重建的仿真中，XLeRobot 靠局部感知从空图出发，穿过两栋楼。跟着点云看它如何复用路线、遇阻重算，在重启后接着返航。</p>
 <div class="actions">
-<a class="btn" href="harness.html">双视角实验 <svg><use href="#arrow"/></svg></a>
-<a class="btn outline" href="player/index.html"><span class="triangle"></span>配送回放</a>
+<a class="btn" href="missions/index.html">探索与导航回放 <svg><use href="#arrow"/></svg></a>
+<a class="btn outline" href="atlas/index.html"><span class="triangle"></span>逐层建图</a>
 <a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg>三维地图</a>
 </div>
 </div>
@@ -65,33 +65,33 @@
 </div>
 </div>
 <div class="wrap flow questions" role="group" aria-label="从一个问题进入端侧实验">
-<a href="harness.html#route"><b>01</b>挡住前路，怎么选方向？<svg><use href="#arrow"/></svg></a>
-<a href="harness.html#restart"><b>02</b>重启之后，会重复执行吗？<svg><use href="#arrow"/></svg></a>
-<a href="harness.html#learning"><b>03</b>学会一次，省了什么？<svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=blocked"><b>01</b>为什么停下，又怎么走？<svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=restart"><b>02</b>重启之后，会重复执行吗？<svg><use href="#arrow"/></svg></a>
+<a href="#learning"><b>03</b>复用技能，省了什么？<svg><use href="#arrow"/></svg></a>
 </div>
 </section>
 
 <section id="mission" class="block">
-<div class="wrap flow" role="group" aria-label="跳转到配送任务的六个时刻">
-<a href="player/index.html#pickup"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M18 12v8m-3-3 3 3 3-3"/></svg>前台取件<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="player/index.html#exit"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h3l4-13h6l4 13m-3-3 3 3 2-4M3 11h2m11 0h5"/></svg>按门出楼<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="player/index.html#detour"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M12 8v5m0 3v.2"/></svg>封路改道<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="player/index.html#entry"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg>进入西楼<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="player/index.html#handoff"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 5v5h8V5M8 19v-5h8v5"/></svg>核对交接<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="player/index.html#return"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h8M2 5l1 1 2-2m-3 8 1 1 2-2m-3 8 1 1 2-2"/></svg>空载返岗<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<div class="wrap flow" role="group" aria-label="跳转到探索与导航的六个时刻">
+<a href="missions/index.html?at=mapping"><b>01</b>空图出发<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=outside"><b>02</b>驶出 G8<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=indoor"><b>03</b>进入 G4<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=blocked"><b>04</b>遇阻重算<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=restart"><b>05</b>重启续办<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=finish"><b>06</b>停回起点<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 <div class="wrap">
-<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · MuJoCo</div>
-<div class="lead"><h2>跨楼配送，逐帧查证</h2><p>独立的 361 米仿真工单。东楼前台装好 A5-031 资料包，西楼行政值班岗确认后取走。装卸由模拟工作人员完成，四次开门和中途制停由机器人执行。</p></div>
+<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · ROS 2 · MuJoCo</div>
+<div class="lead"><h2>它能靠自己建的图回来吗？</h2><p>从 G8 门内出发，探索到 G4，再沿途访问两个地标。返程两次受阻，Agent 还重启了一次。拖动时间轴，核对车头所见和当时的判断。</p></div>
 <div class="dispatch">
-<a class="preview" href="player/index.html#exit" aria-label="从东楼开门开始看配送回放">
-<img id="still" loading="lazy" width="960" height="540" src="player/media/follow.webp" alt="XLeRobot 配送随行视角">
-<span class="watch"><span class="triangle"></span> 开始回放</span></a>
+<a class="preview" href="missions/index.html" aria-label="打开跨楼建图与导航回放">
+<video muted playsinline loop preload="none" id="still" poster="missions/preview.webp" aria-label="跨楼实跑点云、车头相机和局部激光，12 倍速"></video>
+<span class="watch"><span class="triangle"></span> 打开交互回放</span></a>
 <div class="readout">
-<div class="views" role="group" aria-label="选择预览视角"><button data-camera="0" aria-pressed="true">随行</button><button data-camera="1" aria-pressed="false">车载</button></div>
-<h3 id="lens">看机器人和周围环境</h3><p>切换随行和车载画面，把关键帧固定为基准，比较封路前后的速度、载荷和路线。</p>
-<div class="measures"><div><b>361.09 m</b>往返里程</div><div><b>16:41.6</b>仿真用时</div><div><b>650 g</b>资料包</div></div>
-<a class="more" href="player/index.html#handoff">直接看收件核验 <svg><use href="#arrow"/></svg></a>
+<div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>12× · 21 秒</span></div>
+<h3>从空图到四次穿门</h3><p>画面来自同一轮仿真。累计点云只展示当时已看到的区域。定位偏差由独立的仿真真值核对。</p>
+<div class="measures"><div><b>49.08 m</b>行驶</div><div><b>8.10 cm</b>定位误差 P95</div><div><b>3.47 cm</b>返航偏差</div></div>
+<a class="more" href="missions/index.html#endurance">查看关门恢复和七次往返 <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>
 
 <section id="atlas" class="block"><div class="wrap atlas">
@@ -144,14 +144,17 @@
 <section id="learning" class="block"><div class="wrap end">
 <div><div class="eyebrow">03 &nbsp;/&nbsp; Continual learning</div>
 <h2>换一个任务，哪些经验能复用？</h2>
-<p>在独立的抓放仿真中，调整接近高度后，候选策略通过 48 个布局中的 45 个。按工位和工件分组，整组通过才能换版。两组保留原策略，按此规则重算为 32 个成功。上方办公配送使用固定工单。</p></div>
+<p>从 G8 到 G4，XLeRobot 边走边建图。返程两次尝试复用路线，一次因新观测受阻，改走重算路径，另一次按复用路线到站。同图重放 15 组规划请求，6 组复用，9 组回退。</p></div>
 <div class="directory">
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs/evidence/sdd122">跨工位复验与保留旧策略的案例 <svg><use href="#external"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments">另一组迁移实验 · 与 v4 相比新增 66 项，丢失 11 项 <svg><use href="#external"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evolution">技能撤回后，哪个进程还会接单？ <svg><use href="#external"/></svg></a>
-<a href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Evolution.zip">下载分组数据和复算脚本 ↓</a>
+<a href="missions/index.html?at=blocked">查看受阻时的二维地图与模型建议 ↗</a>
+<a href="missions/index.html?at=restart">跳到重启续办 ↗</a>
+<a href="missions/index.html#endurance">观看七次往返的完整录像 ↗</a>
+<a href="harness.html">另做一次局部观测对照实验 ↗</a>
 </div></div></section>
 
+<details class="wrap history"><summary>同一外场的对照实验</summary>
+<p><a href="harness.html#route">局部观测对照</a> · <a href="harness.html#restart">重启对照</a> · <a href="harness.html#learning">技能复用对照</a></p>
+</details>
 <section id="research" class="block"><div class="wrap end">
 <div><div class="eyebrow">04 &nbsp;/&nbsp; Research</div>
 <h2>确定性优先的具身自主架构</h2><h3>权限分离、技能固化与持续进化</h3>
@@ -162,11 +165,11 @@
 <div class="directory">
 <a href="harness.html#learning">六站探路 · 观测技能的开关对照 <svg><use href="#arrow"/></svg></a>
 <a href="lab.html#door">电动门按压与接触测力 <svg><use href="#arrow"/></svg></a>
-<a href="patrol.html">常开门运输基线 · 全程双视角 <svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html#endurance">本地模型读图 · 七次往返全程 <svg><use href="#arrow"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments">实验数据与边界 <svg><use href="#external"/></svg></a>
-<a href="player/index.html#detour">办公配送 · 临时封路与改道 <svg><use href="#arrow"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs/evidence/sdd131">工单与交接验证记录 <svg><use href="#external"/></svg></a>
-<a href="lab.html#alert">计时箱运输 · 封路后多久停稳？ <svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html">本轮实验 · 自主建图与跨楼返航 <svg><use href="#arrow"/></svg></a>
+<a href="atlas/index.html">独立探索 · 112 层与室外 <svg><use href="#external"/></svg></a>
+<a href="missions/index.html?at=blocked">通道被挡后，机器人如何改道？ <svg><use href="#arrow"/></svg></a>
 <a href="lab.html#bench">独立接触实验 · 桌面推箱 <svg><use href="#arrow"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/handbook.md#快速运行">从源码启动仿真 <svg><use href="#external"/></svg></a>
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki">完整 Wiki <svg><use href="#external"/></svg></a>

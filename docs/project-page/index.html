@@ -657,7 +657,7 @@
         <div class="section-header">
           <div class="eyebrow">Closed-Loop &amp; UI Upgrade Demonstrations</div>
           <h2>全自然语言闭环与新一代 3D 驾驶舱 UI 实录</h2>
-          <p class="section-desc">所有演示均基于真实 ROS 2 + C++20 运动与感知内核、Orin NX 实机验收证据及 Gazebo 高保真测绘仿真录制生成。</p>
+          <p class="section-desc">驾驶舱实录和自采外场仿真分别展示硬件观测与导航任务。</p>
         </div>
 
         <article class="video-card" style="margin-bottom: 1.35rem;">
@@ -671,51 +671,13 @@
           </div>
         </article>
 
-        <div class="video-grid">
-          <article class="video-card">
-            <video controls muted loop playsinline preload="metadata"
-              poster="../../artifacts/verification/sdd066-llm-topological-patrol-20261127/04-teaching-loop-arrived.png"
-              src="../../artifacts/verification/sdd066-llm-topological-patrol-20261127/teaching-loop-showcase.mp4"></video>
-            <div class="video-caption">
-              <h3><span>① 室内外绕教学楼整圈归位</span><span class="badge teal">185.82 m · 误差 0.111 m</span></h3>
-              <p>大模型在室内外连通图上推理顺时针环路，出无 GPS 门厅接入室外 RTK 在线消漂，重返室内切换里程计保持精准归位。</p>
-              <span class="cmd-quote">“从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅”</span>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <video controls muted loop playsinline preload="metadata"
-              poster="../../artifacts/verification/sdd066-llm-topological-patrol-20261127/05-stadium-loop-arrived.png"
-              src="../../artifacts/verification/sdd066-llm-topological-patrol-20261127/stadium-loop-showcase.mp4"></video>
-            <div class="video-caption">
-              <h3><span>② 八道运动场逆时针跑圈消漂</span><span class="badge blue">435.83 m · 消漂率 97.5%</span></h3>
-              <p>全程注入持续里程计偏航与尺度漂移（累计 8.89 m），单天线 RTK 运动航向对齐平滑修正 map→odom 闭合回起点。</p>
-              <span class="cmd-quote">“逆时针绕着八道运动场跑一圈”</span>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <video controls muted loop playsinline preload="metadata"
-              poster="../../artifacts/verification/sdd064-campus-long-horizon-20261127/05-gravel-loop-arrived.png"
-              src="../../artifacts/verification/sdd064-campus-long-horizon-20261127/campus-long-horizon-showcase.mp4"></video>
-            <div class="video-caption">
-              <h3><span>③ 园区跨地形超长程多站接力</span><span class="badge amber">414.61 m 单次连续巡航</span></h3>
-              <p>跨越室内门廊、铺装广场、大草坪边缘与林带砾石步道，ROAM 条件偏好代价自动贴合主步道并避让高风险边界。</p>
-              <span class="cmd-quote">“依次前往校园前广场、西侧大草坪、林带西侧砾石口…”</span>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <video controls muted loop playsinline preload="metadata"
-              poster="../../artifacts/verification/sdd067-autocal-explore-nav-20261128/stage3b-colloquial-llm-campus-arrived.png"
-              src="../../artifacts/verification/sdd067-autocal-explore-nav-20261128/autonomy-closed-loop-promo.mp4"></video>
-            <div class="video-caption">
-              <h3><span>④ 自标定 → 空白探索 → 口语导航全闭环</span><span class="badge teal">SDD-067 异构适配验证</span></h3>
-              <p>经统一 BaseRosControlAdapter 控制层完成移动四孔板自标定、零预置空白地图前沿探索发布，随即执行口语多站巡访。</p>
-              <span class="cmd-quote">“自主探索当前区域并发布地图” → “先去前广场看看，再去南露台”</span>
-            </div>
-          </article>
-        </div>
+        <article class="video-card">
+          <div class="video-caption">
+            <h3><span>自采外场 · 室内外探索与导航</span><span class="badge teal">XLeRobot · 仿真</span></h3>
+            <p>在自采 LAS 重建的外场查看局部观测和行驶轨迹。室内为模拟布局，回放中的传感器读数来自仿真。</p>
+            <a class="cmd-quote" href="https://sustechwla.github.io/edge-agent-ros/missions/index.html">查看任务回放 →</a>
+          </div>
+        </article>
       </div>
     </section>
 

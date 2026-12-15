@@ -1,6 +1,6 @@
 # SDD-137　用同一时刻的两种视角核对端侧决策
 
-2026-12-15，站点基线 ed48f5e。[验收规格](../specs/SDD-137-interactive-harness.md) · [双视角实验](https://sustechwla.github.io/edge-agent-ros/harness.html) · [三维随行](https://sustechwla.github.io/edge-agent-ros/harness.html?view=follow) · [独立办公配送](https://sustechwla.github.io/edge-agent-ros/player/index.html#detour)
+2026-12-15，站点基线 ed48f5e。[验收规格](../specs/SDD-137-interactive-harness.md) · [双视角实验](https://sustechwla.github.io/edge-agent-ros/harness.html) · [三维随行](https://sustechwla.github.io/edge-agent-ros/harness.html?view=follow)
 
 ## 哪些行为由端侧完成
 
@@ -23,9 +23,8 @@
 | 保留路障，只允许直行 5 米 | 走廊不足，停止 | 不再选择侧向绕行 |
 | 人为移除正前方一束 | 拒绝试算 | 还原后重新得到直行 |
 | 第一次观测后中断 | 查看子任务已完成、进程中断、恢复对账的三个时刻 | 第 2 至 6 站重新读传感器，复用技能 |
-| SDD-131 办公配送固定帧 | 封路到停稳 4.9 秒，前进 1.58 米，驻留 2.6 秒后改道 | 可叠加改道前路线，签收后核对载重减少 650 克 |
 
-办公配送使用[独立实录和播放器](../site/player/office.js)，保留其场景定位和模拟收件人条件，不与六站往返合并计数。第 149 轮曾因极坐标扫描缺口被中止。修正扫描投影原点后复测第 150 轮。没有放宽缺测时的停机条件。
+第 149 轮曾因极坐标扫描缺口被中止。修正扫描投影原点后复测第 150 轮。没有放宽缺测时的停机条件。
 
 ### 学习开关对照
 
@@ -48,25 +47,23 @@
 
 ## 复测与回退
 
-在仓库根用 Node.js 22 或更新版本构建。浏览器测试需 Playwright 和 Chromium，Windows 本轮用 Edge。部署后给三个浏览器脚本加 `--live` 可核验 Pages。
+在仓库根用 Node.js 22 或更新版本构建。浏览器测试需 Playwright 和 Chromium，Windows 本轮用 Edge。部署后给浏览器脚本加 `--live` 可核验 Pages。
 
 ~~~powershell
 npm ci --prefix docs/site-src --ignore-scripts
 node docs/site-src/harness/build.cjs --check
-node docs/site-src/player/build.cjs --check
 node docs/site-src/explore/build.cjs --check
-node --test tests/site_contract.mjs tests/site_office_contract.mjs tests/site_harness_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
+node --test tests/site_contract.mjs tests/site_harness_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
 $env:BROWSER_CHANNEL='msedge'
 node tests/site_home.cjs
 node tests/site_harness.cjs
-node tests/site_office.cjs
 ./scripts/project-python.ps1 -B tests/test_selection.py -v
 ./scripts/project-python.ps1 -B tests/document_contract.py -v
 ./scripts/project-python.ps1 -B tests/repository_contract.py -v
 ./scripts/project-python.ps1 -B tests/system_suite.py --changed-since HEAD --plan
 ~~~
 
-本地静态与数据契约 41/41。首页和[双视角浏览器用例](../../tests/site_harness.cjs)覆盖 1440、1024、390、320 像素宽度，三维随行实测桌面及触屏两种配置。起始、中断、终点各显示 0、12,811、80,390 个体素。对损坏场景清单、旁观数据缺失和主记录缺失分别验证退回俯视、只看局部和停止试算。修复了面板隐藏时半径为负、第一帧时间戳早于按钮事件时播放中断的问题。[配送测试](../../tests/site_office.cjs)覆盖三种宽度及固定帧证据。全系统 21 阶段只生成回归计划，没有在站点分支重新执行机器人全套测试。
+首页和[双视角浏览器用例](../../tests/site_harness.cjs)覆盖 1440、1024、390、320 像素宽度，三维随行实测桌面及触屏两种配置。起始、中断、终点各显示 0、12,811、80,390 个体素。对损坏场景清单、旁观数据缺失和主记录缺失分别验证退回俯视、只看局部和停止试算。修复了面板隐藏时半径为负、第一帧时间戳早于按钮事件时播放中断的问题。全系统 21 阶段只生成回归计划，没有在站点分支重新执行机器人全套测试。
 
 在具备原始归档和场景的开发机上可再做逐字节比对。以下变量分别为三轮归档目录、实验源码工作树和场景目录。普通站点构建不依赖这些文件。
 
@@ -76,4 +73,4 @@ node tests/site_office.cjs
 ./docs/site-src/harness/overhead.ps1 -PrivateRoot $checkout -SceneDir $scene -Check
 ~~~
 
-回退时撤销 SDD-137 站点提交，重新部署 Pages。原配送和独立地图的素材未替换。页面刷新即清除所有访客试算，无运行中任务或持久化数据迁移。
+回退时撤销 SDD-137 站点提交，重新部署 Pages。独立地图的素材未替换。页面刷新即清除所有访客试算，无运行中任务或持久化数据迁移。

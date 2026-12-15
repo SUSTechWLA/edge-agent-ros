@@ -1,5 +1,7 @@
 # 校园、感知与模型的插件边界
 
+> 历史回归手册。仅供复测旧版场景插件，原始截图与验收记录保存在[历史版本](sdd141-cleanup.md)。
+
 现行世界把体育设施、教学楼和机器人广场放进同一处 TU Delft X 场地。开发者可以切换校园地点、跟随四种机体，并核对测绘道路、位置与关节。下文保留 SDD-025 至 SDD-028 各版的隔离与回退实验，历史尺寸和照片对应各自场景版本。[当前办实验的方法](campus-robot-view.md) · [连通路线规格](../specs/SDD-025-large-campus-world.md) · [测绘来源与边界](../../scene/campus_large/real_site_data/README.md)
 
 判断一个需求能否独立迭代，可以分别检查三件事。增加一种设备时要改哪些代码？停止它时哪些运行过程会随之结束？旧任务的结果与公共接口是否仍可验证？dsh 在 Cordis 上通过共享上下文注册服务、事件和可撤销的副作用。本项目把这些原则用在 ROS 订阅、独立容器、配置清单和事件回执上。[dsh 官方架构](https://github.com/deepseek-ai/deepseek-harness/blob/ca33fd6843b205e279c7ccb6cb73a472c78f5760/docs/architecture.md)
@@ -19,10 +21,10 @@
 
 ## 一个可复查的校园任务
 
-在约 577 × 421 米的已加载世界中，给原有 Agent 发“前往教学楼门外”。现有 `navigate_place` 收到目标，从校园提供者获得门厅、门口与门外三个有坐标的路点，再交给原有运动内核。Gazebo 独立世界真值记录了 218 个轨迹样本，车辆穿过门洞并停在距目标 6.30 厘米处。跑道和树林的实时渲染与归档图像抽样逐点吻合。校园工作台启停期间，原小场景的 20 个运行服务保持同一容器身份，独立采样的原世界时钟持续推进。[正式任务与双工程隔离验收](../evidence/campus-acceptance.json)
+在约 577 × 421 米的已加载世界中，给原有 Agent 发“前往教学楼门外”。现有 `navigate_place` 收到目标，从校园提供者获得门厅、门口与门外三个有坐标的路点，再交给原有运动内核。Gazebo 独立世界真值记录了 218 个轨迹样本，车辆穿过门洞并停在距目标 6.30 厘米处。跑道和树林的实时渲染与归档图像抽样逐点吻合。校园工作台启停期间，原小场景的 20 个运行服务保持同一容器身份，独立采样的原世界时钟持续推进。[正式任务与双工程隔离验收](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/campus-acceptance.json)
 
-![实际校园总览，北段车道与下载校园相连，左下角为本项目训练区](../evidence/console/campus-overview.png)
+[历史截图 · 实际校园总览，北段车道与下载校园相连，左下角为本项目训练区](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/console/campus-overview.png)
 
-校园重载时会先通过公开任务与状态接口确认没有在途动作，关闭新任务入口后再核查。随后校园内消费时钟的进程一起切换到新世界。独立实验在重载前后各完成一次穿门，两次均有世界真值，前一任务回执保留。日常校园还保留了“前往教学楼门外”和“前往教学楼门厅”两个任务，实验结束时机器人位于门厅。该工作站一次采样中，大型 Gazebo 进程占用约 2.1 GiB。插件隔离保护任务与状态，边缘部署的资源预算仍需单独验证。[重载实验](../evidence/campus-reload.json) · [工作台实测与两条任务](../evidence/campus-workbench.json)
+校园重载时会先通过公开任务与状态接口确认没有在途动作，关闭新任务入口后再核查。随后校园内消费时钟的进程一起切换到新世界。独立实验在重载前后各完成一次穿门，两次均有世界真值，前一任务回执保留。日常校园还保留了“前往教学楼门外”和“前往教学楼门厅”两个任务，实验结束时机器人位于门厅。该工作站一次采样中，大型 Gazebo 进程占用约 2.1 GiB。插件隔离保护任务与状态，边缘部署的资源预算仍需单独验证。[重载实验](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/campus-reload.json) · [工作台实测与两条任务](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/campus-workbench.json)
 
 上游校园本体约 353 × 284 米，使用原 OBJ 的贴图及碰撞网格；田径场、可穿门的教师楼、空旷草坪与 83 棵混合林木属于项目补建。生成器将上游道路面抬到全场统一地面以上 15 毫米，接驳段与原道路的表面高差为 8 毫米。七个视角来自真实渲染，支持在浏览器内逐一切换。大型网格和细致碰撞需要额外资源。它们适合工作站仿真，具体边缘板的实时率需另测。[原始资产、版本与校验和](../../scene/campus_large/ASSETS.md)

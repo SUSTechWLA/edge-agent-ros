@@ -79,7 +79,6 @@ h3{font-size:16px;color:var(--text)}
 .comparison p{font-size:14px;margin-top:5px;color:#bdd2db}
 .chapters{margin-top:20px}
 #events{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px}
-body[data-clip=route] #events{grid-template-columns:repeat(8,minmax(0,1fr))}
 #events button{display:flex;align-items:flex-start;flex-direction:column;gap:3px;background:var(--panel);padding:10px 12px;font-size:14px}
 #events button time{font:13px var(--mono);color:var(--soft)}
 #events button[aria-current],#events button:hover{color:var(--mint);background:#163b3c;border-color:#397569}
@@ -99,7 +98,6 @@ body[data-clip=route] #events{grid-template-columns:repeat(8,minmax(0,1fr))}
 @media(max-width:980px){
  .layout{grid-template-columns:1fr}.head{flex-direction:column;align-items:start;margin-block:16px}.wrap{width:min(94%,810px)}
  .review{min-height:0}.source{display:none}.notes{flex-wrap:wrap;gap:12px}
- body[data-clip=route] #events{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:740px){
  .rail{height:49px}.logo{font-size:17px}.logo img{width:24px;margin-right:6px}.back{font-size:13px}
@@ -116,7 +114,7 @@ body[data-clip=route] #events{grid-template-columns:repeat(8,minmax(0,1fr))}
  .chart{padding:0 10px 4px}.plot{height:41px;margin-block:3px}
  #chartTitle,.caption,#share{font-size:12px}
  #signals button{padding:3px 7px;font-size:12px}
- #events,body[data-clip=route] #events{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #events{grid-template-columns:repeat(2,minmax(0,1fr))}
  #events button{font-size:13px;align-items:center;justify-content:space-between;flex-direction:row;padding:10px 8px}
  #events button time{font-size:11px}
  .chapters .label{flex-wrap:wrap;gap:4px;font-size:12px}.chapters{margin-top:15px}

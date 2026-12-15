@@ -1,6 +1,6 @@
 # SDD-122 · XLeRobot 四站巡检与抓放复查
 
-> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
+> **历史验收记录。** 旧播放器已退役。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
 
 [任务证据](../evidence/sdd122/mission.json) · [外场路线与模拟测距](../evidence/sdd122/route.json) · [任务编排](../site-src/player/mission.py) · [路线重算](../site-src/player/field_route.py) · [验收用例](../../tests/test_sdd122_mission.py) · [规格](../specs/SDD-122-xlerobot-mission.md)
 

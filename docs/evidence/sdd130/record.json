@@ -1,16 +1,6 @@
 {
   "schema": "edge.field.public.v1",
-  "duration": 1388.4,
-  "distance": 505.23167,
-  "drive": "6a8f805243f05ad91e19b6b1b925111682e719f9c4d603cb31e7857ca9d9a70a",
-  "world": "f295f94f3d01d4f2fc14ddcc1603cad4a0fb6c081900c9c4a33b5971228e466a",
   "clips": {
-    "route": {
-      "fps": 24,
-      "frames": 684,
-      "mp4": "78f7d12644e165f0f2822c6b801ac33765c1794ddd288cf689c3e3cd8026f50f",
-      "webp": "205c6f605c49de692c114d11320086f1ab2616ee0761bf0d3d0d47e92feffa63"
-    },
     "door": {
       "fps": 20,
       "frames": 140,
@@ -56,5 +46,5 @@
       "mujoco": "3.17.0"
     }
   },
-  "sha256": "ab2e88fc87eb4e17e42c9f653184df370d8626a42788ac81a7544fcbe2969496"
+  "sha256": "b3c7a7d98d9400cd1be56500d52a586ea90edc4dbaa6d2482437dad0e33e4a98"
 }

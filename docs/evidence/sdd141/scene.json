@@ -1,0 +1,107 @@
+{
+  "schema": "edge.scene-provenance.v1",
+  "auditor": "24127d41ac5b7be0e4fdcdce7a8e40cc721468220c3256ffdc48eb711a4d6738",
+  "private_inventory": "0172f29fc3c1e8ec82ab1d4adee24da73f362fc06f62a51cd52e5d3d7ccf1ca0",
+  "verified_inventory": 512,
+  "lineage": {
+    "las_verified": 4,
+    "las_manifest": "859948c147cf5cb386dd2c3e0d7b2ac13fd75af86b24b898baf0928add83f893",
+    "tile_set": "f16e7798c265cd1ccd51413ca9724a59ed7df51719f423aceb37a2a3bc34b884",
+    "field_glb": [
+      "80e71590bd4aa60eb63578a44af68e5bf18a766499befffbb30057720ef76415",
+      "0388c0ea0145110fd56ef159001616e8cee43554b7227165a4d6a3b5c77834db",
+      "f295f94f3d01d4f2fc14ddcc1603cad4a0fb6c081900c9c4a33b5971228e466a"
+    ],
+    "nav_source": "3e0a1486c61ed218397b46c908ba02ffdb32ec1696830db3ec1802f68b5ca74f",
+    "merged_glb": "c52774515f5d7fcd8e3e4a397d8ccd429d701ad5ca95d5e35fb47eb9c3bbc919",
+    "field": "f295f94f3d01d4f2fc14ddcc1603cad4a0fb6c081900c9c4a33b5971228e466a",
+    "fitout": "5d2e5eab62ed45c2e46d3f602eaada0d93abc3ef96206a41b5150083d31112c2",
+    "sills": "b4aa32ad7e230c040d6a8f1e62a01afe0b4804e3e0ee7005cc552ff62d027ae3"
+  },
+  "web": {
+    "manifest.json": "f65a51e04a8e4a5403e73adb1c5b20d21c47ce61125e1113b5623cc33a016a89",
+    "nav.bin": "29327d78d5439c0487aa05227465acaa919981ce6730b7a2fd0085251b5a8b0f",
+    "core.bin": "f7c00b7d6f813deb877f9fe02115540d85c7e4357afa1de40d296a398d207a7e",
+    "rooms.bin": "10327de5af5a9d99702dbda72534df039b5048f386c491b2c76b7235bf6952d8",
+    "trees.bin": "4ecccf5578b626d3bfbaba689059d115977c1dc5534fafcd9433e2bb9f6e0ba5"
+  },
+  "geometry": {
+    "meshes": 344,
+    "vertices": 3808748,
+    "faces": 4135063,
+    "max_axis_error_mm": {
+      "core": 0.125,
+      "rooms": 0.125,
+      "trees": 2.0
+    }
+  },
+  "grids": {
+    "floors": 112,
+    "cells": 41847309,
+    "boxes": 71797,
+    "free": 19663997,
+    "outside_mask_matches": true,
+    "max_height_delta_mm": 5
+  },
+  "mjcf": {
+    "scene": "0c0ad8280fa84fab3b58f88f8230a57d1fd3b078119b80de5dbb1747fc807e72",
+    "xle": "ab7d6360f2a15ffec0b4c3ebb3d3ae919b38de2d2bff202a671a2a4915b9fbcf",
+    "viewer": "9e780f9e15479d225d86a06184a41257a266afc3b70f12a2b92f9c6adf31268a",
+    "verified_files": 376,
+    "referenced_assets": 374,
+    "visual_sills": 32,
+    "active_door_pairs": 2,
+    "entrance_matches": 34,
+    "display_matches": 34
+  },
+  "trials": {
+    "141": {
+      "identity": "bf13a54472ebfc861d399619261b1ddc99bb77cdb1e6d4991b6a1930d7781e93",
+      "scene_bound": true,
+      "street_profile": false,
+      "isolation": "8a16335acd4e88dc407b6ff100f771722c84c647a5786fb1749c0b5702c0a84f",
+      "simulator_read_only": true,
+      "sim_receipt": "b618407902cb52b3d60a231ba51d34460fb8fe9d73987aa8545377533147ff55"
+    },
+    "142": {
+      "identity": "786241feecacc7e2a8947fc4d849d76c6783e384d66a2c2a20c5a53feaecdbb7",
+      "scene_bound": true,
+      "street_profile": true,
+      "isolation": "6e9b1ec28d0452fad0a7528ae1f5a3b95a2dbb83ae62e1c288cff9e40cce0247",
+      "simulator_read_only": true,
+      "sim_receipt": "f72bc34934d98038533ee2960973ea7a06a6863f285432f284e3afde0e708399"
+    },
+    "143": {
+      "identity": "109d80002754ae328c8e34666f66a066df94bad985f3b1f52ea2bd5a06dbba24",
+      "scene_bound": true,
+      "street_profile": true,
+      "isolation": "1df1d447406e53d7d4c475b9e484538f671ed3f13c063f6d60f7a6c3574292ad",
+      "simulator_read_only": true,
+      "sim_receipt": "a07ec551eab7fbd57c7eda8f1de68ae74fe35af8ff9ba6a599be910052d3fc89"
+    },
+    "144": {
+      "identity": "fbeee58252273969bc0a10acf258868361b61d9ba1904b7994e666e06984aab7",
+      "scene_bound": true,
+      "street_profile": false,
+      "isolation": "834f2662be653503ce3da76cec9e9c90e50fcc93ab366d9feb0c656612119cd2",
+      "simulator_read_only": true,
+      "sim_receipt": "377aca94435dcbbb5a2307c8e21109cf7e41b64b9bcef91f85a4187aa1ff9ef6"
+    },
+    "145": {
+      "identity": "10f5464318c8f1185bf64ee6069d911802e2845132e6f289b16348381b35ab17",
+      "scene_bound": true,
+      "street_profile": false,
+      "isolation": "9ac84d71947e6a6a2b2b53e091f919b104d3e739b8fb144d74f93829a3b304e2",
+      "simulator_read_only": true,
+      "sim_receipt": "bf282d4525142b970ca52b722997ca436a85e35720bcb2320ea9a853377bdf09"
+    },
+    "146": {
+      "identity": "c9ebe6ed318d4e09c8ba629f1a0b4353807c5cd95e2f475d38b40a21249fd616",
+      "scene_bound": true,
+      "street_profile": false,
+      "isolation": "425dba51f6b24149f3817fdd6464480a14c8c407411cf5fd2d5e91b5db343920",
+      "simulator_read_only": true,
+      "sim_receipt": "c81b92024ba948308ed1bc966e5833eef5598a6224d5fbc98baf0e2608c303ac"
+    }
+  }
+}

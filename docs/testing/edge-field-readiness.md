@@ -30,7 +30,7 @@
 
 **并行全量观测还有明确的性能边界。** 后续压力复测在同一台 Docker Desktop 同时运行日常校园、基础场景和独立验收校园。一次停车有 27 个有效里程计包，3 次采样间隙打断连续计数，最后 7 帧仅覆盖 204 ms 采集时间，未达到所需的 300 ms。将见证快照移入 Linux tmpfs 后，80 KB 写入耗时 p95 从 18.28 ms 降至 0.55 ms；另一次将私有仿真的软渲染工作线程设为 4，仍出现停车未确认。因此没有把这两个改动视为停车问题已消除。未取得足够证据时仍进入人工复核。四路/16 路采样的实际负载、驱动调度和里程计时序，应在目标板上分别测量。[原始测量与实验边界](../evidence/edge-field-witness-cost.json)
 
-阅读[归档数值与每轮 SHA-256](../evidence/edge-field-readiness.json)、[日常工作台八次动作](../evidence/campus-live-physical.json)、[可点击的导航会话](http://127.0.0.1:8766/#sessions?task=field-live-rover-810d435cb158)或[巡检工具的真实回执](http://127.0.0.1:8766/#sessions?task=field-health-ba68f5c15508)。机器可读摘要随仓库发布，本机完整运行在 `artifacts/verification/edge-field/`。
+阅读[归档数值与每轮 SHA-256](../evidence/edge-field-readiness.json)、[日常工作台八次动作](https://github.com/SUSTechWLA/edge-agent-ros/blob/6e752df19af74e3178c97cb280854e240b4d37f6/docs/evidence/campus-live-physical.json)、[可点击的导航会话](http://127.0.0.1:8766/#sessions?task=field-live-rover-810d435cb158)或[巡检工具的真实回执](http://127.0.0.1:8766/#sessions?task=field-health-ba68f5c15508)。机器可读摘要随仓库发布，本机完整运行在 `artifacts/verification/edge-field/`。
 
 交付镜像 `edge-agent-ros:field-9f6fbe7` 又完成一轮按任务订阅的整体验收。轮式车三次穿门，在第一段取得 274 帧轮速，最高 3.2 rad/s。接着见证者订阅全部 16 路输入，执行机体任务，实测无人机高度 0.966 m、向下测距 0.865 m。中断传感器桥期间独立 IMU 前进 26 帧。自然语言诊断、原会话回读、受控重载后的再次穿门、两种宽度的地图交互和三处场地激光测站全部通过。全量盯测另用 `--simultaneous-observation` 重现，对比时应保留测试方式与渲染负载。[最终验收原件](../../artifacts/verification/edge-field/campus-qualified.json) · [巡检进程崩溃实测](../evidence/sensor-incident-restart.json)
 

@@ -1,4 +1,4 @@
-// SDD-131, SDD-137. Run from the repository root with Playwright. Pass --live after deployment.
+// SDD-141. Run from the repository root with Playwright. Pass --live after deployment.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -28,22 +28,21 @@ async function verify(browser,width,height,fallback) {
   await page.goto(base,{waitUntil:'networkidle'});
   assert.deepEqual(errors,[]);
   // These deep links must work without the model renderer or JS navigation.
-  const replay='player/index.html';
   const linksIn=selector=>page.locator(selector+' a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
-  assert.deepEqual(await linksIn('#top .intro .actions'),['harness.html',replay,'explore/index.html']);
-  assert.deepEqual(await linksIn('#top .flow'),['route','restart','learning'].map(id=>'harness.html#'+id));
+  assert.deepEqual(await linksIn('#top .intro .actions'),['missions/index.html','atlas/index.html','explore/index.html']);
+  assert.deepEqual(await linksIn('#top .flow'),['missions/index.html?at=blocked','missions/index.html?at=restart','#learning']);
   assert.deepEqual(await linksIn('#mission .flow'),
-    ['pickup','exit','detour','entry','handoff','return'].map(id=>replay+'#'+id));
+    ['mapping','outside','indoor','blocked','restart','finish'].map(id=>'missions/index.html?at='+id));
   const hero=await page.innerText('#top');
-  assert.match(hero,/仿真中.*XLeRobot.*局部感知.*六站.*重启/);
+  assert.match(hero,/仿真中.*XLeRobot.*局部感知.*空图.*重启/);
   assert.match(hero,/学会|学习|技能/);
   assert.match(await page.innerText('#atlas'),/LAS.*重建.*仿真补建/);
-  assert.match(await page.innerText('#mission'),/361\.09\s*m/);
+  assert.match(await page.innerText('#mission'),/49\.08\s*m/);
   if(width<=480 || width===1024){
-    const [main,office,atlas]=await page.locator('#top .intro .actions a').evaluateAll(links=>
+    const [main,floors,atlas]=await page.locator('#top .intro .actions a').evaluateAll(links=>
       links.map(a=>a.getBoundingClientRect().toJSON()));
-    assert.ok(main.bottom < office.top && office.top===atlas.top);
-    assert.ok(main.left===office.left && main.right===atlas.right && Math.abs(office.width-atlas.width)<1);
+    assert.ok(main.bottom < floors.top && floors.top===atlas.top);
+    assert.ok(main.left===floors.left && main.right===atlas.right && Math.abs(floors.width-atlas.width)<1);
   }
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
@@ -75,12 +74,21 @@ async function verify(browser,width,height,fallback) {
     await el.evaluate(element=>element.scrollIntoView({behavior:'instant',block:'center'}));
     await el.screenshot({path:file+suffix+'.png',style:'header,.skip{visibility:hidden!important}'});
   };
-  for(const [index,key] of ['follow','head'].entries()){
-    await page.click('[data-camera="'+index+'"]');
-    await page.waitForFunction(name=>document.querySelector('#still').src.endsWith(name+'.webp')
-      &&document.querySelector('#still').naturalWidth>0,key);
-    await noOverflow();
+  await page.locator('#mission').scrollIntoViewIfNeeded();
+  await page.locator('#still').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
+  // Wait for the observer instead of racing its autoplay with a second toggle.
+  if(fallback) {
+    assert.equal(await page.getAttribute('#still','src'),null);
+    await page.click('#clip');
   }
+  await page.waitForFunction(()=>{
+    const v=document.querySelector('#still');
+    if(v.error)throw new Error(v.error.message);
+    return v.currentTime>0 && !v.paused;
+  });
+  await page.click('#clip');
+  await page.waitForFunction(()=>document.querySelector('#still').paused);
+  await noOverflow();
   await sectionShot('#mission','-mission');
   // SDD-117 AC-4/5. Bring each control clear of the fixed header on narrow screens.
   const map=page.locator('#system #arch-map');
@@ -129,7 +137,7 @@ async function verify(browser,width,height,fallback) {
   await sectionShot('#system','-system');
   await noOverflow();
   assert.deepEqual(errors,[]);
-  console.log(width,fallback?'fallback':'3D','Harness entry, delivery previews and architecture verified');
+  console.log(width,fallback?'fallback':'3D','Harness entry, mission preview and architecture verified');
   await page.close();
 }
 

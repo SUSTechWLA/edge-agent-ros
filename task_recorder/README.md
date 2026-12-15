@@ -51,7 +51,7 @@ Invoke-RestMethod http://127.0.0.1:8765/agent/tasks -Method Post -ContentType 'a
 
 在开发机离线成片，需要 Python 3.11+、Pillow、FFmpeg、FFprobe 和可显示中文的字体。先导出，再执行下列命令。输出目录含 `index.html`、`task.mp4`、封面和可核查的视频索引。纯软件任务也能生成状态时间线视频。
 
-两段真实回放展示不同的数据源。校园片能看到小车、地图和故障停车。软件片刻意在任务结束后才查询，Agent 单次状态查询只看到成功，录制器仍从持久账本恢复了九条事件，可查看工具发起、响应和验收。[校园任务](../artifacts/verification/unknown-campus/mission-02/video/index.html) · [纯软件工具回放](../artifacts/verification/task-recorder/fast-tool-01/video/index.html)
+[纯软件工具回放](../artifacts/verification/task-recorder/fast-tool-01/video/index.html)记录了快于状态轮询的任务。事后单次查询只看到成功，录制器仍从持久账本恢复出九条事件，可以逐条核对工具发起、响应与验收。
 
 ```powershell
 python -m task_recorder.render --recording artifacts/recordings/take-07 --out artifacts/recordings/take-07/video --font C:/Windows/Fonts/msyh.ttc
@@ -147,7 +147,7 @@ python3 -m edge_contracts.conformance --manifest "$fixtures/recorder.manifest.js
 
 服务每次录制默认限额 256 MiB，可用 `EDGE_RECORDING_MAX_MIB` 配置。达到限额标记 `LIMIT_REACHED`，进程重启后把此前仍活动的录制标记为 `INTERRUPTED`。两种情况都能导出已提交的数据。导出和视频另占空间，部署者需根据相机码率、任务时长与保留周期准备磁盘。本版长时间任务需提前规划容量，尚无分段滚动归档。精确回放全部原始激光、IMU 包或零丢帧录像，需要专门的数据源和相应的存储预算。[HTTP 和纯软件观察器用法](CLI.md) · [设计和验收契约](../docs/specs/SDD-044-task-recorder.md)
 
-完整的教学楼门厅演示按任务展示激光、IMU、控制指令、规划与故障恢复。下载原始归档可重新选择布局，按时间线序号核对具体一帧。[播放器](../artifacts/verification/recording-showcase/mission-01/index.html) · [原始归档与复现命令](../artifacts/verification/recording-showcase/mission-01/README.md)
+[自采外场的任务回放](https://sustechwla.github.io/edge-agent-ros/missions/index.html)展示仿真中的局部观测与导航过程。复核自己录制的任务时，请按源事件序号和采样时间定位，区分传感器观测和独立验收结果。
 
 ## 宣传大片与全链路多视角导播插件（`recorder.promo-studio`）
 
@@ -157,5 +157,5 @@ python3 -m edge_contracts.conformance --manifest "$fixtures/recorder.manifest.js
 python -m task_recorder.promo_studio record `
   --url http://127.0.0.1:8912/exploration-mission.html `
   --preset campus-tour `
-  --out artifacts/verification/sdd064-campus-long-horizon-20261127/promo-run
+  --out artifacts/verification/local-recorder/promo-run
 ```

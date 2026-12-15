@@ -72,12 +72,11 @@
 | [SDD-095](SDD-095-prelaunch-safety-parity-oci-hardening-and-console-concurrency.md) | 上车放行前安全准入等价、OCI 发布原子加固与工作台时效并发治理 |
 | [SDD-096](SDD-096-multi-model-collaboration-evaluation-plugin.md) | 多模型协作评测指标插件：事前故障分层、配对证据归因与离线介入策略复算 |
 | [SDD-097](SDD-097-nav2-roam-readonly-planner-fusion-and-ackermann-validation.md) | 第一阶段 Nav2 与 ROAM 只读规划融合及阿克曼异构底盘验证 |
+| [SDD-141](SDD-141-sensor-missions.md) | 自主探索、室内外导航与连续感知回放 |
 | [SDD-100](SDD-100-staged-skill-consolidation-and-site-overlays.md) | 阶段化可挂起技能、轨迹自动固化与冻结核站点覆盖层 |
 | [SDD-117](SDD-117-project-site.md) | 公开项目站与三维仿真任务回放 |
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
-| [SDD-129](SDD-129-field-patrol.md) | XLeRobot 长程巡查与同步场景回放 |
-| [SDD-130](SDD-130-field-interactions.md) | XLeRobot 门控运输与物体接触回放 |
-| [SDD-131](SDD-131-office-delivery.md) | XLeRobot 跨楼办公文件配送 |
+| [SDD-130](SDD-130-field-interactions.md) | XLeRobot 按压开门与桌面推箱回放 |
 | [SDD-133](SDD-133-explore.md) | 三维全景地图与楼栋室内漫游 |
 | [SDD-137](SDD-137-interactive-harness.md) | 在公开回放中试算局部择路、重启和技能复用 |
 | [SDD-126](SDD-126-survey-cameras.md) | 外场真彩点云、相机空间一致性与来源验证 |

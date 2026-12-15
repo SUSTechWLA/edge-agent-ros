@@ -4,7 +4,7 @@
 
 [三维地图](https://sustechwla.github.io/edge-agent-ros/explore/index.html)可以逐栋进入 34 栋建筑，在 112 层查看室内布局和路线。[仿真测试范围](testing/sdd133-explore.md)说明了可行区域、通行余量以及尚未验证的条件。
 
-第一次来？先看 [XLeRobot 跨楼配送](https://sustechwla.github.io/edge-agent-ros/player/index.html)。从东楼取件到西楼交接，在同一条记录上核对开门、封路改道、签收与返岗。见[仿真边界和两项拒收测试](testing/sdd131-office-delivery.md)。
+第一次来？先看 [XLeRobot 从空图出发，跨楼返航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。沿同一条时间线核对局部扫描、机器人位置、受阻重算和重启续办。再看[实验条件与能力边界](testing/sdd141-missions.md)。
 
 - 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
 - 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)
@@ -34,7 +34,7 @@ node --test tests/site_contract.mjs
 > [!NOTE]
 > 路线在自采外场栅格上计算，封路与重启为故障注入。抓放证据来自 XLeRobot 仿真档案。工单将这些记录按任务依赖重放，无法据此估计实机全程耗时或续航。
 
-[办公配送改道](https://sustechwla.github.io/edge-agent-ros/player/index.html#detour) · [独立跨工位复验](research.md) · [站点构建](site-src/README.md)
+[受阻与重规划](https://sustechwla.github.io/edge-agent-ros/missions/index.html?at=blocked) · [独立跨工位复验](research.md) · [站点构建](site-src/README.md)
 
 ### 其他实验各自验证了什么？
 
@@ -87,15 +87,7 @@ node --test tests/site_contract.mjs
 - 检查定位与传感器　[感知与双帧融合](../perception/README.md) · [FAST-LIVO2 与 RTK](testing/fastlivo2-rtk-semantic-fusion.md) · [室外重定位](testing/outdoor-gnss-relocalization-and-hd-map.md) · [地图、相机、雷达与模型接入](perception-model-quickstart.md)
 - 核对标定方式　[移动四孔板工位](testing/fixed-rover-calibration.md) · [四孔板采集](testing/four-hole-calibration.md) · [静止棋盘工位](testing/guided-calibration.md) · [时间偏移](testing/sensor-time-calibration.md)
 
-<details>
-<summary>历史校园仿真与录像</summary>
-
-这些用例使用单独的校园场景，不能并入自采外场的实验统计。
-
-- [场景部署](../scene/campus_large/README.md) · [机体视角](testing/campus-robot-view.md) · [插件边界](testing/campus-plugin.md)
-- [陌生环境探索](testing/unknown-campus.md) · [平滑导航与让行](testing/campus-smooth-navigation.md) · [多站巡航](testing/campus-long-horizon-navigation.md) · [拓扑巡圈](testing/llm-topological-patrol.md)
-
-</details>
+自采外场的室内外探索与导航见[任务回放](https://sustechwla.github.io/edge-agent-ros/missions/index.html)与[三维环境](https://sustechwla.github.io/edge-agent-ros/explore/index.html)。查阅[场景范围与历史证据](testing/sdd141-cleanup.md)，了解旧版回归夹具的适用范围。
 
 ## 接入设备
 

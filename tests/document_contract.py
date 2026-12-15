@@ -12,9 +12,6 @@ MAX_NEW_TRACKED_ARTIFACT_BYTES = 5 * 1024 * 1024
 MAX_NEW_TRACKED_MEDIA_ARCHIVE_BYTES = 2 * 1024 * 1024
 MEDIA_OR_ARCHIVE_SUFFIXES = (".mp4", ".mov", ".avi", ".mkv", ".zip", ".tar", ".gz", ".tgz", ".las")
 LEGACY_OVERSIZED_ARTIFACTS = frozenset({
-    "artifacts/verification/campus-continuous-20261124/campus-navigation.mp4",
-    "artifacts/verification/campus-long-navigation-20261124/campus-terrace-navigation.mp4",
-    "artifacts/verification/campus-phase1-20261124/campus-navigation.mp4",
     "artifacts/verification/fixed-rover-gazebo-20261125/fifth-run/workbench-timelapse.mp4",
     "artifacts/verification/fixed-rover-gazebo-20261125/joint-intrinsics-nov26/workbench-joint-calibration.mp4",
     "artifacts/verification/fixed-rover-gazebo-20261125/mobile-joint-nov26-r9/gazebo-mobile-joint-calibration.mp4",
@@ -22,12 +19,7 @@ LEGACY_OVERSIZED_ARTIFACTS = frozenset({
     "artifacts/verification/four-hole-dds-20261125/gazebo-dds-navigation.mp4",
     "artifacts/verification/four-hole-dds-20261125/observations.zip",
     "artifacts/verification/prelaunch-field-20261207/prelaunch-field-console-acceptance.mp4",
-    "artifacts/verification/recording-showcase/mission-01/recording-export.zip",
-    "artifacts/verification/sdd058-office-20261124/office-exploration.mp4",
-    "artifacts/verification/sdd064-campus-long-horizon-20261127/campus-long-horizon-showcase.mp4",
     "artifacts/verification/sdd065-fastlivo2-rtk-20261127/fastlivo2-rtk-showcase.mp4",
-    "artifacts/verification/sdd066-llm-topological-patrol-20261127/stadium-loop-showcase.mp4",
-    "artifacts/verification/sdd066-llm-topological-patrol-20261127/teaching-loop-showcase.mp4",
     "artifacts/verification/sdd067-autocal-explore-nav-20261128/autonomy-closed-loop-promo.mp4",
     "artifacts/verification/sdd067-ros-control-adapter-20261127/autonomous-closed-loop-showcase.mp4",
     "artifacts/verification/sdd077-orin-nx-real-field-20261203/sdd077-3d-rgb-aerial.png",
@@ -35,11 +27,26 @@ LEGACY_OVERSIZED_ARTIFACTS = frozenset({
     "artifacts/verification/sdd077-orin-nx-real-field-20261203/sdd077-real-field-experiment.mp4",
     "artifacts/verification/sdd077-orin-nx-real-field-20261203/sustech-field-sample.las",
     "artifacts/verification/sdd082-outdoor-semantic-nl-20261204/sdd082-outdoor-semantic-mapping-and-nl-nav-2d.mp4",
-    "artifacts/verification/unknown-campus/mission-02/recording-export.zip",
 })
 
 
 class DocumentContract(unittest.TestCase):
+    def test_sdd141_demo_assets_are_resolvable(self):
+        """A removed recording must not survive as a broken poster or video."""
+        page = ROOT / "docs/project-page/index.html"
+        markup = page.read_text(encoding="utf-8")
+        self.assertIn("https://sustechwla.github.io/edge-agent-ros/missions/index.html", markup)
+        for attr in re.findall(r'\b(?:poster|src)="([^"]+)"', markup):
+            target = urlsplit(attr)
+            if target.scheme or target.netloc or not target.path:
+                continue
+            local = (page.parent / unquote(target.path)).resolve()
+            self.assertTrue(local.is_relative_to(ROOT) and local.is_file(), attr)
+            self.assertEqual(
+                subprocess.run(["git", "ls-files", "--error-unmatch", "--",
+                                local.relative_to(ROOT).as_posix()],
+                               cwd=ROOT, stdout=subprocess.DEVNULL).returncode, 0, attr)
+
     def test_run_outputs_and_published_verification_files(self):
         def tracked(directory):
             raw = subprocess.check_output(["git","ls-files","-z","--",directory],cwd=ROOT)

@@ -91,19 +91,16 @@ async function at(page,key,index) {
   assert.equal(info.overflow,false,'horizontal overflow at '+key+' '+index);
   assert.equal(info.failed,false);
   const r=info.sample;
-  const expected=key==='route'?[r[1],r[2],r[4]??r[3]]:
-    key==='door'?[r[2],r[1],2*Math.max(0,Math.min(r[3],r[4]))]:[r[5],r[6],r[1]];
-  const units=key==='route'?['m','m/s',r[4]===null?'kg':'m']:
-    key==='door'?['mm','N','m']:['mm','mm','N'];
-  const tolerance=key==='route'?[.05,.005,.005]:key==='door'?[.05,.005,.005]:[.005,.005,.0005];
+  const expected=key==='door'?[r[2],r[1],2*Math.max(0,Math.min(r[3],r[4]))]:[r[5],r[6],r[1]];
+  const units=key==='door'?['mm','N','m']:['mm','mm','N'];
+  const tolerance=key==='door'?[.05,.005,.005]:[.005,.005,.0005];
   info.values.forEach((text,n)=>{
     const [value,unit]=text.split(' ');
     assert.equal(unit,units[n]);
     assert(Math.abs(Number(value)-expected[n])<=tolerance[n]+1e-8,key+' '+index+' '+text);
   });
   const sec=r[0];
-  const clock=key==='route'?[Math.floor(sec/60).toString().padStart(2,'0'),(sec%60).toFixed(1).padStart(4,'0')].join(':'):
-    sec.toFixed(2)+' s';
+  const clock=sec.toFixed(2)+' s';
   assert.equal(info.clock,clock);
   return info;
 }
@@ -116,13 +113,12 @@ async function seek(page,key,frame) {
 async function events(page,key) {
   const frames=await page.evaluate(key=>{
     const clip=window.FIELD_LAB[key], e=clip.events;
-    if(key==='route')return clip.chapters.map(c=>c.frame);
     const times=key==='door'?[0,e.touch_s,e.pressed_s,e.retracted_s,e.opened_s]:
       [0,e.touch_s,2.9,e.stable_s,4.7];
     return times.map(t=>Math.ceil(t*clip.fps));
   },key);
   const buttons=page.locator('#events button');
-  assert.equal(frames.length,key==='route'?8:5);
+  assert.equal(frames.length,5);
   assert.equal(await buttons.count(),frames.length);
   for(const [n,frame] of frames.entries()) {
     if(live && ![0,Math.floor(frames.length/2),frames.length-1].includes(n))continue;
@@ -161,10 +157,7 @@ async function controls(page,key) {
   await page.waitForFunction(last=>+document.body.dataset.frame<last/2 && !document.querySelector('video').paused,last);
   await page.click('#play');
   const end=await seek(page,key,last);
-  if(key==='route'){
-    assert.equal(end.clock,'23:08.4');
-    assert.deepEqual(end.values,['505.2 m','0.00 m/s','0 kg']);
-  }
+  assert.equal(end.clock,key==='door'?'6.95 s':'4.95 s');
 }
 
 async function pendingSwitch(page){
@@ -221,10 +214,9 @@ async function verify(browser,site,width,height) {
   });
   const visit=id=>page.goto(site.base+'lab.html#'+id,{waitUntil:'domcontentloaded'});
   try {
-    await visit('route');
-    await at(page,'route',0);
-    if(!live)await controls(page,'route');
-    await events(page,'route');
+    await visit('retired');
+    await at(page,'door',0);
+    assert.deepEqual(await page.locator('nav a').evaluateAll(a=>a.map(el=>el.id)),['door','bench']);
     for(const key of ['door','bench']){
       await page.click('#'+key);
       await at(page,key,0);
@@ -235,13 +227,10 @@ async function verify(browser,site,width,height) {
       await page.reload({waitUntil:'domcontentloaded'});await at(page,'bench',0);
       await pendingSwitch(page);
       await page.goto('about:blank');await visit('door');await at(page,'door',0);
-      await page.goto('about:blank');await visit('stop');
-      const stop=await page.evaluate(()=>window.FIELD_LAB.route.chapters.find(c=>c.id==='stop').frame);
-      await at(page,'route',stop);
       if(width>600)await failure(page,site);
     }
     assert.deepEqual(errors,[]);
-    console.log('OK',width,live?'published':'local','route / door / bench');
+    console.log('OK',width,live?'published':'local','door / bench');
   } finally {await page.close()}
 }
 

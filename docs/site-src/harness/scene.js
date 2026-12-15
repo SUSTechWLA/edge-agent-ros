@@ -7,7 +7,7 @@ import model from '../player/xlerobot.json';
 const joints=['Rotation','Pitch','Elbow','Wrist_Pitch','Wrist_Roll','Jaw',
   'Rotation_2','Pitch_2','Elbow_2','Wrist_Pitch_2','Wrist_Roll_2','Jaw_2','head_pan_joint','head_tilt_joint'];
 const position=([t,x,y],height=.015)=>new T.Vector3(x-4,height,-3.6-y);
-function robot() {
+export function robot() {
   const bot=new T.Group(),root=new T.Group(),links={root},cache=new Map(),axes=[];
   root.rotation.x=-Math.PI/2;
   bot.add(root);

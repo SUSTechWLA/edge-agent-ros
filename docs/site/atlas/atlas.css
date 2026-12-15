@@ -1,0 +1,76 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--ink:#ecf6f8;--sea:#65f2cf;--amber:#ffbc73;--muted:#9eb7c0;--line:#24434c;--bg:#061216;font:15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+body{margin:0;background:radial-gradient(ellipse at 30% 0%,#0d292e,transparent 57%)}
+a{color:var(--sea);text-decoration:none}
+a:hover{text-decoration:underline}
+header,.brand,nav,.intro,.tools,.ctrl,.rail,.items,.stat,.label{display:flex;align-items:center;gap:.65rem}
+header,.intro,.items,.stat,.label{justify-content:space-between}
+header{padding:13px 4vw;border-bottom:1px solid var(--line);background:#051216cb}
+.brand{font-size:21px;letter-spacing:-.8px;font-weight:750;gap:5px;color:white}
+.brand b{color:var(--sea)}
+nav{gap:2vw}nav a{color:var(--muted);font-size:14px}
+main{width:min(92%,1640px);margin:auto}
+.intro{padding:23px 0 19px;gap:3vw}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,2.65vw,46px);letter-spacing:-1px;line-height:1.25;margin-top:5px}
+p{color:var(--muted)}
+.intro p{max-width:43em;flex:1;min-width:250px}
+small,output,strong{font:600 14px/1.5 ui-monospace,monospace;color:var(--sea)}
+small{letter-spacing:.08em}
+small:before{content:"";display:inline-block;background:var(--sea);border-radius:50%;box-shadow:0 0 14px var(--sea);width:7px;height:7px;margin-right:10px}
+.tools,.ctrl,.stat{flex-wrap:wrap}
+.tools{margin:0 0 15px;gap:1.4rem}
+#venue{margin-left:auto}
+.rail{border:1px solid var(--line);background:#03151a;padding:3px;border-radius:12px;gap:1px}
+select,button{color:inherit;font:inherit;border:1px solid #345663;background:#102935;border-radius:9px;padding:.6rem .85rem;cursor:pointer}
+.rail button{background:transparent;padding:.5rem 1rem;border-color:transparent}
+button[aria-pressed=true],#play{color:#06191e;background:var(--sea);border-color:var(--sea);font-weight:650}
+button:hover,select:hover{border-color:var(--sea)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber)}
+section{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,26%);gap:14px}
+figure,article,aside,#loading,#failure{margin:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0b1c23}
+#loading,#failure{text-align:center;padding:100px 10px;color:var(--sea)}
+#failure button{margin-top:16px}
+figure{position:relative;min-height:395px;background:linear-gradient(#3b64731f 1px,transparent 1px),linear-gradient(90deg,#3b64731f 1px,transparent 1px),#07161d;background-size:32px 32px}
+h2{font-size:15px;font-weight:600}
+.label{position:absolute;left:16px;right:16px;top:12px;z-index:2}
+#global{position:absolute;inset:0;height:100%;width:100%}
+#legend{position:absolute;bottom:12px;left:16px;color:#b0c7d0;font-size:13px}
+aside{padding:16px}
+#scan{width:100%;display:block;aspect-ratio:1;max-height:31vh;object-fit:contain;margin:12px 0}
+.stat{font-size:14px;border-top:1px solid var(--line);padding:6px 0;color:#b6c9ce}
+article{margin:14px 0;padding:14px 16px}
+.ctrl{margin-top:8px}
+input{width:100%;accent-color:var(--sea);margin:10px 0 0;cursor:pointer}
+#detail{flex:1;min-width:190px;margin-left:auto;text-align:right}
+footer{font-size:13px;padding:0 0 22px}
+@media(max-width:850px){
+.intro{display:block;padding:14px 0}
+.intro p{margin-top:8px;font-size:13px}
+section{grid-template-columns:1fr;gap:8px}
+figure{min-height:310px}
+aside{display:grid;grid-template-columns:42% auto;gap:8px;padding:8px 12px}
+#snap{grid-column:1/-1}
+#scan{margin:0}
+.stat,.stat strong{font-size:12px;gap:1px}
+#stats{align-self:center}
+button,select{padding:7px 9px;font-size:14px}
+#legend,.label output{font-size:11px}
+.tools{gap:8px}
+.rail{order:3;width:100%}
+.rail button{flex:1;padding:.5rem 0;font-size:13px}
+.rail,.tools{flex-wrap:nowrap}
+.tools{flex-wrap:wrap}
+article{padding:9px 12px;margin:8px 0}
+#detail{text-align:left;flex-basis:100%;font-size:13px}
+h2,.items,.items output{font-size:13px}
+}
+@media(max-width:520px){
+header{padding:9px 4vw}.brand{font-size:17px}.brand img{width:23px;height:23px}
+nav a:first-child{display:none}nav a,#venue{font-size:12px}
+.label{left:9px;right:9px;align-items:start;gap:6px}
+.label h2{max-width:63%}
+#zone{max-width:58vw}
+}
+@media(max-width:370px){.label{display:block}.brand{font-size:15px}small{font-size:12px}h1{font-size:22px}#legend{left:10px}}

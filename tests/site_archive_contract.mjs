@@ -1,0 +1,387 @@
+// Independent historical checks. Do not rebuild the retired demonstrations in Pages.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+
+const root = new URL('../docs/site/', import.meta.url);
+const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
+const stages = ['start','route','detour','inspect','failure','practice','promote','resume','transfer','report'];
+const text = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, '\n');
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const perception = JSON.parse(text('../evidence/sdd126/mission.json'));
+test('SDD-126 archived RGB sample and camera metadata match one physics audit', () => {
+  const meta=JSON.parse(text('../evidence/sdd124/cloud.json'));
+  const bytes=readFileSync(new URL('../evidence/sdd124/cloud.bin',root));
+  assert.equal(bytes.length,9*meta.count);
+  assert.equal(meta.count,779125);
+  assert.equal(sha256(bytes),meta.sha256);
+  assert.equal(meta.occupancy_sha256,perception.identity.las);
+  assert.deepEqual(meta.stations.map(s=>s.xy),perception.stations.map(s=>s.xy));
+  const raw=text('../evidence/sdd126/mission.json');
+  const audit=JSON.parse(text('../evidence/sdd126/audit.json'));
+  const video=JSON.parse(text('../evidence/sdd126/eyes.json'));
+  assert.equal(sha256(raw),audit.report_sha256);
+  assert.equal(video.schema,'edge.xle.eyes.v2');
+  assert.equal(video.background,'survey_rgb');
+  assert.equal(video.las_group_visible,false);
+  assert.equal(video.mission_sha256,sha256(raw));
+  assert.equal(video.cloud_sha256,meta.sha256);
+  const terrain=readFileSync(new URL('../evidence/sdd126/terrain.webp',root));
+  assert.equal(video.terrain_sha256,sha256(terrain));
+  const wide=readFileSync(new URL('../evidence/sdd126/overview.bin',root));
+  const manifest=text('../evidence/sdd126/overview.json'),overview=JSON.parse(manifest);
+  assert.equal(video.overview_sha256,sha256(manifest));
+  assert.equal(perception.survey_scope.overview_sha256,sha256(manifest));
+  assert.equal(perception.survey_scope.proposal_mode,'frozen_validated_proposal');
+  assert.equal(overview.count,495000);
+  assert.equal(overview.points_total,332019490);
+  assert.equal(overview.points_by_source.reduce((a,b)=>a+b,0),overview.points_total);
+  assert.deepEqual(overview.source_sha256,meta.source_sha256);
+  assert.equal(overview.near_sha256,meta.sha256);
+  assert.equal(wide.length,9*overview.count);
+  assert.equal(sha256(wide),overview.sha256);
+  const beams=JSON.parse(text('../evidence/sdd126/beams.json'));
+  assert.equal(beams.run_id,video.run_id);
+  assert.equal(beams.frames,video.frames);
+  assert.equal(beams.report_sha256,sha256(raw));
+  assert.equal(beams.points_sha256,perception.range_sensor.points_sha256);
+  assert.equal(beams.beams,72*video.frames);
+  assert.deepEqual(beams.counts,{survey:1437,fixture:5111,closure:686,missing:157646});
+  assert.equal(perception.perception.reduce((n,[rays])=>n+rays.filter(v=>v===null).length,0),beams.counts.missing);
+  assert.equal(video.source_sha256['frames.npz'],audit.frames_sha256);
+  assert.equal(video.frames,audit.samples);
+  assert.equal(video.frames,perception.samples.length);
+  assert.equal(video.frames,perception.perception.length);
+  assert.equal(audit.ticks,perception.duration*500);
+  assert.equal(video.fps,10);
+  assert.equal(perception.dt,1/video.fps);
+  assert.equal(video.video_sha256,'f6eb374103c0f236b5cd43a445e2b5efe77f8812cfd30e8e58673a15bf2fd987');
+  for(const [rays,pose,items] of perception.perception){
+    assert.equal(rays.length,72);
+    assert.ok(rays.every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=2.4));
+    assert.ok(pose.length===14&&pose.every(Number.isFinite));
+    assert.ok(items.length===4&&items.every(p=>p.length===7&&p.every(Number.isFinite)));
+  }
+});
+
+test('the footprint, camera clock and cargo pixels agree with the archived camera poses',()=>{
+  const raw=text('../evidence/sdd126/frustum.json'),optics=JSON.parse(raw);
+  const video=JSON.parse(text('../evidence/sdd126/eyes.json'));
+  const diag=JSON.parse(text('../evidence/sdd126/diagnostics.json'));
+  assert.equal(diag.frustum_sha256,sha256(raw));
+  assert.equal(video.frustum_sha256,sha256(raw));
+  for(const [file,digest] of Object.entries(diag.sources))assert.equal(digest,video.source_sha256[file]);
+  assert.equal(optics.schema,'edge.xle.frustum.v1');
+  assert.equal(optics.mission_sha256,video.mission_sha256);
+  assert.equal(optics.frames_sha256,video.source_sha256['frames.npz']);
+  assert.equal(optics.camera,'front');
+  assert.equal(optics.fps,video.fps);
+  assert.equal(optics.frames,video.frames);
+  assert.equal(optics.samples.length,optics.frames);
+  assert.deepEqual(optics.size,video.tiles_xywh.front.slice(2));
+  assert.equal(optics.fovy_deg,72);
+  for(const [i,row] of optics.samples.entries()){
+    const [x,y]=perception.samples[i];
+    assert.ok(row.length===14&&row.every(Number.isFinite)&&row[2]>0&&row[5]<0);
+    assert.ok(Math.abs(Math.hypot(...row.slice(3,6))-1)<1e-6);
+    assert.ok(Math.abs(Math.hypot(row[0]-(x-67)*.4,row[1]-(y-43)*.4)-.10577)<.001,'camera mount '+i);
+  }
+  assert.equal(diag.repair_plus_4_6s_index,446);
+  assert.ok(diag.landmarks.some(l=>l.index===446));
+  assert.equal(diag.ground.length,perception.optical.length);
+  for(const {aligned,east_shift_20cm:shifted} of diag.ground){
+    assert.ok(aligned.matched_count>0&&aligned.mean_rgb_mae<shifted.mean_rgb_mae);
+  }
+  // Recover the camera basis independently from the four ground intersections
+  // used for the overlay, then project the simulated object, including its height.
+  const dot=(a,b)=>a.reduce((total,v,i)=>total+v*b[i],0);
+  const diff=(a,b)=>a.map((v,i)=>v-b[i]);
+  const unit=a=>a.map(v=>v/Math.hypot(...a));
+  // Pixel centers have integer indices. For an even-sized image the
+  // principal point lies halfway between the two center pixels.
+  const [cx,cy]=optics.size.map(n=>(n-1)/2);
+  const focal=optics.size[1]/2/Math.tan(optics.fovy_deg*Math.PI/360);
+  for(const {index,station,xy_pixels} of diag.landmarks){
+    const row=optics.samples[index],p=row.slice(0,3),f=row.slice(3,6);
+    const [tl,tr,bl]=[6,8,12].map(k=>{
+      const ray=diff([row[k],row[k+1],0],p);
+      return ray.map(v=>v/dot(ray,f));
+    });
+    const right=unit(diff(tr,tl)),up=unit(diff(tl,bl));
+    const v=diff(perception.perception[index][2][station].slice(0,3),p);
+    const xy=[cx+focal*dot(right,v)/dot(f,v),cy-focal*dot(up,v)/dot(f,v)];
+    assert.ok(Math.hypot(...diff(xy,xy_pixels.cargo))<.01,'cargo projection '+index+' '+xy+' / '+xy_pixels.cargo);
+  }
+});
+
+test('SDD-124 and SDD-126 preserve distinct experiment clocks and the same event ordering',()=>{
+  const source=text('../evidence/sdd124/mission.json');
+  const original=JSON.parse(source), audit=JSON.parse(text('../evidence/sdd124/audit.json'));
+  assert.equal(sha256(source),audit.report_sha256);
+  assert.equal(original.samples.length,audit.samples);
+  assert.equal(original.duration,audit.seconds);
+  assert.deepEqual(original.events.map(e=>e.id),perception.events.map(e=>e.id));
+  for(const [record,expected] of [[original,482],[perception,446]]){
+    const repair=record.events.find(e=>e.id==='repair');
+    assert.equal(Math.round((repair.t+4.6)/record.dt),expected);
+  }
+});
+
+test('the model plan, obstacle, interrupted reach, resumption, release and reinspection have receipts',()=>{
+  const d=perception;
+  assert.equal(d.schema,'edge.xle.perception.v1');
+  assert.equal(d.proposal.calls,1);
+  assert.deepEqual(JSON.parse(d.proposal.reply.message.content),d.proposal.plan);
+  assert.deepEqual(d.proposal.plan.stations,d.sequence.slice(0,4).map(i=>d.stations[i].name));
+  assert.equal(d.events.length,26);
+  for(const [i,e] of d.events.entries()){
+    assert.ok(!i||e.t>d.events[i-1].t);
+    assert.equal(e.parent_event_id,i?d.events[i-1].operation_id:d.task_id);
+  }
+  assert.ok(d.legs[0].initial.some(p=>String(p)===String(d.blocked)));
+  assert.ok(d.legs.every(l=>l.actual.every(p=>String(p)!==String(d.blocked))));
+  assert.ok(d.resumed&&d.touch.gap_mm<0&&d.clearance_m>0);
+  assert.equal(d.results.length,4);
+  assert.equal(new Set(d.results.flatMap(r=>r.operations)).size,28);
+  assert.ok(d.results.every(r=>r.success&&r.eligible&&r.lifted&&r.placed));
+  assert.equal(d.optical.length,11);
+  for(const o of d.optical){
+    assert.ok(o.goal[2]>=.737&&o.goal[2]<=.743);
+    assert.ok(o.deck.blocks>=60&&o.deck.tilt_deg<=.20&&o.deck.rmse_mm<=.35);
+    assert.equal(o.calibration_residual_mm.length,3);
+  }
+  assert.ok(d.inspections.length===6&&d.inspections.every(x=>x.ok&&x.xy_mm<=14&&x.angle_deg<=10));
+  assert.deepEqual(d.sequence,[0,1,2,3,2,3]);
+  assert.equal(new Set(d.calls.map(x=>x.operation_id)).size,22);
+  assert.ok(d.calls.every((c,i)=>c.ok&&c.repeat===(i>=16)&&c.task_id===(i>=16?d.followup_task_id:d.proposal.task_id)));
+  assert.deepEqual(d.skill.summary.sequence,['navigate','dock_check','verify_delivery']);
+  assert.deepEqual(d.calls.slice(16).map(c=>c.tool),[...d.skill.summary.sequence,...d.skill.summary.sequence]);
+  assert.deepEqual(d.outcomes.map(x=>x.llm_calls),[0,0]);
+});
+
+const mission = JSON.parse(text('../evidence/sdd122/mission.json'));
+const route = JSON.parse(text('../evidence/sdd122/route.json'));
+
+test('SDD-122 archived route retains its pinned LAS grid and blocked-cell detour', () => {
+  assert.equal(sha256(text('../evidence/sdd122/route.json')), '0c1c4ecf597f461eae99f5e90fa59cc9a2932a58a1031e0c54713bac221d1d0a');
+  assert.equal(route.schema, 'xle.field.replay.v1');
+  assert.equal(route.res, .4);
+  assert.equal(route.grid.length, 74);
+  for (const line of route.grid) assert.match(line, /^[.?#]{118}$/);
+  assert.deepEqual(route.visits.map(i => route.path[i]), route.stations.map(s => s.xy));
+  assert.deepEqual(route.stations.map(s => s.name), ['广场','林荫道','庭院','北路口']);
+  assert.equal(route.scans.length, 4);
+  for (const scan of route.scans) {
+    assert.equal(scan.length, 72);
+    for (const [range, hit] of scan) assert.ok(range > 0 && range <= 6 && /^[.?#]$/.test(hit));
+  }
+  const blocked = new Set(route.blocked.map(String));
+  assert.equal(blocked.size, 1);
+  const end = route.stop_index + 1;
+  assert.deepEqual(route.path.slice(0,end), route.original.slice(0,end));
+  assert.ok(route.original.slice(end).some(p => blocked.has(String(p))));
+  assert.ok(route.path.every(p => !blocked.has(String(p))));
+  for (const [leg, metres] of [[route.original, route.original_m],[route.path, route.distance_m]]) {
+    let distance = 0;
+    assert.deepEqual(leg[0], route.stations.at(-1).xy);
+    assert.deepEqual(leg[0], leg.at(-1));
+    for (const [i,[x,y]] of leg.entries()) {
+      assert.equal(route.grid[y][x], '.');
+      if (!i) continue;
+      const step = Math.hypot(x-leg[i-1][0], y-leg[i-1][1]);
+      assert.ok(step > 0 && step <= Math.SQRT2);
+      distance += step * route.res;
+    }
+    assert.equal(+distance.toFixed(4), metres);
+  }
+  assert.deepEqual([route.original_m, route.distance_m], [41.148, 42.748]);
+});
+
+test('the order, interruption and individual transfer decisions agree with all 124 records', () => {
+  assert.equal(sha256(text('../evidence/sdd122/mission.json')), 'e9cae9534de2f123914f920a8b2c2e0538511bd4ab02e63740fe62f1beafec9f');
+  const {plan, stages: history, summary, records, transfers} = mission;
+  assert.equal(mission.schema, 'edge.xlerobot.mission.v1');
+  assert.equal(mission.task_id, 'xl-' + mission.trace_id.slice(0,16));
+  assert.deepEqual(plan.map(p=>p.id), stages);
+  assert.deepEqual(history.map(s=>s.id), stages);
+  assert.deepEqual(history.map(s=>s.status),
+    ['passed','passed','recovered','passed','failed','passed','passed','recovered','blocked','partial']);
+  for (const [i,s] of history.entries()) {
+    assert.deepEqual(plan[i].depends_on, i ? [stages[i-1]] : []);
+    assert.equal(s.operation_id, mission.task_id + '/' + s.id);
+    assert.equal(s.parent_event_id, i ? history[i-1].event_id : null);
+    assert.equal(s.receipt_state, s.id === 'promote' ? 'reconciled' : 'verified');
+    if (s.run_id) assert.ok(Object.hasOwn(records,s.run_id));
+  }
+  assert.equal(new Set(history.map(s=>s.event_id)).size, stages.length);
+  assert.equal(Object.keys(records).length, 124);
+  assert.deepEqual(new Set(history.flatMap(s=>s.run_ids)), new Set(Object.keys(records)));
+  for (const key of ['receipt_set_sha256','evidence_sha256']) {
+    const hashes = Object.values(records).map(r=>r[key]);
+    assert.equal(new Set(hashes).size, 124);
+    for (const hash of hashes) assert.match(hash, /^[0-9a-f]{64}$/);
+  }
+  for (const [id,row] of Object.entries(records)) {
+    assert.equal(row.run_id,id);
+    assert.equal(row.receipts,7);
+    assert.ok(row.dock_mm >= 0 && row.dock_mm < 20);
+    assert.equal(row.success, row.reason === 'verified');
+    assert.equal(row.success, row.grip_contacts === 2 && row.lift_mm > 35 && row.lifted && row.placed
+      && row.position_error_mm <= 14 && row.angle_error_deg <= 10);
+  }
+  const [start,,detour,,failure,practice,promote,resume,transfer,report] = history;
+  assert.deepEqual(start.metrics.sites, route.stations.map(st=>st.id));
+  assert.equal(detour.metrics.distance_m,route.distance_m);
+  assert.equal(failure.metrics.incident_count,4);
+  assert.deepEqual(practice.metrics.probes.map(p=>[p.clearance_mm,p.successes,p.total]), [[0,0,4],[5,4,4]]);
+  assert.equal(practice.metrics.candidate_sha256,promote.metrics.candidate_sha256);
+  assert.equal(resume.metrics.injected,true);
+  assert.equal(resume.metrics.reconciled_op,promote.operation_id);
+  assert.equal(resume.metrics.confirmed_sha256,promote.receipt_sha256);
+  assert.deepEqual(transfer.metrics.transfers,transfers);
+  assert.deepEqual([summary.reconciled,summary.duplicates,summary.records,summary.status],[1,0,124,'partial']);
+  assert.equal(report.metrics.transfer_successes,summary.transfer_successes);
+  const layouts = new Set(failure.run_ids.map(id=>records[id].layout));
+  assert.equal(layouts.size,4);
+  for (const t of [promote.metrics,...transfers]) {
+    const failed = [];
+    let successes = 0, parent = 0, gains = 0, losses = 0;
+    for (let i=0;i<8;i++) {
+      const old = records[t.target+'-direct-'+i], fresh = records[t.target+'-challenge-'+i];
+      assert.equal(old.layout,fresh.layout);
+      assert.ok(!layouts.has(fresh.layout));
+      layouts.add(fresh.layout);
+      assert.equal(fresh.clearance_m,.005);
+      assert.equal(fresh.scope,t.scope);
+      successes += Number(fresh.success);
+      parent += Number(old.success);
+      gains += Number(!old.success && fresh.success);
+      losses += Number(old.success && !fresh.success);
+      if (!fresh.success || fresh.approach_contact || Math.abs(fresh.reach_mm)>2 ||
+          Math.abs(fresh.pregrasp_mm-5)>2) failed.push(fresh.run_id);
+    }
+    assert.deepEqual([t.successes,t.parent,t.gains,t.losses,t.total],[successes,parent,gains,losses,8]);
+    assert.deepEqual(t.failed_run_ids,failed);
+    assert.equal(t.action, !failed.length && gains && !losses ? 'eligible_in_simulation' : 'keep_parent');
+  }
+  assert.equal(layouts.size,60);
+  assert.deepEqual([summary.validation_successes,summary.validation_total],[8,8]);
+  assert.deepEqual([summary.eligible,summary.groups,summary.transfer_successes,summary.transfer_total],[4,6,45,48]);
+  assert.equal(transfers.reduce((sum,t)=>sum+t.successes,0),45);
+  assert.deepEqual(summary.failed_run_ids,transfers.flatMap(t=>t.failed_run_ids));
+  assert.equal(summary.failed_run_ids.length,3);
+});
+
+test('SDD-123 archived continuous world binds timestamps, occupancy, contact and four receipts', () => {
+  const raw=text('../evidence/sdd123/world.json');
+  const run=JSON.parse(raw);
+  const {schema,task_id,video_sha256,dt,samples,duration,events,stations,scans,legs,results,touch}=run;
+  assert.equal(schema,'edge.xle.continuous.v1');
+  assert.equal(dt,.1);
+  assert.equal(Math.round(duration*1000),100*(samples.length-1));
+  assert.equal(video_sha256,'8f99a8554773c2f31e56d4dc98eed6be7cafb14c52314b7f4c8bc6be75903faf');
+  let distance=0;
+  for(const [i,row] of samples.entries()){
+    assert.ok(row.length===8&&row.every(Number.isFinite));
+    const [x,y,speed,,mask]=row;
+    assert.equal(route.grid[Math.round(y)][Math.round(x)],'.');
+    assert.notDeepEqual([Math.round(x),Math.round(y)],run.blocked);
+    assert.ok(speed>=0&&Number.isInteger(mask)&&mask>=0&&mask<=3);
+    if(i){
+      const jump=Math.hypot(x-samples[i-1][0],y-samples[i-1][1])*route.res;
+      assert.ok(jump<.15,'Discontinuous position at '+i);
+      distance+=jump;
+    }
+  }
+  assert.ok(Math.abs(distance-run.distance_m)<.1);
+  assert.equal(events[0].t,0);
+  assert.equal(events.at(-1).id,'report');
+  assert.equal(new Set(events.map(e=>e.id)).size,events.length);
+  for(const [i,e] of events.entries()){
+    assert.equal(e.task_id,task_id);
+    assert.ok(e.operation_id);
+    assert.ok(e.t>=0&&e.t<=duration&&(!i||e.t>events[i-1].t));
+    assert.equal(e.parent_event_id,i?events[i-1].operation_id:task_id);
+    assert.ok(['passed','failed','recovered','blocked','active'].includes(e.status));
+  }
+  for(const id of ['detour','touch','repair','resume'])assert.ok(events.some(e=>e.id===id));
+  assert.ok(touch.ns/1e9<=events.find(e=>e.id==='touch').t);
+  assert.ok(touch.gap_mm<0&&touch.contacts.some(k=>['fixed','moving'].includes(k)));
+  assert.equal(stations.length,4);
+  assert.ok(scans.length>4);
+  for(const s of scans){
+    assert.equal(s.rays.length,72);
+    assert.ok(s.rays.every(r=>r===null||(Number.isFinite(r)&&r>=0&&r<=2.4)));
+    const [x,y]=samples[Math.round(s.t/dt)];
+    assert.ok(Math.hypot(s.xy[0]-x,s.xy[1]-y)<.001);
+  }
+  const operations=[];
+  for(const [i,station] of stations.entries()){
+    assert.deepEqual(station.xy,route.stations[i].xy);
+    const [x,y]=samples[Math.round(legs[i].t/dt)];
+    assert.ok(Math.hypot(station.xy[0]-x,station.xy[1]-y)*route.res<.02);
+    const r=results[i];
+    assert.equal(r.operations.length,7);
+    assert.deepEqual([...new Set(r.effects.map(e=>e.operation_id))],r.operations);
+    assert.equal(r.success,station.status==='passed');
+    assert.equal(r.position_error_mm,station.error_mm);
+    if(r.success){
+      const lift=r.effects.find(e=>e.stage==='lift');
+      const lifted=samples[Math.round(lift.ns/1e9/dt)];
+      assert.ok(lifted[3]>35&&lifted[4]===3);
+      assert.ok(r.position_error_mm<=14&&r.angle_error_deg<=10&&r.lifted&&r.placed);
+    }
+    operations.push(...r.operations);
+  }
+  assert.equal(new Set(operations).size,operations.length);
+  assert.equal(run.status,stations.every(s=>s.status==='passed')?'passed':'partial');
+});
+
+test('offline inspection exposes all ten receipts, the failed pickup and the partial outcome', () => {
+  function run(file,arg) {
+    return spawnSync(process.execPath,[file,arg],{cwd:new URL('../site-src/',root),encoding:'utf8'});
+  }
+  for (const stage of mission.stages) {
+    const res=run('inspect.cjs',stage.id);
+    assert.equal(res.status,0,res.stderr);
+    for (const part of [mission.order,stage.title,stage.status,stage.operation_id,stage.receipt_sha256]) {
+      assert.ok(res.stdout.includes(part),stage.id);
+    }
+    if (stage.id === 'failure') assert.match(res.stdout,/grip_lost[\s\S]+Pregrasp -19\.46 mm/);
+    if (stage.id === 'report') for (const id of mission.summary.failed_run_ids) assert.ok(res.stdout.includes(id));
+  }
+  for (const invalid of ['0','217','-2','1.5','a','04']) assert.equal(run('inspect.cjs',invalid).status,2);
+  const chart=run('chart.cjs','--check');
+  assert.equal(chart.status,0,chart.stderr);
+});
+
+test('SDD-119 archive retains outcomes and capture counts for all 216 XLeRobot trial pairs', () => {
+  const csv=text('../evidence/sdd119/xlerobot.csv');
+  assert.equal(createHash('sha256').update(csv).digest('hex'),'d811794dd6616fc886599e97a0a874e84dcbf64ddee127a265794dae987dc8bf');
+  const [head,...runs]=csv.trim().split('\n');
+  assert.equal(runs.length,432);
+  let dx, images=0;
+  for(const [i,line] of runs.entries()){
+    const fields=line.split(',');
+    assert.equal(fields.length,head.split(',').length);
+    const [n,pose,x,out,dock,grip,lift,align,placed,passed,reason,error,angle,receipts,ms,frames]=fields;
+    assert.equal(+n,1+Math.floor(i/2));
+    const low=i%2===0;
+    assert.equal(pose,low?'low':'high');
+    if(low)dx=+x;
+    assert.equal(+x,dx);
+    assert.ok(Math.abs(dx)<.002 && +out<20 && +dock<20);
+    assert.equal(+receipts,7);
+    assert.equal(+ms,18800);
+    assert.equal(reason,low?'grip_lost':'verified');
+    assert.equal(+placed,Number(!low));
+    assert.equal(+passed,Number(!low));
+    if(!low)assert.ok(+grip===2 && +lift>35 && +align>35 && +error<1.2 && +angle<1);
+    assert.equal(+frames,[4,5,18,216].includes(+n)?189:0);
+    images+=+frames;
+  }
+  assert.equal(images,1512);
+});
