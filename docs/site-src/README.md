@@ -59,3 +59,8 @@ node --test tests/site_contract.mjs
 - 使用 Playwright 运行 `node tests/site_home.cjs` 与 `node tests/site_browser.cjs --full-mission --all-windows`。前者检查首页、无 WebGL 降级与分享，后者检查连续仿真的事件、影像、遥测与原件下载，并覆盖十阶段编排自动续播、三机位、局部地图、216 条档案和故障重试。部署后可分别加 `--live` 核对 GitHub Pages。
 
 工程 Wiki 导出器会在空目录引导创建页面，刷新时保留已有 Home、侧栏、页脚和独立研究页。先导出到暂存目录并检查差异，避免用历史工程稿覆盖人工维护的页面。撤销展示改动时用 Git 回退对应 PR，随后对线上链接和冻结数据再做复核。
+
+
+## 门控运输与接触实验
+
+[SDD-130](../specs/SDD-130-field-interactions.md) 使用 [lab.html](../site/lab.html) 展示一条变速运输剪辑与两条定点接触试验。以 `node docs/site-src/lab.cjs <已审核的派生视频目录>` 同步相对采样、视频、缩略图与摘要。该目录含 `route.json`、`samples.json` 及三个同名 MP4/WebP 对。重建不依赖网页访问任何后端。保留原运输回放的链接、时间轴与单独证据。详见[复验说明](../testing/sdd130-field-interactions.md)。

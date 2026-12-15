@@ -23,7 +23,8 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">▶ XLeRobot 点云回放</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html">▶ 开门与运输实验</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">XLeRobot 点云回放</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse">跳到第二单</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/#learning">查看跨站复核</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>

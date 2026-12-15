@@ -1,0 +1,60 @@
+{
+  "schema": "edge.field.public.v1",
+  "duration": 1388.4,
+  "distance": 505.23167,
+  "drive": "6a8f805243f05ad91e19b6b1b925111682e719f9c4d603cb31e7857ca9d9a70a",
+  "world": "f295f94f3d01d4f2fc14ddcc1603cad4a0fb6c081900c9c4a33b5971228e466a",
+  "clips": {
+    "route": {
+      "fps": 24,
+      "frames": 684,
+      "mp4": "78f7d12644e165f0f2822c6b801ac33765c1794ddd288cf689c3e3cd8026f50f",
+      "webp": "205c6f605c49de692c114d11320086f1ab2616ee0761bf0d3d0d47e92feffa63"
+    },
+    "door": {
+      "fps": 20,
+      "frames": 140,
+      "mp4": "96d606b698a70dca4d73f645232bd5f334b270367ef2cf1ee4d2489ba69e44be",
+      "webp": "485f8247f73d3594c3d6512c7b3488371ae1b2e98f54c6cbe02b657bc3700b1a",
+      "model": "5043a10fb88ddfa73952781be4301fbbc5aa4de3b5b841653cd2a10894b6cc28",
+      "peak_n": 2.144592,
+      "steps": 3500,
+      "contact_steps": 362,
+      "events": {
+        "touch_s": 1.614,
+        "pressed_s": 1.814,
+        "retracted_s": 4,
+        "opened_s": 6.418
+      },
+      "box_delta_mm": [
+        0,
+        0,
+        -0.6034
+      ],
+      "unrelated_doors_closed": true,
+      "mujoco": "3.17.0"
+    },
+    "bench": {
+      "fps": 20,
+      "frames": 100,
+      "mp4": "953a6dc405a2f3d3d10c38e182449690df59ebb75a440252236572c4b072cff9",
+      "webp": "a10632bc788e903affefc03c6aee8b24e65ee8091562724004c8009afac9e775",
+      "model": "252568cc860548c54eab81f54b9f44544f6e696a99ea5a68aefe1eff507be50b",
+      "peak_n": 0.447613,
+      "steps": 2500,
+      "contact_steps": 431,
+      "events": {
+        "touch_s": 1.286,
+        "stable_s": 3.428
+      },
+      "box_delta_mm": [
+        90.4281,
+        0.1704,
+        -0.6034
+      ],
+      "unrelated_doors_closed": true,
+      "mujoco": "3.17.0"
+    }
+  },
+  "sha256": "ab2e88fc87eb4e17e42c9f653184df370d8626a42788ac81a7544fcbe2969496"
+}
