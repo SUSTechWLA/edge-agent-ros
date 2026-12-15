@@ -1,4 +1,4 @@
-// SDD-131. Offline contract for the one approved dispatch and its two simultaneous views.
+// SDD-131, SDD-137. Offline contract for the one approved dispatch and its two simultaneous views.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
@@ -74,8 +74,23 @@ test('route, four interlocks and load changes use original physical times',()=>{
   }
 });
 
+test('six delivery links remain attached to the independent office record',()=>{
+  const home=read('../index.html').toString();
+  const mission=home.match(/<section\b[^>]*\bid=["']mission["'][^>]*>([\s\S]*?)<\/section>/i)?.[1];
+  assert.ok(mission,'Missing office delivery section');
+  const flow=mission.match(/<div\b[^>]*\bclass=["'][^"']*\bflow\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
+  assert.ok(flow,'Missing delivery chapter links');
+  assert.deepEqual([...flow.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)].map(m=>m[1]),
+    ['pickup','exit','detour','entry','handoff','return'].map(id=>'player/index.html#'+id));
+  const office=read('index.html').toString();
+  assert.match(office,/<a\b[^>]*\bhref=["']\.\.\/harness\.html["']/i);
+  assert.doesNotMatch(office,/harness-data\.js/);
+  assert.doesNotMatch(read('../harness.html').toString(),/office-data\.js|media\/office\.mp4/);
+});
+
 test('the site does not request retired dependencies',()=>{
-  for(const name of ['index.html','office.js','../index.html','../site.js','../patrol.html','../lab.html']){
+  for(const name of ['index.html','office.js','../index.html','../site.js','../patrol.html','../lab.html',
+                     '../harness.html','../harness.js','../harness-data.js']){
     const code=read(name).toString();
     assert.doesNotMatch(code,/perception-v2|survey-126|#mission-|continuous\.mp4|run-\d+\.mp4|field\.js|overview\.js/);
   }

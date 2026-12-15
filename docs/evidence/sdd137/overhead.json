@@ -1,0 +1,16 @@
+{
+  "width": 2580,
+  "height": 1440,
+  "pixels_per_meter": 30,
+  "geoms": 625,
+  "hidden_robot_geoms": 45,
+  "bytes": 237556,
+  "sha256": "c1306130d3e3bd190c3418b24367f4ba4ba7eeb10f2e12f422ae8f76eb3d61e4",
+  "projection_errors_px": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}

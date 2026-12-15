@@ -17,16 +17,28 @@
 <header><nav><a class="brand" href="../"><img src="../favicon.svg" width="28" height="28" alt="">Edge Agent <b>ROS</b></a>
 <span class="kind">XLeRobot &nbsp; / &nbsp; MuJoCo 仿真</span>
 <a class="report" href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd131-office-delivery.md">实验记录 ↗</a>
-<a href="../explore/index.html">三维地图</a><a href="../">← 首页</a></nav></header>
+<a class="atlas" href="../explore/index.html">三维地图</a>
+<a class="harness" href="../harness.html">试改局部观测 <span aria-hidden="true">↗</span></a></nav></header>
 <main>
 <div id="retired" hidden>旧工位演示已下线。这里从新工单的东楼取件开始播放。</div>
 <section class="title">
-<div><div class="eyebrow">A5-031　/　跨楼配送　·　仿真回放</div>
+<div><div class="eyebrow">A5-031　/　固定工单　·　仿真回放</div>
 <h1>把会议资料送到西楼</h1></div>
-<p>在东楼前台取件，经室外道路送至西楼行政值班岗。遇到封路先停车再绕行，确认收件人后交接，空载返回东楼。</p>
+<div class="topics" id="topics" role="group" aria-label="选择要查验的决策" hidden>
+<button id="road" aria-pressed="true">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-8a3 3 0 0 1 3-3h12m-4-4 4 4-4 4M4 15h9m4-1 4 4m-4 0 4-4"/></svg>封路改道</button>
+<button id="door" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4h16v16M2 20h5m10 0h5m-12-7H2m3-3-3 3 3 3m9-3h8m-3-3 3 3-3 3"/></svg>过门条件</button>
+<button id="receipt" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6m-6 5 2 2 4-4"/></svg>核验签收</button>
+</div>
 </section>
 <noscript>请启用 JavaScript 使用同步回放，或<a href="media/office.mp4">观看原始双视角视频</a>。</noscript>
 <div id="failure" role="alert" hidden></div>
+<section id="inspection" aria-labelledby="question" hidden>
+<div><h2 id="question"></h2><p id="why"></p></div>
+<div id="moments" role="group" aria-label="点击证据跳至对应画面"></div>
+</section>
 <section id="deck" aria-label="配送过程" aria-busy="true">
 <div class="scene">
 <video id="film" muted playsinline preload="auto" aria-hidden="true"></video>
@@ -37,7 +49,7 @@
 </div>
 <div class="map">
 <canvas id="map" aria-label="同场景俯视地图，青色为已行驶轨迹，虚线为去程路段计划，橙色为封闭区"></canvas>
-<span class="tag">路线图</span><button id="scale" aria-pressed="false">全程</button>
+<span class="tag">路线图</span><button id="prior" class="tag" aria-pressed="false" hidden>叠加原计划</button><button id="scale" aria-pressed="false">全程</button>
 <div class="key"><i></i>已走 <i></i>去程计划 <i></i>封路</div>
 </div>
 <button id="swap" aria-label="交换车载和随行画面" title="交换主副视角">
@@ -49,7 +61,8 @@
 <div><dt>载荷 g</dt><dd id="load">—</dd></div>
 <div><dt>门净宽 m</dt><dd id="gap">—</dd></div></dl>
 <div class="story"><div class="cue"><b id="step">同步中</b><span id="status"></span></div>
-<p id="detail"></p></div>
+<p id="detail"></p>
+<button id="pin" aria-controls="comparison" aria-expanded="false" disabled>固定此帧对比</button></div>
 <div class="controls">
 <button id="play" disabled>▶ 播放</button><button id="back" aria-label="上一帧">‹</button><button id="next" aria-label="下一帧">›</button>
 <div class="time"><output id="clock">--:--.-</output> <span id="total"></span></div>
@@ -57,8 +70,26 @@
 <select id="rate" aria-label="回放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select>
 </div>
 </section>
+<section id="comparison" aria-label="对比随行画面与车体读数" hidden>
+<div class="snap"><canvas id="before" width="480" height="270" aria-label="基准帧的随行画面"></canvas>
+<button id="restore" title="返回基准帧">回看 <span id="baseline"></span> ↶</button></div>
+<div class="snap"><canvas id="after" width="480" height="270" aria-label="当前帧的随行画面"></canvas>
+<span class="tag">当前 <span id="now"></span></span></div>
+<div class="difference">
+<div class="compareTitle"><h2>两帧对比</h2><button id="advance">下一事件 →</button><button id="clear">结束对比</button></div>
+<p id="elapsed"></p>
+<table><thead><tr><th scope="col">读数</th><th scope="col">基准</th><th scope="col">当前</th><th scope="col">变化</th></tr></thead>
+<tbody id="measures"></tbody></table>
+</div>
+</section>
 <nav id="stages" aria-label="关键时刻"></nav>
-<section class="notes"><p><strong>如何读这条记录</strong>　时钟显示仿真时间。视频按路段变速采样，门前加密。点副画面交换视角，点时间节点跳转。门净宽仅在开关门期间显示。</p>
-<p><strong>实验边界</strong>　外场来自自采 LAS 重建，室内装修与电动门为补建。装卸和签收由事件模拟，机器人承担运输与按门。画面为同场景仿真渲染。</p>
+<section class="notes">
+<details><summary>查看工单与判断依据</summary>
+<blockquote id="order"></blockquote>
+<p>封路时要先停稳，驻留期间车速须保持在 0.03 m/s 以内。交接同时要求包号、收件岗位和确认回执相符，卸件后还需核对空载状态。</p>
+<p>本次固定工单采用场景定位，外场来自自采 LAS，室内与电动门为补建。道路管制、人工装卸和签收由测试输入模拟。记录不能证明机器人能自主识别封路或收件人。</p>
+<p>另两次试验分别输入错误岗位和缺失确认，两次都保留了 650 克资料。当前视频只展示正常交付。</p>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/evidence/sdd131/drive.json">核对门控和拒收记录 ↗</a></details>
+<p>时间为仿真时钟，视频按路段变速采样。选择证据可跳到对应画面，点击副画面交换视角。门净宽仅在门控期间有记录。</p>
 <a href="../lab.html#door">单独查看按门接触力 ↗</a></section>
 </main></body></html>

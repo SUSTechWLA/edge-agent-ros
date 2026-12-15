@@ -3,7 +3,7 @@
 import * as T from 'three';
 import model from './xlerobot.json';
 
-function decode(mesh) {
+export function decode(mesh) {
   const bytes=Uint8Array.from(atob(mesh.data),c=>c.charCodeAt(0));
   const data=new DataView(bytes.buffer);
   const position=new Float32Array(mesh.count*3);

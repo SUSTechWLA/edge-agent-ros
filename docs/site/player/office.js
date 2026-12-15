@@ -11,7 +11,7 @@ let failed = false;
 function fail(text) {
   failed = true;
   film.pause();
-  deck.hidden = $('stages').hidden = true;
+  for (const id of ['deck','stages','topics','inspection','comparison']) $(id).hidden=true;
   $('failure').textContent = text + ' 请刷新页面重试。';
   $('failure').hidden = false;
 }
@@ -19,10 +19,17 @@ function fail(text) {
 function replay(run) {
   if (!run || run.schema !== 'edge.office.delivery.v1') return fail('缺少配送记录。');
   const {samples:rows, fps, events} = run;
+  if (!Array.isArray(rows) || !rows.length || !Array.isArray(events) ||
+      rows.some((r,i)=>!Array.isArray(r)||r.length!==7||!r.every(Number.isFinite)||(i>0 && r[0]<=rows[i-1][0])) ||
+      events.some((e,j)=>!Number.isInteger(e.at)||!rows[e.at]||(j>0 && e.at<=events[j-1].at))) {
+    return fail('无法核对工单的事件与采样时刻。');
+  }
   const at = (kind,n=0) => events.filter(e=>e.kind===kind)[n].at;
   const load = at('load'), verify = at('recipient_verified'), unload = at('unload');
   const closed = at('closure'), stopped = at('stopped'), detour = at('replanned');
   const arrival = at('handoff_complete'), finish = at('finish');
+  if (finish!==rows.length-1 || ![0,1,2,3].every(j=>['door_start','door_opened','door_crossing']
+        .every(name=>rows[at(name,j)][6]>=0))) return fail('工单的开度证据不完整。');
   const stages = [
     ['pickup','东楼取件',load], ['exit','按门出楼',at('door_start')],
     ['detour','封路改道',closed], ['entry','进入西楼',at('door_start',1)],
@@ -65,7 +72,8 @@ function replay(run) {
     }
     deck.setAttribute('aria-busy','true');
     $('sync').hidden=false;
-    $('play').disabled=true;
+    $('play').disabled=$('pin').disabled=true;
+    if(anchor!==null)$('comparison').setAttribute('aria-busy','true');
     slider.value = pending;
     if(film.readyState>=1) film.currentTime=(pending+.25)/fps;
   }
@@ -118,6 +126,129 @@ function replay(run) {
     }
   }
 
+  // These are questions about this recorded job. A click can only seek the decoder.
+  // Compare in simulation time, not the non-uniform timeline of the encoded movie.
+  const stamp = i => rows[i][0];
+  const span = (a,b) => (stamp(b)-stamp(a)).toFixed(1);
+  const speed = i => Math.abs(rows[i][4]);
+  const grams = i => i>=load && i<unload ? run.cargo_g : 0;
+  const separation = i => rows[i][6]<0 ? null : rows[i][6];
+  const doorway = ['东楼出口','西楼入口','西楼出口','东楼入口'];
+  const trigger = [closed,at('door_start'),verify];
+  const cases = ['road','door','receipt'];
+  let review = '', selected = [], original = false, anchor = null;
+  $('order').textContent = run.task;
+  function evidence(i) {
+    const gate = doorway.findIndex((_,j) => i>=at('door_start',j) && i<=at('door_closed',j));
+    const key = gate>=0 ? 'door'+gate : i>=verify && i<at('door_start',2) ? 'receipt' : 'road';
+    if (review!==key) {
+      review=key;
+      let question, why;
+      if (gate>=0) {
+        const start=at('door_start',gate), open=at('door_opened',gate), through=at('door_crossing',gate);
+        question=doorway[gate]+' · 什么时候能过门？';
+        why='先驻车按门，等开度确认后再通过。从启动门控到开度确认用了 '+span(start,open)+' 秒。';
+        selected=[[start,'启动门控',separation(start).toFixed(2)+' m'],
+          [open,'开度确认',separation(open).toFixed(2)+' m'],
+          [through,'通过门区',speed(through).toFixed(2)+' m/s']];
+      } else if (key==='receipt') {
+        question='收件人确认，资料就算交付了吗？';
+        why='核对包号、岗位和接收确认后，资料仍在车上。'+span(verify,unload)+' 秒后卸件，空托盘再等 '+span(unload,arrival)+' 秒完成交接。';
+        selected=[[verify,'确认收件',grams(verify)+' g'],[unload,'模拟卸件',grams(unload)+' g'],
+          [arrival,'交接完成',grams(arrival)+' g']];
+      } else {
+        question='接到封路通知，何时才改道？';
+        why='制停用了 '+span(closed,stopped)+' 秒，前行 '+(rows[stopped][5]-rows[closed][5]).toFixed(2)+' 米。驻留 '+span(stopped,detour)+' 秒，车速保持在 0.03 m/s 以内才重算。';
+        selected=[[closed,'封路通知'],[stopped,'进入驻留'],[detour,'重算路线']]
+          .map(([n,label])=>[n,label,speed(n).toFixed(3)+' m/s']);
+      }
+      $('question').textContent=question;
+      $('why').textContent=why;
+      cases.forEach(id=>$(id).setAttribute('aria-pressed',String(key.startsWith(id))));
+      $('moments').replaceChildren(...selected.map(([n,name,value])=>{
+        const b=document.createElement('button');
+        const t=document.createElement('small'), metric=document.createElement('strong');
+        t.textContent=clock(n);
+        metric.textContent=value;
+        b.dataset.frame=n;
+        b.append(t,name,metric);
+        b.title='跳至 '+clock(n)+' · '+name;
+        b.onclick=()=>jump(n,'frame-'+n);
+        return b;
+      }));
+      $('inspection').hidden=$('topics').hidden=false;
+    }
+    selected.forEach(([n],j)=>{
+      const b=$('moments').children[j];
+      if ((b.getAttribute('aria-current')==='true')!==(i===n)) b.setAttribute('aria-current',String(i===n));
+    });
+  }
+  cases.forEach((id,i)=>$(id).onclick=()=>jump(trigger[i],['detour','exit','handoff'][i]));
+  $('prior').onclick=()=>{
+    original=!original;
+    $('prior').textContent=original?'隐藏原计划':'叠加原计划';
+    $('prior').setAttribute('aria-pressed',String(original));
+    chart();
+  };
+
+  const measures=[
+    ['里程 m',i=>rows[i][5],2],['车速 m/s',speed,3],['载荷 g',grams,0],['门净宽 m',separation,2]
+  ].map(([name,read,digits])=>{
+    const row=document.createElement('tr');
+    const label=document.createElement('th');
+    label.scope='row';label.textContent=name;
+    row.append(label);
+    const cells=Array.from({length:3},()=>row.insertCell());
+    $('measures').append(row);
+    return {read,digits,cells};
+  });
+  function still(id) {
+    // Both previews always use the left (follow) half of the last decoded pair.
+    $(id).getContext('2d').drawImage(pair,0,0,960,540,0,0,480,270);
+  }
+  function compare() {
+    if(anchor===null)return;
+    still('after');
+    $('comparison').setAttribute('aria-busy','false');
+    $('now').textContent=clock(frame);
+    const next=events.find(e=>e.at>frame);
+    $('advance').disabled=!next;
+    $('advance').title=next?'跳至 '+clock(next.at):'已到最后一帧';
+    $('elapsed').textContent=anchor===frame ? '已固定。点另一个时刻，或拖动进度条。' :
+      '当前画面比基准'+(frame>anchor?'晚 ':'早 ')+span(Math.min(frame,anchor),Math.max(frame,anchor))+' 秒';
+    for(const {read,digits,cells} of measures) {
+      const a=read(anchor), b=read(frame);
+      const diff=a===null||b===null ? null : +(b-a).toFixed(digits);
+      cells[0].textContent=a===null?'—':a.toFixed(digits);
+      cells[1].textContent=b===null?'—':b.toFixed(digits);
+      cells[2].textContent=diff===null?'—':(diff>0?'+':'')+diff.toFixed(digits);
+    }
+  }
+  $('pin').onclick=()=>{
+    if(frame<0 || pending!==null || failed)return;
+    film.pause();
+    anchor=frame;
+    $('comparison').hidden=false;
+    $('baseline').textContent=clock(frame);
+    $('pin').setAttribute('aria-expanded','true');
+    $('pin').textContent='更新基准帧';
+    still('before');
+    compare();
+    $('comparison').scrollIntoView({block:'nearest'});
+  };
+  $('restore').onclick=()=>jump(anchor,'frame-'+anchor);
+  $('advance').onclick=()=>{
+    const next=events.find(e=>e.at>(pending ?? frame));
+    if(next)jump(next.at,'frame-'+next.at);
+  };
+  $('clear').onclick=()=>{
+    anchor=null;
+    $('comparison').hidden=true;
+    $('pin').setAttribute('aria-expanded','false');
+    $('pin').textContent='固定此帧对比';
+    $('pin').focus({preventScroll:true});
+  };
+
   function chart() {
     if (frame<0 || !plan.naturalWidth || failed) return;
     const canvas=$('map'), c=canvas.getContext('2d');
@@ -152,6 +283,9 @@ function replay(run) {
       c.strokeStyle=color;c.lineWidth=dashed?1.8:2.6;c.stroke();
       c.setLineDash([]);
     }
+    const available=frame>=detour && frame<at('observe',1);
+    $('prior').hidden=!available;
+    if(available && original)line(run.original,'#ff9e80',true);
     if(frame<at('observe',1))line(frame<detour?run.original:run.detour,'#fff',true);
     const track=rows.slice(0,frame+1).map(r=>[r[1],r[2]]);
     if(frame>arrival) {
@@ -180,7 +314,7 @@ function replay(run) {
     if(i===finish)return ['已返岗','资料已交接，机器人空载停在东楼前台。'];
     for(let j=0;j<4;j++) {
       if(i<at('door_start',j)||i>=at('door_closed',j))continue;
-      const name=['东楼出口','西楼入口','西楼出口','东楼入口'][j];
+      const name=doorway[j];
       if(i<at('door_opened',j))return [name,'停稳后按下触板，撤回手臂，等待双扇门打开。'];
       if(i<at('door_clear',j))return [name,'开度已确认，机器人通过门区。'];
       return [name,'车尾已经通过，门扇可以关闭。'];
@@ -209,20 +343,21 @@ function replay(run) {
     $('sync').hidden=true;
     deck.setAttribute('aria-busy','false');
     deck.dataset.frame=i;
-    $('play').disabled=false;
+    $('play').disabled=$('pin').disabled=false;
     if(film.paused)$('play').textContent=i===finish?'↺ 回首帧':'▶ 播放';
     slider.value=i;
     slider.setAttribute('aria-valuetext',clock(i));
     $('clock').textContent=clock(i);
     $('miles').textContent=mileage.toFixed(2);
     $('speed').textContent=Math.abs(speed).toFixed(2);
-    $('load').textContent=i>=load&&i<unload?run.cargo_g:0;
+    $('load').textContent=grams(i);
     $('gap').textContent=gap<0?'—':gap.toFixed(2);
     let stage=0;
     while(stage+1<stages.length && i>=stages[stage+1][2])stage++;
     $('step').textContent=stages[stage][1];
     chapters.forEach((b,j)=>b.setAttribute('aria-current',String(j===stage)));
     [$('status').textContent,$('detail').textContent]=summary(i);
+    evidence(i);compare();
   }
   film.onerror=()=>fail('本次工单的视频加载失败。');
   film.onloadedmetadata=()=>{

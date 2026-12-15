@@ -138,3 +138,7 @@ export async function loadExplore(onProgress=()=>{}){
     Object.keys(nav.floors).length===78);
   return {root,nav,manifest};
 }
+
+
+// Reuse the same integrity checks for the independent SDD-137 observer.
+export {VERSION,fetchBytes,decompress,models};
