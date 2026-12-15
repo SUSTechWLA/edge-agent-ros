@@ -379,7 +379,7 @@ class TestSelection(unittest.TestCase):
                      "docs/site/player/office.js", "docs/evidence/sdd126/mission.json",
                      "docs/evidence/sdd124/cloud.bin","docs/evidence/sdd124/cloud.json",
                      "docs/site/player/office-data.js","docs/site/player/office.css",
-                     "tests/site_home.cjs","tests/site_patrol.cjs","tests/site_lab.cjs","tests/site_office.cjs",
+                     "tests/site_home.cjs","tests/site_patrol.cjs","tests/site_lab.cjs","tests/site_lab_review.cjs","tests/site_office.cjs",
                      "docs/site-src/player/rover.js","docs/site/player/media/office-map.webp",
                      "tests/test_sdd122_mission.py","docs/evidence/sdd131/drive.json",
                      "tests/site_contract.mjs","tests/site_office_contract.mjs","docs/site-src/inspect.cjs",

@@ -49,9 +49,13 @@ node docs/site-src/inspect.cjs failure
 
 把命令末尾换成 `detour`、`practice` 或 `report`，分别查看封路改道、隔离练习和最终报告。路线来自实扫栅格计算，抓放使用 XLeRobot 仿真记录，任务中断为测试注入。
 
+候选在 48 个布局中通过 45 个。按整组准入规则选版，同批通过 32 个。两项成绩来自同一批仿真记录。
+
 [核对实验方法](docs/research.md) · [查看工单与证据](docs/evidence/sdd122/mission.json)
 
 </details>
+
+[持续进化实证](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evolution) · [跨代得失](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Continual-Learning) · [配对数据与复算程序](https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Evolution.zip)
 
 想自己跑一次任务？[启动 ROS 2 仿真](docs/handbook.md#快速运行)，然后试试输入「去庭院巡检」。
 

@@ -44,7 +44,9 @@ node docs/site-src/inspect.cjs failure
 
 The first attempt returned all seven action receipts. The gripper made contact too early and closed without holding the part. After four consecutive failures the agent tried a different approach height. All eight independent validation layouts passed.
 
-Run the same command with `report` to see where the adjustment failed. Each row below shows eight candidate trials for one station and object type. Orange marks a failed trial. The two affected groups retained the prior policy.
+Run the same command with `report` to see where the adjustment failed. Each row below shows eight candidate trials for one station and object type. Orange marks a failed trial. The two affected groups retained the prior policy. The candidate passed 45 of 48 layouts. Applying the group decisions to the same trials gave 32 of 48. These are two scores on one dataset.
+
+[Continual improvement and rollback](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evolution) · [Download paired outcomes and verification scripts](https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Evolution.zip)
 
 ![XLeRobot candidate trials by station and object type](assets/showcase/mission.svg)
 

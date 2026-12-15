@@ -13,6 +13,8 @@
 
 [XLeRobot 任务证据、复核方法与引用方式 →](research.md)
 
+[持续进化与技能撤回](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evolution) · [跨代能力得失](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Continual-Learning) · [实验补表与复算程序](https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Evolution.zip)
+
 ### 动作回执齐全，为什么还是失抓？
 
 [早期广场抓取记录](evidence/sdd122/mission.json)中，七个操作都有回执。夹爪在闭合前已接触工件，闭合时两指均未握住。连续四次失抓后，系统在隔离条件下调整接近高度。
