@@ -1,6 +1,8 @@
 # SDD-120 · XLeRobot 逐窗回放
 
-[打开第 009 窗](https://sustechwla.github.io/edge-agent-ros/player/index.html#window-9) · [高低位对照](https://sustechwla.github.io/edge-agent-ros/player/index.html#xl-004-low) · [SO-101 归档](https://sustechwla.github.io/edge-agent-ros/player/index.html#so-9)
+> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
+
+[高低位对照数据](../evidence/sdd119/xlerobot.csv)
 
 默认时间轴展示 [SDD-119](sdd119-simulation-replay.md) 中 XLeRobot 的 216 次高位接近试验。每次从相应工件偏移独立初始化，使用几何逆解和右臂，左臂待机。单次物理时间 18.8 秒。图表展示每次落位偏差。第 163 和 209 窗并列最大，可重复点击“落位偏差最大”依次查看。
 

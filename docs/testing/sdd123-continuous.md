@@ -1,6 +1,8 @@
 # SDD-123 · XLeRobot 单世界四站巡检
 
-[连续回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#continuous) · [验收规格](../specs/SDD-123-xlerobot-continuous.md) · [任务记录](../evidence/sdd123/world.json) · [原样重试对照](../evidence/sdd123/repeat-control.json)
+> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
+
+[验收规格](../specs/SDD-123-xlerobot-continuous.md) · [任务记录](../evidence/sdd123/world.json) · [原样重试对照](../evidence/sdd123/repeat-control.json)
 
 2026-12-14，工单 `xle-1adba510dda91c24`。**四站完成，过程发生一次提前接触。** 北路口出发，自采 LAS 地图中发现计划通道被占用，绕行到达广场。在保持工件状态的情况下撤回右臂、调整高度，完成第一站。林荫道操作结束后退出仿真进程，恢复原状态，前往庭院，再回北路口处理最后一个工件。
 
@@ -41,8 +43,8 @@
 
 ## 公开复核与回退
 
-[轨迹播放器](../site-src/player/continuous.js) · [路线与观测绘制](../site-src/player/world-map.js) · [静态资源核验](../../tests/site_contract.mjs) · [浏览器验收](../../tests/site_browser.cjs) · [下载视频](../site/player/media/continuous.mp4)
+[轨迹播放器](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/docs/site-src/player/continuous.js) · [路线与观测绘制](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/docs/site-src/player/world-map.js) · [静态资源核验](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/tests/site_contract.mjs) · [浏览器验收](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/tests/site_browser.cjs)
 
 打开「全程仿真」，可拖动时间、按事件跳转、查看测距采样时刻和抓放回执、复制时间链接或导出原始记录。公开文件保留脱敏网格、操作身份、测距和结果，未包含绝对地理坐标、原始模型、完整积分状态与本地运动账本。可复核投影与媒体的一致性，无法仅由导出记录重建物理世界。
 
-在仓库根目录执行 `node --test tests/site_contract.mjs`。配置 Playwright 后运行 `node tests/site_browser.cjs --full-mission --all-windows` 和 `node tests/site_home.cjs`。AC-4 覆盖旧入口、手机、桌面、进度拖动、媒体缺失、所有事件与下载。点「编排复盘」可直接回到 [SDD-122 分段实验](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)。若要撤回本次发布，整体回退站点和对应证据到 cbb04e6。
+在仓库根目录执行 `node --test tests/site_contract.mjs`。配置 Playwright 后运行 `node tests/site_browser.cjs --full-mission --all-windows` 和 `node tests/site_home.cjs`。AC-4 覆盖旧入口、手机、桌面、进度拖动、媒体缺失、所有事件与下载。点「编排复盘」可直接回到 [SDD-122 分段实验](sdd122-mission.md)。若要撤回本次发布，整体回退站点和对应证据到 cbb04e6。

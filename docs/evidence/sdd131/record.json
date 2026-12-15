@@ -1,0 +1,37 @@
+{
+  "schema": "edge.office.delivery.v1",
+  "simulator": "MuJoCo",
+  "source": "edc3fb8fcc2c7e1d8e42e1f3af33c9643df91fdd92ca79ec2acb0ea5042f9197",
+  "world": "f295f94f3d01d4f2fc14ddcc1603cad4a0fb6c081900c9c4a33b5971228e466a",
+  "drive": "920e593dfe3448620a9f83956bc4fa5a0556d1171011f952f39b708bb026a4a5",
+  "script": "ed42be25c6cab3762fca1def2fc10f735ae58ca6a2ebf3081fbf503947872966",
+  "assets": {
+    "office.mp4": "2f6961f45a8d753d2b91a4fdccfbe42666c9166fc2d7512f8747460dd6ccbb81",
+    "office-map.webp": "056f85d033807432f4f561d2bd60cdf3155490ae98bf8d031f9d4f503a0a7e66",
+    "follow.webp": "a45b8415bc0bd19f8e560bf9e2a3537324bbada547836c13b4287f8d1a68342c",
+    "head.webp": "b299299c4d1ebd02843379adb88311fe6073003f4b430a27282b1a26bb9340d7"
+  },
+  "samples": 2642,
+  "fps": 24,
+  "seconds": 1001.6,
+  "distance_m": 361.0916,
+  "projection": "827134b908113c70cb749ed222a7fa5bd189cfdd1bb0acdce4b917b03bf8c102",
+  "renderer": {
+    "sdd131_media.cjs": "61921f61fa05aa14f6fc264655547ac85efa3524b2e7c23884e45a9dae7d3ba4",
+    "sdd131_media.js": "352f6340a9d7658259df423babb041e40e4d5295cbd591d9f4332b8b33b8c5c4",
+    "sdd131_media_check.py": "f61bd0b45e105179a3e283c6cceb0e12ddf06b1d9c7aa74830a9233de1a18003"
+  },
+  "decoded": {
+    "schema": "edge.office.media.check.v1",
+    "clock_sha256": "55611de660878afae10ed695c0a741c3d6f91ac6669b3ade06f7e43d9780d3c7",
+    "patrol_sha256": "edc3fb8fcc2c7e1d8e42e1f3af33c9643df91fdd92ca79ec2acb0ea5042f9197",
+    "frames_per_stream": 2642,
+    "decoded_frames": 7926,
+    "loaded_frames": 1330,
+    "matched_events": 37,
+    "max_sample_gap_s": 0.5,
+    "composite_mae": 2.07286,
+    "max_frame_mae": 3.95004,
+    "max_poster_mae": 2.15385
+  }
+}

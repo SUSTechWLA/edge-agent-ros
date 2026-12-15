@@ -1,6 +1,8 @@
 # SDD-124 · 同一台 XLeRobot 的两张工单
 
-[跟随回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception) · [任务原始记录](../evidence/sdd124/mission.json) · [独立重演](../evidence/sdd124/audit.json) · [验收规格](../specs/SDD-124-xlerobot-perception.md)
+> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
+
+[任务原始记录](../evidence/sdd124/mission.json) · [独立重演](../evidence/sdd124/audit.json) · [验收规格](../specs/SDD-124-xlerobot-perception.md)
 
 **仿真中完成了四站交付和两站复查。相机安装失准时仍能出现失抓和误拒，当前不具备实机放行依据。** 主任务使用一台 XLeRobot、一份世界状态和一个仿真时钟。右臂操作，左臂待机。首次工单已有受限工具目录，物件与工装均有登记。未测试开放词汇抓取。
 
@@ -10,13 +12,13 @@
 
 | 仿真时刻 | 可以核对的事实 |
 | --- | --- |
-| [3.0 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-plan) | 实验前在本机对首单调用一次 Qwen2.5 1.5B，留存模型版本、工具目录、原始回复和调用耗时 620.697 ms。编排器只接受两种约定站序，逐项核对导航、停稳、取放与复验。时间轴上的读单停留供人阅读，不计入模型推理延迟。 |
-| [19.5 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-detour) | 两束以上测距落在计划通道内。保留已走轨迹，从当前位置重算，后续到站继续避开该处。封路为测试布置。 |
-| [41.4 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-touch) | 为检查恢复逻辑，首站按实验设计尝试低位接近。41.358 s 固定指提前接触，物理步中止并撤回。保留工件状态，重拍后按预设规则将间隙调整到 5 mm 再下降。该故障用于隔离仿真，不应在设备上主动复现。 |
-| [113.0 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-resume) | 交付两站后注入进程退出。校验状态、版本、操作账本再续办，前 14 段不重发。无中断的独立积分在断点与保存状态一致。 |
-| [181.0 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-skill) | 四次同序且已核验的工具回执生成复查流程。删除取放步骤，保存导航、停稳检查和复查。拍照会移动肩关节让出视野，仍需动作权限。 |
-| [184.5 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse) | 新工单要求去庭院复查圆柱件，再回北路口复查细件。限定语法、对象、地图、本体、标定和执行版本均匹配，第二单执行 6 个步骤，无新增模型调用和抓取。 |
-| [228.5 s](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-report) | 生成报告，保留 4 秒静态尾段。任务共 232.5 秒、63.5557 m、22 次工具调用、28 个抓放运动块和 6 次视觉复验。 |
+| 3.0 s | 实验前在本机对首单调用一次 Qwen2.5 1.5B，留存模型版本、工具目录、原始回复和调用耗时 620.697 ms。编排器只接受两种约定站序，逐项核对导航、停稳、取放与复验。时间轴上的读单停留供人阅读，不计入模型推理延迟。 |
+| 19.5 s | 两束以上测距落在计划通道内。保留已走轨迹，从当前位置重算，后续到站继续避开该处。封路为测试布置。 |
+| 41.4 s | 为检查恢复逻辑，首站按实验设计尝试低位接近。41.358 s 固定指提前接触，物理步中止并撤回。保留工件状态，重拍后按预设规则将间隙调整到 5 mm 再下降。该故障用于隔离仿真，不应在设备上主动复现。 |
+| 113.0 s | 交付两站后注入进程退出。校验状态、版本、操作账本再续办，前 14 段不重发。无中断的独立积分在断点与保存状态一致。 |
+| 181.0 s | 四次同序且已核验的工具回执生成复查流程。删除取放步骤，保存导航、停稳检查和复查。拍照会移动肩关节让出视野，仍需动作权限。 |
+| 184.5 s | 新工单要求去庭院复查圆柱件，再回北路口复查细件。限定语法、对象、地图、本体、标定和执行版本均匹配，第二单执行 6 个步骤，无新增模型调用和抓取。 |
+| 228.5 s | 生成报告，保留 4 秒静态尾段。任务共 232.5 秒、63.5557 m、22 次工具调用、28 个抓放运动块和 6 次视觉复验。 |
 
 这次复用展示了从已核验步骤提取受限技能。接近修复使用预设规则，没有在任务中训练网络权重。浏览器只回放记录，不会启动模型或控制机器人。
 

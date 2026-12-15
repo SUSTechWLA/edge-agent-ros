@@ -1,10 +1,9 @@
-// SDD-122–124. Run from the repository root with Playwright. Pass --live after deployment.
+// SDD-131. Run from the repository root with Playwright. Pass --live after deployment.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
-const {mission} = require('../docs/site-src/inspect.cjs');
 const live = process.argv.includes('--live');
 const base = 'https://sustechwla.github.io/edge-agent-ros/';
 const out = '.ci-results/showcase';
@@ -26,18 +25,15 @@ async function verify(browser,width,height,fallback) {
     Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});
     if(disabled)window.WebGL2RenderingContext=undefined;
   },fallback);
-  await page.goto(base+(fallback?'?stage=unknown':'?stage=detour'),{waitUntil:'networkidle'});
+  await page.goto(base,{waitUntil:'networkidle'});
   assert.deepEqual(errors,[]);
   // These deep links must work without the model renderer or JS navigation.
-  const replay='player/index.html#perception';
-  assert.equal(await page.getAttribute('#top .btn:first-child','href'),'lab.html');
-  assert.equal(await page.getAttribute('#top .btn.outline','href'),replay);
+  const replay='player/index.html';
+  assert.equal(await page.getAttribute('#top .btn:first-child','href'),replay);
+  assert.equal(await page.getAttribute('#top .btn.outline','href'),'lab.html#door');
   assert.deepEqual(await page.locator('#top .flow a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-    ['press','stop','detour','deliver','door','bench'].map(id=>'lab.html#'+id));
-  assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*重建.*XLeRobot.*505 米运输仿真.*接触力/);
-  assert.equal(await page.locator('a[href$="docs/evidence/sdd126"]').count(),1);
-  assert.equal(await page.locator('#research a[href="player/index.html#continuous"]').count(),1);
-  assert.equal(await page.inputValue('#scrub'),fallback?'1':'3');
+    ['pickup','exit','detour','entry','handoff','return'].map(id=>replay+'#'+id));
+  assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*重建.*XLeRobot.*361 米/);
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
     assert(await page.isVisible('#model img'));
@@ -68,51 +64,21 @@ async function verify(browser,width,height,fallback) {
     await el.evaluate(element=>element.scrollIntoView({behavior:'instant',block:'center'}));
     await el.screenshot({path:file+suffix+'.png',style:'header,.skip{visibility:hidden!important}'});
   };
-  await page.click('[data-stage="detour"]');
-  assert.equal(await page.inputValue('#scrub'),'3');
-  await sectionShot('.tape','-detour');
-  const original = await page.locator('#route').evaluate(c=>c.toDataURL());
-  await page.click('[data-stage=route]');
-  assert.notEqual(await page.locator('#route').evaluate(c=>c.toDataURL()),original);
-  for(const [i,s] of mission.stages.entries()){
-    await page.click('[data-stage="'+s.id+'"]');
-    assert.equal(await page.innerText('#result'),s.title);
-    assert.equal(await page.innerText('#reason'),s.detail);
-    assert.equal(await page.inputValue('#scrub'),String(i+1));
-    assert.equal(await page.getAttribute('#jump','href'),'player/index.html#experiment-'+s.id);
-    assert.equal(await page.isVisible('#jumpRepair'),s.id==='practice');
-    assert.equal(await page.getAttribute('#jumpRepair','href'),'player/index.html#perception-repair');
-    assert.equal(await page.isDisabled('#prev'),i===0);
-    assert.equal(await page.isDisabled('#next'),i===mission.stages.length-1);
+  for(const [index,key] of ['follow','head'].entries()){
+    await page.click('[data-camera="'+index+'"]');
+    await page.waitForFunction(name=>document.querySelector('#still').src.endsWith(name+'.webp')
+      &&document.querySelector('#still').naturalWidth>0,key);
     await noOverflow();
   }
-  assert.match(await page.innerText('#stamp'),/部分通过/);
-  await page.click('#prev');await page.click('#next');
-  assert.equal(await page.inputValue('#scrub'),'10');
-  await page.locator('#scrub').fill('4');
-  await page.focus('#scrub');await page.keyboard.press('ArrowRight');
-  assert.equal(await page.inputValue('#scrub'),'5');
-  assert.equal(page.url(),base+'?stage=failure#mission');
-  await page.click('#share');
-  assert.equal(await page.inputValue('#address'),base+'?stage=failure#mission');
-  await page.click('#next');
-  assert.equal(await page.isVisible('#address'),false);
-  await sectionShot('.tape','-practice');
+  await sectionShot('#mission','-mission');
   const layers=new Set();
   for(const b of await page.locator('[data-layer]').all()){
     await b.click();layers.add(await page.innerText('#function'));
   }
   assert.equal(layers.size,4);
-  await sectionShot('.bench','-learning');
-  for(const [i,t] of mission.transfers.entries()){
-    const button=page.locator('[data-group="'+i+'"]');
-    await button.click();
-    assert.equal(await button.locator('.miss').count(),t.failed_run_ids.length);
-    assert.equal(await page.innerText('#verdict'),t.action==='keep_parent'?'保留原策略':'获得仿真换版资格');
-    await noOverflow();
-  }
+  await noOverflow();
   assert.deepEqual(errors,[]);
-  console.log(width,fallback?'fallback':'3D','all stages, evidence and sharing verified');
+  console.log(width,fallback?'fallback':'3D','delivery previews and architecture verified');
   await page.close();
 }
 

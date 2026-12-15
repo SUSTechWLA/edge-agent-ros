@@ -23,14 +23,14 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html">▶ Door and delivery trials</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">XLeRobot point cloud replay</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse">Skip to the second order</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/#learning">Compare transfer results</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html">▶ Office delivery</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#detour">Road closure</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#handoff">Receipt check</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html#door">Door interaction</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Supplement">Research summary</a>
 </p>
 
-Follow one XLeRobot through four minutes of continuous simulation over our outdoor RGB point cloud (LAS). A local model proposes the first plan. The robot detours around a roadblock, retracts after early contact and retries the grasp. After four deliveries, it saves the inspection steps as a skill. On the next order it revisits two stations without calling the model or picking up the parts again.
+Follow XLeRobot on a 361 m round trip between two offices. It opens powered doors, stops for a road closure and delivers the packet after confirmation. Both views and the map follow one simulation, using a LAS-based exterior, reconstructed interiors and simulated staff handoffs.
 
 ## Inspect a failed grasp
 

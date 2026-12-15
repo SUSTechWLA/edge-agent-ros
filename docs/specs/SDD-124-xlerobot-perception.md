@@ -28,4 +28,4 @@ SDD-123 的工位视频占据主视野，全局栅格很难看出外场特征，
 
 ## 变更记录
 
-- 2026-12-14 基线 dcfb160 与 7066007，定义 AC-1 至 AC-6。回放入口为 [perception.js](../site-src/player/perception.js)，按同一仿真时间更新[点云](../site-src/player/cloud-view.js)、视频、工单与动作证据。已运行 `node --test tests/site_contract.mjs`、`node tests/site_perception.cjs --full-mission`、`node tests/site_home.cjs` 和 `node tests/site_browser.cjs --full-mission --all-windows`。覆盖本地媒体、26 个事件、无 WebGL、小屏、媒体丢失及原有任务。核对[独立审计与迁移试验](../testing/sdd124-perception.md)。实机条件未通过，页面不连接设备。
+- 2026-12-14 基线 dcfb160 与 7066007，定义 AC-1 至 AC-6。回放入口为 [perception.js](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/docs/site-src/player/perception.js)，按同一仿真时间更新[点云](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/docs/site-src/player/cloud-view.js)、视频、工单与动作证据。已运行 `node --test tests/site_contract.mjs`、`node tests/site_perception.cjs --full-mission`、`node tests/site_home.cjs` 和 `node tests/site_browser.cjs --full-mission --all-windows`。覆盖本地媒体、26 个事件、无 WebGL、小屏、媒体丢失及原有任务。核对[独立审计与迁移试验](../testing/sdd124-perception.md)。实机条件未通过，页面不连接设备。

@@ -1,0 +1,104 @@
+{
+  "schema": "edge.office.validation.v1",
+  "task_id": "office-E1-W1-131",
+  "package_id": "A5-031",
+  "patrol_sha256": "edc3fb8fcc2c7e1d8e42e1f3af33c9643df91fdd92ca79ec2acb0ea5042f9197",
+  "source_sha256": "2f669f8d9b345218a1cb75b8331d9b9e25477bd9d2b416870f2ac454aa6c0621",
+  "feedback_sha256": "74aead345bdfcad8bf4de79be5b9c9c2fd99b04abd6ee2ac84b8079658617ab4",
+  "controller_sha256": "75eae838400a4f719b879464c93fbede9c7ee7a6b1d982b4b44299d2e6630007",
+  "arm_sha256": "e4bf24331b94e057f61e8ffd7e237488d7714ac48f53cba334963bfb55029fa0",
+  "mujoco": "3.17.0",
+  "urdf_sha256": "c1d7393bafabe76c77f634f00f3d46984996d953566edaa584fdd3045d817ce0",
+  "world_sha256": "f295f94f3d01d4f2fc14ddcc1603cad4a0fb6c081900c9c4a33b5971228e466a",
+  "torques_sha256": "52f1b874ee21da410029cd96a86db19afc4e02e64e8745bccf52cda6d9cfffba",
+  "duration": 1001.6,
+  "distance_m": 361.0916,
+  "loaded_m": 178.90736,
+  "steps": 500800,
+  "frames": 10017,
+  "settled": 13,
+  "timeline": {
+    "load": 9.1,
+    "closure": 331.2,
+    "stopped": 336.1,
+    "replanned": 338.7,
+    "recipient_verified": 502.2,
+    "unload": 505.1,
+    "handoff_complete": 508.0,
+    "finish": 1001.6
+  },
+  "geometry": {
+    "support_probes": 475,
+    "tray_margin_m": 0.02953282977398755,
+    "max_surface_error_m": 3.2337761475265125e-06,
+    "door_margin_m": 0.07460817735385972,
+    "grid_margin_m": 0.07791324125093307,
+    "cordon_margin_m": 0.4731090275042392,
+    "model_margin_m": 0.6039606233874041,
+    "display_margin_m": 1.0103881388255673
+  },
+  "contact_counts": [
+    0,
+    0,
+    3751,
+    242230,
+    254820
+  ],
+  "replay_error": 4.999990775718491e-08,
+  "doors": [
+    {
+      "id": "E1",
+      "side": "out",
+      "start": 38.6,
+      "opened": 45.6,
+      "crossing": 49.188,
+      "clear": 50.948,
+      "closing": 51.448,
+      "closed": 54.448
+    },
+    {
+      "id": "W1",
+      "side": "in",
+      "start": 461.4,
+      "opened": 468.4,
+      "crossing": 471.988,
+      "clear": 473.748,
+      "closing": 474.248,
+      "closed": 477.248
+    },
+    {
+      "id": "W1",
+      "side": "out",
+      "start": 537.6,
+      "opened": 544.6,
+      "crossing": 548.186,
+      "clear": 549.946,
+      "closing": 550.446,
+      "closed": 553.446
+    },
+    {
+      "id": "E1",
+      "side": "in",
+      "start": 960.8,
+      "opened": 967.8,
+      "crossing": 971.386,
+      "clear": 973.146,
+      "closing": 973.646,
+      "closed": 976.646
+    }
+  ],
+  "failure_trials": {
+    "wrong_recipient": {
+      "reason": "recipient rejected",
+      "retained_kg": 0.65,
+      "time": 502.2,
+      "sha256": "3b11897ba71e52dc257d369491cbc7876eec84ed8489057e131ba67cd0e2e8a3"
+    },
+    "missing_ack": {
+      "reason": "recipient rejected",
+      "retained_kg": 0.65,
+      "time": 502.2,
+      "sha256": "f8ea4918f72b65ef085c9dc9c91d6d01bca7f95d6fe5dd138bb96b8ebb3e5a57"
+    }
+  }
+}

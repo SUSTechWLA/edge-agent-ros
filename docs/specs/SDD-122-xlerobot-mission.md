@@ -25,4 +25,4 @@
 - 复测 `node --test tests/site_contract.mjs` 16 项、`node tests/site_home.cjs` 四个视口、`node tests/site_browser.cjs --full-mission --all-windows` 十阶段和 216 条档案通过。Python 任务 10 项和选测 32 项通过，命令与限制见[实验记录](../testing/sdd122-mission.md)。候选跨站 45/48，保留 3 次失抓。真实机器人、连续动力学与网络恢复未验收。
 
 
-- 浏览器下载后复核发现，JSON 重新序列化会改写负零和数值表示。改为嵌入三份源文件的 LF 文本，[回放浏览器测试](../../tests/site_browser.cjs)核对下载后每份文本与解析值，确保保留负零。
+- 浏览器下载后复核发现，JSON 重新序列化会改写负零和数值表示。改为嵌入三份源文件的 LF 文本，[回放浏览器测试](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/tests/site_browser.cjs)核对下载后每份文本与解析值，确保保留负零。

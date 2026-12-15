@@ -19,7 +19,7 @@
 
 | 内容 | 来源与条款 |
 | --- | --- |
-| 网站与回放中的 Three.js | [网站 MIT 声明](site/LICENSE-three.txt) · [播放器 MIT 声明](site/player/LICENSE-three.txt) |
+| 首页模型使用的 Three.js | [网站 MIT 声明](site/LICENSE-three.txt) |
 | XLeRobot 首页模型与异构复跑 | [Vector-Wangel/XLeRobot](https://github.com/Vector-Wangel/XLeRobot/tree/7af6d56384391a04f5e9ec4978639eb59c0bf113/simulation/Maniskill/assets/xlerobot) · [Apache-2.0](site/LICENSE-XLeRobot.txt)。对前置版 URDF 与可视网格建立索引并量化，重设展示姿态和材质，添加面板、计算盒与指示灯。仿真采用差速驱动代理与指尖接触垫。 |
 | 历史 SO-101 仿真画面 | [TheRobotStudio SO-101](https://github.com/TheRobotStudio/SO-ARM100/tree/141aea7bcac2744d92998e30268c413202a56f96/Simulation/SO101) · [上游许可](https://github.com/TheRobotStudio/SO-ARM100/blob/141aea7bcac2744d92998e30268c413202a56f96/LICENSE)。在移动底盘上重放冻结指令并渲染，未分发该模型的原始网格。 |
 | 历史仿真模型 | [Crazyflie](../scene/campus_large/robots/licenses/crazyflie.txt) · [Unitree Go1](../scene/campus_large/robots/licenses/go1.txt) · [Unitree G1](../scene/campus_large/robots/licenses/g1.txt) · [场景资源清单](../scene/campus_large/asset-lock.json) |

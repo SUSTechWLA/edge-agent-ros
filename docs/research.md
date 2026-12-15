@@ -1,21 +1,23 @@
 # XLeRobot 如何在巡检途中修正抓取动作
 
-[项目首页](../README.md)　/　[文档](README.md)　/　[巡检回放](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)
+[项目首页](../README.md)　/　[文档](README.md)　/　[历史工单](evidence/sdd122/mission.json)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)
+
+本文复核 SDD-122 历史实验。旧工位视频已退役，[当前展示](testing/sdd131-office-delivery.md)采用独立的跨楼办公配送工单。
 
 用户要求机器人先检查广场的标准件，再到其他工位复查。工单还有两条限制。只有连续失抓才能练习，只有独立复验全部通过才能换版。
 
-在[首轮观测](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-failure)中，七个操作都有回执。预抓时指尖已低于工件上表面 19.46 mm，闭爪前就有接触，闭合时接触工件的夹指为零。控制端完成了动作，抓持核验仍然失败。
+在[首轮观测](evidence/sdd122/mission.json)中，七个操作都有回执。预抓时指尖已低于工件上表面 19.46 mm，闭爪前就有接触，闭合时接触工件的夹指为零。控制端完成了动作，抓持核验仍然失败。
 
 ## 追踪同一张工单
 
 | 阶段 | 依据和决定 |
 | --- | --- |
-| [规划和改道](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-detour) | 在[实扫栅格](evidence/sdd122/route.json)上从北路口出发，经广场、林荫道和庭院返回。测试注入一处封路，规划路径从 41.148 m 增至 42.748 m。 |
-| [隔离练习](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-practice) | 连续四次失抓，检查接近阶段的接触与工件位移。四个配对布局上，零净空方案通过 0/4，5 mm 方案通过 4/4。冻结 5 mm 候选。 |
-| [独立复验](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-promote) | 更换八个布局，原策略通过 0/8，新方案通过 8/8。仅对广场标准件获得仿真换版资格。 |
-| [重启续办](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-resume) | 在换版回执落盘后注入中断。重启时按原操作号和摘要对账，没有重复换版。 |
-| [跨站复核](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-transfer) | 在四个工位的六种工位与工件组合上复核。候选通过 45/48 个布局，四组满足换版条件。 |
-| [提交报告](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-report) | 广场圆柱件有一个布局失抓，广场细件有两个布局失抓。两组保留原策略，工单报告为部分通过。 |
+| [规划和改道](evidence/sdd122/mission.json) | 在[实扫栅格](evidence/sdd122/route.json)上从北路口出发，经广场、林荫道和庭院返回。测试注入一处封路，规划路径从 41.148 m 增至 42.748 m。 |
+| [隔离练习](evidence/sdd122/mission.json) | 连续四次失抓，检查接近阶段的接触与工件位移。四个配对布局上，零净空方案通过 0/4，5 mm 方案通过 4/4。冻结 5 mm 候选。 |
+| [独立复验](evidence/sdd122/mission.json) | 更换八个布局，原策略通过 0/8，新方案通过 8/8。仅对广场标准件获得仿真换版资格。 |
+| [重启续办](evidence/sdd122/mission.json) | 在换版回执落盘后注入中断。重启时按原操作号和摘要对账，没有重复换版。 |
+| [跨站复核](evidence/sdd122/mission.json) | 在四个工位的六种工位与工件组合上复核。候选通过 45/48 个布局，四组满足换版条件。 |
+| [提交报告](evidence/sdd122/mission.json) | 广场圆柱件有一个布局失抓，广场细件有两个布局失抓。两组保留原策略，工单报告为部分通过。 |
 
 ![XLeRobot 各工位候选复验结果。六组中有两组仍出现失败](assets/showcase/mission.svg)
 
