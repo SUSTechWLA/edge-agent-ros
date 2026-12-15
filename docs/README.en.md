@@ -28,7 +28,7 @@
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>
 </p>
 
-The offline Agent surveys 33 ground floors and the outdoor network from one starting point. The 191.89 km route uses ideal grid poses in our LAS-derived simulation with reconstructed interiors. [Inspect coverage](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
+The offline Agent surveys 33 ground floors and the outdoor network from one starting point. It estimates its own position from simulated sensors and resumes surveying after 37 charging cycles across 207.65 km. The outdoor model is derived from LAS scans and the interiors are reconstructed. [Inspect coverage](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
 
 ## Verify a replay
 

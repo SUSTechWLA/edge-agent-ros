@@ -14,6 +14,7 @@ on:
       - 'tests/site_atlas*'
       - 'tests/site_survey*'
       - 'tests/site_home.cjs'
+      - 'docs/evidence/sdd143/**'
       - 'docs/evidence/sdd142/**'
       - 'docs/site-src/**'
       - 'docs/assets/showcase/**'
@@ -56,6 +57,7 @@ jobs:
             /tests/site_atlas*
             /tests/site_survey*
             /tests/site_home.cjs
+            /docs/evidence/sdd143/
             /docs/evidence/sdd142/
             /docs/site-src/player/
             /docs/assets/showcase/

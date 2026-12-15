@@ -1,7 +1,7 @@
-// SDD-142. Both viewports share one WebGL context and the same immutable on-board samples.
+// SDD-143. Both viewports share one WebGL context and the same immutable on-board samples.
 import * as T from 'three';
 import {robot} from '../harness/scene.js';
-import {clamp,past} from './timeline.js';
+import {clamp,hues,past} from './timeline.js';
 const byId=id=>document.getElementById(id);
 const vertexShader=`
 attribute vec3 tint;
@@ -172,11 +172,47 @@ export function display(t,bytes){
     return line;
   };
   const route=stroke(0x54f8d2,.48,1),tail=stroke(0xd4fff5,1,2);
+  // Display the current state of each semantic tile. Reverse seeks undo later revisions.
+  const tilePositions=new Float32Array(3*t.tiles.size),tints=new Float32Array(3*t.tiles.size);
+  const colors=hues.map(hex=>new T.Color(hex));
+  for(const v of t.tiles.values())tilePositions.set([v.x,v.z,-v.y],3*v.slot);
+  const paletteBuffer=new T.BufferAttribute(tints,3);
+  const semantics=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(tilePositions,3))
+    .setAttribute('color',paletteBuffer),
+    new T.PointsMaterial({...paint(0xffffff,.86),vertexColors:true,sizeAttenuation:false}));
+  semantics.frustumCulled=false;semantics.renderOrder=1;scene.add(semantics);
+  let revision=0,tileCount=0;
+  function classify(until){
+    if(revision===until)return;
+    while(revision<until){
+      const {slot,prior,label}=t.updates[revision++];
+      colors[label].toArray(tints,3*slot);
+      if(!prior)tileCount++;
+    }
+    while(revision>until){
+      const {slot,prior}=t.updates[--revision];
+      if(prior)colors[prior].toArray(tints,3*slot);else tileCount--;
+    }
+    paletteBuffer.needsUpdate=true;
+    semantics.geometry.setDrawRange(0,tileCount);
+    byId('legend').dataset.tiles=String(tileCount);
+  }
+  // Dock appears only when the first contact has been recorded.
+  const dock=new T.Group();
+  const pad=new T.Mesh(new T.RingGeometry(.72,.97,32),new T.MeshBasicMaterial(paint(0xffcb65)));
+  const centerPad=new T.Mesh(new T.CircleGeometry(.72,32),new T.MeshBasicMaterial(paint(0x16232a)));
+  const bolt=new T.Shape();
+  bolt.moveTo(.22,.56);bolt.lineTo(-.38,-.06);bolt.lineTo(-.08,-.06);
+  bolt.lineTo(-.22,-.56);bolt.lineTo(.38,.06);bolt.lineTo(.08,.06);bolt.closePath();
+  const flash=new T.Mesh(new T.ShapeGeometry(bolt),new T.MeshBasicMaterial(paint(0xffcb65)));
+  pad.renderOrder=centerPad.renderOrder=3;flash.renderOrder=4;
+  dock.add(pad,centerPad,flash);scene.add(dock);
+  if(t.cycles.length)dock.position.fromArray(t.line,3*t.cycles[0].start);
   const active=new T.Line(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(6),3)),
     new T.LineBasicMaterial(paint(0xe0fff7)));
   active.renderOrder=2;active.frustumCulled=false;scene.add(active);
   const center=new T.Vector3(),offset=new T.Vector3();
-  let mode='all',spin=0,tilt=0,zoom=1,track=true,palette=0,dirty=true,rects;
+  let mode='all',spin=0,tilt=0,zoom=1,track=true,showLabels=false,palette=0,dirty=true,rects;
   const reset=()=>{spin=tilt=0;zoom=1;dirty=true};
   const zoomBy=v=>{zoom=clamp(v*zoom,.05,2);dirty=true};
   function select(view){
@@ -189,6 +225,10 @@ export function display(t,bytes){
   byId('reset').onclick=reset;
   byId('in').onclick=()=>zoomBy(.74);byId('out').onclick=()=>zoomBy(1/.74);
   byId('trail').onclick=e=>{track=!track;e.currentTarget.setAttribute('aria-pressed',String(track));dirty=true};
+  byId('sem').onclick=e=>{
+    showLabels=!showLabels;e.currentTarget.setAttribute('aria-pressed',String(showLabels));
+    byId('legend').hidden=!showLabels;dirty=true;
+  };
   const palettes=['双视配色','模型 RGB','高度色'];
   byId('color').onclick=e=>{
     palette=(palette+1)%palettes.length;
@@ -265,7 +305,10 @@ export function display(t,bytes){
     if(small)byId('alt').textContent=(follow?'局部':'全局')+(height?' · 高度':' · RGB');
     terrain.draw(s,center,half,w,h,ratio,height,small,pitch,follow);
     grid.visible=half>20;
-    route.material.opacity=half>70?(height?.30:.16):.66;
+    route.material.opacity=half>70?(height?.18:.13):.66;
+    semantics.material.size=(half<40?6.2:small?1.45:2.3)*ratio;
+    dock.visible=s.charges>0&&Math.hypot(s.x-dock.position.x,s.z-dock.position.z)>half*(small?58:82)/h;
+    dock.scale.setScalar(half*(small?15:23)/h);dock.quaternion.copy(cam.quaternion);
     renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
     renderer.setClearColor(0x061820,1);renderer.clear();
     renderer.render(scene,cam);
@@ -281,8 +324,10 @@ export function display(t,bytes){
     terrain.update(s);
     marker.position.set(s.x,s.y,s.z);dot.position.copy(marker.position);
     route.visible=tail.visible=active.visible=track;
+    semantics.visible=showLabels;
+    if(showLabels)classify(s.rev);
     route.geometry.setDrawRange(0,s.j+1);
-    const first=past(t.d,Math.max(0,s.m-18));
+    const first=Math.min(s.j,past(t.d,Math.max(0,s.m-18)));
     tail.geometry.setDrawRange(first,s.j-first+1);
     const p=active.geometry.getAttribute('position');
     p.copyAt(0,positions,s.j);p.setXYZ(1,s.x,s.y,s.z);p.needsUpdate=true;

@@ -32,12 +32,12 @@ async function verify(browser,width,height,fallback) {
   assert.deepEqual(await linksIn('#top .intro .actions'),['survey/index.html','atlas/index.html','explore/index.html']);
   assert.deepEqual(await linksIn('#top .flow'),['missions/index.html?at=blocked','missions/index.html?at=restart','#learning']);
   assert.deepEqual(await linksIn('#mission .flow'),
-    [...['start','indoor','near','return','finish'].map(id=>'survey/index.html?at='+id),'survey/index.html?mode=planar']);
+    ['start','indoor','dock','charge','resume','finish'].map(id=>'survey/index.html?at='+id));
   const hero=await page.innerText('#top');
   assert.match(hero,/仿真中.*XLeRobot.*空图.*局部感知.*起点/);
   assert.match(hero,/学会|学习|技能/);
   assert.match(await page.innerText('#atlas'),/LAS.*重建.*仿真补建/);
-  assert.match(await page.innerText('#mission'),/191\.89\s*km/);
+  assert.match(await page.innerText('#mission'),/207\.65\s*km/);
   if(width<=480 || width===1024){
     const [main,floors,atlas]=await page.locator('#top .intro .actions a').evaluateAll(links=>
       links.map(a=>a.getBoundingClientRect().toJSON()));

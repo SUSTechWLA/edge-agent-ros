@@ -29,7 +29,7 @@
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
-一句话启动，端侧 Agent 从空图连续探索室外与 33 栋楼的首层。园区仿真基于自采 LAS，室内为补建。查看 [191.89 公里点云回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd142-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
+一条指令，端侧 Agent 自主探索室外与 33 栋楼的首层，途中 37 次回桩充电再续扫。园区仿真基于自采 LAS，室内为补建。查看 [207.65 公里点云回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd143-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
 ## 快速运行
 

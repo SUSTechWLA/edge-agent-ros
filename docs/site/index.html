@@ -72,26 +72,26 @@
 </section>
 
 <section id="mission" class="block">
-<div class="wrap flow" role="group" aria-label="探索园区的五个时刻与地形对照">
+<div class="wrap flow" role="group" aria-label="全园探索与回桩续扫">
 <a href="survey/index.html?at=start"><b>01</b>空图出发<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=indoor"><b>02</b>进入楼内<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=near"><b>03</b>补扫盲区<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=return"><b>04</b>规划返航<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=finish"><b>05</b>拼出全图<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?mode=planar"><b>06</b>对比地形<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=indoor"><b>02</b>首次进楼<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=dock"><b>03</b>回桩补能<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=charge"><b>04</b>核验充电<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=resume"><b>05</b>原地续扫<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=finish"><b>06</b>完成返航<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 <div class="wrap">
 <div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图仿真</div>
-<div class="lead"><h2>一张地图，怎样从零长出来？</h2><p>从一个起点连续探索，进出 33 栋楼的首层。把时间轴拉到最后，看看还有哪些地方没去成，以及为什么。</p></div>
+<div class="lead"><h2>电量不足，回来还能接着扫吗？</h2><p>从空图出发，穿过 33 栋楼的首层。沿时间轴看机器人怎样估计位置、标记通道，充完电再回到上一次暂停的地方。</p></div>
 <div class="dispatch">
 <a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放">
-<video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按里程等距采样的全园点云与局部观测速览"></video>
+<video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按仿真时间等距采样的全园点云与局部观测速览"></video>
 <span class="watch"><span class="triangle"></span> 打开交互回放</span></a>
 <div class="readout">
-<div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>按里程跳帧 · 20 秒</span></div>
-<h3>一条指令，144 次穿门</h3><p>本地技能根据车心可通行范围选路。每个可达格都曾在 1 米内被观测。按 0.5 m/s 折算约 53 小时。彩色点云由同一轨迹离线投射，采用理想定位。陡坡隔开的 MW 楼未计入。</p>
-<div class="measures"><div><b>191.89 km</b>仿真路径</div><div><b>33 / 34</b>进入首层</div><div><b>0</b>云端调用</div></div>
-<a class="more" href="survey/index.html#results">查看覆盖边界与高差对照 <svg><use href="#arrow"/></svg></a>
+<div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>按时间跳帧 · 20 秒</span></div>
+<h3>一条指令，37 次充电续扫</h3><p>端侧 Agent 只接收局部观测和设备反馈，边走边累积彩色点云。仿真采用固定朝向的全向底盘，场景坐标只供模拟器和事后评分使用。</p>
+<div class="measures"><div><b>207.65 km</b>仿真路径</div><div><b>33 / 34</b>进入首层</div><div><b>0</b>云端调用</div></div>
+<a class="more" href="survey/index.html#results">查看定位误差与覆盖范围 <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>
 
 <section id="atlas" class="block"><div class="wrap atlas">

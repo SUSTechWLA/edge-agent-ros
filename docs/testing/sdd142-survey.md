@@ -1,6 +1,6 @@
 # SDD-142 · 一次指令能覆盖园区的哪些部分？
 
-[从空图开始](https://sustechwla.github.io/edge-agent-ros/survey/index.html?at=start) · [第一次进楼](https://sustechwla.github.io/edge-agent-ros/survey/index.html?at=indoor) · [看完成图](https://sustechwla.github.io/edge-agent-ros/survey/index.html?at=finish) · [高差对照](https://sustechwla.github.io/edge-agent-ros/survey/index.html?mode=planar)
+> 这是上版的几何仿真记录。[当前线上回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html)已切换到 [SDD-143 感知闭环](sdd143-survey.md)。如需对照，请在[原发布版本](https://github.com/SUSTechWLA/edge-agent-ros/tree/052d2a4dab397a14bc936461e6c969c41539f793/docs/site/survey)查看两组档案。
 
 **结论**　同一条指令从 E1 门外出发，连续进入 33 栋首层并回到起点。独立审计确认，起点所在连通区域内的 13,831,090 个车心格，都有一次距离不超过 1 m 的可见观测。其余 234,218 个候选格分属 353 个断开的区域。按所有候选格计算为 98.33%。车心实际经过 1,785,954 个不同格。这里的“近访”允许从邻近位置观测，无法证明车轮压过每一格或看到了建筑的每一面。
 

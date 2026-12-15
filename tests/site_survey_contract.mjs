@@ -1,4 +1,4 @@
-// SDD-142. Independent reader for the public trajectory and simultaneous returns.
+// SDD-143. Independent reader for the public estimate, sensor clock and first returns.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -7,73 +7,140 @@ import {gunzipSync} from 'node:zlib';
 
 const root=new URL('../docs/site/survey/',import.meta.url);
 const asset=f=>readFileSync(new URL(f,root));
-for(const planar of [false,true]){
-const read=f=>asset((planar?'planar/':'')+f);
-const scope=planar?'plane ':'strict ';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const file=read('manifest.json'),manifest=JSON.parse(file);
-const {count,totalM,observations,globalPoints,localPoints,field,step,rooms,cell}=manifest;
+const file=asset('manifest.json'),manifest=JSON.parse(file);
+const {count,totalM,duration,globalPoints,localPoints,field,step,rooms,cell,charges}=manifest;
 function decode(name){
-  const meta=manifest.files[name],raw=read(name);
+  const meta=manifest.files[name],raw=asset(name);
   assert.equal(raw.length,meta.bytes);
   assert.equal(sha(raw),meta.sha256);
   const data=gunzipSync(raw,{maxOutputLength:100*1024*1024});
   assert.equal(data.length,meta.rawBytes);
   return data;
 }
-test(scope+'survey assets belong to the same read-only scope; no scan or model files in the manifest',()=>{
+const a=decode('trace.bin'),stride=64;
+const position=p=>[a.readInt16LE(p+60),a.readInt16LE(p+62)];
+const soc=p=>a.readUInt16LE(p+46)/100;
+test('only one sealed survey bundle and relative coordinates are sent to the browser',()=>{
   assert.ok(asset('survey.js').includes(sha(file)));
-  assert.equal(manifest.schema,'edge.survey.display.v1');
+  assert.equal(manifest.schema,'edge.survey.display.v2');
   assert.deepEqual(Object.keys(manifest.files).sort(),['cloud.bin','trace.bin']);
-  assert.doesNotMatch(String(file),/\.las|\.glb|[a-z]:[\\/]|https?:\/\//i);
-  assert.ok(count===observations&&observations>10000&&totalM>10000);
+  assert.doesNotMatch(String(file),/\.las|\.glb|[a-z]:[\\/]|https?:\/\/|planar/i);
+  assert.deepEqual(Object.keys(manifest.sources).sort(),['audit','frames','labels','trace']);
+  for(const digest of Object.values(manifest.sources))assert.match(digest,/^[0-9a-f]{64}$/);
+  assert.ok(count>10000&&totalM>10000&&duration>totalM);
   assert.ok(field.reachable<=field.total&&field.near<=field.seen&&field.seen<=field.reachable);
   assert.ok(field.visited>0&&field.visited<=field.near);
   assert.equal(field.seen,field.reachable);
   assert.equal(field.near,field.reachable);
+  assert.equal(field.reachable,13831090);
   assert.equal(Object.keys(rooms).length,34);
+  assert.equal(step,.1);
 });
-test(scope+'no hidden teleport, no route reversal and observed area never shrinks',()=>{
-  const a=decode('trace.bin');
-  assert.equal(a.length,count*32+observations*28);
-  let m=0,x=0,y=0,free=0,near=0,crossed=0,lastRoom=0;
-  const passed=new Set(),phases=new Set();
+test('displayed positions stay on a continuous route and cover the verified floors',()=>{
+  assert.equal(a.length,count*stride);
+  let m=0,t=0,x=0,y=0,free=0,near=0,crossed=0,lastRoom=0;
+  const passed=new Set(),phases=new Set(),visited=new Set();
   for(let j=0;j<count;j++){
-    const p=j*32,d=a.readDoubleLE(p),u=a.readFloatLE(p+8),v=a.readFloatLE(p+12);
-    const room=a[p+22],phase=a[p+23],f=a.readUInt32LE(p+24),n=a.readUInt32LE(p+28);
-    assert.ok(Number.isFinite(a.readFloatLE(p+16)));
-    assert.ok(j?d>m&&Math.hypot(x-u,y-v)<=d-m+.003:d===0);
+    const p=j*stride,elapsed=a.readDoubleLE(p),d=a.readDoubleLE(p+8),[u,v]=position(p);
+    const room=a[p+30],phase=a[p+31],f=a.readUInt32LE(p+32),n=a.readUInt32LE(p+36);
+    assert.ok(Number.isFinite(a.readFloatLE(p+24)));
+    assert.ok(j?elapsed>t&&d>=m:elapsed===0&&d===0);
+    assert.ok(u===x||v===y);
+    const residual=Math.hypot(a.readFloatLE(p+16)-u*step,a.readFloatLE(p+20)-v*step);
+    assert.ok(Math.abs(residual-a.readFloatLE(p+48))<.0001);
+    const delta=(u-x)+8192*(v-y),dir=(x===u?8192:1)*Math.sign(delta);
+    for(let k=0;k!==delta;k+=dir)visited.add(x+8192*y+k);
+    assert.ok(Math.abs((Math.abs(u-x)+Math.abs(v-y))*step-(d-m))<.001);
+    assert.ok((phase===5||j===0)===(d===m));
     assert.ok(f>=free&&n>=near&&n<=f);
     if(room){assert.ok(rooms[room]);passed.add(room)}
     crossed+=Number(room!==lastRoom);lastRoom=room;
-    phases.add(phase);m=d;x=u;y=v;free=f;near=n;
+    phases.add(phase);t=elapsed;m=d;x=u;y=v;free=f;near=n;
+    visited.add(x+8192*y);
   }
-  assert.equal(x,a.readFloatLE(8));assert.equal(y,a.readFloatLE(12));
+  assert.ok(!x&&!y);
+  assert.equal(visited.size,field.visited);
   assert.equal(crossed,field.crossings);
-  assert.equal(crossed,planar?140:144);
   assert.equal(passed.size,field.rooms);
-  assert.equal(passed.size,planar?34:33);
-  assert.equal(passed.has(5),planar);
-  assert.equal(near,planar?14064069:13831090);
-  assert.equal(field.planar,planar);
-  assert.equal(totalM,planar?194444.4:191889.8);
-  assert.equal(m,totalM);
+  assert.equal(passed.size,33);
+  assert.equal(passed.has(5),false);
+  assert.equal(m,totalM);assert.equal(t,duration);
   assert.equal(free,field.seen);
   assert.equal(near,field.near);
-  assert.ok(phases.has(1)&&phases.has(2)&&phases.has(3));
+  assert.deepEqual(phases,new Set([0,1,2,3,4,5,6]));
 });
-test(scope+'each displayed sample is bounded by a real range and current scan',()=>{
-  const a=decode('trace.bin'),b=decode('cloud.bin');
+test('every return to charge has stationary observations, energy gain and a subsequent resumption',()=>{
+  let stage=0,repeats=0,target,previousPhase=0,checkpoint;
+  for(let p=0;p<a.length;p+=stride){
+    const phase=a[p+31],power=soc(p);
+    assert.ok(power>=10&&power<=100);
+    if(phase===4&&previousPhase!==4){
+      assert.equal(stage,0);
+      target=position(p-stride);stage=4;
+    }
+    if(phase===5){
+      assert.ok(stage===4||stage===5);
+      if(stage===4)checkpoint=a.readUInt32LE(p-stride+36);
+      assert.ok(position(p).every(v=>!v)&&position(p-stride).every(v=>!v));
+      assert.equal(a.readUInt32LE(p+36),checkpoint);
+      assert.equal(a[p+44],5);
+      assert.ok(power>soc(p-stride));
+      // The times are rounded float32 sensor stamps, including during stationary charging.
+      const t=a.readDoubleLE(p),previous=a.readDoubleLE(p-stride);
+      const halfUlp=v=>2**(Math.floor(Math.log2(v))-24);
+      assert.ok(Math.abs(t-previous-120)<=halfUlp(t)+halfUlp(previous)+.00001);
+      stage=5;
+    }else if(p)assert.ok(power<=soc(p-stride));
+    if(phase===6&&previousPhase!==6){
+      assert.equal(stage,5);
+      assert.ok(soc(p-stride)>=94);
+      assert.ok(a.readUInt32LE(p+36)>=checkpoint);
+      stage=6;repeats++;
+    }
+    if(stage===6&&phase!==6){
+      assert.deepEqual(position(p-stride),target);stage=0;
+    }
+    previousPhase=phase;
+  }
+  assert.equal(stage,0);
+  assert.equal(repeats,charges);
+  assert.ok(repeats>1);
+});
+test('semantic revisions, station labels and independent horizontal errors match the recorded estimates',()=>{
+  let revision=0,squared=0,peak=0;
+  const classes=new Set(),tiles=new Map();
+  for(let p=0;p<a.length;p+=stride){
+    const rev=a.readUInt32LE(p+40),label=a[p+44],err=a.readFloatLE(p+48);
+    assert.ok(rev===revision||rev===revision+1);
+    const tile=Math.round(a.readFloatLE(p+16))+','+Math.round(a.readFloatLE(p+20));
+    if(rev!==revision){
+      assert.ok(label&&tiles.get(tile)!==label);
+      tiles.set(tile,label);
+    }
+    assert.equal(tiles.get(tile)||0,label);
+    assert.ok(err>=0&&Number.isFinite(err));
+    classes.add(label);
+    squared+=err**2;peak=Math.max(err,peak);
+    revision=rev;
+  }
+  assert.equal(revision,manifest.revision);assert.equal(tiles.size,manifest.tiles);
+  assert.ok(revision>0);
+  assert.deepEqual(classes,new Set([0,1,2,3,4,5]));
+  assert.ok(Math.abs(peak-manifest.peakError)<.0001);
+  assert.ok(Math.abs(Math.sqrt(squared/count)-manifest.ate)<.0001);
+});
+test('each displayed point is bounded by the sensor range at the first assigned station',()=>{
+  const b=decode('cloud.bin');
   assert.equal(b.length,9*(globalPoints+localPoints));
-  let m=0,g=0,l=0,j=0;
-  for(let i=0;i<observations;i++){
-    const p=count*32+i*28,d=a.readDoubleLE(p),x=a.readFloatLE(p+8),y=a.readFloatLE(p+12),
-      z=a.readFloatLE(p+16)+manifest.sensorHeight,global=a.readUInt32LE(p+20),local=a.readUInt32LE(p+24);
-    assert.ok((i?d>m:d===0)&&global>=g&&local>=l&&global<=globalPoints&&local<=localPoints);
-    assert.ok(local-l<=512);assert.equal(d,a.readDoubleLE(i*32));
-    for(const offset of [8,12,16])assert.equal(a.readFloatLE(p+offset),a.readFloatLE(i*32+offset));
-    while(j<count-1&&a.readDoubleLE((j+1)*32)<=d)j++;
-    assert.ok(Math.hypot(x-a.readFloatLE(j*32+8),y-a.readFloatLE(j*32+12))<=d-a.readDoubleLE(j*32)+.004);
+  assert.ok(globalPoints<=manifest.cloudPoints&&manifest.cloudPoints<=manifest.hits3d);
+  assert.ok(manifest.hits3d<=manifest.rays3d&&manifest.rays3d===512*count);
+  let g=0,l=0;
+  for(let i=0;i<count;i++){
+    const p=i*stride,x=a.readFloatLE(p+16),y=a.readFloatLE(p+20),z=a.readFloatLE(p+24)+manifest.sensorHeight;
+    const global=a.readUInt32LE(p+52),local=a.readUInt32LE(p+56);
+    assert.ok(global>=g&&local>=l&&global<=globalPoints&&local<=localPoints);
+    assert.equal(local-l,8);
     const limit=(manifest.rangeM+2*cell)**2;
     function check(start,end){
       for(let k=start*9;k<end*9;k+=9){
@@ -82,13 +149,26 @@ test(scope+'each displayed sample is bounded by a real range and current scan',(
       }
     }
     check(g,global);check(globalPoints+l,globalPoints+local);
-    g=global;l=local;m=d;
+    g=global;l=local;
   }
-  assert.equal(g,globalPoints);assert.equal(l,localPoints);assert.equal(m,totalM);assert.ok(step>0);
+  assert.equal(g,globalPoints);assert.equal(l,localPoints);
 });
-}
+test('page exposes observation provenance and individual energy events',()=>{
+  const doc=asset('index.html').toString();
+  for(const key of ['start','indoor','near','dock','charge','resume','return','finish'])assert.ok(doc.includes('data-at="'+key+'"'));
+  assert.doesNotMatch(doc,/planar|等里程|理想位姿|SDD-142/);
+  assert.match(doc,/室内为仿真补建/);
+  assert.match(doc,/估计位姿/);
+  assert.match(doc,/仿真时间/);
+});
 test('local poster and 20 second preview are usable without WebGL',()=>{
   const clip=asset('preview.mp4'),poster=asset('preview.webp');
+  // Pin this reviewed recording to its input. The retired movie also had 240 frames.
+  assert.deepEqual([sha(file),sha(clip),sha(poster)],[
+    '24230c871c28d35b40a5e27fe479bdad790f202e1081b7146718aa4187ee1ba1',
+    'f6fdc4ea424f9718bd187f5eaac9d5fe454681eccdf09f123cd5d06db897942b',
+    '114b30bedcd6419235b4f9d19304cb425ec623c27d7db32684a652c65702ee0b'
+  ]);
   assert.equal(poster.toString('ascii',8,12),'WEBP');
   assert.equal(clip.toString('ascii',4,8),'ftyp');
   const p=clip.indexOf('stsz'),h=clip.indexOf('mdhd');
