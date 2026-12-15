@@ -31,7 +31,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="favicon.svg" alt="">Edge Agent <b>ROS</b></a>
 <nav aria-label="主要内容" id="links">
-<a href="survey/index.html">全园建图</a><a href="explore/index.html">三维地图</a><a href="#mission">任务速览</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
+<a href="survey/raw.html">原始观测</a><a href="explore/index.html">三维地图</a><a href="#mission">任务速览</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
 </nav>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
 <button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links">☰</button>
@@ -43,9 +43,9 @@
 <div class="eyebrow"><i></i> Edge Agent ROS &nbsp; / &nbsp; 端侧自主</div>
 <h1>Edge Agent<br><span>Harness</span></h1>
 <h2>给它一句话，让它自己选路。</h2>
-<p>在自采外场重建的仿真中，XLeRobot 从空图出发，靠局部感知选择下一站。看端侧 Agent 如何进楼、补扫盲区，再沿自己建的地图回到起点。</p>
+<p>在自采外场重建的仿真中，XLeRobot 从空图出发，靠局部感知选择下一站。跟随端侧 Agent 看它如何判断余量、回到起点补能，再决定能否继续。</p>
 <div class="actions">
-<a class="btn" href="survey/index.html">看全园建图 <svg><use href="#arrow"/></svg></a>
+<a class="btn" href="survey/raw.html">看原始观测回放 <svg><use href="#arrow"/></svg></a>
 <a class="btn outline" href="atlas/index.html"><span class="triangle"></span>逐层建图</a>
 <a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg>三维地图</a>
 </div>
@@ -81,7 +81,7 @@
 <a href="survey/index.html?at=finish"><b>06</b>完成返航<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 <div class="wrap">
-<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图仿真</div>
+<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图简化仿真</div>
 <div class="lead"><h2>电量不足，回来还能接着扫吗？</h2><p>从空图出发，穿过 33 栋楼的首层。沿时间轴看机器人怎样估计位置、标记通道，充完电再回到上一次暂停的地方。</p></div>
 <div class="dispatch">
 <a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放">
@@ -89,7 +89,7 @@
 <span class="watch"><span class="triangle"></span> 打开交互回放</span></a>
 <div class="readout">
 <div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>按时间跳帧 · 20 秒</span></div>
-<h3>一条指令，37 次充电续扫</h3><p>端侧 Agent 只接收局部观测和设备反馈，边走边累积彩色点云。仿真采用固定朝向的全向底盘，场景坐标只供模拟器和事后评分使用。</p>
+<h3>一条指令，37 次充电续扫</h3><p>这组简化仿真提供相对位移和局部边界，ROAM 在事后复核。切换至 <a href="survey/raw.html">FAST-LIVO2 与在线 ROAM 回放 ↗</a>，可查看原始观测下的续扫与阻断。</p>
 <div class="measures"><div><b>207.65 km</b>仿真路径</div><div><b>33 / 34</b>进入首层</div><div><b>0</b>云端调用</div></div>
 <a class="more" href="survey/index.html#results">查看定位误差与覆盖范围 <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>

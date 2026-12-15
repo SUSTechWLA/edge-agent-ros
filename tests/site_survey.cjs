@@ -164,6 +164,51 @@ async function smoke(browser,url,w){
   console.log(w,'views, energy, semantics, visits, seek, playback and reverse OK');
   await page.close();
 }
+async function rawReplay(browser,url,width){
+  const page=await browser.newPage({viewport:{width,height:860}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
+  await page.goto(new URL('raw.html',url).href);
+  await page.locator('#replay').waitFor({timeout:8000});
+  for(const id of ['cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+    if(id!=='cycle16')await page.selectOption('#run',id);
+    await page.locator('#replay').waitFor({timeout:8000});
+    assert.equal(await page.getAttribute('#data','href'),id+'.json');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.equal(await page.inputValue('#seek'),'0');
+    await page.locator('#seek').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.innerText('#seq'),'#00001');
+    await page.locator('#events button').last().click();
+    assert.match(await page.innerText('#stop'),/BLOCKED/);
+    if(id==='cycle16'){
+      await page.click('#play');
+      await page.waitForFunction(()=>+document.querySelector('#seek').value>2,null,{timeout:3000});
+      await page.click('#play');
+      await page.locator('#events button').nth(2).click();
+      assert.equal(await page.innerText('#contact'),'接通');
+      assert.equal(await page.innerText('#seq'),'#00270');
+      await page.locator('#events button').nth(5).click();
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:path.join(out,'raw-'+width+'.png')});
+      await page.click('#zoom');
+      assert.equal(await page.getAttribute('#zoom','aria-pressed'),'true');
+    }
+    if(id==='cycle18')assert.match(await page.innerText('#recap'),/未续扫/);
+    if(id==='atlas11')assert.match(await page.innerText('#recap'),/进展/);
+  }
+  if(!live){
+    await page.route('**/cycle16.json',r=>r.fulfill({body:'{}'}));
+    await page.selectOption('#run','cycle16');
+    await page.getByText(/无法核对/).waitFor({timeout:3000});
+    assert.equal(await page.isVisible('#replay'),false);
+    assert.equal(await page.isVisible('#data'),false);
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log(width,'raw sensor replay, keyboard, trial isolation and integrity OK');
+}
 (async()=>{
   const server=await host();
   const flags=['--enable-unsafe-swiftshader','--use-angle=swiftshader'];
@@ -171,6 +216,8 @@ async function smoke(browser,url,w){
   const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||undefined,args:flags});
   try{
     if(record){assert(!live);return await movie(browser,server.url)}
+    for(const w of [1440,390,320])await rawReplay(browser,server.url,w);
+    if(args.includes('--raw'))return;
     for(const w of (args.includes('--quick')?[1440,390]:[1440,390,320,820]))await smoke(browser,server.url,w);
     if(!live&&!args.includes('--quick'))for(const mode of ['no-webgl','corrupt','missing']){
       const page=await browser.newPage({viewport:{width:390,height:810}});

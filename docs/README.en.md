@@ -23,12 +23,12 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/survey/index.html">▶ Watch the whole-site survey</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/survey/raw.html">▶ Watch FAST-LIVO2 and ROAM in simulation</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">Floor coverage</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>
 </p>
 
-The offline Agent surveys 33 ground floors and the outdoor network from one starting point. It estimates its own position from simulated sensors and resumes surveying after 37 charging cycles across 207.65 km. The outdoor model is derived from LAS scans and the interiors are reconstructed. [Inspect coverage](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
+The site combines outdoor LAS scans with reconstructed interiors. In four 5 Wh simulations with raw sensor input, three runs gained coverage after one return each. One stopped during charging when an odometry receipt went missing. None achieved full coverage. [Inspect the separate 207.65 km simplified simulation](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) or [review a separate navigation run](https://sustechwla.github.io/edge-agent-ros/missions/index.html).
 
 ## Verify a replay
 
