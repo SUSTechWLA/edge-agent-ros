@@ -1,8 +1,10 @@
 # SDD-125 · 从工单追到同一帧
 
-> 本文保留旧工单的验收时间。当前链接已进入 [SDD-126 重建场景](sdd126-survey.md)，同一重拍事件出现在 40.0 s，先前的 48.2 s 分享链接定位新工单 44.6 s。
+> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
 
-[感知回放的重拍事件](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-practice)和[独立练习](https://sustechwla.github.io/edge-agent-ros/player/index.html#experiment-practice)回答不同的问题。前者解释本次交付为什么改变接近高度，后者展示在另一组起始条件下怎样比较候选净空。两项试验都出现 5 mm，不能拼接为一次在线训练。
+> 本文保留旧工单的验收时间。在 [SDD-126 重建场景](sdd126-survey.md) 中，同一重拍事件出现在 40.0 s，先前的 48.2 s 分享链接定位新工单 44.6 s。
+
+感知回放的重拍事件和独立练习回答不同的问题。前者解释本次交付为什么改变接近高度，后者展示在另一组起始条件下怎样比较候选净空。两项试验都出现 5 mm，不能拼接为一次在线训练。
 
 | 入口 | 使用的记录 | 可核对的内容 |
 | --- | --- | --- |
@@ -24,6 +26,6 @@ node tests/site_browser.cjs --full-mission --all-windows
 node tests/site_home.cjs
 ```
 
-本地静态契约 19 项通过，浏览器验证连续两张工单的 26 个事件、1440/390/320 像素布局、二维降级、相机缺失、原链接与 8 条记录逐次切换。验收直接比对回执、当前影像文件和遥测，另查刷新、分享与无效试验编号。测试入口见[感知浏览器用例](../../tests/site_perception.cjs)和[档案用例](../../tests/site_browser.cjs)。
+本地静态契约 19 项通过，浏览器验证连续两张工单的 26 个事件、1440/390/320 像素布局、二维降级、相机缺失、原链接与 8 条记录逐次切换。验收直接比对回执、当前影像文件和遥测，另查刷新、分享与无效试验编号。测试入口见[感知浏览器用例](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/tests/site_perception.cjs)和[档案用例](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/tests/site_browser.cjs)。
 
 回退时以 7b8e443 为基准整包还原源文件、构建产物和站点测试。原始数据和影片未覆盖。

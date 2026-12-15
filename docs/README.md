@@ -2,7 +2,7 @@
 
 [项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[软件许可](licensing.md)
 
-第一次来？先打开 [XLeRobot 四站巡检](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-start)。从一张中文工单出发，追踪绕路、失抓、练习、重启续办和跨站复核。
+第一次来？先看 [XLeRobot 跨楼配送](https://sustechwla.github.io/edge-agent-ros/player/index.html)。从东楼取件到西楼交接，在同一条记录上核对开门、封路改道、签收与返岗。见[仿真边界和两项拒收测试](testing/sdd131-office-delivery.md)。
 
 - 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
 - 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)
@@ -15,7 +15,7 @@
 
 ### 动作回执齐全，为什么还是失抓？
 
-[广场首轮记录](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-failure)中，七个操作都有回执。夹爪在闭合前已接触工件，闭合时两指均未握住。连续四次失抓后，系统在隔离条件下调整接近高度。
+[早期广场抓取记录](evidence/sdd122/mission.json)中，七个操作都有回执。夹爪在闭合前已接触工件，闭合时两指均未握住。连续四次失抓后，系统在隔离条件下调整接近高度。
 
 在仓库根目录用 Node.js 22+ 运行，无需 ROS、模型或显卡。
 
@@ -30,7 +30,7 @@ node --test tests/site_contract.mjs
 > [!NOTE]
 > 路线在自采外场栅格上计算，封路与重启为故障注入。抓放证据来自 XLeRobot 仿真档案。工单将这些记录按任务依赖重放，无法据此估计实机全程耗时或续航。
 
-[查看改道](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-detour) · [查看独立复验](https://sustechwla.github.io/edge-agent-ros/player/index.html#mission-promote) · [跨工位学习结果](https://sustechwla.github.io/edge-agent-ros/#learning) · [站点构建](site-src/README.md)
+[办公配送改道](https://sustechwla.github.io/edge-agent-ros/player/index.html#detour) · [独立跨工位复验](research.md) · [站点构建](site-src/README.md)
 
 ### 其他实验各自验证了什么？
 

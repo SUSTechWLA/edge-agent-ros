@@ -77,6 +77,7 @@
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
 | [SDD-129](SDD-129-field-patrol.md) | XLeRobot 长程巡查与同步场景回放 |
 | [SDD-130](SDD-130-field-interactions.md) | XLeRobot 门控运输与物体接触回放 |
+| [SDD-131](SDD-131-office-delivery.md) | XLeRobot 跨楼办公文件配送 |
 | [SDD-126](SDD-126-survey-cameras.md) | 外场真彩点云、相机空间一致性与来源验证 |
 | [SDD-125](SDD-125-manipulation-tool.md) | 统一操作工具、策略对照与感知回放来源 |
 | [SDD-124](SDD-124-xlerobot-perception.md) | XLeRobot 外场点云感知、模型编排与任务复用 |

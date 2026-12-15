@@ -23,14 +23,14 @@
 </a>
 
 <p align="center">
-  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html">▶ 开门与运输实验</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception">XLeRobot 点云回放</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-reuse">跳到第二单</a> ·
-  <a href="https://sustechwla.github.io/edge-agent-ros/#learning">查看跨站复核</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html">▶ 跨楼送会议资料</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#detour">封路绕行</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/player/index.html#handoff">核对签收</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/lab.html#door">按门测力</a> ·
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
-在自采外场 RGB 点云（LAS）上，跟随同一台 XLeRobot 回看约 4 分钟的连续仿真。首单由本地模型规划，机器人遇阻绕行、提前碰到工件就撤回重试。四站交付后，它把到站复查保存为技能。第二单回访两站，只查不抓，无需再调用模型。
+XLeRobot 从东楼前台领取资料，按门出楼，遇封路后停车绕行，交给西楼行政值班岗再空载返岗。双视角和地图来自同一次 361 米仿真。外场来自自采 LAS，室内补建，人工装卸与签收为模拟事件。
 
 ## 快速运行
 

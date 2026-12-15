@@ -1,6 +1,8 @@
 # SDD-126 · 在外场真彩三维场景里重跑 XLeRobot
 
-[打开首站对齐帧](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception-v2@446) · [从头看工单](https://sustechwla.github.io/edge-agent-ros/player/index.html#perception) · [验收规格](../specs/SDD-126-survey-cameras.md) · [对照工单](sdd124-perception.md)
+> **历史验收记录。** [SDD-131](../specs/SDD-131-office-delivery.md) 已替换旧播放器。本文的画面、时间和复测命令仅适用于当时版本。可查阅[退役前源码](https://github.com/SUSTechWLA/edge-agent-ros/tree/bdfef2f52a6665d85e3167a253a04e12ad23f35d)。
+
+[首站对齐记录](../evidence/sdd126/diagnostics.json) · [工单](../evidence/sdd126/mission.json) · [验收规格](../specs/SDD-126-survey-cameras.md) · [对照工单](sdd124-perception.md)
 
 ## 怎样核对两幅画面
 
@@ -40,7 +42,7 @@
 
 ## 浏览器复测
 
-[构建入口](../site-src/player/build.cjs)绑定[三视图](../site/player/media/survey-126.mp4)、[真彩纹理](../evidence/sdd126/terrain.webp)、[概览点云](../evidence/sdd126/overview.bin)、相机和工单身份。公开仓库只包含经过筛选的相对坐标展示资料。原始扫描、完整模型和控制使用的原始深度阵列不随网页发布。
+[构建入口](https://github.com/SUSTechWLA/edge-agent-ros/blob/bdfef2f52a6665d85e3167a253a04e12ad23f35d/docs/site-src/player/build.cjs)绑定[三视图记录](../evidence/sdd126/eyes.json)、[真彩纹理](../evidence/sdd126/terrain.webp)、[概览点云](../evidence/sdd126/overview.bin)、相机和工单身份。公开仓库只包含经过筛选的相对坐标展示资料。原始扫描、完整模型和控制使用的原始深度阵列不随网页发布。
 
 ```sh
 node docs/site-src/player/build.cjs
