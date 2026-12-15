@@ -30,10 +30,10 @@ async function verify(browser,width,height,fallback) {
   assert.deepEqual(errors,[]);
   // These deep links must work without the model renderer or JS navigation.
   const replay='player/index.html#perception';
-  assert.equal(await page.getAttribute('#top .btn:first-child','href'),replay);
-  assert.equal(await page.getAttribute('#top .btn.outline','href'),replay+'-reuse');
+  assert.equal(await page.getAttribute('#top .btn:first-child','href'),'patrol.html');
+  assert.equal(await page.getAttribute('#top .btn.outline','href'),replay);
   assert.deepEqual(await page.locator('#top .flow a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-    ['plan','detour','touch','resume','skill','reuse'].map(id=>replay+'-'+id));
+    ['load','closure','replanned','unload','lanes','finish'].map(id=>'patrol.html#'+id));
   assert.match(await page.innerText('#top .intro p'),/RGB.*LAS.*重建.*XLeRobot.*连续仿真.*地图和相机/);
   assert.equal(await page.locator('a[href$="docs/evidence/sdd126"]').count(),1);
   assert.equal(await page.locator('#research a[href="player/index.html#continuous"]').count(),1);

@@ -18,7 +18,10 @@ const transferIds = transferCases.map(([n, flat]) =>
   'xl-' + String(n).padStart(3, '0') + (flat ? '-low' : '-high'));
 const transferClips = transferIds.map(id => 'player/media/' + id + '.mp4');
 const movie='player/media/continuous.mp4';
+const patrolFiles=['patrol.html','patrol.css','patrol.js','patrol-data.js',
+  'player/media/patrol-129.mp4','player/media/map-129.webp','player/media/poster-129.webp'];
 const required = [
+  ...patrolFiles,
   movie,'player/media/survey-126.mp4','player/field.js','player/overview.js',
   'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
   'player/index.html', 'player/LICENSE-three.txt', 'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
@@ -26,6 +29,7 @@ const required = [
 ];
 const allowed = new Set([...required, '404.html']);
 const text = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, '\n');
+const patrol=JSON.parse(text('patrol-data.js').trim().replace(/^window\.PATROL=/,'').slice(0,-1));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function inventory(prefix = '') {
@@ -42,7 +46,7 @@ function inventory(prefix = '') {
     const stat = lstatSync(new URL(path, root));
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
     // The continuous streams, point cloud and synchronized data each have their own budgets. All archive clips remain bounded at 2 MiB.
-    const limit=path===movie ? 24 : path==='player/media/survey-126.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/overview.js' ? 6 : path==='player/index.html' ? 4 : 2;
+    const limit=path==='player/media/patrol-129.mp4' ? 32 : path===movie ? 24 : path==='player/media/survey-126.mp4' ? 15 : path==='player/field.js' ? 12 : path==='player/overview.js' ? 6 : path==='player/index.html' ? 4 : 2;
     assert.ok(stat.size > 0 && stat.size <= limit * 1024 * 1024, 'Check asset size: ' + path);
     files.add(path);
   }
@@ -684,7 +688,9 @@ function checkLink(file, value, files, navigation = false) {
   assert.ok(files.has(path), file + ' links to missing ' + value);
   if (url.hash && path.endsWith('.html')) {
     const id = decodeURIComponent(url.hash.slice(1));
-    if(path==='player/index.html'&&/^perception-v2@\d+$/.test(id)){
+    if(path==='patrol.html'){
+      assert.ok(patrol.events.some(e=>e.kind===id||e.id===id),'Invalid patrol event: '+id);
+    }else if(path==='player/index.html'&&/^perception-v2@\d+$/.test(id)){
       assert.ok(Number(id.split('@')[1])<perception.samples.length,'Unknown perception frame: '+id);
     } else if(path==='player/index.html'&&id.startsWith('perception-')){
       assert.ok(perception.events.some(e=>'perception-'+e.id===id),'Unknown perception stage: '+id);
@@ -736,7 +742,7 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) checkLink('index.html', value, files);
-  assert.ok(home.includes('class="btn" href="player/index.html#perception"'), 'No primary continuous replay');
+  assert.ok(home.includes('class="btn" href="patrol.html"'), 'No primary continuous replay');
   assert.ok(home.includes('href="player/index.html#experiment-transfer"'), 'No transfer link');
   assert.doesNotMatch(home,/SO-?101|#so-|mission-windows\.csv/i);
   for(const prefix of ['mission','experiment']){
@@ -905,4 +911,37 @@ test('each archive window uses XLeRobot imagery and the matching high approach r
   assert.ok(html.includes('id="series"'));
   checkEmbedded(html,rows,series);
   assert.equal(rows[8].effects[2][2],54.4745);
+});
+
+test('SDD-129 links a single load, closure, stop, replan, handover and return to the decoded frame clock',()=>{
+  const record=JSON.parse(text('../evidence/sdd129/record.json'));
+  const {samples,events,fps}=patrol;
+  assert.equal(sha256(text('patrol-data.js')),record.data_sha256);
+  assert.equal(patrol.schema,'edge.xle.patrol.v1');
+  assert.equal(samples.length,record.frames);
+  assert.equal(fps,24);
+  assert.equal(samples.at(-1)[0],record.nominal.duration);
+  assert.equal(patrol.distance,record.nominal.distance_m);
+  assert.equal(patrol.stops.length,15);
+  assert.deepEqual(events.filter(e=>e.kind!=='observe').map(e=>e.kind),
+    ['start','load','closure','stopped','replanned','unload','finish']);
+  assert.deepEqual(events.map(e=>e.leg),[0,1,2,3,4,5,6,6,6,6,7,8,9,10,11,12,13,14]);
+  for(const e of events){
+    assert.equal(e.t,samples[e.frame][0]);
+    assert.deepEqual(Object.keys(e).sort(),['frame','id','kind','leg','t']);
+  }
+  const [[l,b],[r,t]]=patrol.closure;
+  assert.ok(patrol.original.some(([x,y])=>l<x&&x<r&&t<y&&y<b));
+  for(const [i,row] of samples.entries()){
+    const [time,x,y,,,distance]=row;
+    assert.equal(row.length,7);assert.ok(row.every(Number.isFinite));
+    assert.ok(x>0&&x<172&&y>0&&y<84);
+    if(i)assert.ok(time>samples[i-1][0]&&distance>=samples[i-1][5]);
+    if(i>=events[6].frame)assert.ok(x<l||x>r||y<t||y>b);
+  }
+  const name='patrol-129.mp4';
+  checkClip('player/media/'+name,record.media[name],Math.floor((samples.length-1)*1000/fps),
+    {width:1920,height:540,frameMs:1000/fps});
+  for(const f of ['map-129.webp','poster-129.webp'])
+    assert.equal(sha256(readFileSync(new URL('player/media/'+f,root))),record.media[f]);
 });

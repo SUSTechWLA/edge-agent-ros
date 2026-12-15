@@ -12,6 +12,7 @@ on:
       - 'docs/evidence/sdd123/**'
       - 'docs/evidence/sdd124/**'
       - 'docs/evidence/sdd126/**'
+      - 'docs/evidence/sdd129/**'
       - 'docs/site-src/**'
       - 'docs/assets/showcase/**'
       - 'README.md'
@@ -50,6 +51,7 @@ jobs:
             /docs/evidence/sdd123/world.json
             /docs/evidence/sdd124/
             /docs/evidence/sdd126/
+            /docs/evidence/sdd129/
             /docs/site-src/player/
             /docs/assets/showcase/
             /docs/LICENSE.md
