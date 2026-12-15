@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {readGridOrigin} from '../docs/site-src/survey/export-raw.mjs';
 import {gunzipSync} from 'node:zlib';
 
 const root=new URL('../docs/site/survey/',import.meta.url);
@@ -185,6 +186,8 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
   assert.match(html,/终局占据图/);
   assert.match(asset('index.html').toString(),/简化仿真/);
   for(const [id,frames,reason,gains] of [
+    ['cycle26',2104,'!range_limited_at_dock',[1326,0]],
+    ['cycle27',2017,'!range_limited_at_dock',[1307,0]],
     ['cycle16',2139,'!range_limited_at_dock',[1301,0]],
     ['cycle17',2098,'!range_limited_at_dock',[1256,0]],
     ['cycle18',528,'missing_critical_receipt',[]],
@@ -231,5 +234,18 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
       while(d.trace[last+1]?.[3]===2)last++;
       assert.equal(d.trace[last][7]-d.trace[rejoin][7],gain);
     }
+  }
+});
+
+test('each survey binds its retained YAML to the trial, including a one-cell origin shift',()=>{
+  for(const id of ['cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+    const {ox,oy}=JSON.parse(asset(id+'.json'));
+    const version=/^cycle2/.test(id)?'3.0.4':'3.0.0';
+    const yaml=x=>Buffer.from(['image: occupancy.pgm','resolution: 0.1',
+      'origin: ['+x+', '+oy+', 0]','negate: 0','occupied_thresh: 0.65',
+      'free_thresh: 0.196','mode: trinary',''].join('\n'));
+    assert.deepEqual(readGridOrigin(id,version,yaml(ox)),[ox,oy]);
+    assert.throws(()=>readGridOrigin(id,version,yaml((ox+0.1).toFixed(2))),/occupancy\.yaml/);
+    assert.throws(()=>readGridOrigin(id,'3.0.2',yaml(ox)),/dispatch version/);
   }
 });

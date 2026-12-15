@@ -29,7 +29,7 @@
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
-自采 LAS 重建外场，室内为仿真补建。新试验使用模拟原始观测定位与在线规划。四组 5 Wh 压缩电池试验中，三组各一次有效续扫，一组在补能时丢失里程计回执。全园覆盖未通过。另见 [207.65 公里简化仿真](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd143-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
+自采 LAS 重建外场，室内为仿真补建。新试验使用模拟原始观测定位与在线规划。3.0.4 的两次 5 Wh 仿真复测均在首次补能后扩展了地图，第二次无新增，回桩停止。3.0.0 的开发记录单独保留。全园覆盖未通过。另见 [207.65 公里简化仿真](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd143-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
 ## 快速运行
 

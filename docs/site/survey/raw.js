@@ -147,6 +147,7 @@ function mount(d){
 }
 async function load(){
   const n=++generation,id=$('run').value;
+  $('version').textContent=$('run').selectedOptions[0].parentElement.label;
   pause();run=null;$('replay').hidden=true;$('data').hidden=true;
   $('loading').hidden=false;$('loading').textContent='正在核对记录…';
   try{
@@ -165,6 +166,8 @@ async function load(){
   }
 }
 const hashes={
+  cycle26:'1adbb5fd907ff5b3400d879ec2a3b1fc635745a405c79fd76dcabecec458881e',
+  cycle27:'f0e3325149b25aae0d7d838300498a7afa9355cca5ebcfe0dd18c0dfd1ffec7c',
   cycle16:'e0934d899b6a96d874f0e75729875df4a61d8aab7036fd730fd8e5c539b87dea',
   cycle17:'705adb2ff05fd1dc7d26b01ad1d874c4b83be82ae1f834addb82a092e54efbca',
   cycle18:'ac53350eaeb4cda65bbee58595d8527b8f0313ed1c6d770bf3b1a96547f6308d',
