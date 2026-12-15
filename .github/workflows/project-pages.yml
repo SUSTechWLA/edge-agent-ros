@@ -12,6 +12,9 @@ on:
       - 'docs/evidence/sdd141/**'
       - 'tests/site_missions*'
       - 'tests/site_atlas*'
+      - 'tests/site_survey*'
+      - 'tests/site_home.cjs'
+      - 'docs/evidence/sdd142/**'
       - 'docs/site-src/**'
       - 'docs/assets/showcase/**'
       - 'README.md'
@@ -51,6 +54,9 @@ jobs:
             /docs/evidence/sdd141/
             /tests/site_missions*
             /tests/site_atlas*
+            /tests/site_survey*
+            /tests/site_home.cjs
+            /docs/evidence/sdd142/
             /docs/site-src/player/
             /docs/assets/showcase/
             /docs/LICENSE.md
@@ -70,9 +76,11 @@ jobs:
           node-version: '22'
       - name: Check public files, links and mission evidence
         run: |
-          node --test tests/site_contract.mjs tests/site_harness_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
+          node --test tests/site_contract.mjs tests/site_harness_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs tests/site_survey_contract.mjs
           node --check tests/site_missions.cjs
           node --check tests/site_atlas.cjs
+          node --check tests/site_survey.cjs
+          node --check tests/site_home.cjs
           node --check tests/site_harness.cjs
       - name: Package only the public site
         if: github.repository == 'SUSTechWLA/edge-agent-ros' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

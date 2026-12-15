@@ -1,0 +1,139 @@
+// SDD-142 AC-4. Local and deployed smoke tests and the optional homepage timelapse.
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright');
+const args=process.argv.slice(2),live=args.includes('--live'),record=args.includes('--record');
+const root=path.resolve(__dirname,'../docs/site/survey');
+const out=path.resolve(process.env.SURVEY_OUT||'artifacts/verification/sdd142-pages');
+fs.mkdirSync(out,{recursive:true});
+const type={'.js':'text/javascript','.html':'text/html','.json':'application/json','.css':'text/css',
+  '.mp4':'video/mp4','.webp':'image/webp','.bin':'application/octet-stream','.svg':'image/svg+xml'};
+async function host(){
+  if(live)return {url:'https://sustechwla.github.io/edge-agent-ros/survey/index.html',close(){}};
+  const server=http.createServer((req,res)=>{
+    const p=new URL(req.url,'http://127.0.0.1').pathname;
+    const name=p==='/edge-agent-ros/favicon.svg'?'../favicon.svg':p.replace(/^\/edge-agent-ros\/survey\//,'');
+    const file=path.resolve(root,name),mime=type[path.extname(file)];
+    if((name!=='../favicon.svg'&&![root,path.join(root,'planar')].includes(path.dirname(file)))||!mime||!fs.existsSync(file)){
+      return res.writeHead(404).end();
+    }
+    res.writeHead(200,{'Content-Type':mime,'Content-Length':fs.statSync(file).size});
+    const stream=fs.createReadStream(file);
+    res.on('close',()=>stream.destroy());
+    stream.on('error',()=>res.destroy());stream.pipe(res);
+  });
+  await new Promise((ok,fail)=>server.on('error',fail).listen(0,'127.0.0.1',ok));
+  return {url:'http://127.0.0.1:'+server.address().port+'/edge-agent-ros/survey/index.html',close(){server.close()}};
+}
+const ready=async page=>{
+  await page.waitForFunction(()=>document.querySelector('#replay')?.dataset.redraw||
+    !document.querySelector('#retry')?.hidden,null,{timeout:120000});
+  assert.ok(await page.isHidden('#loading'),await page.innerText('#loading'));
+};
+const render=async(page,m)=>{
+  const prior=await page.evaluate(v=>{
+    const el=document.querySelector('#seek');el.value=v;el.dispatchEvent(new Event('input'));
+    return document.querySelector('#replay').dataset.redraw;
+  },m);
+  await page.waitForFunction(([v,previous])=>Math.abs(Number(document.querySelector('#seek').value)-v)<.05&&
+    document.querySelector('#replay').dataset.redraw!==previous,[m,prior]);
+};
+async function movie(browser,url){
+  const frames=fs.mkdtempSync(path.join(out,'survey-'));
+  const page=await browser.newPage({viewport:{width:1280,height:938}});
+  await page.goto(url+'?at=start');
+  await ready(page);
+  const clip=await page.locator('.stage').boundingBox();
+  clip.width=Math.floor(clip.width/2)*2;clip.height=Math.floor(clip.height/2)*2;
+  const m=Number(await page.getAttribute('#seek','max'));
+  for(let n=0;n<240;n++){
+    await render(page,n===239?m:m*n/239);
+    await page.screenshot({clip,path:path.join(frames,String(n).padStart(3,'0')+'.png')});
+    if(n%40===0)console.log(frames,'frame',n);
+  }
+  await page.close();
+  const encode=(...args)=>require('node:child_process').execFileSync(process.env.FFMPEG_PATH||'ffmpeg',
+    ['-v','error','-nostdin','-threads','1','-y',...args]);
+  encode('-framerate','12','-i',path.join(frames,'%03d.png'),'-an','-c:v','libx264','-threads','2',
+    '-crf','25','-g','24','-pix_fmt','yuv420p','-movflags','+faststart',path.join(root,'preview.mp4'));
+  encode('-i',path.join(frames,'184.png'),'-c:v','libwebp','-quality','91',path.join(root,'preview.webp'));
+  console.log('240 frames, 20 s, full range',m,fs.statSync(path.join(root,'preview.mp4')).size);
+}
+async function smoke(browser,url,w){
+  const page=await browser.newPage({viewport:{width:w,height:w>850?956:844},reducedMotion:'reduce'});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+  page.setDefaultTimeout(60000);
+  const planar=w===820,buildings=planar?34:33;
+  await page.goto(url+(planar?'?mode=planar':w<600?'?at=indoor':''));await ready(page);
+  assert.equal(await page.getAttribute(planar?'#planar':'#strict','aria-current'),'page');
+  const check=async()=>assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  const photo=async suffix=>page.screenshot({path:path.join(out,(live?'live':'local')+'-'+w+suffix+'.png')});
+  await check();await photo('');
+  assert.equal(await page.locator('#doors button').count(),buildings);
+  if(w<600)assert.match(await page.innerText('#region'),/首层/);
+  if(args.includes('--quick')){
+    await page.click('#color');await page.waitForTimeout(400);await photo('-rgb');
+    await page.click('#mini');await page.waitForTimeout(400);await photo('-rgb-follow');
+    await page.close();return
+  }
+  for(const [jump,pattern] of [['finish',/完成返航/],['return',/返回起点/],['near',/补扫/],['start',/开始扫描/]]){
+    await page.click('[data-at="'+jump+'"]');
+    await page.locator('#action').filter({hasText:pattern}).waitFor();
+    await check();
+    if(jump==='finish'){
+      assert.equal(await page.innerText('#seen'),'100%');assert.equal(await page.innerText('#near'),'100%');
+      await photo('-end');
+    }
+  }
+  assert.equal(await page.locator('#doors button.past').count(),0);
+  assert.equal(await page.getAttribute('#replay','data-frame'),'0');
+  await page.click('#next');await page.waitForSelector('#replay[data-frame="1"]');
+  await page.click('#prev');await page.waitForSelector('#replay[data-frame="0"]');
+  await page.selectOption('#speed','128×');await page.click('#play');
+  await page.waitForFunction(()=>Number(document.getElementById('seek').value)>20);
+  await page.click('#play');assert.equal(await page.getAttribute('#play','aria-pressed'),'false');
+  await page.locator('#doors button').last().click();
+  await page.waitForFunction(n=>document.querySelectorAll('#doors .past').length===n,buildings);
+  assert.equal(await page.getAttribute('#follow','aria-pressed'),'true');
+  await page.click('#color');assert.match(await page.innerText('#color'),/RGB/);
+  await page.click('#trail');await page.click('#in');await page.focus('#big');
+  await page.keyboard.press('ArrowLeft');await photo('-follow');
+  await page.click('#mini');assert.equal(await page.getAttribute('#all','aria-pressed'),'true');
+  await page.click('#above');await page.click('#reset');await check();
+  await render(page,Number(await page.getAttribute('#seek','max'))*.5);
+  if(w===1440){
+    for(const width of [1280,1024,860,720,430]){
+      await page.setViewportSize({width,height:720});
+      await check();
+      const play=await page.locator('#play').boundingBox();
+      if(width>850)assert.ok(play.y+play.height<=720,'play below fold at '+width);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log(w,'views, trajectory, progress, room visits, seek, playback and reverse OK');
+  await page.close();
+}
+(async()=>{
+  const server=await host();
+  const flags=['--enable-unsafe-swiftshader','--use-angle=swiftshader'];
+  if(live&&process.env.PAGES_PROXY)flags.push('--proxy-server='+process.env.PAGES_PROXY);
+  const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||undefined,args:flags});
+  try{
+    if(record){assert(!live);return await movie(browser,server.url)}
+    for(const w of (args.includes('--quick')?[1440,390]:[1440,390,320,820]))await smoke(browser,server.url,w);
+    if(!live&&!args.includes('--quick'))for(const mode of ['no-webgl','corrupt']){
+      const page=await browser.newPage({viewport:{width:390,height:810}});
+      if(mode==='no-webgl')await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
+      else await page.route('**/trace.bin',r=>r.fulfill({body:'invalid'}));
+      await page.goto(server.url);
+      await page.locator('#retry').waitFor();
+      assert.equal(await page.isDisabled('#play'),true);
+      assert(await page.isVisible('#movie video'));assert(await page.isVisible('#results'));
+      console.log(mode,'frozen controls and fallback OK');
+      await page.close();
+    }
+  }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

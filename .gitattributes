@@ -12,6 +12,10 @@ docs/site/missions/*.bin binary
 docs/site/missions/*.json text eol=lf
 docs/site/missions/*.mp4 binary
 docs/site/atlas/*.bin binary
+docs/site/survey/**/*.bin binary
+docs/site/survey/**/*.json text eol=lf
+docs/site/survey/*.mp4 binary
+docs/evidence/sdd142/*.json text eol=lf
 docs/evidence/sdd141/*.json text eol=lf
 docs/site/explore/manifest.json text eol=lf
 docs/evidence/sdd124/*.bin binary

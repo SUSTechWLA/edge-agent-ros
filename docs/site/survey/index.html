@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self';media-src 'self';img-src 'self' data:;script-src 'self';style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none'">
+<meta name="theme-color" content="#061216">
+<meta name="description" content="跟随 XLeRobot 从空图探索室外与建筑首层。拖动里程，查看机器人每次选点、补扫与返回时已经观测到的区域。">
+<title>全园点云建图 · Edge Agent ROS</title>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="survey.css">
+<script defer src="survey.js"></script>
+</head>
+<body>
+<header><a class="brand" href="../index.html"><img src="../favicon.svg" width="30" height="30" alt="">Edge Agent <b>ROS</b></a>
+<nav><a href="../missions/index.html">跨楼导航</a><a href="../explore/index.html">三维漫游 ↗</a><a href="../index.html">返回首页</a></nav></header>
+<main>
+<section class="intro"><div><small><i></i> XLeRobot　 /　端侧离线 · 几何仿真</small>
+<h1>从空图开始，扫描整座园区</h1>
+<div class="scope"><a id="strict" href="index.html">高差 ≤ 5 cm</a><a id="planar" href="index.html?mode=planar">平面对照</a><span id="boundary"></span></div></div>
+<div class="figures" aria-label="当前回放里程与进度">
+<div><label>行驶 <span>km</span></label><strong id="distance">—</strong></div>
+<div><label>已进首层 <span>栋</span></label><strong id="visits">—</strong></div>
+<div><label>已见面积 <span>m²</span></label><strong id="area">—</strong></div>
+</div></section>
+<section id="replay" aria-label="按行驶里程回放同一条轨迹">
+<div class="stage">
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="big" class="panel" tabindex="0" aria-label="交互地图。拖动旋转，滚轮缩放，方向键和加减键也可操作">
+<div class="head">
+<div class="tools"><button id="all" aria-pressed="true">全局</button><button id="follow" aria-pressed="false">跟随</button><button id="above" aria-pressed="false">俯视</button></div>
+<div class="tools"><button id="color" title="默认全局显示高度，局部显示模型 RGB。点击切换双图配色">双视配色</button><button id="trail" aria-pressed="true">轨迹</button></div>
+</div>
+<div class="foot">
+<div class="key"><span><i></i>车位</span><span><i></i>已行驶</span><span><i></i>本帧回波</span></div>
+<div id="scale"></div></div>
+<div id="region"></div>
+<div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button><button id="reset" aria-label="复位视角">↺</button></div>
+<div id="counts"></div>
+</div>
+<aside>
+<button class="panel" id="mini" title="交换主图和小图"><span id="alt">局部观测</span><span class="expand">⤢</span>
+<span id="scan">等待三维观测</span></button>
+<section id="decision">
+<div class="eyeline"><small>端侧判断</small><span id="place">—</span></div>
+<h2 id="action">读取任务记录</h2>
+<p id="reason"></p>
+<div class="meter"><div>可达区域已见 <b id="seen">—</b></div><progress max="1" value="0" id="known"> </progress></div>
+<div class="meter"><div>近距离走访 <b id="near">—</b></div><progress max="1" value="0" id="swept"> </progress></div>
+</section>
+</aside>
+<div id="loading" role="status"><strong id="status">载入同程激光与轨迹…</strong><progress value="0" max="1" id="loaded"></progress>
+<p id="hint">请稍候，正在核对地图版本</p>
+<a href="#movie">先看高差限制版速览 ↓</a><button id="retry" hidden>重新加载</button></div>
+</div>
+<div class="timeline">
+<div class="controls">
+<button id="play" disabled>▶ 播放</button>
+<div class="steps"><button id="prev" aria-label="上一帧">‹</button><button id="next" aria-label="下一帧">›</button></div>
+<div class="odometer"><b id="now">—</b><span> / </span><span id="end">—</span> km</div>
+<select id="speed" aria-label="按每秒 0.5 米折算的回放倍速"><option>1×</option><option>8×</option><option>32×</option><option>128×</option><option>512×</option><option selected>1024×</option><option>2048×</option><option>4096×</option></select>
+<div id="chapters"><button data-at="start">从头</button><button data-at="indoor">首次进楼</button><button data-at="near">补扫</button><button data-at="return">返航</button><button data-at="finish">完成图</button></div>
+</div>
+<div class="graph"><canvas id="gain" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1" step="any" value="0" disabled aria-label="查看某段行程的地图"></div>
+<div class="axis"><span>新增可行面积 <em>／ 等距分段　·　金色刻度标出首次进楼</em></span><span>按 0.5 m/s 折算倍速</span></div>
+</div>
+</section>
+<noscript>启用 JavaScript 即可同步查看点云、轨迹与任务记录。可直接观看下方速览。</noscript>
+<div class="note">主测限制相邻 10 cm 格的高差，MW 未连通。平面对照有 4,282 步高差超过 5 cm，峰值 20 cm。室外来自实采 LAS，室内为仿真补建。采用理想位姿，沿本次轨迹离线合成三维首回波。建筑编号与覆盖率由独立评估给出。<a href="#results">如何计算 ↓</a></div>
+<section class="section rooms">
+<small>01　/　进入建筑</small>
+<h2>按首次进入顺序，回到任意一栋楼</h2>
+<p>选择楼号，在同一张地图上查看该楼首层的首次到访。深色按钮表示还未回放到这一站。</p>
+<div id="doors"></div></section>
+<section id="results" class="section">
+<div><small>02　/　独立核对</small><h2>走过、靠近、看见，分别计算</h2>
+<p id="metrics">覆盖率以本次起点相连的可通行车心格为分母。走过的轨迹、近距离走访与可见区域分别核对。</p>
+<p id="limitations">只计算轮式底盘可连通的室外与首层。没有验证乘梯、上楼、连续续航或实机定位。</p>
+<div class="links"><a href="../atlas/index.html">其他楼层的独立探索 ↗</a><a href="../missions/index.html?at=blocked">整车受阻与恢复 ↗</a></div></div>
+<div><small>03　/　三维复建</small><h2>点云只加入当时已经观测到的部分</h2>
+<p id="cloud">端侧根据二维局部观测选择下一步。沿同一轨迹，在场景中投射三维射线，以最先命中的表面生成点云。</p>
+<p>全局默认按高度着色，局部显示模型 RGB 并隐藏地面上方 4 米以上的点。点击“双视配色”可在两图间统一颜色。车模为放大的位置标记，金色射线为本帧少量首回波。点云按扫描帧更新，车位在相邻轨迹点之间插值。最终地图仍会有盲面。</p>
+<div class="links"><a id="receipt" href="manifest.json">查看数据摘要 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd142-survey.md">验收报告 ↗</a><a href="../explore/index.html">查看三维场地 ↗</a></div></div>
+</section>
+<section id="movie" class="section"><div><small>04　/　高差限制版 20 秒速览</small><h2>一条轨迹，一张地图</h2>
+<p>从出发到返回，沿实际行程等距取样。速览跳过中间帧，逐次观测请用上方的交互回放。</p>
+<div class="links"><a href="#replay">回到地图 ↑</a><a href="preview.mp4">直接打开视频 ↗</a></div></div>
+<video controls playsinline muted preload="none" poster="preview.webp" src="preview.mp4" aria-label="全园点云随里程增长，等距速览"></video></section>
+</main>
+<footer><small>EDGE AGENT ROS　 /　SIMULATION</small><a href="../index.html">返回首页 ↑</a></footer>
+</body></html>

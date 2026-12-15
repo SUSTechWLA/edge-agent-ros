@@ -16,6 +16,9 @@ function textLab(){
   return readFileSync(new URL('lab-data.js',root),'utf8').trim().replace(/^window\.FIELD_LAB=/,'').slice(0,-1);
 }
 const required = [
+  ...['index.html','survey.css','survey.js','preview.mp4','preview.webp',
+    ...['','planar/'].flatMap(prefix=>['manifest.json','cloud.bin','trace.bin'].map(name=>prefix+name))
+  ].map(name=>'survey/'+name),
   ...['index.html','atlas.js','atlas.css','indoor.bin','outdoor.bin'].map(name=>'atlas/'+name),
   ...['index.html','mission.css','mission.js','mission.json','decisions.json','camera.mp4','survey.mp4',
     'endurance.mp4','endurance.webp','endurance.json','cloud.bin','poster.webp','preview.mp4','preview.webp'].map(name=>'missions/'+name),
@@ -38,7 +41,7 @@ function inventory(prefix = '') {
   const files = new Set();
   for (const name of readdirSync(folder)) {
     const path = prefix + name;
-    if (path === 'player' || path === 'player/media' || ['explore','missions','atlas'].includes(path)) {
+    if (path === 'player' || path === 'player/media' || ['explore','missions','atlas','survey','survey/planar'].includes(path)) {
       for (const child of inventory(path + '/')) files.add(child);
       continue;
     }
@@ -47,6 +50,8 @@ function inventory(prefix = '') {
     assert.ok(stat.isFile() && stat.nlink === 1, 'Expected a standalone file: ' + path);
     // Explicit ceilings for the reviewed motion exports and compressed display meshes.
     const limit = {
+      'survey/trace.bin': 8, 'survey/cloud.bin': 46, 'survey/preview.mp4': 12,
+      'survey/planar/trace.bin': 8, 'survey/planar/cloud.bin': 46,
       'missions/mission.json': 3, 'missions/cloud.bin': 5, 'missions/survey.mp4': 10,
       'missions/camera.mp4': 4, 'missions/endurance.mp4': 46, 'missions/preview.mp4': 10,
       'atlas/indoor.bin': 11, 'atlas/outdoor.bin': 3,
@@ -197,7 +202,9 @@ test('relative assets, anchors and replay entry points work at the repository su
   assert.throws(()=>checkLink('index.html','harness.html#pickup',files,true), /missing fragment/);
   assert.ok(home.includes('href="missions/index.html"'));
   assert.doesNotMatch(home,/office\.mp4|player\/index\.html|办公配送/);
-  assert.match(text('player/index.html'),/0;url=\.\.\/missions\/index\.html/);
+  assert.match(text('player/index.html'),/0;url=\.\.\/survey\/index\.html/);
+  assert.match(home,/href="survey\/index.html"[\s\S]*191\.89 km/);
+  assert.ok(controller.includes('survey/preview.mp4'));
   assert.ok(home.includes('href="lab.html#door"'), 'No contact experiment');
   assert.doesNotMatch(home+text('lab.html'),/patrol\.html|route-130|计时箱运输|patrol-129/);
   assert.match(home,/从空图出发[\s\S]*同图重放 15 组规划请求，6 组复用，9 组回退/);
@@ -247,7 +254,7 @@ test('the public entry points embed a compact, animated model and a reduced-moti
     const doc = text(file);
     assert.match(doc, /assets\/showcase\/orbit\.webp/);
     assert.match(doc, /git clone --depth 1 https:\/\/github\.com\/SUSTechWLA\/edge-agent-ros\.git/);
-    assert.match(doc, /missions\/index\.html/);
+    assert.match(doc, /survey\/index\.html/);
     assert.doesNotMatch(doc, /player\/index\.html#(?:perception|mission|continuous|experiment)/);
     assert.doesNotMatch(doc, /ChaosOrderAI|localhost:8910/);
   }

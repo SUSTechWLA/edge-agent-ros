@@ -1,0 +1,10 @@
+{
+  "lost": "lost sensor",
+  "partial": "partial record",
+  "budget": "incomplete: frame budget",
+  "mask": "mask size",
+  "index": "invalid sequence",
+  "echo": "first return mismatch",
+  "count": "observation count mismatch",
+  "cut": "incomplete return"
+}
