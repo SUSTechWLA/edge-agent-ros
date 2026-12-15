@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url';
 // Retrospective pins for the retained metadata bytes. These runs did not sign the YAML.
 const sharedOrigin='0a1399fbb72c27dbf6bb902f8e9d3a84ac20e3fd5ab1f04f303d0ab9b000fa36';
 const trials={
+  atlas16:['3.0.6'],
   cycle33:['3.0.6'],cycle30:['3.0.6'],cycle31:['3.0.6'],cycle32:['3.0.6'],
   cycle26:['3.0.4',sharedOrigin],
   cycle27:['3.0.4',sharedOrigin],
@@ -52,6 +53,31 @@ export function filteredCounts(r){
   return counts;
 }
 
+// This failed run ends with one sensor event without a pose. Keep it outside the trace.
+export function terminalHold(s,r,ack){
+  assert.equal(s.run,'atlas16');
+  assert.equal(s.stop,'continuity_lost');
+  assert.equal(s.held_frames,1);
+  assert.equal(s.unmatched_tail,1);
+  assert.equal(s.frames,11499);
+  assert.equal(r.phase,'hold');
+  assert.equal(+r.seq,s.frames-1);
+  assert.equal(+r.t,s.frames/10);
+  for(const k of ['x','y','z','yaw'])assert.equal(r[k],'',k);
+  for(const k of ['lio_ns','registered','known','near','plans','points','revisions','vx','wz','charge']){
+    assert.equal(r[k],'0',k);
+  }
+  assert.equal(+ack.seq,s.frames);
+  assert.equal(ack.vx,'0');
+  assert.equal(ack.wz,'0');
+  assert.equal(ack.charge,'0');
+  const sensors=[r.soc,r.current,r.contact,r.nf,r.nr,r.depth];
+  assert.ok(sensors.every(v=>v!==''&&Number.isFinite(+v)));
+  const sample=[null,null,null,8,Math.round(+r.soc*10000),Math.round(+r.current*100),+r.contact,
+    null,null,+r.nf,+r.nr,+r.depth,null,null,null,...filteredCounts(r)];
+  return {seq:+r.seq,sample,command:[+ack.vx,+ack.wz]};
+}
+
 function pack(id) {
   const root=join(process.argv[2],id);
   const s=JSON.parse(readFileSync(join(root,'score.json')));
@@ -59,7 +85,8 @@ function pack(id) {
   assert.equal(s.profile,'field');
   assert.equal(s.task_state,'BLOCKED');
   assert.equal(s.coverage_pass,false);
-  assert.equal(s.held_frames,0);
+  const terminalTrial=id==='atlas16';
+  if(!terminalTrial)assert.equal(s.held_frames,0);
   const file=name=>readFileSync(join(root,'edge','run',name));
   const verified=name=>{
     const b=file(name);
@@ -89,6 +116,18 @@ function pack(id) {
   const keys=headerCSV.split(',');
   if(sealed)assert.deepEqual(keys.slice(-3),['nf_usable','nr_usable','depth_sampled']);
   assert.equal(rows.length,s.frames);
+  let terminal;
+  if(terminalTrial){
+    const world=readFileSync(join(root,'world','actual.csv'));
+    assert.equal(createHash('sha256').update(world).digest('hex'),s.hashes['actual.csv'],'actual.csv');
+    const [columns,...actual]=world.toString().trim().split(/\r?\n/);
+    const record=(columns,line)=>{
+      const fields=line.split(',');
+      assert.equal(columns.length,fields.length);
+      return Object.fromEntries(columns.map((name,i)=>[name,fields[i]]));
+    };
+    terminal=terminalHold(s,record(keys,rows.pop()),record(columns.split(','),actual.at(-1)));
+  }
   const trace=rows.map((line,i)=>{
     const values=line.split(',');
     const r=Object.fromEntries(keys.map((k,j)=>[k,values[j]]));
@@ -109,6 +148,16 @@ function pack(id) {
   const data={id,sources,width:+width,height:+height,ox:+ox,oy:+oy,grid,trace,cycles,
     metres:s.metres,capacity:s.capacity_wh,xyP95:s.xy_p95_m,reason:s.stop,
     verified:s.verified_rejoins,docked:s.ended_docked,tail:s.unmatched_tail};
+  if(terminal){
+    assert.equal(trace.filter(r=>r[0]!==null).length,s.trajectory_frames);
+    assert.equal(trace.at(-1)[12],s.roam.known);
+    assert.equal(trace.at(-1)[7],s.roam.near);
+    assert.equal(trace.at(-1)[8],s.roam.plans);
+    assert.equal(s.capacity_wh,1000);
+    assert.equal(s.initial_soc,1);
+    data.terminal=terminal;
+    data.coverage={rooms:s.room_ids.length,targetRooms:33,upper:s.near_visible_upper,reachable:s.reachable};
+  }
   const bytes=JSON.stringify(data);
   console.log(id,bytes.length,createHash('sha256').update(bytes).digest('hex'));
   return bytes;

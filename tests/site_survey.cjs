@@ -172,11 +172,11 @@ async function rawReplay(browser,url,width){
   await page.goto(new URL('raw.html',url).href);
   await page.locator('#replay').waitFor({timeout:8000});
   assert.equal(await page.inputValue('#run'),'cycle33');
-  for(const id of ['cycle33','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+  for(const id of ['cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
     if(id!=='cycle33')await page.selectOption('#run',id);
     await page.locator('#replay').waitFor({timeout:8000});
     assert.equal(await page.getAttribute('#data','href'),id+'.json');
-    const sealed=id.startsWith('cycle3');
+    const sealed=id.startsWith('cycle3')||id==='atlas16';
     assert.equal(await page.innerText('#version'),sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
     assert.equal(await page.isVisible('#filtered'),sealed);
     assert.equal(await page.innerText('#depthLabel'),sealed?'采样 / 有效深度':'有效深度像素');
@@ -187,6 +187,20 @@ async function rawReplay(browser,url,width){
     assert.equal(await page.innerText('#seq'),'#00001');
     await page.locator('#events button').last().click();
     assert.match(await page.innerText('#stop'),/BLOCKED/);
+    if(id==='atlas16'){
+      assert.match(await page.innerText('#recap'),/未核验车体静止.*室内标记命中 1\/33.*近访几何上界 25,172 \/ 13,831,090/);
+      await page.getByRole('button',{name:'最后定位'}).click();
+      assert.equal(await page.innerText('#seq'),'#11497');
+      assert.equal(await page.innerText('#near'),'24701');
+      await page.getByRole('button',{name:'定位中断'}).click();
+      assert.equal(await page.innerText('#seq'),'#11498');
+      assert.equal(await page.innerText('#phase'),'定位中断，指令归零');
+      assert.match(await page.innerText('#why'),/缺少同期里程计，无法配对定位/);
+      for(const k of ['#near','#area','#plans'])assert.equal(await page.innerText(k),'—');
+      assert.equal(await page.innerText('#laser'),'12742 / 10862');
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:path.join(out,'raw-atlas16-'+width+'.png')});
+    }
     if(id==='cycle33'){
       assert.match(await page.innerText('#recap'),/3 次充电，2 次有效续扫.*924、1、0 格.*仅 \+1 格/);
       await page.getByRole('button',{name:'重返 2'}).click();

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {readGridOrigin,filteredCounts} from '../docs/site-src/survey/export-raw.mjs';
+import {readGridOrigin,filteredCounts,terminalHold} from '../docs/site-src/survey/export-raw.mjs';
 import {gunzipSync} from 'node:zlib';
 
 const root=new URL('../docs/site/survey/',import.meta.url);
@@ -197,7 +197,8 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     ['cycle18',528,'missing_critical_receipt',[]],
     ['cycle19',2192,'!range_limited_at_dock',[1274,0]],
     ['atlas10',16976,'!invalid_pose_time_or_energy',[]],
-    ['atlas11',10470,'!no_progress',[]]
+    ['atlas11',10470,'!no_progress',[]],
+    ['atlas16',11498,'continuity_lost',[]]
   ]){
     const bytes=asset(id+'.json'),d=JSON.parse(bytes);
     assert.ok(js.includes(id+":'"+sha(bytes)+"'"));
@@ -209,7 +210,7 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     assert.deepEqual(d.cycles.map(c=>c[4]),gains);
     assert.equal(d.verified,gains.filter(n=>n>0).length);
     if(gains.length)assert.equal(d.docked,reason==='!range_limited_at_dock');
-    const filtered=id.startsWith('cycle3');
+    const filtered=id.startsWith('cycle3')||id==='atlas16';
     assert.equal(d.sources.length,filtered?3:2);
     const cells=[0,0,0];
     for(const n of d.grid)cells[n%3]+=Math.floor(n/3);
@@ -262,7 +263,7 @@ test('each survey binds its retained YAML to the trial, including a one-cell ori
 });
 
 test('3.0.6 requires run-time receipts for the grid, YAML and paired trace',()=>{
-  for(const id of ['cycle30','cycle31','cycle32','cycle33']){
+  for(const id of ['cycle30','cycle31','cycle32','cycle33','atlas16']){
     const {ox,oy,sources}=JSON.parse(asset(id+'.json'));
     const version='3.0.6';
     const yaml=Buffer.from(['image: occupancy.pgm','resolution: 0.1',
@@ -289,5 +290,32 @@ test('filtered observation counts reject missing, inconsistent and unbounded val
   for(const bad of [{nf_usable:'113'},{nr_usable:'99'},{depth_sampled:'19201'},
     {nf_usable:''},{nr_usable:'100.7'},{depth_sampled:'0'},{depth:'19000'}]){
     assert.throws(()=>filteredCounts({...r,...bad}));
+  }
+});
+
+test('atlas16 keeps a strictly checked zero-command event outside the usable trajectory',()=>{
+  const d=JSON.parse(asset('atlas16.json'));
+  assert.deepEqual(d.coverage,{rooms:1,targetRooms:33,upper:25172,reachable:13831090});
+  assert.equal(d.capacity,1000);
+  assert.equal(d.trace.length,d.terminal.seq);
+  assert.equal(d.trace.filter(r=>r[0]!==null).length,11468);
+  assert.equal(d.trace.at(-1)[7],24701);
+  const score={run:d.id,stop:d.reason,held_frames:1,frames:11499,unmatched_tail:d.tail};
+  const row={seq:'11498',t:'1149.9',phase:'hold',x:'',y:'',z:'',yaw:'',
+    lio_ns:'0',registered:'0',known:'0',near:'0',plans:'0',points:'0',revisions:'0',
+    vx:'0',wz:'0',charge:'0',soc:'0.9330830555551172',current:'-8.75',contact:'0',
+    nf:'12742',nr:'10862',depth:'139250',nf_usable:'10929',nr_usable:'10862',depth_sampled:'8725'};
+  const ack={seq:'11499',vx:'0',wz:'0',charge:'0'};
+  assert.deepEqual(terminalHold(score,row,ack),d.terminal);
+  assert.deepEqual(d.terminal.command,[0,0]);
+  for(const k of [0,1,2,7,8,12,13,14])assert.equal(d.terminal.sample[k],null);
+  for(const bad of [{seq:'11497'},{x:'0'},{registered:'1'},{known:'123729'},{vx:'0.1'},{wz:''},{charge:'1'}]){
+    assert.throws(()=>terminalHold(score,{...row,...bad},ack));
+  }
+  for(const bad of [{seq:'11498'},{vx:'0.1'},{wz:'0.1'},{charge:'1'}]){
+    assert.throws(()=>terminalHold(score,row,{...ack,...bad}));
+  }
+  for(const bad of [{run:'atlas11'},{held_frames:2},{stop:'!no_progress'},{unmatched_tail:0}]){
+    assert.throws(()=>terminalHold({...score,...bad},row,ack));
   }
 });
