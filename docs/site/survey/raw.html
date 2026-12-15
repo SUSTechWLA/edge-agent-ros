@@ -16,10 +16,11 @@
 <main>
 <section class="head">
 <div><small>SDD-144　/　原始传感器仿真　·　全园未通过</small>
-<h1>补能后还能继续探索吗？</h1></div>
+<h1 id="question">补能后还能继续探索吗？</h1></div>
 <label><span id="version">3.0.6 复测</span>　<select id="run" aria-label="独立仿真试次">
 <optgroup label="3.0.6 开发复测">
 <option value="cycle33">三次补能　·　cycle33</option>
+<option value="atlas16">满电探索　·　atlas16</option>
 <option value="cycle30">返航受阻　·　cycle30</option>
 <option value="cycle31">回执缺失　·　cycle31</option>
 <option value="cycle32">返航受阻　·　cycle32</option>
@@ -39,7 +40,7 @@
 </select></label>
 </section>
 <div id="loading" role="status">正在读取端侧记录…</div>
-<noscript>交互回放需要 JavaScript。3.0.6 中两次返航受阻，一次补能中断。cycle33 充电三次，各轮续扫分别新增 924、1、0 格。全园覆盖未通过。</noscript>
+<noscript>交互回放需要 JavaScript。满电试验 atlas16 缺少定位回执后发出停车指令。3.0.6 补能试验中两次返航受阻，一次补能中断。cycle33 充电三次，各轮续扫分别新增 924、1、0 格。全园覆盖未通过。</noscript>
 <section id="replay" hidden>
 <div class="board">
 <div class="map">
