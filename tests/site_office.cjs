@@ -165,7 +165,8 @@ async function verifyHome(browser,site,width,height) {
   const mobile=width<600;
   const page=await browser.newPage({viewport:{width,height},javaScriptEnabled:false,isMobile:mobile,hasTouch:mobile});
   try {
-    await page.goto(site.base+'player/index.html#handoff',{waitUntil:'domcontentloaded'});
+    // With scripts disabled DOMContentLoaded can precede the sticky header stylesheet.
+    await page.goto(site.base+'player/index.html#handoff',{waitUntil:'load'});
     const home=page.locator('header a.home');
     assert(await home.isVisible(),'missing home link on direct entry');
     assert.match(await home.innerText(),/返回首页/);
