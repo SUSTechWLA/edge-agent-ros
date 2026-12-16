@@ -7,7 +7,8 @@ const reasons=['等待激光惯导的车姿估计，保持静止。','先融合�
   '缺少同期里程计，无法配对定位。已发出停车指令，未核验车体静止。',
   '定位仍有回执，端侧拒绝继续执行。模拟器已收到零速指令。'];
 const colors=['#68efcf','#68efcf','#68efcf','#ffbc65','#ffbc65','#ba9aff','#72b5fa','#72b5fa','#ff997a','#ff997a'];
-const clock=i=>new Date((i+1)*100).toISOString().slice(14,21);
+const clock=i=>new Date((i+1)*100).toISOString().slice(i>=35999?11:14,21);
+const packetName=id=>id+(id==='path-e'?'.bin':'.json');
 let run,grid,frame,events,raf,last,position,generation=0;
 function layer(d){
   const c=document.createElement('canvas');
@@ -42,7 +43,7 @@ function map(){
   const X=m=>w/2+k*(m-cx),Y=m=>h/2-k*(m-cy);
   g.imageSmoothingEnabled=false;
   g.drawImage(grid,X(run.ox),Y(run.oy+run.height/10),run.width*k/10,run.height*k/10);
-  const tick=k>14?2:5,step=tick*k;
+  const tick=k>14?2:k>5?5:20,step=tick*k;
   g.beginPath();
   for(let x=X(0)%step;x<w;x+=step){g.moveTo(x,0);g.lineTo(x,h)}
   for(let y=Y(0)%step;y<h;y+=step){g.moveTo(0,y);g.lineTo(w,y)}
@@ -124,6 +125,10 @@ function show(i){
       '第 '+(lastReturn+1)+' 次重返后，探索新增 '+cycle[4]+' 格。')+
       '末帧发出零速指令，收件时轮速仍非零，未再回桩。';
   }
+  if(r[3]===8&&run.terminal.kind==='unpaired_cloud'){
+    $('phase').textContent='配准点云未配对';
+    why='有同期里程计时标，未得到配对点云。此帧无可用定位，指令归零。收件时轮速仍非零。';
+  }
   $('why').textContent=why;
   $('soc').textContent=(r[4]/100).toFixed(1)+' %';
   $('amp').textContent=(r[5]/100).toFixed(2)+' A';
@@ -162,9 +167,10 @@ function mount(d){
   // The final hold is a sensor event with no pose, map update or planning counters.
   if(d.terminal)d.trace.push(d.terminal.sample);
   run=d;grid=layer(d);
-  const receipt=d.rejection??d.cutoff;
+  const cloudGap=d.terminal?.kind==='unpaired_cloud';
+  const receipt=d.rejection??d.cutoff??(cloudGap?d.terminal:null);
   $('sdd').textContent=receipt?'SDD-145':'SDD-144';
-  $('question').textContent=d.terminal?'定位中断后怎么办？':'补能后还能继续探索吗？';
+  $('question').textContent=cloudGap?'满电探索走了多远？':d.terminal?'定位中断后怎么办？':'补能后还能继续探索吗？';
   $('replay').hidden=false;
   const end=d.trace.length-1,count=d.cycles.length;
   const first=mode=>d.trace.findIndex(r=>r[3]===mode);
@@ -184,6 +190,10 @@ function mount(d){
         if(at>0)events.push([at,'仅 +1 格']);
       }
     });
+  }
+  else if(cloudGap){
+    events.push([first(2),'开始探索'],[first(6),'重新观测']);
+    for(const minute of [15,30,45,60])events.push([600*minute-1,minute+' 分钟']);
   }
   else if(d.reason==='missing_critical_receipt')events.push([first(2),'开始探索'],[first(3),'返航'],[first(4),'补能']);
   else events.push([first(2),'开始探索'],[first(6),'重新观测'],[Math.floor(end/2),'途中'],[first(7),'撤回']);
@@ -213,7 +223,7 @@ function mount(d){
   }));
   const outcome={
     frame_budget:d.return_pending?'第六次补能后仍在返回暂停点，因帧数预算耗尽中止。':'探索中达到帧数上限，未再回桩。',
-    continuity_lost:'缺少定位回执，停车指令已送达，未核验车体静止。',
+    continuity_lost:cloudGap?'末帧里程计与配准点云未能配对，原因待查。未触发首次补能。':'缺少定位回执，停车指令已送达，未核验车体静止。',
     '!range_limited_at_dock':d.rejection?'末次回桩后未充电，任务中止。':'行程余量不足，回桩停止。',
     '!return_reserve':'返航余量低于要求，途中停止，未到桩。',
     missing_critical_receipt:'首次补能期间缺少关键定位回执，任务在桩上中止，未续扫。',
@@ -224,21 +234,22 @@ function mount(d){
   const charges=count+Number(Boolean(d.return_pending));
   const summary=(count?charges+' 次充电，'+count+' 次重返，'+d.verified+' 次有效续扫。各轮新增 '+gains.join('、')+' 格。':'')+
     (gains[1]===1?'第二轮仅 +1 格，不能据此认定持续改善。':'')+outcome[d.reason];
-  $('recap').textContent=d.capacity+' Wh 模拟电池。'+summary+'仿真里程 '+d.metres.toFixed(2)+' m，水平定位误差 P95 为 '+(100*d.xyP95).toFixed(2)+'\u00a0cm。';
+  $('recap').textContent=d.capacity+' Wh 模拟电池。'+summary+'仿真里程 '+d.metres.toFixed(cloudGap?3:2)+' m，水平定位误差 P95 为 '+(100*d.xyP95).toFixed(2)+'\u00a0cm。';
   if(d.coverage){
     const c=d.coverage;
     $('recap').textContent+='室内标记命中 '+c.rooms+'/'+c.targetRooms+'，近访几何上界 '+
-      c.upper.toLocaleString('en-US')+' / '+c.reachable.toLocaleString('en-US')+' 格。';
+      c.upper.toLocaleString('en-US')+' / '+c.reachable.toLocaleString('en-US')+' 格（'+
+      (100*c.upper/c.reachable).toFixed(3)+'%）。';
   }
   $('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+'　·　'+(d.terminal?
     '末帧仅展示传感器读数和停车指令，不补算位置':'末尾 '+d.tail+' 帧未与端侧配对，未纳入回放');
   if(receipt)$('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+
-    '　·　#'+receipt.seq+' 定位有效，指令归零。#'+receipt.ackSeq+' 收到指令，未核验车体静止。';
+    '　·　#'+receipt.seq+(cloudGap?' 缺少定位':' 定位有效')+'，指令归零。#'+receipt.ackSeq+' 收到指令，未核验车体静止。';
   const wheels=receipt?.wheels;
   if(wheels){
     $('stop').textContent+=' 收件帧轮速反馈（左 / 右）'+wheels.map(v=>v.toFixed(2)).join(' / ')+' rad/s。';
   }
-  $('data').href=d.id+'.json';$('data').hidden=false;
+  $('data').href=packetName(d.id);$('data').hidden=false;
   $('seek').max=end;
   show(0);
 }
@@ -248,13 +259,23 @@ async function load(){
   pause();run=null;$('replay').hidden=true;$('data').hidden=true;
   $('loading').hidden=false;$('loading').textContent='正在核对记录…';
   try{
-    const response=await fetch(id+'.json');
+    const response=await fetch(packetName(id));
     if(!response.ok)throw Error('packet');
     const bytes=await response.arrayBuffer();
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
     if(hash!==hashes[id])throw Error('hash');
     if(n!==generation)return;
-    mount(JSON.parse(new TextDecoder().decode(bytes)));
+    let payload=bytes;
+    if(id==='path-e'){
+      if(!globalThis.DecompressionStream){
+        $('loading').textContent='当前浏览器不支持 gzip 解压。请更换浏览器或切换试次。';
+        return;
+      }
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      payload=await new Response(stream).arrayBuffer();
+      if(n!==generation)return;
+    }
+    mount(JSON.parse(new TextDecoder().decode(payload)));
     $('loading').hidden=true;
   }catch{
     if(n!==generation)return;
@@ -263,6 +284,7 @@ async function load(){
   }
 }
 const hashes={
+  'path-e':'13cb3b340f2f6e377a334ca10111d9f75f27f38f20b5b3313daa4db7fa8c92ac',
   'dock-j':'ea19165826c9fcd48e5c90f14b984105ad35ec7ee09eb4071ec4e94aefd4756b',
   'dock-k':'fc849a98da9be377a30bb8bc94cfc7f172ddf61294ac3c794a2cb6256c5741c2',
   'dock-extended':'e30e1a14d1304a65b0d37e80355ec9b3b61a5e69351c78567b0622e89044a3e4',

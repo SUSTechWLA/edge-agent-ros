@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {gzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 
 // Retrospective pins for the retained metadata bytes. These runs did not sign the YAML.
 const sharedOrigin='0a1399fbb72c27dbf6bb902f8e9d3a84ac20e3fd5ab1f04f303d0ab9b000fa36';
 const trials={
+  'path-e':['3.1.5'],
   'dock-j':['3.1.5'],'dock-k':['3.1.5'],'dock-extended':['3.1.5'],
   'dock-i':['3.1.4'],
   'dock-h':['3.1.3'],
@@ -61,15 +63,20 @@ export function filteredCounts(r){
 // This failed run ends with one sensor event without a pose. Keep it outside the trace.
 export function terminalHold(s,r,ack){
   assert.equal(s.run,'atlas16');
+  assert.equal(s.frames,11499);
+  assert.equal(r.lio_ns,'0');
+  return unpairedHold(s,r,ack);
+}
+
+function unpairedHold(s,r,ack){
   assert.equal(s.stop,'continuity_lost');
   assert.equal(s.held_frames,1);
   assert.equal(s.unmatched_tail,1);
-  assert.equal(s.frames,11499);
   assert.equal(r.phase,'hold');
   assert.equal(+r.seq,s.frames-1);
   assert.equal(+r.t,s.frames/10);
   for(const k of ['x','y','z','yaw'])assert.equal(r[k],'',k);
-  for(const k of ['lio_ns','registered','known','near','plans','points','revisions','vx','wz','charge']){
+  for(const k of ['registered','known','near','plans','points','revisions','vx','wz','charge']){
     assert.equal(r[k],'0',k);
   }
   assert.equal(+ack.seq,s.frames);
@@ -81,6 +88,31 @@ export function terminalHold(s,r,ack){
   const sample=[null,null,null,8,Math.round(+r.soc*10000),Math.round(+r.current*100),+r.contact,
     null,null,+r.nf,+r.nr,+r.depth,null,null,null,...filteredCounts(r)];
   return {seq:+r.seq,sample,command:[+ack.vx,+ack.wz]};
+}
+
+// A valid odometry timestamp does not establish a synchronized pose/cloud pair.
+export function cloudHold(s,r,ack,status){
+  assert.equal(s.run,'path-e');
+  assert.equal(s.frames,40784);
+  assert.equal(status.frames,s.frames);
+  assert.equal(status.ros_sensor_frames,s.frames);
+  assert.equal(status.stop,s.stop);
+  assert.equal(status.complete,false);
+  assert.equal(status.unpaired_frames,1);
+  assert.equal(status.phase,'hold');
+  const event=unpairedHold(s,r,ack);
+  const stamp=number(r,'lio_ns');
+  assert.ok(Number.isSafeInteger(stamp)&&Math.abs((stamp-1e12)/1e9-Number(r.t))<.01);
+  assert.equal(stamp,status.adapter.last_stamp_ns.lio);
+  assert.equal(number(ack,'t'),(s.frames+1)/10);
+  assert.ok(number(ack,'current')<=0&&number(ack,'soc')<=number(r,'soc'));
+  const stop=status.stop_request;
+  assert.equal(stop.acknowledged,true);
+  assert.equal(stop.seq,s.frames);
+  const wheels=[stop.left,stop.right];
+  assert.ok(wheels.every(w=>Number.isFinite(w)&&Math.abs(w)<=12));
+  event.sample.push(...control(r,ack));
+  return {...event,kind:'unpaired_cloud',ackSeq:stop.seq,wheels};
 }
 
 // SDD-145. Only the control receipt crosses the export boundary. World poses
@@ -198,7 +230,7 @@ function pack(id) {
   assert.equal(s.profile,'field');
   assert.equal(s.task_state,'BLOCKED');
   assert.equal(s.coverage_pass,false);
-  const terminalTrial=id==='atlas16';
+  const terminalTrial=id==='atlas16'||id==='path-e';
   if(!terminalTrial)assert.equal(s.held_frames,0);
   const file=name=>readFileSync(join(root,'edge','run',name));
   const verified=name=>{
@@ -236,7 +268,7 @@ function pack(id) {
     assert.equal(createHash('sha256').update(world).digest('hex'),s.hashes['actual.csv'],'actual.csv');
     const [columns,...actual]=world.toString().trim().split(/\r?\n/);
     const names=columns.split(',');
-    if(terminalTrial)terminal=terminalHold(s,record(keys,rows.pop()),record(names,actual.at(-1)));
+    if(!current)terminal=terminalHold(s,record(keys,rows.pop()),record(names,actual.at(-1)));
     else{
       assert.equal(dispatch.operation_id,receipt.operation);
       assert.equal(dispatch.trace.task_id,receipt.task);
@@ -249,7 +281,13 @@ function pack(id) {
       const status=JSON.parse(verified('observations.json'));
       acks=actual.slice(1).map(line=>record(names,line));
       const last=record(keys,rows.at(-1));
-      if(s.stop==='frame_budget'){
+      if(terminalTrial){
+        const config=configuration(root,s);
+        assert.equal(config.continuous,true);
+        assert.ok(config.budget>s.frames);
+        terminal=cloudHold(s,last,acks.at(-1),status);
+        rows.pop();
+      }else if(s.stop==='frame_budget'){
         assert.equal(version,'3.1.5');
         cutoff=budgetCut(s,last,acks.at(-1),status,configuration(root,s));
       }else rejected=rejection(s,last,acks.at(-1),status);
@@ -262,6 +300,9 @@ function pack(id) {
     function unit(name,k=1){
       assert.ok(r[name]!=='' && Number.isFinite(+r[name]),name);
       return Math.round(+r[name]*k);
+    }
+    if(current&&terminalTrial&&i>=30){
+      assert.ok(number(r,'registered')>0&&Math.abs((number(r,'lio_ns')-1e12)/1e9-Number(r.t))<.01);
     }
     const pose=phase===0?[null,null,null]:[unit('x',1000),unit('y',1000),unit('yaw',1000)];
     return [...pose,phase,unit('soc',10000),unit('current',100),unit('contact'),
@@ -343,15 +384,28 @@ function pack(id) {
   if(terminal){
     assert.equal(s.capacity_wh,1000);
     assert.equal(s.initial_soc,1);
+    if(current){
+      assert.equal(s.collisions,0);
+      assert.equal(s.verified_rejoins,0);
+      assert.equal(cycles.length,0);
+      assert.equal(s.roam.charges,0);
+      assert.equal(s.roam.resumes,0);
+      sources.push(s.hashes['observations.json'],s.hashes['actual.csv'],s.hashes['run.json']);
+    }
     data.terminal=terminal;
     data.coverage={rooms:s.room_ids.length,targetRooms:33,upper:s.near_visible_upper,reachable:s.reachable};
   }
-  const bytes=JSON.stringify(data);
+  const json=JSON.stringify(data);
+  const bytes=id==='path-e'?gzipSync(json,{level:6}):json;
+  assert.ok(bytes.length<=2*1024*1024,'replay packet exceeds 2 MiB');
   console.log(id,bytes.length,createHash('sha256').update(bytes).digest('hex'));
   return bytes;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const ids=Object.keys(trials).filter(id=>!withCommands(id)||process.argv[3]);
   const packets=ids.map(pack);
-  ids.forEach((id,i)=>writeFileSync(new URL('../../site/survey/'+id+'.json',import.meta.url),packets[i]));
+  ids.forEach((id,i)=>{
+    const name=id+(id==='path-e'?'.bin':'.json');
+    writeFileSync(new URL('../../site/survey/'+name,import.meta.url),packets[i]);
+  });
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {readGridOrigin,filteredCounts,terminalHold,control,rejection,budgetCut,pendingResume,repeatInputs} from '../docs/site-src/survey/export-raw.mjs';
+import {readGridOrigin,filteredCounts,terminalHold,cloudHold,control,rejection,budgetCut,pendingResume,repeatInputs} from '../docs/site-src/survey/export-raw.mjs';
 import {gunzipSync} from 'node:zlib';
 
 const root=new URL('../docs/site/survey/',import.meta.url);
@@ -188,6 +188,7 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
   assert.match(html,/终局占据图/);
   assert.match(asset('index.html').toString(),/简化仿真/);
   for(const [id,frames,reason,gains] of [
+    ['path-e',40783,'continuity_lost',[]],
     ['dock-j',4500,'frame_budget',[939,215,157,60,6,17]],
     ['dock-k',4500,'frame_budget',[948,150,144,75,18]],
     ['dock-extended',2741,'!range_limited_at_dock',[954,424,0]],
@@ -211,8 +212,9 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     ['atlas11',10470,'!no_progress',[]],
     ['atlas16',11498,'continuity_lost',[]]
   ]){
-    const bytes=asset(id+'.json'),d=JSON.parse(bytes);
-    const motion=id.startsWith('dock-');
+    const full=id==='path-e';
+    const bytes=asset(id+(full?'.bin':'.json')),d=JSON.parse(full?gunzipSync(bytes,{maxOutputLength:5*1024*1024}):bytes);
+    const motion=full||id.startsWith('dock-');
     assert.ok(js.includes((motion?"'"+id+"'":id)+":'"+sha(bytes)+"'"));
     assert.ok(html.includes('value="'+id+'"'));
     assert.equal(d.id,id);
@@ -223,8 +225,21 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     assert.equal(d.verified,gains.filter(n=>n>0).length);
     if(gains.length)assert.equal(d.docked,reason==='!range_limited_at_dock');
     const filtered=motion||id.startsWith('cycle3')||id==='atlas16';
-    assert.equal(d.sources.length,reason==='frame_budget'||id==='dock-extended'?6:motion?5:filtered?3:2);
-    if(motion){
+    assert.equal(d.sources.length,full||reason==='frame_budget'||id==='dock-extended'?6:motion?5:filtered?3:2);
+    if(full){
+      assert.equal(d.trace.at(-1)[7],125456);
+      assert.equal(d.trace.filter(r=>r[0]!==null).length,40753);
+      assert.equal(d.trace.at(-1)[3],2);
+      assert.equal(d.terminal.seq,frames);
+      assert.equal(d.terminal.ackSeq,frames+1);
+      assert.equal(d.capacity,1000);
+      assert.equal(d.metres,888.986);
+      assert.equal(d.xyP95,.048288);
+      assert.deepEqual(d.coverage,{rooms:0,targetRooms:33,upper:128544,reachable:13831090});
+      assert.deepEqual(Object.keys(d).sort(),['capacity','coverage','cycles','docked','grid','height','id',
+        'metres','ox','oy','reason','sources','tail','terminal','trace','verified','width','xyP95']);
+      assert.ok(d.sources.every(hash=>/^[a-f0-9]{64}$/.test(hash)));
+    }else if(motion){
       const expected={seq:frames-1,ackSeq:frames};
       if(reason==='frame_budget'){
         const pending=id==='dock-k';
@@ -314,11 +329,11 @@ test('each survey binds its retained YAML to the trial, including a one-cell ori
 });
 
 test('sealed runs require run-time receipts for the grid, YAML and paired trace',()=>{
-  for(const id of ['dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
-    const {ox,oy,sources}=JSON.parse(asset(id+'.json'));
+  for(const id of ['path-e','dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
+    const {ox,oy,sources}=JSON.parse(id==='path-e'?gunzipSync(asset(id+'.bin'),{maxOutputLength:5*1024*1024}):asset(id+'.json'));
     const version={
       'dock-c':'3.1.1','dock-d':'3.1.1','dock-e':'3.1.2','dock-f':'3.1.2',
-      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5'
+      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5','path-e':'3.1.5'
     }[id]||'3.0.6';
     const yaml=Buffer.from(['image: occupancy.pgm','resolution: 0.1',
       'origin: ['+ox+', '+oy+', 0]','negate: 0','occupied_thresh: 0.65',
@@ -447,4 +462,28 @@ test('sixth charge in dock-k is real but the return to exploration is still pend
     copy[i][k]=v;
     assert.throws(()=>pendingResume(copy,last));
   }
+});
+
+test('path-e preserves an odometry stamp without implying a cloud match, pose or standstill',()=>{
+  const d=JSON.parse(gunzipSync(asset('path-e.bin'),{maxOutputLength:5*1024*1024}));
+  const score={run:'path-e',frames:40784,held_frames:1,unmatched_tail:1,stop:'continuity_lost'};
+  const row={seq:'40783',t:'4078.4',phase:'hold',x:'',y:'',z:'',yaw:'',lio_ns:'5078399995003',
+    registered:'0',known:'0',near:'0',plans:'0',points:'0',revisions:'0',vx:'0',wz:'0',charge:'0',
+    soc:'.76225388',current:'-8.75',contact:'0',nf:'11518',nr:'8295',depth:'185474',
+    nf_usable:'9751',nr_usable:'8295',depth_sampled:'11641'};
+  const ack={seq:'40784',t:'4078.5',vx:'0',wz:'0',charge:'0',soc:'.762248',current:'-8.75'};
+  const status={frames:40784,ros_sensor_frames:40784,phase:'hold',stop:score.stop,complete:false,
+    unpaired_frames:1,adapter:{last_stamp_ns:{lio:+row.lio_ns}},
+    stop_request:{seq:40784,acknowledged:true,left:.75,right:-.75}};
+  assert.deepEqual(cloudHold(score,row,ack,status),d.terminal);
+  assert.deepEqual(d.terminal,{kind:'unpaired_cloud',seq:40783,ackSeq:40784,command:[0,0],
+    sample:[null,null,null,8,7623,-875,0,null,null,11518,8295,185474,null,null,null,9751,8295,11641,0,0],
+    wheels:[.75,-.75]});
+  for(const bad of [{lio_ns:'0'},{lio_ns:'5078399995004'},{known:'1'},{registered:'12'},{x:'0'},{phase:'explore'}])
+    assert.throws(()=>cloudHold(score,{...row,...bad},ack,status));
+  for(const bad of [{seq:'40783'},{vx:'1e-13'},{charge:'1'},{current:'.1'}])
+    assert.throws(()=>cloudHold(score,row,{...ack,...bad},status));
+  for(const bad of [{unpaired_frames:2},{complete:true},{stop_request:{...status.stop_request,acknowledged:false}}])
+    assert.throws(()=>cloudHold(score,row,ack,{...status,...bad}));
+  assert.throws(()=>terminalHold(score,row,ack));
 });

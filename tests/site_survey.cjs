@@ -173,6 +173,7 @@ async function rawReplay(browser,url,width){
   await page.locator('#replay').waitFor({timeout:8000});
   const preferred='dock-j';
   assert.equal(await page.inputValue('#run'),preferred);
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/path-e.bin'))),false);
   assert.match(await page.innerText('.repeat'),/dock-j 有效续扫 6 次.*dock-extended 仅 2 次/);
   assert.ok(await page.locator('.repeat a[href="raw.html?run=dock-extended"]').isVisible());
   assert.match(await page.innerText('.compare'),/dock-g 六轮中五轮有效.*未制作回放/);
@@ -200,16 +201,17 @@ async function rawReplay(browser,url,width){
   await page.locator('#replay').waitFor({timeout:8000});
   assert.equal(await page.inputValue('#run'),'dock-d');
   await page.goto(new URL('raw.html?run=dock-c',url).href);
-  for(const id of ['dock-c',...Object.keys(dock).filter(id=>id!=='dock-c'),'cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+  for(const id of ['dock-c',...Object.keys(dock).filter(id=>id!=='dock-c'),'path-e','cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
     if(id!=='dock-c')await page.selectOption('#run',id);
     await page.locator('#replay').waitFor({timeout:8000});
-    assert.equal(await page.getAttribute('#data','href'),id+'.json');
-    const motion=id.startsWith('dock-');
+    const full=id==='path-e';
+    assert.equal(await page.getAttribute('#data','href'),id+(full?'.bin':'.json'));
+    const motion=full||id.startsWith('dock-');
     const sealed=motion||id.startsWith('cycle3')||id==='atlas16';
     assert.equal(new URL(page.url()).searchParams.get('run'),id);
     assert.equal(await page.isVisible('#motion'),motion);
     assert.equal(await page.innerText('#sdd'),motion?'SDD-145':'SDD-144');
-    assert.equal(await page.innerText('#version'),motion?dock[id][0]:sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
+    assert.equal(await page.innerText('#version'),full?'3.1.5 长程复测':motion?dock[id][0]:sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
     assert.equal(await page.isVisible('#filtered'),sealed);
     assert.equal(await page.innerText('#depthLabel'),sealed?'采样 / 有效深度':'有效深度像素');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -219,7 +221,32 @@ async function rawReplay(browser,url,width){
     assert.equal(await page.innerText('#seq'),'#00001');
     await page.locator('#events button').last().click();
     assert.match(await page.innerText('#stop'),/BLOCKED/);
-    if(motion){
+    if(full){
+      assert.equal(await page.innerText('#seq'),'#40783');
+      assert.equal(await page.innerText('#clock'),'01:07:58.4 / 01:07:58.4');
+      assert.equal(await page.innerText('#phase'),'配准点云未配对');
+      assert.match(await page.innerText('#why'),/有同期里程计时标.*此帧无可用定位/);
+      assert.match(await page.innerText('#recap'),/888\.986 m.*室内标记命中 0\/33.*128,544 \/ 13,831,090 格（0\.929%）/);
+      assert.match(await page.innerText('#stop'),/#40783 缺少定位.*#40784.*0\.75 \/ -0\.75 rad\/s/);
+      assert.equal(await page.innerText('#angular'),'转向 0.000 rad/s');
+      assert.equal(await page.innerText('#linear'),'线速 0.000 m/s');
+      for(const k of ['#near','#area','#plans'])assert.equal(await page.innerText(k),'—');
+      await blockedShot('path-e-stop');
+      await page.getByRole('button',{name:'最后定位'}).click();
+      assert.equal(await page.innerText('#seq'),'#40782');
+      assert.equal(await page.innerText('#angular'),'右转 -0.600 rad/s');
+      assert.equal(await page.innerText('#near'),'125456');
+      await page.getByRole('button',{name:'60 分钟'}).click();
+      assert.equal(await page.innerText('#clock'),'01:00:00.0 / 01:07:58.4');
+      assert.equal(await page.innerText('#near'),'108432');
+      await page.locator('#seek').focus();
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await page.innerText('#clock'),'59:59.9 / 01:07:58.4');
+      await page.keyboard.press('ArrowRight');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:path.join(out,'raw-path-e-'+width+'.png')});
+    }else if(motion){
       const pending=id==='dock-k',budget=id==='dock-j'||pending;
       assert.match(await page.innerText('#phase'),pending?/续程中耗尽帧数预算/:budget?/探索中耗尽帧数预算/:/定位有效，决策阻断/);
       const [,gains,near,vx]=dock[id],n=gains.length;
@@ -336,6 +363,10 @@ async function rawReplay(browser,url,width){
     if(id==='atlas11')assert.match(await page.innerText('#recap'),/进展/);
   }
   if(!live){
+    await page.route('**/path-e.bin',r=>r.fulfill({body:'corrupt'}));
+    await page.selectOption('#run','path-e');
+    await page.getByText(/无法核对/).waitFor({timeout:3000});
+    assert.equal(await page.isVisible('#replay'),false);
     await page.route('**/cycle16.json',r=>r.fulfill({body:'{}'}));
     await page.selectOption('#run','cycle16');
     await page.getByText(/无法核对/).waitFor({timeout:3000});
