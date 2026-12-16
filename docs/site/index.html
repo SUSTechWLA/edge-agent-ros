@@ -43,7 +43,7 @@
 <div class="eyebrow"><i></i> Edge Agent ROS &nbsp; / &nbsp; 端侧自主</div>
 <h1>Edge Agent<br><span>Harness</span></h1>
 <h2>给它一句话，让它自己选路。</h2>
-<p>在自采外场重建的仿真中，XLeRobot 从空图出发，靠局部感知选择下一站。跟随端侧 Agent 看它如何判断余量、回到起点补能，再决定能否继续。</p>
+<p>在自采外场重建的仿真中，XLeRobot 从空图出发，依靠局部感知选路。看它用激光雷达和惯导估计位置，返回起点补能，再回到中断点续扫。</p>
 <div class="actions">
 <a class="btn" href="survey/raw.html">看原始观测回放 <svg><use href="#arrow"/></svg></a>
 <a class="btn outline" href="atlas/index.html"><span class="triangle"></span>逐层建图</a>
@@ -71,6 +71,18 @@
 </div>
 </section>
 
+<section id="sensor" class="block" aria-labelledby="sensor-title">
+<div class="wrap">
+<div class="eyebrow">FAST-LIVO2 &nbsp; / &nbsp; 在线 ROAM · 原始观测仿真</div>
+<div class="lead"><h2 id="sensor-title">回到原地之后，地图变大了吗？</h2><p>对比三次 5 Wh 加速补能试验。回放沿时间轴标出局部观测、充电电流和重返后新增的近访格。端侧拿不到真值位姿或通行边界。完整园区仍未通过连续建图验收。</p></div>
+</div>
+<div class="wrap flow questions" role="group" aria-label="对比三次独立续扫试验">
+<a href="survey/raw.html?run=dock-e"><b>01</b>第三轮新增 286 格<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/raw.html?run=dock-f"><b>02</b>为什么返航时反复转向？<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/raw.html?run=dock-i"><b>03</b>重新观测后回到桩位<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</div>
+</section>
+
 <section id="mission" class="block">
 <div class="wrap flow" role="group" aria-label="全园探索与回桩续扫">
 <a href="survey/index.html?at=start"><b>01</b>空图出发<svg aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -82,7 +94,7 @@
 </div>
 <div class="wrap">
 <div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图简化仿真</div>
-<div class="lead"><h2>电量不足，回来还能接着扫吗？</h2><p>从空图出发，穿过 33 栋楼的首层。沿时间轴看机器人怎样估计位置、标记通道，充完电再回到上一次暂停的地方。</p></div>
+<div class="lead"><h2>简化条件下，能走多远？</h2><p>此处回放使用模拟器提供的相对位移和局部通行边界。沿时间轴查看首层通道、补能和返航，结果单独统计。</p></div>
 <div class="dispatch">
 <a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放">
 <video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按仿真时间等距采样的全园点云与局部观测速览"></video>

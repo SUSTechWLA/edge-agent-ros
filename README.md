@@ -29,7 +29,9 @@
   <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">研究论文</a>
 </p>
 
-自采 LAS 重建外场，室内为仿真补建。新试验使用模拟原始观测定位与在线规划。3.0.6 的四次补能仿真中，两次返航途中受阻，一次在充电时中止。另一次充电三轮，续扫分别新增 924、1、0 格。全园覆盖未通过。另见 [207.65 公里简化仿真](https://sustechwla.github.io/edge-agent-ros/survey/index.html) · [覆盖边界](docs/testing/sdd143-survey.md) · [独立跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
+[查看返航受阻记录](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-f) · [查看转向修正后的记录](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-i) · [论文与试验边界](docs/thesis/SDD-144-raw-sensor-survey.md)
+
+外场来自实采 LAS，室内为仿真补建。机器人从原始观测估计位姿并在线选路。一次 5 Wh 试验连续六次有效续扫，[同种子延长试验](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-extended)只有两次。全园连续建图尚未通过。另见 [简化条件下的 207.65 公里回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) 和 [跨楼导航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
 ## 快速运行
 

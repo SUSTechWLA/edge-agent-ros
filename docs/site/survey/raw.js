@@ -1,11 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const labels=['静止锚定','观察周边','探索新区域','为返程留电','停靠补能','返回暂停点','重新获取观测','撤出停滞区域','定位中断，指令归零'];
+const labels=['静止锚定','观察周边','探索新区域','为返程留电','停靠补能','返回暂停点','重新获取观测','撤出停滞区域','定位中断，指令归零','定位有效，决策阻断'];
 const reasons=['等待激光惯导的车姿估计，保持静止。','先融合观测，等待可用路径。','沿已见空间选取下一段路线，浅色十字表示当前目标。',
   '按返程代价沿已观测路线回桩。','核对触点、电流和电量变化后再出发。','沿保存的路线前往暂停点，抵达后重新评估余量。',
   '暂停探索，重新确认局部通行条件。','局部探索缺少进展，尝试沿已观察的路径退回。',
-  '缺少同期里程计，无法配对定位。已发出停车指令，未核验车体静止。'];
-const colors=['#68efcf','#68efcf','#68efcf','#ffbc65','#ffbc65','#ba9aff','#72b5fa','#72b5fa'];
+  '缺少同期里程计，无法配对定位。已发出停车指令，未核验车体静止。',
+  '定位仍有回执，端侧拒绝继续执行。模拟器已收到零速指令。'];
+const colors=['#68efcf','#68efcf','#68efcf','#ffbc65','#ffbc65','#ba9aff','#72b5fa','#72b5fa','#ff997a','#ff997a'];
 const clock=i=>new Date((i+1)*100).toISOString().slice(14,21);
 let run,grid,frame,events,raf,last,position,generation=0;
 function layer(d){
@@ -104,12 +105,36 @@ function show(i){
   if(cycle&&r[3]===3){
     why='第 '+(lastReturn+1)+' 次重返后，探索新增 '+cycle[4]+' 格。沿已观测路线返航。';
   }
+  if(cycle&&r[3]===3&&i===cycle[3]){
+    why='第 '+(lastReturn+1)+' 次重返后立即返航，未进入探索，探索新增 0 格。';
+  }
+  if(cycle&&r[3]===1&&r[18]===0&&r[19]){
+    const prior=run.trace[i-1][19];
+    const transition=prior*r[19]<0?'切换转向':'继续转向';
+    why='返航中重新观测，'+transition+'。当前只有'+(r[19]>0?'左':'右')+'转指令，未请求平移。';
+  }
+  if(cycle&&r[3]===9){
+    why='第 '+(lastReturn+1)+' 次重返后，探索新增 '+cycle[4]+' 格。'+(run.docked?
+      '第 '+(lastReturn+2)+' 次回桩后未充电，模拟器已收到零速指令。':
+      '返航途中未能继续前进，未到桩。模拟器已收到零速指令。');
+  }
+  if(i===run.cutoff?.seq){
+    $('phase').textContent=run.return_pending?'续程中耗尽帧数预算':'探索中耗尽帧数预算';
+    why=(run.return_pending?'第 '+(cycles.length+1)+' 次充电后未抵达暂停点，本轮未计入续扫。':
+      '第 '+(lastReturn+1)+' 次重返后，探索新增 '+cycle[4]+' 格。')+
+      '末帧发出零速指令，收件时轮速仍非零，未再回桩。';
+  }
   $('why').textContent=why;
   $('soc').textContent=(r[4]/100).toFixed(1)+' %';
   $('amp').textContent=(r[5]/100).toFixed(2)+' A';
   $('contact').textContent=r[6]?'接通':'断开';
   $('laser').textContent=r[9]+' / '+r[10];
-  const filtered=r.length===18;
+  const filtered=r.length>=18;
+  const motion=r.length===20;
+  $('motion').hidden=!motion;
+  $('linear').textContent=motion?'线速 '+(r[18]/1000).toFixed(3)+' m/s':'';
+  const turn=r[19]>0?'左转':r[19]<0?'右转':'转向';
+  $('angular').textContent=motion?turn+' '+(r[19]/1000).toFixed(3)+' rad/s':'';
   $('filtered').hidden=!filtered;
   $('usable').textContent=filtered?r[15]+' / '+r[16]:'';
   $('depthLabel').textContent=filtered?'采样 / 有效深度':'有效深度像素';
@@ -137,15 +162,22 @@ function mount(d){
   // The final hold is a sensor event with no pose, map update or planning counters.
   if(d.terminal)d.trace.push(d.terminal.sample);
   run=d;grid=layer(d);
+  const receipt=d.rejection??d.cutoff;
+  $('sdd').textContent=receipt?'SDD-145':'SDD-144';
   $('question').textContent=d.terminal?'定位中断后怎么办？':'补能后还能继续探索吗？';
   $('replay').hidden=false;
   const end=d.trace.length-1,count=d.cycles.length;
   const first=mode=>d.trace.findIndex(r=>r[3]===mode);
   events=[[0,'空图启动']];
   if(count){
+    if(receipt)events.push([first(2),'开始探索']);
     if(count<3)events.push([d.cycles[0][0],'首次返航']);
     d.cycles.forEach(([,current,,rejoin,gain],n)=>{
       events.push([current,'补能 '+(n+1)],[rejoin,'重返 '+(n+1)]);
+      if(receipt&&n===2&&gain>1){
+        const at=d.trace.findIndex((r,i)=>i>rejoin&&r[3]===2&&r[7]===d.trace[rejoin][7]+gain);
+        if(at>0)events.push([at,'+'+gain+' 格']);
+      }
       if(gain===1){
         const base=d.trace[rejoin][7];
         const at=d.trace.findIndex((r,i)=>i>rejoin&&r[3]===2&&r[7]===base+1);
@@ -157,7 +189,22 @@ function mount(d){
   else events.push([first(2),'开始探索'],[first(6),'重新观测'],[Math.floor(end/2),'途中'],[first(7),'撤回']);
   events=events.filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]);
   if(d.terminal)events.push([end-1,'最后定位'],[end,'定位中断']);
-  else events.push([end,'末帧']);
+  else if(d.cutoff){
+    if(d.return_pending){
+      events.push([d.pending.firstCurrent,'补能 '+(count+1)],[d.pending.resume,'续程 '+(count+1)]);
+    }
+    events.push([end,'预算截止']);
+  }
+  else if(d.rejection){
+    const lastRejoin=d.cycles.at(-1)[3];
+    const lastTrip=d.trace.findIndex((r,i)=>i>=lastRejoin&&r[3]===3);
+    if(lastTrip>lastRejoin)events.push([lastTrip,'末次返航']);
+    if(lastTrip===lastRejoin){
+      const observe=d.trace.findIndex((r,i)=>i>lastTrip&&r[3]===1&&r[18]===0&&r[19]);
+      if(observe>0)events.push([observe,'转向复核']);
+    }
+    events.push([end,'决策阻断']);
+  }else events.push([end,'末帧']);
   $('events').replaceChildren(...events.map(([i,title])=>{
     const button=document.createElement('button');
     button.textContent=title;button.title=clock(i);button.value=i;
@@ -165,17 +212,19 @@ function mount(d){
     return button;
   }));
   const outcome={
+    frame_budget:d.return_pending?'第六次补能后仍在返回暂停点，因帧数预算耗尽中止。':'探索中达到帧数上限，未再回桩。',
     continuity_lost:'缺少定位回执，停车指令已送达，未核验车体静止。',
-    '!range_limited_at_dock':'行程余量不足，回桩停止。',
+    '!range_limited_at_dock':d.rejection?'末次回桩后未充电，任务中止。':'行程余量不足，回桩停止。',
     '!return_reserve':'返航余量低于要求，途中停止，未到桩。',
     missing_critical_receipt:'首次补能期间缺少关键定位回执，任务在桩上中止，未续扫。',
-    '!no_progress':'探索未能继续取得进展，任务中止。',
+    '!no_progress':d.rejection?'最后一次重返后立即返航，途中受阻，未到桩。':'探索未能继续取得进展，任务中止。',
     '!invalid_pose_time_or_energy':'位姿、时间或能量校验未通过，任务中止。'
   };
   const gains=d.cycles.map(c=>c[4]);
-  const summary=(count?count+' 次充电，'+d.verified+' 次有效续扫。各轮新增 '+gains.join('、')+' 格。':'')+
+  const charges=count+Number(Boolean(d.return_pending));
+  const summary=(count?charges+' 次充电，'+count+' 次重返，'+d.verified+' 次有效续扫。各轮新增 '+gains.join('、')+' 格。':'')+
     (gains[1]===1?'第二轮仅 +1 格，不能据此认定持续改善。':'')+outcome[d.reason];
-  $('recap').textContent=d.capacity+' Wh 模拟电池。'+summary+'仿真里程 '+d.metres.toFixed(2)+' m，水平定位误差 P95 为 '+(100*d.xyP95).toFixed(2)+' cm。';
+  $('recap').textContent=d.capacity+' Wh 模拟电池。'+summary+'仿真里程 '+d.metres.toFixed(2)+' m，水平定位误差 P95 为 '+(100*d.xyP95).toFixed(2)+'\u00a0cm。';
   if(d.coverage){
     const c=d.coverage;
     $('recap').textContent+='室内标记命中 '+c.rooms+'/'+c.targetRooms+'，近访几何上界 '+
@@ -183,6 +232,12 @@ function mount(d){
   }
   $('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+'　·　'+(d.terminal?
     '末帧仅展示传感器读数和停车指令，不补算位置':'末尾 '+d.tail+' 帧未与端侧配对，未纳入回放');
+  if(receipt)$('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+
+    '　·　#'+receipt.seq+' 定位有效，指令归零。#'+receipt.ackSeq+' 收到指令，未核验车体静止。';
+  const wheels=receipt?.wheels;
+  if(wheels){
+    $('stop').textContent+=' 收件帧轮速反馈（左 / 右）'+wheels.map(v=>v.toFixed(2)).join(' / ')+' rad/s。';
+  }
   $('data').href=d.id+'.json';$('data').hidden=false;
   $('seek').max=end;
   show(0);
@@ -208,6 +263,15 @@ async function load(){
   }
 }
 const hashes={
+  'dock-j':'ea19165826c9fcd48e5c90f14b984105ad35ec7ee09eb4071ec4e94aefd4756b',
+  'dock-k':'fc849a98da9be377a30bb8bc94cfc7f172ddf61294ac3c794a2cb6256c5741c2',
+  'dock-extended':'e30e1a14d1304a65b0d37e80355ec9b3b61a5e69351c78567b0622e89044a3e4',
+  'dock-i':'4dfe1c05a543b991330c5334501cdcc9f0ea43166c08b2899e314186549e1313',
+  'dock-h':'0203b15259165e75f4bf5e9fc9ed524889df73dc5669ed6cb60a62689b4000bf',
+  'dock-e':'b79bbb54f73d1b082fd38911a92382b2ad5d69bc44fe126e7f3bd26fc7708cf7',
+  'dock-f':'f72cc449aec3ec367c0e3b1c373caf2c5e2ffc3adfdf908653c7791662f106e5',
+  'dock-c':'d65ca85e9d4bedb92c2065130e54fb96819982b7641d52ee2eeb9685d1332e71',
+  'dock-d':'a8ef61c517641a3cd4f9eb28fc4206d6c85dff301bf79deabb3928eceb595209',
   atlas16:'2238a913625a7a7263a82d67000dee0a5a34208cb059fff9397616ba4e2708ef',
   cycle33:'7a661faa65db4c09107271e5ad30ca20960fbfb512c105e31477ba5c7579c904',
   cycle30:'ca72b0324a3471d5d83f1f46de32ffc0af0ece9a3c9afc1d3fa7fa98bbf6c56a',
@@ -222,7 +286,12 @@ const hashes={
   atlas10:'7824b82a83a676215d22e3cb7453fd7cd88047b03608d6ea61e80cece2f24dfc',
   atlas11:'643de1adca2a720893f77d1d2b6c637d995409762034476e4ba4ea3ef4610526'
 };
-$('run').onchange=load;
+$('run').onchange=()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('run',$('run').value);
+  history.replaceState(null,'',url);
+  load();
+};
 $('play').onclick=()=>{
   if(raf)return pause();
   if(frame===run.trace.length-1)show(0);
@@ -237,4 +306,12 @@ $('zoom').onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('resize',()=>{if(run){map();graph()}});
-load();
+const requested=new URL(location.href).searchParams.get('run');
+if(requested!==null&&!Object.hasOwn(hashes,requested)){
+  $('run').selectedIndex=-1;
+  $('version').textContent='选择试次';
+  $('loading').textContent='未找到该试次。请在列表中选择一份记录。';
+}else{
+  if(requested!==null)$('run').value=requested;
+  load();
+}

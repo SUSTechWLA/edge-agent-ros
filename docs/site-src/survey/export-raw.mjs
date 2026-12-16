@@ -8,6 +8,11 @@ import {pathToFileURL} from 'node:url';
 // Retrospective pins for the retained metadata bytes. These runs did not sign the YAML.
 const sharedOrigin='0a1399fbb72c27dbf6bb902f8e9d3a84ac20e3fd5ab1f04f303d0ab9b000fa36';
 const trials={
+  'dock-j':['3.1.5'],'dock-k':['3.1.5'],'dock-extended':['3.1.5'],
+  'dock-i':['3.1.4'],
+  'dock-h':['3.1.3'],
+  'dock-e':['3.1.2'],'dock-f':['3.1.2'],
+  'dock-c':['3.1.1'],'dock-d':['3.1.1'],
   atlas16:['3.0.6'],
   cycle33:['3.0.6'],cycle30:['3.0.6'],cycle31:['3.0.6'],cycle32:['3.0.6'],
   cycle26:['3.0.4',sharedOrigin],
@@ -25,7 +30,7 @@ export function readGridOrigin(id,version,bytes,hashes,receipt){
   const [expectedVersion,hash]=trials[id];
   assert.equal(version,expectedVersion,'dispatch version');
   // The 3.0.6 recorder binds all three inputs. Never substitute a retrospective pin.
-  if(version==='3.0.6'){
+  if(!hash){
     assert.equal(receipt?.provider_version,version,'receipt version');
     assert.equal(receipt.state,'BLOCKED','receipt state');
     for(const name of ['occupancy.yaml','occupancy.pgm','trace.csv']){
@@ -33,7 +38,7 @@ export function readGridOrigin(id,version,bytes,hashes,receipt){
       assert.equal(receipt.hashes?.[name],hashes[name],name);
     }
   }
-  const expected=version==='3.0.6'?hashes['occupancy.yaml']:hash;
+  const expected=hash??hashes['occupancy.yaml'];
   assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,id+' occupancy.yaml');
   const yaml=bytes.toString();
   assert.match(yaml,/^image: occupancy\.pgm$/m);
@@ -78,8 +83,116 @@ export function terminalHold(s,r,ack){
   return {seq:+r.seq,sample,command:[+ack.vx,+ack.wz]};
 }
 
+// SDD-145. Only the control receipt crosses the export boundary. World poses
+// remain private. A non-zero request cannot be rounded down to prove a stop.
+function number(row,key) {
+  assert.ok(typeof row[key]==='string'&&row[key].trim()!==''&&Number.isFinite(+row[key]),key);
+  return +row[key];
+}
+export function control(r,ack){
+  assert.equal(number(ack,'seq'),number(r,'seq')+1,'command sequence');
+  const cmd=['vx','wz','charge'].map(k=>{
+    const value=number(r,k);
+    assert.ok(Math.abs(value-number(ack,k))<1e-12,'command '+k);
+    return value;
+  });
+  assert.ok(Math.abs(cmd[0])<=.5&&Math.abs(cmd[1])<=.6,'command bounds');
+  assert.equal(cmd[2],+(r.phase==='charge'),'charge command');
+  if(r.phase==='charge')assert.ok(cmd[0]===0&&cmd[1]===0,'moving charge');
+  return cmd.slice(0,2).map(x=>Math.round(1000*x));
+}
+function zeroReceipt(s,r,ack,status){
+  assert.equal(s.held_frames,0);
+  assert.equal(s.unmatched_tail,1);
+  assert.equal(status.phase,r.phase);
+  assert.equal(number(ack,'t'),(s.frames+1)/10);
+  assert.ok(number(ack,'current')<=0&&number(ack,'soc')<=number(r,'soc'),'charging after rejection');
+  assert.equal(number(r,'seq'),s.frames-1);
+  assert.equal(number(r,'t'),s.frames/10);
+  for(const k of ['x','y','z','yaw'])number(r,k);
+  assert.ok(number(r,'registered')>0,'registered');
+  assert.ok(Math.abs((number(r,'lio_ns')-1e12)/1e9-Number(r.t))<.01,'lio_ns');
+  const stop=status.stop_request;
+  assert.equal(status.stop,s.stop);
+  assert.equal(stop.acknowledged,true);
+  assert.equal(stop.seq,s.frames);
+  control(r,ack);
+  for(const k of ['vx','wz','charge']) {
+    assert.equal(number(r,k),0,'rejection '+k);
+    assert.equal(number(ack,k),0,'ack '+k);
+  }
+  const event={seq:+r.seq,ackSeq:stop.seq};
+  if(s.stop_request!==undefined){
+    assert.deepEqual(stop,s.stop_request,'scored stop receipt');
+    event.wheels=[stop.left,stop.right];
+    assert.ok(event.wheels.every(w=>Number.isFinite(w)&&Math.abs(w)<=12),'wheel feedback');
+  }
+  return event;
+}
+
+export function rejection(s,r,ack,status){
+  assert.equal(r.phase,'rejected');
+  assert.equal(status.rejection.seq,+r.seq);
+  assert.equal(status.rejection.reason,s.stop);
+  assert.equal(status.rejection.lio_ns,+r.lio_ns);
+  return zeroReceipt(s,r,ack,status);
+}
+
+export function budgetCut(s,r,ack,status,config){
+  assert.equal(s.stop,'frame_budget');
+  assert.equal(config.budget,s.frames);
+  assert.equal(config.seed,s.seed);
+  assert.ok(!status.rejection&&s.stop_request);
+  assert.ok(['explore','return','resume','observe','reacquire','backtrack'].includes(r.phase));
+  return zeroReceipt(s,r,ack,status);
+}
+
+function record(columns,line){
+  const fields=line.split(',');
+  assert.equal(columns.length,fields.length);
+  return Object.fromEntries(columns.map((name,i)=>[name,fields[i]]));
+}
+
+// A paid charge is not a rejoin. Keep the unfinished trip separate from
+// completed cycles and reject any intervening phase or missing current sample.
+export function pendingResume(trace,after){
+  const next=(phase,start)=>trace.findIndex((r,i)=>i>start&&r[3]===phase);
+  const interrupt=next(3,after),charge=next(4,interrupt),resume=next(5,charge);
+  assert.ok(interrupt>after&&charge>interrupt&&resume>charge+1);
+  assert.ok(trace.slice(interrupt,charge).every(r=>r[3]===3));
+  assert.ok(trace.slice(charge,resume).every(r=>r[3]===4&&r[6]===1));
+  for(let i=charge+1;i<=resume;i++){
+    const r=trace[i];
+    assert.ok(r[5]>0&&r[6]===1&&r[4]>trace[i-1][4],'incomplete charging evidence');
+  }
+  assert.ok(trace[resume][4]>=9400&&trace.slice(resume).every(r=>r[3]===5));
+  return {interrupt,firstCurrent:charge+1,resume};
+}
+
+function configuration(root,score){
+  const bytes=readFileSync(join(root,'run.json'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),score.hashes['run.json'],'run.json');
+  const config=JSON.parse(bytes);
+  assert.equal(config.seed,score.seed);
+  assert.equal(config.capacity,score.capacity_wh);
+  assert.equal(config.soc,score.initial_soc);
+  return config;
+}
+
+export function repeatInputs(baseline,extended){
+  const {budget:a,continuous:first,...before}=baseline;
+  const {budget:b,continuous:second,...after}=extended;
+  assert.deepEqual([a,first,b,second],[4500,false,18000,true]);
+  assert.equal(before.seed,143);
+  assert.equal(Object.keys(before.hashes).length,32);
+  for(const hash of Object.values(before.hashes))assert.match(hash,/^[0-9a-f]{64}$/i);
+  assert.deepEqual(before,after,'inputs beyond budget and stop-on-gap');
+}
+
+const withCommands=id=>trials[id][0].startsWith('3.1.');
 function pack(id) {
-  const root=join(process.argv[2],id);
+  const current=withCommands(id);
+  const root=join(process.argv[current?3:2],id);
   const s=JSON.parse(readFileSync(join(root,'score.json')));
   assert.equal(s.run,id);
   assert.equal(s.profile,'field');
@@ -97,8 +210,9 @@ function pack(id) {
   const [header,width,height]=/^P5\n(\d+) (\d+)\n255\n/.exec(pgm.toString('ascii',0,48));
   const raster=pgm.subarray(header.length);
   assert.equal(raster.length,width*height);
-  const version=JSON.parse(file('dispatch.json')).version;
-  const sealed=version==='3.0.6';
+  const dispatch=JSON.parse(file('dispatch.json'));
+  const version=dispatch.version;
+  const sealed=version==='3.0.6'||current;
   const receipt=sealed?JSON.parse(file('receipt.json')):null;
   const [ox,oy]=readGridOrigin(id,version,file('occupancy.yaml'),s.hashes,receipt);
   // Encode each equal run as length * 3 + class (unknown, free, occupied).
@@ -116,22 +230,34 @@ function pack(id) {
   const keys=headerCSV.split(',');
   if(sealed)assert.deepEqual(keys.slice(-3),['nf_usable','nr_usable','depth_sampled']);
   assert.equal(rows.length,s.frames);
-  let terminal;
-  if(terminalTrial){
+  let terminal,rejected,cutoff,acks;
+  if(terminalTrial||current){
     const world=readFileSync(join(root,'world','actual.csv'));
     assert.equal(createHash('sha256').update(world).digest('hex'),s.hashes['actual.csv'],'actual.csv');
     const [columns,...actual]=world.toString().trim().split(/\r?\n/);
-    const record=(columns,line)=>{
-      const fields=line.split(',');
-      assert.equal(columns.length,fields.length);
-      return Object.fromEntries(columns.map((name,i)=>[name,fields[i]]));
-    };
-    terminal=terminalHold(s,record(keys,rows.pop()),record(columns.split(','),actual.at(-1)));
+    const names=columns.split(',');
+    if(terminalTrial)terminal=terminalHold(s,record(keys,rows.pop()),record(names,actual.at(-1)));
+    else{
+      assert.equal(dispatch.operation_id,receipt.operation);
+      assert.equal(dispatch.trace.task_id,receipt.task);
+      assert.equal(dispatch.trace.trace_id,receipt.trace);
+      assert.equal(receipt.dispatches,1);
+      assert.equal(s.dispatches,1);
+      assert.equal(s.ros_sensor_frames,rows.length);
+      assert.equal(actual.length,rows.length+1);
+      assert.equal(s.hashes['observations.json'],receipt.hashes['observations.json']);
+      const status=JSON.parse(verified('observations.json'));
+      acks=actual.slice(1).map(line=>record(names,line));
+      const last=record(keys,rows.at(-1));
+      if(s.stop==='frame_budget'){
+        assert.equal(version,'3.1.5');
+        cutoff=budgetCut(s,last,acks.at(-1),status,configuration(root,s));
+      }else rejected=rejection(s,last,acks.at(-1),status);
+    }
   }
   const trace=rows.map((line,i)=>{
-    const values=line.split(',');
-    const r=Object.fromEntries(keys.map((k,j)=>[k,values[j]]));
-    const phase=modes.indexOf(r.phase);
+    const r=record(keys,line);
+    const phase=i===rejected?.seq?9:modes.indexOf(r.phase);
     assert.ok(phase>=0 && +r.seq===i && +r.t===(i+1)/10);
     function unit(name,k=1){
       assert.ok(r[name]!=='' && Number.isFinite(+r[name]),name);
@@ -140,7 +266,7 @@ function pack(id) {
     const pose=phase===0?[null,null,null]:[unit('x',1000),unit('y',1000),unit('yaw',1000)];
     return [...pose,phase,unit('soc',10000),unit('current',100),unit('contact'),
       unit('near'),unit('plans'),unit('nf'),unit('nr'),unit('depth'),unit('known'),
-      unit('goal_x',100),unit('goal_y',100),...(sealed?filteredCounts(r):[])];
+      unit('goal_x',100),unit('goal_y',100),...(sealed?filteredCounts(r):[]),...(current?control(r,acks[i]):[])];
   });
   const cycles=s.cycles.map(c=>[c.interrupt,c.first_current,c.resume,c.rejoin,c.new_near]);
   const sources=['occupancy.pgm','trace.csv'].map(k=>s.hashes[k]);
@@ -148,11 +274,73 @@ function pack(id) {
   const data={id,sources,width:+width,height:+height,ox:+ox,oy:+oy,grid,trace,cycles,
     metres:s.metres,capacity:s.capacity_wh,xyP95:s.xy_p95_m,reason:s.stop,
     verified:s.verified_rejoins,docked:s.ended_docked,tail:s.unmatched_tail};
-  if(terminal){
+  if(rejected||cutoff){
+    assert.equal(s.capacity_wh,5);
+    assert.equal(s.initial_soc,.45);
+    assert.equal(s.collisions,0);
+    const pending=id==='dock-k';
+    assert.equal(s.roam.charges,cycles.length+Number(pending));
+    assert.equal(s.roam.resumes,cycles.length);
+    assert.equal(s.verified_rejoins,s.cycles.filter(c=>c.error_m<.15&&c.new_near>0&&c.min_soc>.10).length);
+    if(cutoff){
+      assert.equal(s.roam.error,'');
+      assert.equal(trace.at(-1)[3],pending?5:2);
+      assert.equal(s.return_pending,pending);
+      assert.equal(s.ended_docked,false);
+      assert.equal(s.roam.reserve_returns,s.roam.charges);
+      if(pending){
+        data.return_pending=true;
+        data.pending=pendingResume(trace,cycles.at(-1)[3]);
+      }
+    }else{
+      assert.equal(s.stop,'!'+s.roam.error);
+      assert.equal(Boolean(rejected.wheels),version!=='3.1.1','scored wheel feedback');
+      assert.ok(['!range_limited_at_dock','!no_progress'].includes(s.stop));
+      assert.equal(s.ended_docked,s.stop==='!range_limited_at_dock');
+      assert.equal(s.return_pending,!s.ended_docked);
+      assert.equal(s.roam.reserve_returns,cycles.length+1);
+    }
+    assert.equal(trace.at(-1)[6],+s.ended_docked,'final observed contact');
+    assert.equal(number(acks.at(-1),'contact'),+s.ended_docked,'final scored contact');
+    for(const c of s.cycles){
+      const {rejoin,immediate_return:immediate=false}=c;
+      assert.equal(trace[rejoin][3],immediate?3:2);
+      let end=rejoin;
+      // Reacquisition may briefly interrupt exploration without a new charge.
+      for(let i=rejoin;trace[i]&&trace[i][3]!==3;i++){
+        if(trace[i][3]===2)end=i;
+      }
+      assert.equal(c.new_near,trace[end][7]-trace[rejoin][7]);
+      if(immediate)assert.equal(c.new_near,0);
+    }
+    if(version==='3.1.1'){
+      assert.equal(s.stop,'!range_limited_at_dock');
+      assert.equal(cycles.length,3);
+      assert.equal(cycles.at(-1)[4],0);
+    }
+    const finalTrip=trace.slice(cycles.at(-1)[3]);
+    assert.equal(finalTrip.some(r=>r[3]===3),!cutoff||pending);
+    if(!pending)assert.ok(finalTrip.every(r=>r[3]!==4&&r[5]<=0));
+    sources.push(s.hashes['observations.json'],s.hashes['actual.csv']);
+    if(id==='dock-extended'){
+      const baseline=join(process.argv[3],'dock-j');
+      repeatInputs(configuration(baseline,JSON.parse(readFileSync(join(baseline,'score.json')))),configuration(root,s));
+      assert.equal(s.held_frames,0);
+      assert.equal(s.stop,'!range_limited_at_dock');
+      sources.push(s.hashes['run.json']);
+    }
+    if(cutoff){
+      sources.push(s.hashes['run.json']);
+      data.cutoff=cutoff;
+    }else data.rejection=rejected;
+  }
+  if(terminal||rejected||cutoff){
     assert.equal(trace.filter(r=>r[0]!==null).length,s.trajectory_frames);
     assert.equal(trace.at(-1)[12],s.roam.known);
     assert.equal(trace.at(-1)[7],s.roam.near);
     assert.equal(trace.at(-1)[8],s.roam.plans);
+  }
+  if(terminal){
     assert.equal(s.capacity_wh,1000);
     assert.equal(s.initial_soc,1);
     data.terminal=terminal;
@@ -163,7 +351,7 @@ function pack(id) {
   return bytes;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  const ids=Object.keys(trials);
+  const ids=Object.keys(trials).filter(id=>!withCommands(id)||process.argv[3]);
   const packets=ids.map(pack);
   ids.forEach((id,i)=>writeFileSync(new URL('../../site/survey/'+id+'.json',import.meta.url),packets[i]));
 }
