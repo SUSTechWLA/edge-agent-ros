@@ -156,6 +156,8 @@ nav{gap:clamp(12px,1.85vw,36px)}
 .questions a{font-size:clamp(14px,1.15vw,19px);padding-right:20px}
 .questions b{color:var(--teal);font:500 13px var(--mono)}
 .questions a+a{padding-left:20px}
+#sensor{padding-bottom:16px}
+:where(#sensor,#mission) .flow svg:last-child{margin-left:0;rotate:-45deg;color:#6c9da8}
 #mission{padding-top:16px}
 #mission .flow{border-top:0;border-bottom:1px solid var(--line);margin-bottom:50px}
 @media(min-width:791px) and (max-width:965px){nav{gap:10px;font-size:12px}.bar .github{font-size:12px}.bar .brand{font-size:16px}}

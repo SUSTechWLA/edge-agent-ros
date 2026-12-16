@@ -36,6 +36,21 @@ async function verify(browser,width,height,fallback) {
   assert.match(await page.innerText('#sensor'),/5 Wh.*未通过/);
   assert.deepEqual(await linksIn('#mission .flow'),
     ['start','indoor','dock','charge','resume','finish'].map(id=>'survey/index.html?at='+id));
+  // SDD-117 AC-1a. A distant arrow looks like a separate paging control.
+  const entries=await page.locator('#sensor .flow a, #mission .flow a').evaluateAll(links=>links.map(link=>{
+    const icon=link.querySelector('svg');
+    const title=document.createRange();
+    title.setStartAfter(link.querySelector('b'));
+    title.setEndBefore(icon);
+    const box=link.getBoundingClientRect(),text=title.getBoundingClientRect(),arrow=icon.getBoundingClientRect();
+    return {label:link.innerText,visible:box.left>=0 && box.right<=innerWidth && text.width>0 &&
+      text.left>=box.left && text.right<=box.right && arrow.right<=box.right,
+      gap:arrow.width ? arrow.left-text.right : null};
+  }));
+  for(const {label,visible,gap} of entries){
+    assert.ok(visible,width+'px clipped entry '+label);
+    if(gap!==null)assert.ok(gap>=0 && gap<=20,width+'px '+label+' arrow gap '+gap);
+  }
   const hero=await page.innerText('#top');
   assert.match(hero,/仿真中.*XLeRobot.*空图.*局部感知.*起点/);
   assert.match(hero,/学会|学习|技能/);
