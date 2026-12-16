@@ -20,6 +20,7 @@
 <label><span id="version">3.1.5 长程复测</span>　<select id="run" aria-label="独立仿真试次">
 <optgroup label="3.1.5 长程复测">
 <option value="dock-j">六次续扫　·　dock-j</option>
+<option value="path-e">满电探索　·　path-e</option>
 <option value="dock-extended">复测　·　dock-extended</option>
 <option value="dock-k">续程中断　·　dock-k</option>
 </optgroup>
@@ -58,7 +59,7 @@
 </optgroup>
 </select></label>
 </section>
-<p class="repeat"><small>同种子复测</small>　<a href="raw.html?run=dock-j">dock-j 有效续扫 6 次</a>，<a href="raw.html?run=dock-extended">dock-extended 仅 2 次</a>。两次的帧数预算和断流处理设置不同，六轮结果尚未稳定复现。</p>
+<p class="repeat"><small>同种子复测</small>　<a href="raw.html?run=dock-j">dock-j 有效续扫 6 次</a>，<a href="raw.html?run=dock-extended">dock-extended 仅 2 次</a>。两次的帧数预算和断流处理设置不同，六轮结果尚未稳定复现。　<a href="raw.html?run=path-e">满电探索 888.986 m ↗</a></p>
 <div id="loading" role="status">正在读取端侧记录…</div>
 <noscript>交互回放需要 JavaScript。3.1.5 的 dock-j 六次重返均有新增近访格，但在第 4,500 帧耗尽预算，零速指令送达时轮速仍非零。3.1.1 两单均在第三次重返后没有新增近访格，回桩阻断。满电试验 atlas16 缺少定位回执后发出停车指令。3.0.6 补能试验中两次返航受阻，一次补能中断。cycle33 充电三次，各轮续扫分别新增 924、1、0 格。全园覆盖未通过。</noscript>
 <section id="replay" hidden>
@@ -97,6 +98,8 @@
 <section class="notes recent" aria-label="最近复测">
 <div><small>3.1.5　/　预算截止</small>
 <p><a href="raw.html?run=dock-j">dock-j</a> 六次重返均有增量。<a href="raw.html?run=dock-k">dock-k</a> 第六次充电后仍在返回暂停点，只完成五次重返。两次均在第 4,500 帧耗尽预算，收到零速指令时轮速仍非零。</p></div>
+<div><small>3.1.5　/　满电探索</small>
+<p><a href="raw.html?run=path-e">path-e</a> 在 1 小时 7 分 58.4 秒时中断。末帧仍有里程计时标，未配对到配准点云。近访几何上界仅为全园的 0.929%，未命中室内标记。</p></div>
 <div><small>3.1.4　/　回桩证据</small>
 <p>对照 <a href="raw.html?run=dock-f">dock-f</a> 和 <a href="raw.html?run=dock-i">dock-i</a>，点击「转向复核」查看第 3,036 号帧。前者改为左转，后者继续右转，之后成功回桩。dock-i 未触发预算截止。</p></div>
 </section>
@@ -112,7 +115,7 @@
 <div><small>01　/　定位与决策</small>
 <p>自采 LAS 重建外场，室内为仿真补建。FAST-LIVO2 运行在 x86 的激光惯导模式，用模拟前雷达与 IMU 估计车姿。端侧另接收后雷达、轮速、RGB-D 和电池反馈，ROAM 在线规划。控制端没有场景真值位姿或现成的通行边界。</p></div>
 <div><small>02　/　怎么看这张图</small>
-<p>底图为本次结束时的地图。蓝灰为可通行，浅色为占据，深色为未知。轨迹只画到当前时刻，箭头表示估计朝向。电量曲线显示全程。每 0.1 秒一帧，锚定期间不画车姿。3.1 系列显示当前帧的线速度和角速度指令，正角速度为左转。确认模拟器收到指令不能证明车体已停稳。终止结果单独取自评分记录。</p></div>
+<p>底图为本次结束时的地图。蓝灰为可通行，浅色为占据，深色为未知。轨迹只画到当前时刻，箭头表示估计朝向。电量曲线显示全程。每 0.1 秒一帧，锚定期间不画车姿。满电试次 path-e 的回放需浏览器支持 gzip 解压。3.1 系列显示当前帧的线速度和角速度指令，正角速度为左转。确认模拟器收到指令不能证明车体已停稳。终止结果单独取自评分记录。</p></div>
 <div><small>03　/　验收边界</small>
 <p>5 Wh 为加速测试的模拟电池。回到暂停点 15 cm 内、最低电量超过 10% 且继续探索新增近访格，才计为有效续扫。不同版本复用开发种子，分开统计。单格增量也满足新增条件，无法证明稳定改善。实车、充电硬件及 Orin NX 混载尚待测试。</p></div>
 </section>
