@@ -208,17 +208,18 @@ async function rawReplay(browser,url,width){
   await page.locator('#replay').waitFor({timeout:8000});
   assert.equal(await page.inputValue('#run'),'dock-d');
   await page.goto(new URL('raw.html?run=dock-c',url).href);
-  for(const id of ['dock-c',...Object.keys(dock).filter(id=>id!=='dock-c'),'path-e','cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+  for(const id of ['dock-c',...Object.keys(dock).filter(id=>id!=='dock-c'),'path-j','path-e','cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
     if(id!=='dock-c')await page.selectOption('#run',id);
     await page.locator('#replay').waitFor({timeout:8000});
-    const full=id==='path-e';
-    assert.equal(await page.getAttribute('#data','href'),id+(full?'.bin':'.json'));
+    const split=id==='path-j',full=split||id==='path-e';
+    assert.equal(await page.getAttribute('#data','href'),split?'path-j-1.bin':id+(full?'.bin':'.json'));
+    assert.equal(await page.isVisible('#part2'),split);
     const motion=full||id.startsWith('dock-');
     const sealed=motion||id.startsWith('cycle3')||id==='atlas16';
     assert.equal(new URL(page.url()).searchParams.get('run'),id);
     assert.equal(await page.isVisible('#motion'),motion);
     assert.equal(await page.innerText('#sdd'),motion?'SDD-145':'SDD-144');
-    assert.equal(await page.innerText('#version'),full?'3.1.5 长程复测':motion?dock[id][0]:sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
+    assert.equal(await page.innerText('#version'),split?'3.1.11 满电探索':full?'3.1.5 长程复测':motion?dock[id][0]:sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
     assert.equal(await page.isVisible('#filtered'),sealed);
     assert.equal(await page.innerText('#depthLabel'),sealed?'采样 / 有效深度':'有效深度像素');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -228,7 +229,29 @@ async function rawReplay(browser,url,width){
     assert.equal(await page.innerText('#seq'),'#00001');
     await page.locator('#events button').last().click();
     assert.match(await page.innerText('#stop'),/BLOCKED/);
-    if(full){
+    if(split){
+      assert.equal(await page.getAttribute('#part2','href'),'path-j-2.bin');
+      assert.equal(await page.innerText('#seq'),'#75605');
+      assert.equal(await page.innerText('#clock'),'02:06:00.6 / 02:06:00.6');
+      assert.equal(await page.innerText('#phase'),'覆盖进度停滞');
+      assert.match(await page.innerText('#why'),/撤退 90 秒.*新增 11 格/);
+      assert.match(await page.innerText('#recap'),/1745\.06 m.*33\.78.*95\.49.*0\/33.*1\.626%/);
+      assert.match(await page.innerText('#stop'),/coverage_stalled.*#75605 有定位回执.*#75606.*0\.26 \/ 1\.75 rad\/s/);
+      assert.equal(await page.innerText('#angular'),'转向 0.000 rad/s');
+      assert.equal(await page.innerText('#near'),'218944');
+      await blockedShot('path-j-stop');
+      await page.getByRole('button',{name:'末段撤退'}).click();
+      assert.equal(await page.innerText('#seq'),'#74705');
+      assert.equal(await page.innerText('#near'),'218933');
+      await page.getByRole('button',{name:'撤退末帧'}).click();
+      assert.equal(await page.innerText('#seq'),'#75604');
+      assert.match(await page.innerText('#why'),/90\.0 秒.*新增 11 格/);
+      await page.getByRole('button',{name:'120 分钟'}).click();
+      assert.equal(await page.innerText('#clock'),'02:00:00.0 / 02:06:00.6');
+      assert.equal(await page.innerText('#near'),'209857');
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:path.join(out,'raw-path-j-'+width+'.png')});
+    }else if(full){
       assert.equal(await page.innerText('#seq'),'#40783');
       assert.equal(await page.innerText('#clock'),'01:07:58.4 / 01:07:58.4');
       assert.equal(await page.innerText('#phase'),'配准点云未配对');
@@ -378,6 +401,10 @@ async function rawReplay(browser,url,width){
     if(id==='atlas11')assert.match(await page.innerText('#recap'),/进展/);
   }
   if(!live){
+    await page.route('**/path-j-2.bin',r=>r.fulfill({body:'altered second chunk'}));
+    await page.selectOption('#run','path-j');
+    await page.getByText(/无法核对/).waitFor({timeout:3000});
+    for(const k of ['#replay','#data','#part2'])assert.equal(await page.isVisible(k),false);
     await page.route('**/path-e.bin',r=>r.fulfill({body:'corrupt'}));
     await page.selectOption('#run','path-e');
     await page.getByText(/无法核对/).waitFor({timeout:3000});
