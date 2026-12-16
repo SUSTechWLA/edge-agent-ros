@@ -173,6 +173,12 @@ async function rawReplay(browser,url,width){
   await page.locator('#replay').waitFor({timeout:8000});
   const preferred='dock-j';
   assert.equal(await page.inputValue('#run'),preferred);
+  const level=page.locator('.level[href="raw.html?run=dock-o"]');
+  assert.ok(await level.isVisible());
+  assert.match(await level.innerText(),/连续 9 次有效续扫，第 10 次无新增/);
+  await level.click();
+  await page.locator('#replay').waitFor({timeout:8000});
+  assert.equal(await page.inputValue('#run'),'dock-o');
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/path-e.bin'))),false);
   assert.match(await page.innerText('.repeat'),/dock-j 有效续扫 6 次.*dock-extended 仅 2 次/);
   assert.ok(await page.locator('.repeat a[href="raw.html?run=dock-extended"]').isVisible());
@@ -184,6 +190,7 @@ async function rawReplay(browser,url,width){
     await page.screenshot({path:path.join(out,'raw-'+name+'-'+width+'.png')});
   };
   const dock={
+    'dock-o':['3.1.10 重力对齐',[1950,1704,505,258,121,197,68,7,168,0],6092,'0.421'],
     'dock-j':['3.1.5 长程复测',[939,215,157,60,6,17],2636,'0.420'],
     'dock-k':['3.1.5 长程复测',[948,150,144,75,18],2703,'0.410'],
     'dock-extended':['3.1.5 长程复测',[954,424,0],2630,'0.421'],
@@ -281,6 +288,14 @@ async function rawReplay(browser,url,width){
         await page.getByRole('button',{name:'续程 6'}).click();
         assert.equal(await page.innerText('#seq'),'#04295');
         assert.equal(await page.innerText('#phase'),'返回暂停点');
+      }
+      if(id==='dock-o'){
+        assert.match(await page.innerText('#recap'),/10 次充电，10 次重返，9 次有效续扫/);
+        assert.match(await page.innerText('#stop'),/#8127.*#8128/);
+        await page.getByRole('button',{name:'+168 格'}).click();
+        assert.match(await page.innerText('#why'),/第 9 次重返后，探索新增 168 格/);
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.screenshot({path:path.join(out,'raw-dock-o-'+width+'.png')});
       }
       if(gains[2]>1){
         await page.getByRole('button',{name:'+'+gains[2]+' 格'}).click();

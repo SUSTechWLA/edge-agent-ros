@@ -18,8 +18,11 @@
 <div><small><span id="sdd">SDD-145</span>　/　原始传感器仿真　·　全园未通过</small>
 <h1 id="question">补能后还能继续探索吗？</h1></div>
 <label><span id="version">3.1.5 长程复测</span>　<select id="run" aria-label="独立仿真试次">
+<optgroup label="3.1.10 重力对齐">
+<option value="dock-o">九次续扫　·　dock-o</option>
+</optgroup>
 <optgroup label="3.1.5 长程复测">
-<option value="dock-j">六次续扫　·　dock-j</option>
+<option value="dock-j" selected>六次续扫　·　dock-j</option>
 <option value="path-e">满电探索　·　path-e</option>
 <option value="dock-extended">复测　·　dock-extended</option>
 <option value="dock-k">续程中断　·　dock-k</option>
@@ -59,7 +62,10 @@
 </optgroup>
 </select></label>
 </section>
+<div class="studies">
+<a class="level" href="raw.html?run=dock-o"><small>3.1.10　/　重力对齐　·　dock-o ↗</small><span>连续 9 次有效续扫，第 10 次无新增，回桩中止。</span></a>
 <p class="repeat"><small>同种子复测</small>　<a href="raw.html?run=dock-j">dock-j 有效续扫 6 次</a>，<a href="raw.html?run=dock-extended">dock-extended 仅 2 次</a>。两次的帧数预算和断流处理设置不同，六轮结果尚未稳定复现。　<a href="raw.html?run=path-e">满电探索 888.986 m ↗</a></p>
+</div>
 <div id="loading" role="status">正在读取端侧记录…</div>
 <noscript>交互回放需要 JavaScript。3.1.5 的 dock-j 六次重返均有新增近访格，但在第 4,500 帧耗尽预算，零速指令送达时轮速仍非零。3.1.1 两单均在第三次重返后没有新增近访格，回桩阻断。满电试验 atlas16 缺少定位回执后发出停车指令。3.0.6 补能试验中两次返航受阻，一次补能中断。cycle33 充电三次，各轮续扫分别新增 924、1、0 格。全园覆盖未通过。</noscript>
 <section id="replay" hidden>
@@ -96,6 +102,8 @@
 <p id="recap"></p><code id="stop"></code></div>
 </section>
 <section class="notes recent" aria-label="最近复测">
+<div><small>3.1.10　/　重力对齐</small>
+<p><a href="raw.html?run=dock-o">dock-o</a> 将双雷达与深度相机的观测点、射线原点按同一时刻的姿态对齐，仍使用 ±5 cm 高度阈值。单次有效续扫 9/10，第九轮新增 168 格，第十轮 0 格。全园未通过。</p></div>
 <div><small>3.1.5　/　预算截止</small>
 <p><a href="raw.html?run=dock-j">dock-j</a> 六次重返均有增量。<a href="raw.html?run=dock-k">dock-k</a> 第六次充电后仍在返回暂停点，只完成五次重返。两次均在第 4,500 帧耗尽预算，收到零速指令时轮速仍非零。</p></div>
 <div><small>3.1.5　/　满电探索</small>

@@ -189,6 +189,7 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
   assert.match(asset('index.html').toString(),/简化仿真/);
   for(const [id,frames,reason,gains] of [
     ['path-e',40783,'continuity_lost',[]],
+    ['dock-o',8128,'!range_limited_at_dock',[1950,1704,505,258,121,197,68,7,168,0]],
     ['dock-j',4500,'frame_budget',[939,215,157,60,6,17]],
     ['dock-k',4500,'frame_budget',[948,150,144,75,18]],
     ['dock-extended',2741,'!range_limited_at_dock',[954,424,0]],
@@ -225,7 +226,7 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     assert.equal(d.verified,gains.filter(n=>n>0).length);
     if(gains.length)assert.equal(d.docked,reason==='!range_limited_at_dock');
     const filtered=motion||id.startsWith('cycle3')||id==='atlas16';
-    assert.equal(d.sources.length,full||reason==='frame_budget'||id==='dock-extended'?6:motion?5:filtered?3:2);
+    assert.equal(d.sources.length,full||reason==='frame_budget'||id==='dock-extended'||id==='dock-o'?6:motion?5:filtered?3:2);
     if(full){
       assert.equal(d.trace.at(-1)[7],125456);
       assert.equal(d.trace.filter(r=>r[0]!==null).length,40753);
@@ -258,13 +259,19 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
       assert.equal(d.trace.filter(r=>r[3]===9).length,reason==='frame_budget'?0:1);
       assert.deepEqual(d.trace[58].slice(18),({
         'dock-c':[410,262],'dock-d':[421,221],'dock-e':[410,262],'dock-f':[421,221],'dock-h':[410,263],'dock-i':[421,221],'dock-j':[420,226],
-        'dock-k':[410,261],'dock-extended':[421,221]
+        'dock-o':[421,221],'dock-k':[410,261],'dock-extended':[421,221]
       })[id]);
       assert.ok(d.trace.some(r=>r[19]<0));
       assert.ok(d.trace.some(r=>r[19]>0));
       assert.equal(d.cycles.length,gains.length);
       assert.ok(d.trace[d.cycles[0][2]][4]>=9400);
-      for(const c of d.cycles.slice(1))assert.ok(d.trace[c[2]][4]>=9900);
+      if(id==='dock-o'){
+        assert.deepEqual(d.cycles.map(c=>d.trace[c[2]][4]),[9409,9422,9427,9922,9913,9900,9922,9407,9916,9926]);
+        assert.equal(d.cycles[9][3],7860);
+        assert.equal(d.trace[7860][3],2);
+        assert.equal(d.trace[7861][3],3);
+        assert.equal(d.trace.at(-1)[7],6092);
+      }else for(const c of d.cycles.slice(1))assert.ok(d.trace[c[2]][4]>=9900);
       assert.equal(d.verified,reason==='frame_budget'?gains.length:gains.length-1);
       if(['dock-f','dock-i','dock-extended'].includes(id)){
         const last=d.cycles.at(-1)[3];
@@ -329,11 +336,11 @@ test('each survey binds its retained YAML to the trial, including a one-cell ori
 });
 
 test('sealed runs require run-time receipts for the grid, YAML and paired trace',()=>{
-  for(const id of ['path-e','dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
+  for(const id of ['dock-o','path-e','dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
     const {ox,oy,sources}=JSON.parse(id==='path-e'?gunzipSync(asset(id+'.bin'),{maxOutputLength:5*1024*1024}):asset(id+'.json'));
     const version={
       'dock-c':'3.1.1','dock-d':'3.1.1','dock-e':'3.1.2','dock-f':'3.1.2',
-      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5','path-e':'3.1.5'
+      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5','path-e':'3.1.5','dock-o':'3.1.10'
     }[id]||'3.0.6';
     const yaml=Buffer.from(['image: occupancy.pgm','resolution: 0.1',
       'origin: ['+ox+', '+oy+', 0]','negate: 0','occupied_thresh: 0.65',
