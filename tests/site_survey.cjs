@@ -11,6 +11,7 @@ const type={'.js':'text/javascript','.html':'text/html','.json':'application/jso
   '.mp4':'video/mp4','.webp':'image/webp','.bin':'application/octet-stream','.svg':'image/svg+xml'};
 async function host(){
   if(live)return {url:'https://sustechwla.github.io/edge-agent-ros/survey/index.html',close(){}};
+  let intercept;
   const server=http.createServer((req,res)=>{
     const p=new URL(req.url,'http://127.0.0.1').pathname;
     const name=p==='/edge-agent-ros/favicon.svg'?'../favicon.svg':p.replace(/^\/edge-agent-ros\/survey\//,'');
@@ -18,13 +19,14 @@ async function host(){
     if((name!=='../favicon.svg'&&path.dirname(file)!==root)||!mime||!fs.existsSync(file)){
       return res.writeHead(404).end();
     }
+    if(intercept?.(name,res))return;
     res.writeHead(200,{'Content-Type':mime,'Content-Length':fs.statSync(file).size});
     const stream=fs.createReadStream(file);
     res.on('close',()=>stream.destroy());
     stream.on('error',()=>res.destroy());stream.pipe(res);
   });
   await new Promise((ok,fail)=>server.on('error',fail).listen(0,'127.0.0.1',ok));
-  return {url:'http://127.0.0.1:'+server.address().port+'/edge-agent-ros/survey/index.html',close(){server.close()}};
+  return {url:'http://127.0.0.1:'+server.address().port+'/edge-agent-ros/survey/index.html',intercept(handler){intercept=handler},close(){server.close()}};
 }
 const ready=async page=>{
   await page.waitForFunction(()=>document.querySelector('#replay')?.dataset.redraw||
@@ -163,6 +165,86 @@ async function smoke(browser,url,w){
   assert.deepEqual(errors,[]);
   console.log(w,'views, energy, semantics, visits, seek, playback and reverse OK');
   await page.close();
+}
+// The local server holds both real response streams open. Their close events
+// prove cancellation rather than just the absence of stale data in the DOM.
+async function splitChecks(browser,local){
+  const page=await browser.newPage({viewport:{width:390,height:860}});
+  const parts=[1,2].map(n=>fs.readFileSync(path.join(root,'path-j-'+n+'.bin')));
+  const sent=128*1024;
+  const jobs=new Map(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  local.intercept((name,res)=>{
+    const i=['path-j-1.bin','path-j-2.bin'].indexOf(name);
+    if(i<0)return false;
+    const bytes=parts[i];
+    const cancelled=new Promise(resolve=>res.once('close',()=>resolve(!res.writableEnded)));
+    jobs.set(i,{cancelled,finish(extra=0){res.end(bytes.subarray(sent,bytes.length+extra))}});
+    res.writeHead(200,{'Content-Type':type['.bin'],'Cache-Control':'no-store'});
+    res.write(bytes.subarray(0,sent));
+    return true;
+  });
+  const begin=async()=>{
+    jobs.clear();
+    await page.selectOption('#run','path-j');
+    await page.getByText(/正在读取分片 0 \/ 2.*已接收 10%/).waitFor({timeout:3000});
+    assert.equal(jobs.size,2,'both downloads must start before a response completes');
+    for(const k of ['#replay','#data','#part2'])assert.equal(await page.isVisible(k),false);
+  };
+  const aborted=async indices=>{
+    let timer;
+    try{
+      const deadline=new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('old downloads still open')),3000);
+      });
+      const closed=Promise.all(indices.map(i=>jobs.get(i).cancelled));
+      assert.ok((await Promise.race([closed,deadline])).every(Boolean));
+    }finally{clearTimeout(timer)}
+  };
+  const restore=async()=>{
+    await page.selectOption('#run','dock-c');
+    await page.locator('#replay').waitFor({timeout:8000});
+    assert.equal(await page.getAttribute('#data','href'),'dock-c.json');
+  };
+  try{
+    await page.goto(new URL('raw.html?run=unknown',local.url).href);
+    await begin();
+    jobs.get(1).finish();
+    await page.getByText(/正在读取分片 1 \/ 2.*已接收 55%/).waitFor({timeout:3000});
+    assert.equal(await page.isVisible('#replay'),false);
+    jobs.get(0).finish();
+    await page.locator('#replay').waitFor({timeout:8000});
+    assert.equal(await page.getAttribute('#seek','max'),'75605');
+    assert.equal(await page.getAttribute('#part2','href'),'path-j-2.bin');
+
+    await restore();
+    await begin();
+    await restore();
+    await aborted([0,1]);
+    assert.equal(await page.isVisible('#loading'),false);
+    assert.equal(await page.isVisible('#part2'),false);
+
+    await begin();
+    jobs.get(0).finish(-1);
+    await page.getByText(/无法核对/).waitFor({timeout:3000});
+    await aborted([1]);
+    for(const k of ['#replay','#data','#part2'])assert.equal(await page.isVisible(k),false);
+    await restore();
+
+    // A different gzip timestamp leaves the decompressed JSON valid. Only
+    // the pinned digest of the concatenated bytes should reject this.
+    parts[0][4]^=1;
+    await begin();
+    jobs.get(0).finish();
+    jobs.get(1).finish();
+    await page.getByText(/无法核对/).waitFor({timeout:3000});
+    for(const k of ['#replay','#data','#part2'])assert.equal(await page.isVisible(k),false);
+    assert.deepEqual(errors,[]);
+    console.log('split replay: concurrent requests, reverse completion, cancellation, size and SHA-256 OK');
+  }finally{
+    local.intercept(null);
+    await page.close();
+  }
 }
 async function rawReplay(browser,url,width){
   const page=await browser.newPage({viewport:{width,height:860}});
@@ -426,6 +508,7 @@ async function rawReplay(browser,url,width){
   const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||undefined,args:flags});
   try{
     if(record){assert(!live);return await movie(browser,server.url)}
+    if(!live)await splitChecks(browser,server);
     for(const w of [1440,390,320])await rawReplay(browser,server.url,w);
     if(args.includes('--raw'))return;
     for(const w of (args.includes('--quick')?[1440,390]:[1440,390,320,820]))await smoke(browser,server.url,w);

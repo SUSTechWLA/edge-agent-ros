@@ -9,7 +9,8 @@ const reasons=['等待激光惯导的车姿估计，保持静止。','先融合�
 const colors=['#68efcf','#68efcf','#68efcf','#ffbc65','#ffbc65','#ba9aff','#72b5fa','#72b5fa','#ff997a','#ff997a'];
 const clock=i=>new Date((i+1)*100).toISOString().slice(i>=35999?11:14,21);
 const packetNames=id=>id==='path-j'?['path-j-1.bin','path-j-2.bin']:[id+(id==='path-e'?'.bin':'.json')];
-let run,grid,frame,events,raf,last,position,generation=0;
+const pathJSizes=[1202435,1202434];
+let run,grid,frame,events,raf,last,position,activeLoad;
 function layer(d){
   const c=document.createElement('canvas');
   c.width=d.width;c.height=d.height;
@@ -274,41 +275,84 @@ function mount(d){
   $('seek').max=end;
   show(0);
 }
+async function readPacket(name,signal,expected,progress){
+  const response=await fetch(name,{signal});
+  if(!response.ok||!response.body)throw Error('packet');
+  const limit=2*1024*1024;
+  if(!expected){
+    const bytes=await response.arrayBuffer();
+    if(!bytes.byteLength||bytes.byteLength>limit)throw Error('size');
+    return bytes;
+  }
+  if(expected>limit)throw Error('size');
+  const bytes=new Uint8Array(expected),reader=response.body.getReader();
+  let used=0;
+  while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    if(used+value.byteLength>expected)throw Error('oversize');
+    bytes.set(value,used);
+    used+=value.byteLength;
+    progress(value.byteLength);
+  }
+  if(used!==expected)throw Error('incomplete');
+  return bytes.buffer;
+}
+
 async function load(){
-  const n=++generation,id=$('run').value;
+  activeLoad?.abort();
+  const controller=new AbortController(),{signal}=controller;
+  activeLoad=controller;
+  const id=$('run').value,names=packetNames(id),loading=$('loading');
   $('version').textContent=$('run').selectedOptions[0].parentElement.label;
   pause();run=null;$('replay').hidden=true;$('data').hidden=true;$('part2').hidden=true;
-  $('loading').hidden=false;$('loading').textContent='正在核对记录…';
+  loading.hidden=false;
+  loading.textContent='正在读取记录…';
   try{
-    const parts=[];
-    for(const name of packetNames(id)){
-      const response=await fetch(name);
-      if(!response.ok)throw Error('packet');
-      const part=await response.arrayBuffer();
-      if(n!==generation)return;
-      if(!part.byteLength||part.byteLength>2*1024*1024)throw Error('size');
-      parts.push(part);
+    const sizes=id==='path-j'?pathJSizes:[];
+    const total=sizes.reduce((sum,size)=>sum+size,0);
+    let received=0,complete=0,lastProgress='';
+    function progress(delta){
+      if(signal.aborted||!total)return;
+      received+=delta;
+      const percentage=Math.floor(100*received/total);
+      const message='正在读取分片 '+complete+' / '+names.length+'　已接收 '+percentage+'%';
+      if(message!==lastProgress)loading.textContent=lastProgress=message;
     }
+    progress(0);
+    // Promise.all preserves the requested order even when the second part arrives first.
+    const parts=await Promise.all(names.map(async(name,i)=>{
+      const part=await readPacket(name,signal,sizes[i],progress);
+      complete++;
+      progress(0);
+      return part;
+    }));
+    if(signal.aborted)return;
+    loading.textContent='正在核对记录…';
     const bytes=parts.length===1?parts[0]:await new Blob(parts).arrayBuffer();
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
     if(hash!==hashes[id])throw Error('hash');
-    if(n!==generation)return;
+    if(signal.aborted)return;
     let payload=bytes;
     if(id==='path-e'||id==='path-j'){
       if(!globalThis.DecompressionStream){
-        $('loading').textContent='当前浏览器不支持 gzip 解压。请更换浏览器或切换试次。';
+        loading.textContent='当前浏览器不支持 gzip 解压。请更换浏览器或切换试次。';
         return;
       }
-      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      loading.textContent='正在解压记录…';
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'),{signal});
       payload=await new Response(stream).arrayBuffer();
-      if(n!==generation)return;
+      if(signal.aborted)return;
     }
     mount(JSON.parse(new TextDecoder().decode(payload)));
-    $('loading').hidden=true;
+    loading.hidden=true;
   }catch{
-    if(n!==generation)return;
-    run=null;$('replay').hidden=true;$('data').hidden=true;
-    $('loading').textContent='本次记录缺失或无法核对。请通过 HTTPS 重新加载，或切换试次。';
+    if(signal.aborted)return;
+    controller.abort();
+    run=null;$('replay').hidden=true;$('data').hidden=true;$('part2').hidden=true;
+    loading.textContent='本次记录缺失或无法核对。请通过 HTTPS 重新加载，或切换试次。';
+  }finally{
+    if(activeLoad===controller)activeLoad=null;
   }
 }
 const hashes={
