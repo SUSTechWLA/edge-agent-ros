@@ -9,6 +9,7 @@ import {pathToFileURL} from 'node:url';
 // Retrospective pins for the retained metadata bytes. These runs did not sign the YAML.
 const sharedOrigin='0a1399fbb72c27dbf6bb902f8e9d3a84ac20e3fd5ab1f04f303d0ab9b000fa36';
 const trials={
+  'path-j':['3.1.11'],
   'dock-o':['3.1.10'],
   'path-e':['3.1.5'],
   'dock-j':['3.1.5'],'dock-k':['3.1.5'],'dock-extended':['3.1.5'],
@@ -232,6 +233,7 @@ function pack(id) {
   assert.equal(s.task_state,'BLOCKED');
   assert.equal(s.coverage_pass,false);
   const terminalTrial=id==='atlas16'||id==='path-e';
+  const stalled=id==='path-j';
   if(!terminalTrial)assert.equal(s.held_frames,0);
   const file=name=>readFileSync(join(root,'edge','run',name));
   const verified=name=>{
@@ -302,7 +304,7 @@ function pack(id) {
       assert.ok(r[name]!=='' && Number.isFinite(+r[name]),name);
       return Math.round(+r[name]*k);
     }
-    if(current&&terminalTrial&&i>=30){
+    if(current&&(terminalTrial||stalled)&&i>=30){
       assert.ok(number(r,'registered')>0&&Math.abs((number(r,'lio_ns')-1e12)/1e9-Number(r.t))<.01);
     }
     const pose=phase===0?[null,null,null]:[unit('x',1000),unit('y',1000),unit('yaw',1000)];
@@ -316,7 +318,26 @@ function pack(id) {
   const data={id,sources,width:+width,height:+height,ox:+ox,oy:+oy,grid,trace,cycles,
     metres:s.metres,capacity:s.capacity_wh,xyP95:s.xy_p95_m,reason:s.stop,
     verified:s.verified_rejoins,docked:s.ended_docked,tail:s.unmatched_tail};
-  if(rejected||cutoff){
+  if(stalled){
+    const cfg=configuration(root,s);
+    assert.equal(cfg.continuous,true);
+    assert.ok(cfg.budget>s.frames);
+    assert.equal(s.seed,143);
+    assert.equal(s.stop,'!coverage_stalled');
+    assert.equal(s.roam.error,'coverage_stalled');
+    assert.equal(s.ended_docked,false);
+    assert.equal(s.return_pending,false);
+    assert.equal(s.frames,75606);
+    assert.equal(rejected.seq,75605);
+    assert.equal(rejected.ackSeq,75606);
+    assert.ok(rejected.wheels.some(w=>w!==0));
+    assert.equal(trace[74704][3]===7,false);
+    assert.ok(trace.slice(74705,75605).every(r=>r[3]===7));
+    assert.equal(trace[75604][7]-trace[74705][7],11);
+    assert.ok(Number.isFinite(s.relative_z_p95_m)&&s.relative_z_p95_m>0);
+    data.rejection=rejected;
+    data.zP95=s.relative_z_p95_m;
+  }else if(rejected||cutoff){
     assert.equal(s.capacity_wh,5);
     assert.equal(s.initial_soc,.45);
     assert.equal(s.collisions,0);
@@ -392,7 +413,7 @@ function pack(id) {
     assert.equal(trace.at(-1)[7],s.roam.near);
     assert.equal(trace.at(-1)[8],s.roam.plans);
   }
-  if(terminal){
+  if(terminal||stalled){
     assert.equal(s.capacity_wh,1000);
     assert.equal(s.initial_soc,1);
     if(current){
@@ -403,12 +424,13 @@ function pack(id) {
       assert.equal(s.roam.resumes,0);
       sources.push(s.hashes['observations.json'],s.hashes['actual.csv'],s.hashes['run.json']);
     }
-    data.terminal=terminal;
+    if(terminal)data.terminal=terminal;
     data.coverage={rooms:s.room_ids.length,targetRooms:33,upper:s.near_visible_upper,reachable:s.reachable};
   }
   const json=JSON.stringify(data);
-  const bytes=id==='path-e'?gzipSync(json,{level:6}):json;
-  assert.ok(bytes.length<=2*1024*1024,'replay packet exceeds 2 MiB');
+  const bytes=id.startsWith('path-')?gzipSync(json,{level:6}):json;
+  const parts=stalled?2:1;
+  assert.ok(Math.ceil(bytes.length/parts)<=2*1024*1024,'replay part exceeds 2 MiB');
   console.log(id,bytes.length,createHash('sha256').update(bytes).digest('hex'));
   return bytes;
 }
@@ -416,6 +438,12 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const ids=Object.keys(trials).filter(id=>!withCommands(id)||process.argv[3]);
   const packets=ids.map(pack);
   ids.forEach((id,i)=>{
+    if(id==='path-j'){
+      const mid=Math.ceil(packets[i].length/2);
+      writeFileSync(new URL('../../site/survey/path-j-1.bin',import.meta.url),packets[i].subarray(0,mid));
+      writeFileSync(new URL('../../site/survey/path-j-2.bin',import.meta.url),packets[i].subarray(mid));
+      return;
+    }
     const name=id+(id==='path-e'?'.bin':'.json');
     writeFileSync(new URL('../../site/survey/'+name,import.meta.url),packets[i]);
   });

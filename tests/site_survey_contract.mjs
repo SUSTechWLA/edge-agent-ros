@@ -180,6 +180,7 @@ test('local poster and 20 second preview are usable without WebGL',()=>{
 });
 
 // SDD-144 AC-5. A recharge alone must never be counted as successful exploration.
+const splitPath=()=>Buffer.concat([asset('path-j-1.bin'),asset('path-j-2.bin')]);
 test('raw sensor playback preserves sealed trials and distinguishes stopped runs',()=>{
   const js=asset('raw.js').toString(),html=asset('raw.html').toString();
   assert.match(html,/全园未通过/);
@@ -188,6 +189,7 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
   assert.match(html,/终局占据图/);
   assert.match(asset('index.html').toString(),/简化仿真/);
   for(const [id,frames,reason,gains] of [
+    ['path-j',75606,'!coverage_stalled',[]],
     ['path-e',40783,'continuity_lost',[]],
     ['dock-o',8128,'!range_limited_at_dock',[1950,1704,505,258,121,197,68,7,168,0]],
     ['dock-j',4500,'frame_budget',[939,215,157,60,6,17]],
@@ -213,8 +215,9 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     ['atlas11',10470,'!no_progress',[]],
     ['atlas16',11498,'continuity_lost',[]]
   ]){
-    const full=id==='path-e';
-    const bytes=asset(id+(full?'.bin':'.json')),d=JSON.parse(full?gunzipSync(bytes,{maxOutputLength:5*1024*1024}):bytes);
+    const split=id==='path-j',full=split||id==='path-e';
+    const bytes=split?splitPath():asset(id+(full?'.bin':'.json'));
+    const d=JSON.parse(full?gunzipSync(bytes,{maxOutputLength:(split?10:5)*1024*1024}):bytes);
     const motion=full||id.startsWith('dock-');
     assert.ok(js.includes((motion?"'"+id+"'":id)+":'"+sha(bytes)+"'"));
     assert.ok(html.includes('value="'+id+'"'));
@@ -227,7 +230,27 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     if(gains.length)assert.equal(d.docked,reason==='!range_limited_at_dock');
     const filtered=motion||id.startsWith('cycle3')||id==='atlas16';
     assert.equal(d.sources.length,full||reason==='frame_budget'||id==='dock-extended'||id==='dock-o'?6:motion?5:filtered?3:2);
-    if(full){
+    if(split){
+      assert.deepEqual(Object.keys(d).sort(),['capacity','coverage','cycles','docked','grid','height','id',
+        'metres','ox','oy','reason','rejection','sources','tail','trace','verified','width','xyP95','zP95']);
+      assert.ok(d.sources.every(hash=>/^[a-f0-9]{64}$/.test(hash)));
+      assert.equal(d.trace.filter(r=>r[0]!==null).length,75576);
+      assert.equal(d.trace.at(-1)[7],218944);
+      assert.equal(d.trace.at(-1)[3],9);
+      assert.deepEqual(d.trace.at(-1).slice(18),[0,0]);
+      assert.equal(d.capacity,1000);
+      assert.equal(d.metres,1745.0634);
+      assert.equal(d.xyP95,.337783);
+      assert.equal(d.zP95,.954857);
+      assert.deepEqual(d.coverage,{rooms:0,targetRooms:33,upper:224927,reachable:13831090});
+      assert.deepEqual(d.rejection,{seq:75605,ackSeq:75606,wheels:[.26,1.75]});
+      const retreat=d.trace.slice(74705,75605);
+      assert.equal(retreat.length,900);
+      assert.ok(retreat.every(r=>r[3]===7));
+      assert.equal(retreat.at(-1)[7]-retreat[0][7],11);
+      const offsets=retreat.map(p=>Math.hypot(p[0]-retreat[0][0],p[1]-retreat[0][1]));
+      assert.ok(Math.abs(Math.max(...offsets)-1114.7)<1.5&&Math.abs(offsets.at(-1)-924.3)<1.5);
+    }else if(full){
       assert.equal(d.trace.at(-1)[7],125456);
       assert.equal(d.trace.filter(r=>r[0]!==null).length,40753);
       assert.equal(d.trace.at(-1)[3],2);
@@ -336,11 +359,11 @@ test('each survey binds its retained YAML to the trial, including a one-cell ori
 });
 
 test('sealed runs require run-time receipts for the grid, YAML and paired trace',()=>{
-  for(const id of ['dock-o','path-e','dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
-    const {ox,oy,sources}=JSON.parse(id==='path-e'?gunzipSync(asset(id+'.bin'),{maxOutputLength:5*1024*1024}):asset(id+'.json'));
+  for(const id of ['path-j','dock-o','path-e','dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
+    const {ox,oy,sources}=JSON.parse(id==='path-j'?gunzipSync(splitPath(),{maxOutputLength:10*1024*1024}):id==='path-e'?gunzipSync(asset(id+'.bin'),{maxOutputLength:5*1024*1024}):asset(id+'.json'));
     const version={
       'dock-c':'3.1.1','dock-d':'3.1.1','dock-e':'3.1.2','dock-f':'3.1.2',
-      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5','path-e':'3.1.5','dock-o':'3.1.10'
+      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5','path-e':'3.1.5','path-j':'3.1.11','dock-o':'3.1.10'
     }[id]||'3.0.6';
     const yaml=Buffer.from(['image: occupancy.pgm','resolution: 0.1',
       'origin: ['+ox+', '+oy+', 0]','negate: 0','occupied_thresh: 0.65',

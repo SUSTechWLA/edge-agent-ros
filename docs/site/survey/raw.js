@@ -8,7 +8,7 @@ const reasons=['等待激光惯导的车姿估计，保持静止。','先融合�
   '定位仍有回执，端侧拒绝继续执行。模拟器已收到零速指令。'];
 const colors=['#68efcf','#68efcf','#68efcf','#ffbc65','#ffbc65','#ba9aff','#72b5fa','#72b5fa','#ff997a','#ff997a'];
 const clock=i=>new Date((i+1)*100).toISOString().slice(i>=35999?11:14,21);
-const packetName=id=>id+(id==='path-e'?'.bin':'.json');
+const packetNames=id=>id==='path-j'?['path-j-1.bin','path-j-2.bin']:[id+(id==='path-e'?'.bin':'.json')];
 let run,grid,frame,events,raf,last,position,generation=0;
 function layer(d){
   const c=document.createElement('canvas');
@@ -119,6 +119,14 @@ function show(i){
       '第 '+(lastReturn+2)+' 次回桩后未充电，模拟器已收到零速指令。':
       '返航途中未能继续前进，未到桩。模拟器已收到零速指令。');
   }
+  if(run.reason==='!coverage_stalled'){
+    if(r[3]===9){
+      $('phase').textContent='覆盖进度停滞';
+      why='连续撤退 90 秒，近访仅新增 11 格。已收到零速指令，轮速仍非零。';
+    }else if(i>=74705){
+      why='末段撤退 '+((i-74704)/10).toFixed(1)+' 秒，近访新增 '+(r[7]-run.trace[74705][7])+' 格。';
+    }
+  }
   if(i===run.cutoff?.seq){
     $('phase').textContent=run.return_pending?'续程中耗尽帧数预算':'探索中耗尽帧数预算';
     why=(run.return_pending?'第 '+(cycles.length+1)+' 次充电后未抵达暂停点，本轮未计入续扫。':
@@ -168,9 +176,10 @@ function mount(d){
   if(d.terminal)d.trace.push(d.terminal.sample);
   run=d;grid=layer(d);
   const cloudGap=d.terminal?.kind==='unpaired_cloud';
+  const stalled=d.reason==='!coverage_stalled';
   const receipt=d.rejection??d.cutoff??(cloudGap?d.terminal:null);
   $('sdd').textContent=receipt?'SDD-145':'SDD-144';
-  $('question').textContent=cloudGap?'满电探索走了多远？':d.terminal?'定位中断后怎么办？':'补能后还能继续探索吗？';
+  $('question').textContent=stalled?'行驶 1,745 米后为何中止？':cloudGap?'满电探索走了多远？':d.terminal?'定位中断后怎么办？':'补能后还能继续探索吗？';
   $('replay').hidden=false;
   const end=d.trace.length-1,count=d.cycles.length;
   const first=mode=>d.trace.findIndex(r=>r[3]===mode);
@@ -191,6 +200,11 @@ function mount(d){
       }
     });
   }
+  else if(stalled){
+    events.push([first(2),'开始探索']);
+    for(const minute of [30,60,90,120])events.push([600*minute-1,minute+' 分钟']);
+    events.push([74705,'末段撤退'],[75604,'撤退末帧']);
+  }
   else if(cloudGap){
     events.push([first(2),'开始探索'],[first(6),'重新观测']);
     for(const minute of [15,30,45,60])events.push([600*minute-1,minute+' 分钟']);
@@ -205,6 +219,7 @@ function mount(d){
     }
     events.push([end,'预算截止']);
   }
+  else if(stalled)events.push([end,'覆盖停滞']);
   else if(d.rejection){
     const lastRejoin=d.cycles.at(-1)[3];
     const lastTrip=d.trace.findIndex((r,i)=>i>=lastRejoin&&r[3]===3);
@@ -222,6 +237,7 @@ function mount(d){
     return button;
   }));
   const outcome={
+    '!coverage_stalled':'末段撤退 90 秒仅新增 11 格，任务因覆盖停滞中止。未触发充电。',
     frame_budget:d.return_pending?'第六次补能后仍在返回暂停点，因帧数预算耗尽中止。':'探索中达到帧数上限，未再回桩。',
     continuity_lost:cloudGap?'末帧里程计与配准点云未能配对，原因待查。未触发首次补能。':'缺少定位回执，停车指令已送达，未核验车体静止。',
     '!range_limited_at_dock':d.rejection?'末次回桩后未充电，任务中止。':'行程余量不足，回桩停止。',
@@ -235,6 +251,7 @@ function mount(d){
   const summary=(count?charges+' 次充电，'+count+' 次重返，'+d.verified+' 次有效续扫。各轮新增 '+gains.join('、')+' 格。':'')+
     (gains[1]===1?'第二轮仅 +1 格，不能据此认定持续改善。':'')+outcome[d.reason];
   $('recap').textContent=d.capacity+' Wh 模拟电池。'+summary+'仿真里程 '+d.metres.toFixed(cloudGap?3:2)+' m，水平定位误差 P95 为 '+(100*d.xyP95).toFixed(2)+'\u00a0cm。';
+  if(stalled)$('recap').textContent+='相对高程误差 P95 为 '+(100*d.zP95).toFixed(2)+' cm。';
   if(d.coverage){
     const c=d.coverage;
     $('recap').textContent+='室内标记命中 '+c.rooms+'/'+c.targetRooms+'，近访几何上界 '+
@@ -244,29 +261,40 @@ function mount(d){
   $('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+'　·　'+(d.terminal?
     '末帧仅展示传感器读数和停车指令，不补算位置':'末尾 '+d.tail+' 帧未与端侧配对，未纳入回放');
   if(receipt)$('stop').textContent='BLOCKED　/　'+d.reason.replace(/^!/,'')+
-    '　·　#'+receipt.seq+(cloudGap?' 缺少定位':' 定位有效')+'，指令归零。#'+receipt.ackSeq+' 收到指令，未核验车体静止。';
+    '　·　#'+receipt.seq+(cloudGap?' 缺少定位':stalled?' 有定位回执':' 定位有效')+'，指令归零。#'+receipt.ackSeq+' 收到指令，未核验车体静止。';
   const wheels=receipt?.wheels;
   if(wheels){
     $('stop').textContent+=' 收件帧轮速反馈（左 / 右）'+wheels.map(v=>v.toFixed(2)).join(' / ')+' rad/s。';
   }
-  $('data').href=packetName(d.id);$('data').hidden=false;
+  const [primary,second]=packetNames(d.id);
+  $('data').href=primary;
+  $('data').textContent=second?'回放分片 1 / 2 ↗':'本次回放数据 ↗';
+  $('data').hidden=false;
+  if(second){$('part2').href=second;$('part2').hidden=false}
   $('seek').max=end;
   show(0);
 }
 async function load(){
   const n=++generation,id=$('run').value;
   $('version').textContent=$('run').selectedOptions[0].parentElement.label;
-  pause();run=null;$('replay').hidden=true;$('data').hidden=true;
+  pause();run=null;$('replay').hidden=true;$('data').hidden=true;$('part2').hidden=true;
   $('loading').hidden=false;$('loading').textContent='正在核对记录…';
   try{
-    const response=await fetch(packetName(id));
-    if(!response.ok)throw Error('packet');
-    const bytes=await response.arrayBuffer();
+    const parts=[];
+    for(const name of packetNames(id)){
+      const response=await fetch(name);
+      if(!response.ok)throw Error('packet');
+      const part=await response.arrayBuffer();
+      if(n!==generation)return;
+      if(!part.byteLength||part.byteLength>2*1024*1024)throw Error('size');
+      parts.push(part);
+    }
+    const bytes=parts.length===1?parts[0]:await new Blob(parts).arrayBuffer();
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
     if(hash!==hashes[id])throw Error('hash');
     if(n!==generation)return;
     let payload=bytes;
-    if(id==='path-e'){
+    if(id==='path-e'||id==='path-j'){
       if(!globalThis.DecompressionStream){
         $('loading').textContent='当前浏览器不支持 gzip 解压。请更换浏览器或切换试次。';
         return;
@@ -284,6 +312,7 @@ async function load(){
   }
 }
 const hashes={
+  'path-j':'7120138c9cf698ab21eab7a129e2e825906d152c12b833bdb2e09ec142c7597a',
   'dock-o':'cd1f0f4fb2e8c232647eb22a217dceda026e03aa4f20bdd3603b8fbfc566ca34',
   'path-e':'13cb3b340f2f6e377a334ca10111d9f75f27f38f20b5b3313daa4db7fa8c92ac',
   'dock-j':'ea19165826c9fcd48e5c90f14b984105ad35ec7ee09eb4071ec4e94aefd4756b',
