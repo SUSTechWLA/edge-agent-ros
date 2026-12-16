@@ -9,6 +9,7 @@ import {pathToFileURL} from 'node:url';
 // Retrospective pins for the retained metadata bytes. These runs did not sign the YAML.
 const sharedOrigin='0a1399fbb72c27dbf6bb902f8e9d3a84ac20e3fd5ab1f04f303d0ab9b000fa36';
 const trials={
+  'dock-o':['3.1.10'],
   'path-e':['3.1.5'],
   'dock-j':['3.1.5'],'dock-k':['3.1.5'],'dock-extended':['3.1.5'],
   'dock-i':['3.1.4'],
@@ -363,6 +364,16 @@ function pack(id) {
     assert.equal(finalTrip.some(r=>r[3]===3),!cutoff||pending);
     if(!pending)assert.ok(finalTrip.every(r=>r[3]!==4&&r[5]<=0));
     sources.push(s.hashes['observations.json'],s.hashes['actual.csv']);
+    if(id==='dock-o'){
+      const cfg=configuration(root,s);
+      assert.deepEqual([cfg.seed,cfg.budget,cfg.continuous],[143,18000,true]);
+      assert.equal(s.stop,'!range_limited_at_dock');
+      assert.equal(cycles.length,10);
+      assert.equal(s.verified_rejoins,9);
+      assert.ok(cycles.slice(0,9).every(c=>c[4]>0));
+      assert.equal(cycles[9][4],0);
+      sources.push(s.hashes['run.json']);
+    }
     if(id==='dock-extended'){
       const baseline=join(process.argv[3],'dock-j');
       repeatInputs(configuration(baseline,JSON.parse(readFileSync(join(baseline,'score.json')))),configuration(root,s));

@@ -180,7 +180,7 @@ function mount(d){
     if(count<3)events.push([d.cycles[0][0],'首次返航']);
     d.cycles.forEach(([,current,,rejoin,gain],n)=>{
       events.push([current,'补能 '+(n+1)],[rejoin,'重返 '+(n+1)]);
-      if(receipt&&n===2&&gain>1){
+      if(receipt&&(n===2||n===8)&&gain>1){
         const at=d.trace.findIndex((r,i)=>i>rejoin&&r[3]===2&&r[7]===d.trace[rejoin][7]+gain);
         if(at>0)events.push([at,'+'+gain+' 格']);
       }
@@ -284,6 +284,7 @@ async function load(){
   }
 }
 const hashes={
+  'dock-o':'cd1f0f4fb2e8c232647eb22a217dceda026e03aa4f20bdd3603b8fbfc566ca34',
   'path-e':'13cb3b340f2f6e377a334ca10111d9f75f27f38f20b5b3313daa4db7fa8c92ac',
   'dock-j':'ea19165826c9fcd48e5c90f14b984105ad35ec7ee09eb4071ec4e94aefd4756b',
   'dock-k':'fc849a98da9be377a30bb8bc94cfc7f172ddf61294ac3c794a2cb6256c5741c2',
