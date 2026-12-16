@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {readGridOrigin,filteredCounts,terminalHold} from '../docs/site-src/survey/export-raw.mjs';
+import {readGridOrigin,filteredCounts,terminalHold,control,rejection,budgetCut,pendingResume,repeatInputs} from '../docs/site-src/survey/export-raw.mjs';
 import {gunzipSync} from 'node:zlib';
 
 const root=new URL('../docs/site/survey/',import.meta.url);
@@ -183,9 +183,20 @@ test('local poster and 20 second preview are usable without WebGL',()=>{
 test('raw sensor playback preserves sealed trials and distinguishes stopped runs',()=>{
   const js=asset('raw.js').toString(),html=asset('raw.html').toString();
   assert.match(html,/全园未通过/);
+  assert.match(html,/dock-g 六轮中五轮有效.*缺少下一帧零速回执/);
+  assert.doesNotMatch(html,/value="dock-g"|run=dock-g/);
   assert.match(html,/终局占据图/);
   assert.match(asset('index.html').toString(),/简化仿真/);
   for(const [id,frames,reason,gains] of [
+    ['dock-j',4500,'frame_budget',[939,215,157,60,6,17]],
+    ['dock-k',4500,'frame_budget',[948,150,144,75,18]],
+    ['dock-extended',2741,'!range_limited_at_dock',[954,424,0]],
+    ['dock-i',3320,'!range_limited_at_dock',[935,385,4,0]],
+    ['dock-h',1766,'!range_limited_at_dock',[947,0]],
+    ['dock-e',3369,'!range_limited_at_dock',[982,120,286,0]],
+    ['dock-f',3259,'!no_progress',[935,385,4,0]],
+    ['dock-c',2543,'!range_limited_at_dock',[1081,292,0]],
+    ['dock-d',2523,'!range_limited_at_dock',[926,97,0]],
     ['cycle33',2397,'!range_limited_at_dock',[924,1,0]],
     ['cycle30',1811,'!return_reserve',[1077,287]],
     ['cycle31',263,'missing_critical_receipt',[]],
@@ -201,7 +212,8 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     ['atlas16',11498,'continuity_lost',[]]
   ]){
     const bytes=asset(id+'.json'),d=JSON.parse(bytes);
-    assert.ok(js.includes(id+":'"+sha(bytes)+"'"));
+    const motion=id.startsWith('dock-');
+    assert.ok(js.includes((motion?"'"+id+"'":id)+":'"+sha(bytes)+"'"));
     assert.ok(html.includes('value="'+id+'"'));
     assert.equal(d.id,id);
     assert.equal(d.trace.length,frames);
@@ -210,15 +222,52 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
     assert.deepEqual(d.cycles.map(c=>c[4]),gains);
     assert.equal(d.verified,gains.filter(n=>n>0).length);
     if(gains.length)assert.equal(d.docked,reason==='!range_limited_at_dock');
-    const filtered=id.startsWith('cycle3')||id==='atlas16';
-    assert.equal(d.sources.length,filtered?3:2);
+    const filtered=motion||id.startsWith('cycle3')||id==='atlas16';
+    assert.equal(d.sources.length,reason==='frame_budget'||id==='dock-extended'?6:motion?5:filtered?3:2);
+    if(motion){
+      const expected={seq:frames-1,ackSeq:frames};
+      if(reason==='frame_budget'){
+        const pending=id==='dock-k';
+        assert.deepEqual(d.cutoff,{...expected,wheels:pending?[5.24,5.25]:[4.54,4.6000000000000005]});
+        assert.equal(d.rejection,undefined);
+        assert.equal(d.trace.at(-1)[3],pending?5:2);
+        assert.equal(!!d.return_pending,pending);
+      }else{
+        if(!['dock-c','dock-d'].includes(id))expected.wheels=id==='dock-f'?[.75,-.75]:[0,0];
+        assert.deepEqual(d.rejection,expected);
+        assert.equal(d.cutoff,undefined);
+        assert.equal(d.trace.at(-1)[3],9);
+      }
+      assert.equal(d.trace.at(-1)[6],+d.docked);
+      assert.deepEqual(d.trace.at(-1).slice(18),[0,0]);
+      assert.equal(d.trace.filter(r=>r[3]===9).length,reason==='frame_budget'?0:1);
+      assert.deepEqual(d.trace[58].slice(18),({
+        'dock-c':[410,262],'dock-d':[421,221],'dock-e':[410,262],'dock-f':[421,221],'dock-h':[410,263],'dock-i':[421,221],'dock-j':[420,226],
+        'dock-k':[410,261],'dock-extended':[421,221]
+      })[id]);
+      assert.ok(d.trace.some(r=>r[19]<0));
+      assert.ok(d.trace.some(r=>r[19]>0));
+      assert.equal(d.cycles.length,gains.length);
+      assert.ok(d.trace[d.cycles[0][2]][4]>=9400);
+      for(const c of d.cycles.slice(1))assert.ok(d.trace[c[2]][4]>=9900);
+      assert.equal(d.verified,reason==='frame_budget'?gains.length:gains.length-1);
+      if(['dock-f','dock-i','dock-extended'].includes(id)){
+        const last=d.cycles.at(-1)[3];
+        assert.equal(d.trace[last][3],3);
+        assert.equal(d.trace.slice(last).some(r=>r[3]===2),false);
+      }
+    }else assert.ok(!d.rejection);
     const cells=[0,0,0];
     for(const n of d.grid)cells[n%3]+=Math.floor(n/3);
     assert.equal(cells[0]+cells[1]+cells[2],d.width*d.height);
     assert.equal(cells[1]+cells[2],d.trace.at(-1)[12]);
     // The first 30 rows precede pose estimation. Never draw a world pose as a substitute.
     for(const [i,row] of d.trace.entries()){
-      assert.equal(row.length,filtered?18:15);
+      assert.equal(row.length,motion?20:filtered?18:15);
+      if(motion){
+        assert.ok(Math.abs(row[18])<=500&&Math.abs(row[19])<=600);
+        if(row[3]===4)assert.deepEqual(row.slice(18),[0,0]);
+      }
       if(filtered){
         assert.ok(row[15]>=100&&row[15]<=row[9]);
         assert.ok(row[16]>=100&&row[16]<=row[10]);
@@ -243,7 +292,9 @@ test('raw sensor playback preserves sealed trials and distinguishes stopped runs
       }
       assert.equal(d.trace[resume][3],5);
       let last=rejoin;
-      while(d.trace[last+1]?.[3]===2)last++;
+      for(let i=rejoin;i<d.trace.length&&d.trace[i][3]!==3;i++){
+        if(d.trace[i][3]===2)last=i;
+      }
       assert.equal(d.trace[last][7]-d.trace[rejoin][7],gain);
     }
   }
@@ -262,10 +313,13 @@ test('each survey binds its retained YAML to the trial, including a one-cell ori
   }
 });
 
-test('3.0.6 requires run-time receipts for the grid, YAML and paired trace',()=>{
-  for(const id of ['cycle30','cycle31','cycle32','cycle33','atlas16']){
+test('sealed runs require run-time receipts for the grid, YAML and paired trace',()=>{
+  for(const id of ['dock-j','dock-k','dock-extended','dock-i','dock-h','dock-e','dock-f','dock-c','dock-d','cycle30','cycle31','cycle32','cycle33','atlas16']){
     const {ox,oy,sources}=JSON.parse(asset(id+'.json'));
-    const version='3.0.6';
+    const version={
+      'dock-c':'3.1.1','dock-d':'3.1.1','dock-e':'3.1.2','dock-f':'3.1.2',
+      'dock-h':'3.1.3','dock-i':'3.1.4','dock-j':'3.1.5','dock-k':'3.1.5','dock-extended':'3.1.5'
+    }[id]||'3.0.6';
     const yaml=Buffer.from(['image: occupancy.pgm','resolution: 0.1',
       'origin: ['+ox+', '+oy+', 0]','negate: 0','occupied_thresh: 0.65',
       'free_thresh: 0.196','mode: trinary',''].join('\n'));
@@ -317,5 +371,80 @@ test('atlas16 keeps a strictly checked zero-command event outside the usable tra
   }
   for(const bad of [{run:'atlas11'},{held_frames:2},{stop:'!no_progress'},{unmatched_tail:0}]){
     assert.throws(()=>terminalHold({...score,...bad},row,ack));
+  }
+});
+
+test('paired commands, a blocked plan and an independent zero request receipt',()=>{
+  const move={seq:'58',phase:'explore',vx:'.410057254534477',wz:'.2622852954957124',charge:'0'};
+  const ack={...move,seq:'59',wz:'.262285295495712'};
+  assert.deepEqual(control(move,ack),[410,262]);
+  for(const bad of [{seq:'58'},{vx:''},{wz:'nan'},{wz:'-.26'},{charge:'1'}]){
+    assert.throws(()=>control(move,{...ack,...bad}));
+  }
+  for(const bad of [{vx:'.51'},{wz:'-.61'},{charge:'1'},{phase:'charge',charge:'1'}]){
+    assert.throws(()=>control({...move,...bad},{...ack,...bad}));
+  }
+  const d=JSON.parse(asset('dock-c.json'));
+  const score={frames:2543,stop:d.reason,held_frames:0,unmatched_tail:1};
+  const row={seq:'2542',t:'254.3',x:'-.002',y:'.065',z:'.001',yaw:'-1.555',
+    soc:'.422333',registered:'11586',lio_ns:'1254299989998',phase:'rejected',vx:'0',wz:'0',charge:'0'};
+  const end={seq:'2543',t:'254.4',soc:'.422111',current:'-1.67',vx:'0',wz:'0',charge:'0'};
+  const status={stop:d.reason,phase:'rejected',rejection:{seq:2542,reason:d.reason,lio_ns:+row.lio_ns},
+    stop_request:{seq:2543,acknowledged:true}};
+  assert.deepEqual(rejection(score,row,end,status),d.rejection);
+  const stop={...status.stop_request,left:.75,right:-.75};
+  const signed={...score,stop_request:stop};
+  const config={budget:2543,seed:143},cutScore={...signed,seed:143,stop:'frame_budget'};
+  const spent={phase:'resume',stop:cutScore.stop,stop_request:stop};
+  const last={...row,phase:'resume'};
+  assert.deepEqual(budgetCut(cutScore,last,end,spent,config),{...d.rejection,wheels:[.75,-.75]});
+  assert.throws(()=>budgetCut(cutScore,row,end,spent,config));
+  assert.throws(()=>budgetCut(cutScore,last,end,status,config));
+  assert.throws(()=>budgetCut(cutScore,last,{...end,wz:'0.000001'},spent,config));
+  assert.throws(()=>budgetCut(cutScore,last,end,spent,{...config,budget:2544}));
+  assert.throws(()=>budgetCut(cutScore,last,end,spent,{...config,seed:3197}));
+  assert.throws(()=>budgetCut(cutScore,last,end,{...spent,rejection:status.rejection},config));
+  assert.deepEqual(rejection(signed,row,end,{...status,stop_request:stop}).wheels,[.75,-.75]);
+  assert.throws(()=>rejection(signed,row,end,status));
+  for(const bad of [{left:'0'},{right:13},{left:NaN}]){
+    const b={stop_request:{...stop,...bad}};
+    assert.throws(()=>rejection({...signed,...b},row,end,{...status,...b}));
+  }
+  for(const bad of [{seq:'2541'},{phase:'hold'},{registered:'0'},{x:''},{z:'nan'},
+    {lio_ns:'1254100000000'},{charge:'1'},{vx:'1e-13'},{wz:'1e-13'}]){
+    assert.throws(()=>rejection(score,{...row,...bad},end,status));
+  }
+  for(const bad of [{seq:'2542'},{t:'254.3'},{current:'1e-13'},{soc:'.43'},{vx:'1e-13'},{wz:'1e-13'},{charge:'1'}]){
+    assert.throws(()=>rejection(score,row,{...end,...bad},status));
+  }
+  for(const bad of [{stop_request:{seq:2543,acknowledged:false}},{stop_request:{seq:2542,acknowledged:true}},
+    {rejection:{...status.rejection,reason:'other'}},{stop:'other'},{phase:'hold'}]){
+    assert.throws(()=>rejection(score,row,end,{...status,...bad}));
+  }
+});
+
+test('same-seed repeat remains visible and pins the two changed run settings',()=>{
+  const html=asset('raw.html').toString();
+  assert.match(html,/class="repeat".*dock-j 有效续扫 6 次.*dock-extended 仅 2 次.*尚未稳定复现/);
+  const hashes=Object.fromEntries(Array.from({length:32},(_,i)=>[String(i),'d'.repeat(64)]));
+  const a={budget:4500,seed:143,continuous:false,hashes};
+  const b={...a,budget:18000,continuous:true};
+  repeatInputs(a,b);
+  for(const bad of [{budget:4500},{continuous:false},{seed:3197},{hashes:{...hashes,0:'e'.repeat(64)}}]){
+    assert.throws(()=>repeatInputs(a,{...b,...bad}));
+  }
+});
+
+test('sixth charge in dock-k is real but the return to exploration is still pending',()=>{
+  const d=JSON.parse(asset('dock-k.json'));
+  const last=d.cycles.at(-1)[3];
+  assert.equal(d.cycles.length,5);
+  assert.deepEqual(d.pending,{interrupt:3799,firstCurrent:4073,resume:4295});
+  assert.deepEqual(pendingResume(d.trace,last),d.pending);
+  for(const [i,k,v] of [[4072,6,0],[4073,5,0],[4135,4,0],[4295,4,9000],[4499,3,2]]){
+    const copy=d.trace.slice();
+    copy[i]=copy[i].slice();
+    copy[i][k]=v;
+    assert.throws(()=>pendingResume(copy,last));
   }
 });

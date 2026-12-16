@@ -31,6 +31,9 @@ async function verify(browser,width,height,fallback) {
   const linksIn=selector=>page.locator(selector+' a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
   assert.deepEqual(await linksIn('#top .intro .actions'),['survey/raw.html','atlas/index.html','explore/index.html']);
   assert.deepEqual(await linksIn('#top .flow'),['missions/index.html?at=blocked','missions/index.html?at=restart','#learning']);
+  assert.deepEqual(await linksIn('#sensor .flow'),
+    ['dock-e','dock-f','dock-i'].map(id=>'survey/raw.html?run='+id));
+  assert.match(await page.innerText('#sensor'),/5 Wh.*未通过/);
   assert.deepEqual(await linksIn('#mission .flow'),
     ['start','indoor','dock','charge','resume','finish'].map(id=>'survey/index.html?at='+id));
   const hero=await page.innerText('#top');

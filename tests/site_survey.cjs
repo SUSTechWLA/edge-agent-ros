@@ -171,13 +171,45 @@ async function rawReplay(browser,url,width){
   await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
   await page.goto(new URL('raw.html',url).href);
   await page.locator('#replay').waitFor({timeout:8000});
-  assert.equal(await page.inputValue('#run'),'cycle33');
-  for(const id of ['cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
-    if(id!=='cycle33')await page.selectOption('#run',id);
+  const preferred='dock-j';
+  assert.equal(await page.inputValue('#run'),preferred);
+  assert.match(await page.innerText('.repeat'),/dock-j 有效续扫 6 次.*dock-extended 仅 2 次/);
+  assert.ok(await page.locator('.repeat a[href="raw.html?run=dock-extended"]').isVisible());
+  assert.match(await page.innerText('.compare'),/dock-g 六轮中五轮有效.*未制作回放/);
+  // Capture the viewport with the terminal evidence. Long pages need not
+  // fit into a single compositor surface.
+  const blockedShot=async name=>{
+    await page.locator('.result').scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(out,'raw-'+name+'-'+width+'.png')});
+  };
+  const dock={
+    'dock-j':['3.1.5 长程复测',[939,215,157,60,6,17],2636,'0.420'],
+    'dock-k':['3.1.5 长程复测',[948,150,144,75,18],2703,'0.410'],
+    'dock-extended':['3.1.5 长程复测',[954,424,0],2630,'0.421'],
+    'dock-i':['3.1.4 回桩复测',[935,385,4,0],2626,'0.421'],
+    'dock-h':['3.1.3 返航复测',[947,0],2072,'0.410'],
+    'dock-e':['3.1.2 目标排序',[982,120,286,0],2616,'0.410'],
+    'dock-f':['3.1.2 目标排序',[935,385,4,0],2626,'0.421'],
+    'dock-c':['3.1.1 续扫复测',[1081,292,0],2650,'0.410'],
+    'dock-d':['3.1.1 续扫复测',[926,97,0],2095,'0.421']
+  };
+  await page.goto(new URL('raw.html?run=unknown',url).href);
+  await page.getByText(/未找到该试次/).waitFor({timeout:3000});
+  assert.equal(await page.isVisible('#replay'),false);
+  await page.goto(new URL('raw.html?run=dock-d',url).href);
+  await page.locator('#replay').waitFor({timeout:8000});
+  assert.equal(await page.inputValue('#run'),'dock-d');
+  await page.goto(new URL('raw.html?run=dock-c',url).href);
+  for(const id of ['dock-c',...Object.keys(dock).filter(id=>id!=='dock-c'),'cycle33','atlas16','cycle30','cycle31','cycle32','cycle26','cycle27','cycle16','cycle17','cycle18','cycle19','atlas10','atlas11']){
+    if(id!=='dock-c')await page.selectOption('#run',id);
     await page.locator('#replay').waitFor({timeout:8000});
     assert.equal(await page.getAttribute('#data','href'),id+'.json');
-    const sealed=id.startsWith('cycle3')||id==='atlas16';
-    assert.equal(await page.innerText('#version'),sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
+    const motion=id.startsWith('dock-');
+    const sealed=motion||id.startsWith('cycle3')||id==='atlas16';
+    assert.equal(new URL(page.url()).searchParams.get('run'),id);
+    assert.equal(await page.isVisible('#motion'),motion);
+    assert.equal(await page.innerText('#sdd'),motion?'SDD-145':'SDD-144');
+    assert.equal(await page.innerText('#version'),motion?dock[id][0]:sealed?'3.0.6 开发复测':/^cycle2/.test(id)?'3.0.4 开发复测':'3.0.0 开发试验');
     assert.equal(await page.isVisible('#filtered'),sealed);
     assert.equal(await page.innerText('#depthLabel'),sealed?'采样 / 有效深度':'有效深度像素');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -187,6 +219,76 @@ async function rawReplay(browser,url,width){
     assert.equal(await page.innerText('#seq'),'#00001');
     await page.locator('#events button').last().click();
     assert.match(await page.innerText('#stop'),/BLOCKED/);
+    if(motion){
+      const pending=id==='dock-k',budget=id==='dock-j'||pending;
+      assert.match(await page.innerText('#phase'),pending?/续程中耗尽帧数预算/:budget?/探索中耗尽帧数预算/:/定位有效，决策阻断/);
+      const [,gains,near,vx]=dock[id],n=gains.length;
+      const why=await page.innerText('#why');
+      if(pending){
+        assert.match(why,/第 6 次充电后未抵达暂停点/);
+        assert.match(await page.innerText('#recap'),/6 次充电，5 次重返，5 次有效续扫/);
+        assert.equal(await page.getByRole('button',{name:'重返 6'}).count(),0);
+      }else assert.ok(why.includes('探索新增 '+gains.at(-1)+' 格。'));
+      assert.match(await page.innerText('#stop'),/收到指令，未核验车体静止/);
+      if(budget){
+        assert.match(why,/轮速仍非零，未再回桩/);
+        assert.match(await page.innerText('#stop'),pending?/frame_budget.*#4499.*#4500.*5\.24 \/ 5\.25 rad\/s/:/frame_budget.*#4499.*#4500.*4\.54 \/ 4\.60 rad\/s/);
+        assert.equal(await page.innerText('#contact'),'断开');
+        assert.equal(await page.getByRole('button',{name:'决策阻断'}).count(),0);
+      }else if(id==='dock-f'){
+        assert.match(why,/未到桩/);
+        assert.match(await page.innerText('#stop'),/轮速反馈.*0\.75 \/ -0\.75 rad\/s/);
+        assert.equal(await page.innerText('#contact'),'断开');
+      }else{
+        assert.ok(why.includes('第 '+(n+1)+' 次回桩后未充电'));
+        assert.equal(await page.innerText('#contact'),'接通');
+      }
+      assert.ok((await page.innerText('#recap')).includes(gains.join('、')+' 格'));
+      assert.equal(await page.innerText('#near'),String(near));
+      assert.equal(await page.innerText('#linear'),'线速 0.000 m/s');
+      assert.equal(await page.innerText('#angular'),'转向 0.000 rad/s');
+      if(pending){
+        await page.getByRole('button',{name:'补能 6'}).click();
+        assert.equal(await page.innerText('#seq'),'#04073');
+        assert.equal(await page.innerText('#contact'),'接通');
+        await page.getByRole('button',{name:'续程 6'}).click();
+        assert.equal(await page.innerText('#seq'),'#04295');
+        assert.equal(await page.innerText('#phase'),'返回暂停点');
+      }
+      if(gains[2]>1){
+        await page.getByRole('button',{name:'+'+gains[2]+' 格'}).click();
+        assert.ok((await page.innerText('#why')).includes('第 3 次重返后，探索新增 '+gains[2]+' 格'));
+      }
+      await page.getByRole('button',{name:'重返 '+n}).click();
+      assert.match(await page.innerText('#why'),/探索新增 0 格/);
+      if(['dock-f','dock-i','dock-extended'].includes(id))assert.match(await page.innerText('#why'),/立即返航，未进入探索/);
+      else if(!budget)await page.getByRole('button',{name:'末次返航'}).click();
+      assert.equal(await page.innerText('#phase'),budget?'探索新区域':'为返程留电');
+      if(id==='dock-f'||id==='dock-i'){
+        await page.getByRole('button',{name:'转向复核'}).click();
+        assert.equal(await page.innerText('#seq'),'#03036');
+        assert.equal(await page.innerText('#linear'),'线速 0.000 m/s');
+        assert.equal(await page.innerText('#angular'),id==='dock-i'?'右转 -0.450 rad/s':'左转 0.450 rad/s');
+        assert.match(await page.innerText('#why'),id==='dock-i'?/继续转向/:/切换转向/);
+      }
+      await page.locator('#seek').evaluate(e=>{e.value=58;e.dispatchEvent(new Event('input'))});
+      assert.equal(await page.innerText('#linear'),'线速 '+vx+' m/s');
+      assert.match(await page.innerText('#angular'),/左转/);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(id==='dock-e'||id==='dock-f'){
+        await page.getByRole('button',{name:'决策阻断'}).click();
+        await blockedShot(id);
+      }
+      if(id===preferred){
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.screenshot({path:path.join(out,'raw-command-'+width+'.png')});
+        await page.getByRole('button',{name:budget?'预算截止':'决策阻断'}).click();
+        await blockedShot('blocked');
+      }
+    }else{
+      assert.equal(await page.textContent('#linear'),'');
+      assert.equal(await page.textContent('#angular'),'');
+    }
     if(id==='atlas16'){
       assert.match(await page.innerText('#recap'),/未核验车体静止.*室内标记命中 1\/33.*近访几何上界 25,172 \/ 13,831,090/);
       await page.getByRole('button',{name:'最后定位'}).click();
@@ -202,7 +304,7 @@ async function rawReplay(browser,url,width){
       await page.screenshot({path:path.join(out,'raw-atlas16-'+width+'.png')});
     }
     if(id==='cycle33'){
-      assert.match(await page.innerText('#recap'),/3 次充电，2 次有效续扫.*924、1、0 格.*仅 \+1 格/);
+      assert.match(await page.innerText('#recap'),/3 次充电，3 次重返，2 次有效续扫.*924、1、0 格.*仅 \+1 格/);
       await page.getByRole('button',{name:'重返 2'}).click();
       assert.match(await page.innerText('#why'),/探索新增 0 格/);
       await page.getByRole('button',{name:'仅 +1 格'}).click();
