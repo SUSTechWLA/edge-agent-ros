@@ -7,23 +7,44 @@ import {studio} from './render.js';
 import {point,clamp,floorChart,radar} from './floor.js';
 
 const $=id=>document.getElementById(id);
-const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
+const i18n=window.EdgeI18N;
+const tr=(key,vars,fallback)=>i18n.t(key,vars,fallback);
+const dataKey=value=>{
+  let hash=2166136261;
+  for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}
+  return 'explore.data.'+(hash>>>0).toString(36);
+};
+const tData=value=>tr(dataKey(value),null,value);
+const known=key=>Object.prototype.hasOwnProperty.call(window.EDGE_I18N_DICT||{},key);
+const putData=(el,value)=>{
+  const key=dataKey(value);
+  if(known(key))i18n.put(el,key);
+  else{el.removeAttribute('data-i18n');el.textContent=value}
+  return el;
+};
+const setOwn=(el,value)=>{
+  el.removeAttribute('data-i18n');el.removeAttribute('data-i18n-html');el.removeAttribute('data-i18n-vars');
+  if(el.textContent!==value)el.textContent=value;
+};
+const i18nError=(key,vars)=>Object.assign(Error(tr(key,vars)),{i18nKey:key,i18nVars:vars});
 const active=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
 const canvas=$('world'),host=$('viewport'),pi=Math.PI;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let messageTimer,dead=false;
-function notice(value){
-  text('message',value);$('message').hidden=false;clearTimeout(messageTimer);
-  messageTimer=setTimeout(()=>{$('message').hidden=true},2400);
+let messageTimer,dead=false,noticeRender=null;
+function notice(render){
+  noticeRender=typeof render==='function'?render:()=>tr(render);
+  const el=$('message');setOwn(el,noticeRender());el.hidden=false;clearTimeout(messageTimer);
+  messageTimer=setTimeout(()=>{el.hidden=true;noticeRender=null},2400);
 }
 function fail(error){
   dead=true;document.body.classList.remove('ready');
   $('splash').hidden=false;$('fallback').hidden=false;
   document.querySelector('progress').hidden=true;
-  text('phase',error.message||'场景暂时无法加载');
+  if(error&&error.i18nKey)i18n.put($('phase'),error.i18nKey,error.i18nVars);
+  else i18n.put($('phase'),'explore.error.load');
 }
 $('retry').onclick=()=>location.reload();
-canvas.addEventListener('webglcontextlost',()=>fail(Error('显卡连接中断，请重新加载。')));
+canvas.addEventListener('webglcontextlost',()=>fail(i18nError('explore.error.gpu')));
 
 function bounds(room){
   const x=room.ring.map(p=>p[0]),y=room.ring.map(p=>p[1]);
@@ -46,13 +67,13 @@ function distance(cam,box,az,pitch,pad){
 
 async function boot(){
   if(!window.WebGL2RenderingContext||!canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'}))
-    throw Error('此浏览器没有可用的 WebGL 2，请打开静态全景或换用支持硬件加速的浏览器。');
+    throw i18nError('explore.error.webgl');
   const engine=studio(canvas),{scene,cam}=engine;
-  const {root,nav}=await loadExplore((fraction,name)=>{
+  const {root,nav}=await loadExplore((fraction,key)=>{
     document.querySelector('progress').value=fraction*.96;
-    text('phase',name+'　'+Math.round(fraction*96)+'%');
+    i18n.put($('phase'),key,{percent:Math.round(fraction*96)});
   });
-  text('phase','正在布置室内与灯光…');
+  i18n.put($('phase'),'explore.phase.layout');
   const rooms=nav.rooms,keys=Object.keys(rooms),boxes={},pins={},items={},shells=[];
   const {light,groups}=surfaces(root,nav);
   // Keep a single frame for the surface repair, camera and robot reference lines.
@@ -70,26 +91,26 @@ async function boot(){
   const walk=createWalk(nav,scene),chart=floorChart(scene);
   const ray=new T.Raycaster(),held=new Set();
   let key='E1',level=1,mode='all',where='lobby',pose=null,evening=0,labels=true;
-  let pitch=.79,az=.53,dist=560,center=new T.Vector3(),pathMode=false;
+  let pitch=.79,az=.53,dist=560,center=new T.Vector3(),pathMode=false,trialCaption=null;
   let flight=null,dirty=true,stickX=0,stickY=0,previous=0,prevVisible='';
   const gallery=()=>mode==='all'||mode==='focus';
   const current=()=>level===1?rooms[key]:nav.floors[key+'_'+level];
   const focusPoint=()=>point(boxes[key].x,boxes[key].y,boxes[key].z*.46);
 
   for(const k of keys){
-    const info=rooms[k],name=info.style.label;
+    const info=rooms[k],label=info.style.label;
     boxes[k]=bounds(info);
     const shell=root.getObjectByName('shell'+k);
     shell.userData.id=k;shells.push(shell);
     const pin=pins[k]=document.createElement('button');
     pin.className='pin';
     const id=document.createElement('b');
-    id.textContent=k;pin.append(id,name);pin.onclick=()=>go('focus',k);
+    id.textContent=k;pin.append(id,putData(document.createElement('span'),label));pin.onclick=()=>go('focus',k);
     $('markers').append(pin);
     const entry=items[k]=document.createElement('button');
     entry.dataset.key=k;
-    const floors=document.createElement('small');floors.textContent=info.levels+' 层';
-    entry.append(id.cloneNode(true),name,floors);
+    const floors=document.createElement('small');i18n.put(floors,'explore.unit.floors',{n:info.levels});
+    entry.append(id.cloneNode(true),putData(document.createElement('span'),label),floors);
     entry.onclick=()=>{directory(false);go('focus',k)};
     $('list').append(entry);
   }
@@ -109,13 +130,15 @@ async function boot(){
       const b=boxes[k],v=point(b.x,b.y,b.z+.8).project(cam);
       const x=(v.x+1)*w/2,y=(1-v.y)*h/2-16;
       const pin=pins[k],chosen=k===key;
+      pin.hidden=false;
+      const half=Math.max(64,pin.offsetWidth/2);
       const limit=mode==='focus'?1:w<720?6:dist>350?9:13;
-      pin.hidden=(!chosen&&shown>=limit)||v.z>1||v.z<0||x<65||x>w-68||y<(w<720?86:36)||y>h-32||
-        free.some(([a,b,c,d])=>x+70>a&&x-70<c&&y+20>b&&y-35<d);
+      pin.hidden=(!chosen&&shown>=limit)||v.z>1||v.z<0||x<half+2||x>w-half-2||y<(w<720?86:36)||y>h-32||
+        free.some(([a,b,c,d])=>x+half>a&&x-half<c&&y+20>b&&y-35<d);
       if(pin.hidden)continue;
       pin.style.left=x+'px';pin.style.top=y+'px';shown++;
       pin.classList.toggle('is-active',chosen);
-      free.push([x-64,y-32,x+64,y+21]);
+      free.push([x-half,y-32,x+half,y+21]);
     }
   }
   const floorParts=[],exterior=[];
@@ -154,7 +177,8 @@ async function boot(){
     const s=$('filter').value.trim().toLowerCase();
     let count=0;
     for(const k of keys){
-      items[k].hidden=!(k+' '+rooms[k].style.label).toLowerCase().includes(s);
+      const label=rooms[k].style.label;
+      items[k].hidden=!(k+' '+label+' '+tData(label)).toLowerCase().includes(s);
       if(!items[k].hidden)count++;
     }
     $('noMatch').hidden=count>0;
@@ -168,9 +192,30 @@ async function boot(){
   document.addEventListener('pointerdown',e=>{
     if(!$('directory').hidden&&!$('picker').contains(e.target))directory(false);
   });
+  function syncTexts(){
+    const r=rooms[key],out=mode==='walk'&&!pose.key;
+    setOwn($('kicker'),mode==='all'?tr('explore.kicker.all'):
+      out?tr('explore.kicker.outside',{key}):
+      mode==='focus'?tr('explore.kicker.focus',{key,n:r.levels}):
+      tr('explore.kicker.floor',{key,level}));
+    setOwn($('title'),mode==='all'?tr('explore.title.map'):tData(r.style.label)+(out?' · '+tr('explore.title.outside'):''));
+    const caption=mode==='all'?tr('explore.caption.all'):
+      out?tr('explore.caption.outside'):
+      pathMode&&trialCaption?tr(trialCaption.key,{d:trialCaption.distance}):
+      mode==='slice'?tr('explore.caption.slice'):
+      tData(r.style.style)+' · '+tr(mode==='focus'?'explore.caption.focusSuffix':'explore.caption.walkSuffix');
+    setOwn($('caption'),caption);
+    setOwn($('hint'),tr(gallery()?'explore.hint.gallery':pathMode?'explore.hint.trial':'explore.hint.view'));
+    const actions=mode==='all'?['explore.action.enterEast','explore.action.slice','']:
+      mode==='focus'?['explore.action.enter','explore.action.slice','explore.action.outside']:
+      mode==='slice'?['explore.action.enterFloor',pathMode?'explore.action.endTrial':'explore.action.trial','explore.action.back']:
+      [level>1?'explore.action.ground':out?'explore.action.enter':'explore.action.exhibit','explore.action.slice',out?'explore.action.overview':'explore.action.outside'];
+    setOwn($('enter').firstElementChild,tr(actions[0]));
+    setOwn($('secondary'),tr(actions[1]));
+    setOwn($('third'),actions[2]?tr(actions[2]):'');
+  }
   function sync(){
     const r=rooms[key],out=mode==='walk'&&!pose.key;
-    const room=r.style.label;
     host.dataset.mode=mode;host.dataset.building=key;host.dataset.level=level;
     active('all',gallery());active('walk',mode==='walk');active('slice',mode==='slice');
     $('labels').disabled=!gallery();
@@ -179,20 +224,9 @@ async function boot(){
     $('floor').replaceChildren(...Array.from({length:r.levels},(_,i)=>new Option((i+1)+'F',i+1)));
     $('floor').value=level;$('down').disabled=level===1;$('up').disabled=level===r.levels;
     for(const k of keys)items[k].setAttribute('aria-current',String(k===key));
-    text('kicker',mode==='all'?'34 栋　/　112 层　·　LAS':key+'　/　'+(out?'室外':mode==='focus'?r.levels+' 层':level+'F　·　仿真室内'));
-    text('title',mode==='all'?'室内外三维地图':room+(out?' · 门外':''));
-    text('caption',mode==='all'?'自采外场重建 · 室内为仿真补建':
-      out?'拖动转头，向前走进建筑':mode==='slice'?'点地面进入，或试算室内路线':
-        r.style.style+' · '+(mode==='focus'?'室内为仿真补建':'拖动转头 · WASD 行走'));
-    text('hint',gallery()?'拖动旋转　·　滚轮缩放　·　点击楼栋':pathMode?'点地面试算　·　橙色为终点':'拖动旋转　·　右键平移　·　滚轮缩放');
     $('third').hidden=mode==='all'||(mode==='walk'&&level>1);
-    const actions=mode==='all'?['走进东楼','楼层剖面','']:
-      mode==='focus'?['进入室内','楼层剖面','前往门外']:
-      mode==='slice'?['进入本层',pathMode?'结束试算':'通行试算','返回外场']:
-      [level>1?'回到首层':out?'进入室内':'参观展台','楼层剖面',out?'返回全景':'前往门外'];
-    $('enter').firstElementChild.textContent=actions[0];
-    text('secondary',actions[1]);text('third',actions[2]);
     $('use').hidden=true;
+    syncTexts();
     dirty=true;
   }
   function address(){
@@ -217,7 +251,7 @@ async function boot(){
   }
   function go(next,k=key,n=1,spot='lobby',custom=null,write=true){
     const fly=gallery()&&(next==='focus'||next==='all');
-    flight=null;held.clear();pathMode=false;chart.clear();
+    flight=null;held.clear();pathMode=false;trialCaption=null;chart.clear();
     mode=next;key=next==='all'?'E1':k;level=n;where=spot;
     pose=mode==='walk'?(custom||walk.spawn(key,where,n)):null;
     if(pose)pitch=where==='exhibit'?-.24:-.12;
@@ -236,8 +270,9 @@ async function boot(){
   }
   function trial(x,y){
     const route=chart.draw(current(),x,y);
-    if(!route){notice('目标被遮挡或不在可达区域，原路线已保留');return}
-    text('caption',(x===undefined?'仿真参考线 ':'栅格试算 ')+route.distance.toFixed(2)+' m · 点绿色区域更换终点');dirty=true;
+    if(!route){notice('explore.notice.blockedTarget');return}
+    trialCaption={key:x===undefined?'explore.caption.reference':'explore.caption.trial',distance:route.distance.toFixed(2)};
+    syncTexts();dirty=true;
   }
   function floor(n){if(n>=1&&n<=rooms[key].levels)go(mode,key,n)}
   $('floor').onchange=()=>floor(+$('floor').value);
@@ -251,14 +286,14 @@ async function boot(){
   };
   $('secondary').onclick=()=>{
     if(mode!=='slice')return go('slice',key,level);
-    pathMode=!pathMode;sync();
+    pathMode=!pathMode;trialCaption=null;sync();
     if(pathMode)trial();else chart.clear();
   };
   $('third').onclick=()=>mode==='slice'||mode==='walk'&&!pose.key?go('all'):go('walk',key,1,'outside');
   $('labels').onclick=()=>{labels=!labels;active('labels',labels);projectLabels()};
   $('sun').onclick=()=>{
     evening=1-evening;active('sun',!!evening);light.value=evening?.84:1;
-    notice(evening?'傍晚光照':'白昼光照');dirty=true;
+    notice(evening?'explore.notice.dusk':'explore.notice.day');dirty=true;
   };
   $('reset').onclick=()=>go(mode,key,level,where);
   $('north').onclick=()=>{flight=null;if(pose)pose.yaw=pi/2;else az=0;dirty=true};
@@ -267,11 +302,11 @@ async function boot(){
   if(!document.fullscreenEnabled)$('fullscreen').hidden=true;
   $('fullscreen').onclick=async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
-    catch{notice('当前浏览器无法全屏')}
+    catch{notice('explore.notice.fullscreen')}
   };
   function use(){
     const action=walk.interact(pose);
-    if(action?.kind==='exhibit')notice(action.active?rooms[key].style.task+' · 互动演示':'展台已复位');
+    if(action?.kind==='exhibit')notice(action.active?()=>tData(rooms[key].style.task)+' · '+tr('explore.use.exhibitActive'):'explore.notice.exhibitReset');
     dirty=true;
   }
   $('use').onclick=use;
@@ -286,13 +321,13 @@ async function boot(){
       else if(mode==='focus')go('all');
     }else{
       const hit=ray.intersectObject(groups[key+'_'+level].space,false)[0];
-      if(!hit)return notice('请点选楼层内部');
+      if(!hit)return notice('explore.notice.pickFloor');
       const x=hit.point.x,y=-hit.point.z;
-      if(Math.abs(hit.point.y-current().base)>.14)return notice('请选择空置地面');
+      if(Math.abs(hit.point.y-current().base)>.14)return notice('explore.notice.emptyGround');
       if(pathMode)return trial(x,y);
       const p=walk.at(key,level,x,y);
       if(p)go('walk',key,level,'lobby',p);
-      else notice('这里没有足够的通行空间');
+      else notice('explore.notice.noSpace');
     }
   }
   const pointers=new Map();
@@ -393,7 +428,7 @@ async function boot(){
       radar($('radar'),nav,pose);
       const act=walk.action(pose);
       $('use').hidden=!act;
-      if(act){$('use').disabled=!!act.disabled;text('use','E　'+act.label)}
+      if(act){$('use').disabled=!!act.disabled;setOwn($('use'),'E\u3000'+tr(act.labelKey))}
     }else{
       cam.fov=mode==='slice'?34:32;cam.near=Math.max(.055,dist/180);cam.far=Math.max(1800,dist*3);
       const radius=dist*Math.cos(pitch);
@@ -423,6 +458,18 @@ async function boot(){
     }
     previous=now;requestAnimationFrame(loop);
   }
+  document.addEventListener('edge:langchange',()=>{
+    syncTexts();
+    if(noticeRender&&!$('message').hidden){
+      const value=noticeRender();
+      if($('message').textContent!==value)$('message').textContent=value;
+    }
+    if(pose){
+      const act=walk.action(pose);
+      if(act)setOwn($('use'),'E\u3000'+tr(act.labelKey));
+    }
+    dirty=true;
+  });
   new ResizeObserver(()=>{
     engine.resize();flight=null;reframe();dirty=true;
   }).observe(canvas);

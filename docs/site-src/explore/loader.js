@@ -2,13 +2,15 @@
 import * as T from 'three';
 
 const VERSION='f65a51e04a8e4a5403e73adb1c5b20d21c47ce61125e1113b5623cc33a016a89';
-const labels={'nav.bin':'场地与 112 层平面','core.bin':'外场、道路与建筑','rooms.bin':'楼层与陈设','trees.bin':'绿化与树冠'};
+const tr=(key,vars,fallback)=>{const i=globalThis.EdgeI18N;return i?i.t(key,vars,fallback):(fallback===undefined?key:fallback)};
+const i18nError=(key,vars)=>Object.assign(new Error(tr(key,vars)),{i18nKey:key,i18nVars:vars});
+const labels={'nav.bin':'explore.phase.nav','core.bin':'explore.phase.core','rooms.bin':'explore.phase.rooms','trees.bin':'explore.phase.trees'};
 const text=new TextDecoder('utf-8',{fatal:true});
-const requireData=valid=>{if(!valid)throw new Error('地图版本或内容不一致，请刷新重试')};
+const requireData=valid=>{if(!valid)throw i18nError('explore.error.data')};
 
 async function fetchBytes(name,limit,digest,update){
   const r=await fetch('./'+name,{credentials:'omit',redirect:'error'});
-  if(!r.ok)throw new Error('场景资源加载失败：'+name);
+  if(!r.ok)throw i18nError('explore.error.fetch',{name});
   const buffer=new Uint8Array(limit),reader=r.body.getReader();
   let size=0;
   while(true){
@@ -106,8 +108,8 @@ async function models(raw,root){
 
 export async function loadExplore(onProgress=()=>{}){
   if(!globalThis.DecompressionStream||!globalThis.crypto?.subtle)
-    throw new Error('请使用新版浏览器通过 HTTPS 打开三维地图');
-  onProgress(0,'核对场景版本');
+    throw i18nError('explore.error.browser');
+  onProgress(0,'explore.phase.verify');
   const manifest=JSON.parse(text.decode(await fetchBytes('manifest.json',4096,VERSION)));
   requireData(manifest.schema==='edge.explore.v1');
   const files=manifest.files,root=new T.Group();

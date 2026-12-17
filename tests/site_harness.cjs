@@ -10,7 +10,7 @@ const out='.ci-results/sdd137/';
 fs.mkdirSync(out,{recursive:true});
 async function verify(browser,width,height) {
   const mobile=width<800;
-  const p=await browser.newPage({viewport:{width,height},hasTouch:mobile});
+  const p=await browser.newPage({viewport:{width,height},hasTouch:mobile,locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   const errors=[];
   const file=out+(live?'live-':'local-')+width;
   const txt=id=>p.innerText('#'+id);

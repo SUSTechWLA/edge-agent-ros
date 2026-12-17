@@ -5,55 +5,57 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'self';img-src 'self';script-src 'self';style-src 'self';object-src 'none';base-uri 'none';form-action 'none'">
 <meta name="theme-color" content="#061216">
-<title>113 张自建地图 · Edge Agent ROS</title>
+<title data-i18n="atlas.title">113 张自建地图 · Edge Agent ROS</title>
 <link rel="icon" href="../favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="atlas.css">
+<script src="../i18n.js?v=i18n-1"></script>
+<script defer src="atlas.i18n.js?v=i18n-1"></script>
 <script defer src="atlas.js"></script>
 </head>
 <body>
 <header>
 <a class="brand" href="../index.html"><img src="../xiaochi.svg" width="32" height="32" alt="">Edge Agent <b>ROS</b></a>
-<nav><a href="../explore/index.html">三维地图 ↗</a><a href="../missions/index.html">← 返回跨楼任务</a></nav>
+<nav><a href="../explore/index.html" data-i18n="atlas.nav.map">三维地图 ↗</a><a href="../missions/index.html" data-i18n="atlas.nav.missions">← 返回跨楼任务</a><button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button></nav>
 </header>
 <main>
-<div class="intro"><div><small>自主探索　/　二维栅格仿真</small><h1>从空图探索到自建图返航</h1></div>
-<p>34 栋建筑、112 层与室外。每个区域独立建图，切换区域会载入另一场试验。这里采用理想位姿，未模拟跨层移动。</p></div>
+<div class="intro"><div><small data-i18n="atlas.intro.tag">自主探索　/　二维栅格仿真</small><h1 data-i18n="atlas.intro.title">从空图探索到自建图返航</h1></div>
+<p data-i18n="atlas.intro.text">34 栋建筑、112 层与室外。每个区域独立建图，切换区域会载入另一场试验。这里采用理想位姿，未模拟跨层移动。</p></div>
 <div class="tools">
-<label>区域 <select id="zone" aria-label="选择区域"></select></label>
-<div class="rail" role="group" aria-label="回放类型">
-<button id="survey" aria-pressed="true">探索建图</button>
-<button id="roam" aria-pressed="false">ROAM 往返</button>
-<button id="obstacle" aria-pressed="false">受阻对照</button>
+<label><span data-i18n="atlas.tools.zone">区域</span> <select id="zone" aria-label="选择区域" data-i18n-attr="aria-label:atlas.tools.zoneAria"></select></label>
+<div class="rail" role="group" aria-label="回放类型" data-i18n-attr="aria-label:atlas.tools.rail">
+<button id="survey" aria-pressed="true" data-i18n="atlas.mode.survey">探索建图</button>
+<button id="roam" aria-pressed="false" data-i18n="atlas.mode.roam">ROAM 往返</button>
+<button id="obstacle" aria-pressed="false" data-i18n="atlas.mode.obstacle">受阻对照</button>
 </div>
-<a id="venue" href="../explore/index.html">看场景 ↗</a>
+<a id="venue" href="../explore/index.html" data-i18n="atlas.tools.venue">看场景 ↗</a>
 </div>
-<div id="loading" role="status">准备地图与探索记录…</div>
-<div id="failure" hidden><p id="reason"></p><button id="retry">重新加载</button></div>
+<div id="loading" role="status" data-i18n="atlas.loading.initial">准备地图与探索记录…</div>
+<div id="failure" hidden><p id="reason"></p><button id="retry" data-i18n="atlas.retry">重新加载</button></div>
 <noscript>请启用 JavaScript 或返回<a href="../missions/index.html">跨楼任务</a>。</noscript>
 <div id="replay" hidden>
 <section>
 <figure>
-<div class="label"><h2 id="scope">累计观测</h2><output id="phase"></output></div>
-<canvas id="global" aria-label="按本次观测恢复的全局栅格与路线"></canvas>
+<div class="label"><h2 id="scope" data-i18n="atlas.scope.initial">累计观测</h2><output id="phase"></output></div>
+<canvas id="global" aria-label="按本次观测恢复的全局栅格与路线" data-i18n-attr="aria-label:atlas.global.aria"></canvas>
 <div id="legend"></div>
 </figure>
 <aside>
-<h2 id="snap">局部扫描</h2>
-<canvas id="scan" width="460" height="460" aria-label="当前位置附近的车心可行域及障碍"></canvas>
+<h2 id="snap" data-i18n="atlas.snap.initial">局部扫描</h2>
+<canvas id="scan" width="460" height="460" aria-label="当前位置附近的车心可行域及障碍" data-i18n-attr="aria-label:atlas.scan.aria"></canvas>
 <div id="stats"></div>
 </aside>
 </section>
 <article><div class="items"><b id="counter"></b><output id="measure"></output></div>
-<input type="range" id="time" min="0" value="0" aria-label="试验序号">
-<div class="ctrl"><button id="play">播放</button><button id="home">返航</button>
-<select id="speed" aria-label="播放速度">
-<option value="3">3 步/秒</option><option value="15" selected>15 步/秒</option>
-<option value="90">90 步/秒</option><option value="400">400 步/秒</option></select>
+<input type="range" id="time" min="0" value="0" aria-label="试验序号" data-i18n-attr="aria-label:atlas.time.aria">
+<div class="ctrl"><button id="play" data-i18n="atlas.play">播放</button><button id="home" data-i18n="atlas.home">返航</button>
+<select id="speed" aria-label="播放速度" data-i18n-attr="aria-label:atlas.speed.aria">
+<option value="3" data-i18n="atlas.speed.3">3 步/秒</option><option value="15" selected data-i18n="atlas.speed.15">15 步/秒</option>
+<option value="90" data-i18n="atlas.speed.90">90 步/秒</option><option value="400" data-i18n="atlas.speed.400">400 步/秒</option></select>
 <p id="detail"></p></div></article>
 </div>
 <footer>
-<p>图上方为北。按扫描或规划段编号回放，速度与物理时钟无关。每次观测间隔不超过 2 米，在已为车身留出空间的栅格上模拟测距。局部视图每 12 束抽 1 束，青点为命中，淡蓝线为量程内无回波。</p>
-<p>ROAM 阶段显示规划路径，不推算底盘运动。室外有 78,421 个自由格与起点不连通。整车定位、相机和恢复记录请看<a href="../missions/index.html">跨楼任务</a>。</p>
+<p data-i18n="atlas.footer.note">图上方为北。按扫描或规划段编号回放，速度与物理时钟无关。每次观测间隔不超过 2 米，在已为车身留出空间的栅格上模拟测距。局部视图每 12 束抽 1 束，青点为命中，淡蓝线为量程内无回波。</p>
+<p data-i18n-html="atlas.footer.roam">ROAM 阶段显示规划路径，不推算底盘运动。室外有 78,421 个自由格与起点不连通。整车定位、相机和恢复记录请看<a href="../missions/index.html">跨楼任务</a>。</p>
 </footer>
 </main>
 </body>

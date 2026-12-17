@@ -5,97 +5,99 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self';media-src 'self';img-src 'self' data:;script-src 'self';style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none'">
 <meta name="theme-color" content="#061216">
-<meta name="description" content="跟随 XLeRobot 在自采场景仿真中从空图出发，看端侧 Agent 如何融合观测、选择探索方向、回桩充电并继续扫描。">
-<title>全园自主建图与回桩续扫 · Edge Agent ROS</title>
+<meta name="description" content="跟随 XLeRobot 在自采场景仿真中从空图出发，看端侧 Agent 如何融合观测、选择探索方向、回桩充电并继续扫描。" data-i18n-attr="content:survey.description">
+<title data-i18n="survey.title">全园自主建图与回桩续扫 · Edge Agent ROS</title>
 <link rel="icon" href="../favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="survey.css">
+<script src="../i18n.js?v=i18n-1"></script>
+<script defer src="survey.i18n.js?v=i18n-1"></script>
 <script defer src="survey.js"></script>
 </head>
 <body>
 <header><a class="brand" href="../index.html"><img src="../xiaochi.svg" width="30" height="30" alt="">Edge Agent <b>ROS</b></a>
-<nav><a href="raw.html">原始观测</a><a href="../explore/index.html">三维漫游 ↗</a><a href="../index.html">返回首页</a></nav></header>
+<nav><a href="raw.html" data-i18n="survey.nav.raw">原始观测</a><a href="../explore/index.html" data-i18n="survey.nav.explore">三维漫游 ↗</a><a href="../index.html" data-i18n="survey.nav.home">返回首页</a><button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button></nav></header>
 <main>
-<section class="intro"><div><small><i></i> SDD-143　 /　XLeRobot 简化仿真</small>
-<h1>自主建图，回桩后继续探索</h1>
-<div class="scope"><span id="boundary">点云建图　 /　语义更新　 /　自主补能</span></div></div>
-<div class="figures" aria-label="当前里程、进楼记录和电池状态">
-<div><label>行驶 <span>km</span></label><strong id="distance">—</strong></div>
-<div><label>已进首层 <span>栋</span></label><strong id="visits">—</strong></div>
-<div><label>充电 <span>次</span></label><strong id="charges">—</strong></div>
-<div><label>已见面积 <span>m²</span></label><strong id="area">—</strong></div>
+<section class="intro"><div><small data-i18n-html="survey.head.tag"><i></i> SDD-143　 /　XLeRobot 简化仿真</small>
+<h1 data-i18n="survey.head.title">自主建图，回桩后继续探索</h1>
+<div class="scope"><span id="boundary" data-i18n="survey.boundary.initial">点云建图　 /　语义更新　 /　自主补能</span></div></div>
+<div class="figures" aria-label="当前里程、进楼记录和电池状态" data-i18n-attr="aria-label:survey.figures.aria">
+<div><label data-i18n-html="survey.fig.distance">行驶 <span>km</span></label><strong id="distance">—</strong></div>
+<div><label data-i18n-html="survey.fig.visits">已进首层 <span>栋</span></label><strong id="visits">—</strong></div>
+<div><label data-i18n-html="survey.fig.charges">充电 <span>次</span></label><strong id="charges">—</strong></div>
+<div><label data-i18n-html="survey.fig.area">已见面积 <span>m²</span></label><strong id="area">—</strong></div>
 </div></section>
-<section id="replay" aria-label="按仿真时间回放同一任务">
+<section id="replay" aria-label="按仿真时间回放同一任务" data-i18n-attr="aria-label:survey.replay.aria">
 <div class="stage">
 <canvas id="view" aria-hidden="true"></canvas>
-<div id="big" class="panel" tabindex="0" aria-label="交互地图。拖动旋转，滚轮缩放，方向键和加减键也可操作">
+<div id="big" class="panel" tabindex="0" aria-label="交互地图。拖动旋转，滚轮缩放，方向键和加减键也可操作" data-i18n-attr="aria-label:survey.big.aria">
 <div class="head">
-<div class="tools"><button id="all" aria-pressed="true">全局</button><button id="follow" aria-pressed="false">跟随</button><button id="above" aria-pressed="false">俯视</button></div>
-<div class="tools"><button id="color" title="默认全局显示高度，局部显示 RGB。点击切换双图配色">双视配色</button><button id="trail" aria-pressed="true">轨迹</button><button id="sem" aria-pressed="false" title="按每站的端侧几何分类叠加彩色标记">语义</button></div>
+<div class="tools"><button id="all" aria-pressed="true" data-i18n="survey.view.all">全局</button><button id="follow" aria-pressed="false" data-i18n="survey.view.follow">跟随</button><button id="above" aria-pressed="false" data-i18n="survey.view.above">俯视</button></div>
+<div class="tools"><button id="color" title="默认全局显示高度，局部显示 RGB。点击切换双图配色" data-i18n="survey.palette.dual" data-i18n-attr="title:survey.color.title">双视配色</button><button id="trail" aria-pressed="true" data-i18n="survey.view.trail">轨迹</button><button id="sem" aria-pressed="false" title="按每站的端侧几何分类叠加彩色标记" data-i18n="survey.view.sem" data-i18n-attr="title:survey.sem.title">语义</button></div>
 </div>
 <div class="foot">
-<div class="key"><span><i></i>估计位姿</span><span><i></i>已行驶</span><span><i></i>本帧回波</span></div>
+<div class="key"><span data-i18n-html="survey.key.pose"><i></i>估计位姿</span><span data-i18n-html="survey.key.path"><i></i>已行驶</span><span data-i18n-html="survey.key.echo"><i></i>本帧回波</span></div>
 <div id="scale"></div></div>
-<div id="region" title="来自独立核对的区域标签"></div>
-<div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button><button id="reset" aria-label="复位视角">↺</button></div>
+<div id="region" title="来自独立核对的区域标签" data-i18n-attr="title:survey.region.title"></div>
+<div class="zoom"><button id="in" aria-label="放大" data-i18n-attr="aria-label:survey.zoom.in">＋</button><button id="out" aria-label="缩小" data-i18n-attr="aria-label:survey.zoom.out">−</button><button id="reset" aria-label="复位视角" data-i18n-attr="aria-label:survey.zoom.reset">↺</button></div>
 <div id="counts"></div>
-<div id="legend" hidden><span>开阔</span><span>通道</span><span>狭窄</span><span>交叉口</span><span>充电桩</span></div>
+<div id="legend" hidden><span data-i18n="survey.semantic.open">开阔</span><span data-i18n="survey.semantic.corridor">通道</span><span data-i18n="survey.semantic.narrow">狭窄</span><span data-i18n="survey.semantic.crossing">交叉口</span><span data-i18n="survey.semantic.dock">充电桩</span></div>
 </div>
 <aside>
-<button class="panel" id="mini" title="交换主图和小图"><span id="alt">局部观测</span><span class="expand">⤢</span>
-<span id="scan">等待三维观测</span></button>
+<button class="panel" id="mini" title="交换主图和小图" data-i18n-attr="title:survey.mini.title"><span id="alt" data-i18n="survey.alt.local">局部观测</span><span class="expand">⤢</span>
+<span id="scan" data-i18n="survey.scan.wait">等待三维观测</span></button>
 <section id="decision">
-<div class="eyeline"><small>端侧判断</small><span id="place" title="相对起点的估计坐标，单位米">—</span></div>
-<div class="headline"><h2 id="action">读取记录</h2><strong id="battery" title="本帧电量">—</strong></div>
+<div class="eyeline"><small data-i18n="survey.decision.label">端侧判断</small><span id="place" title="相对起点的估计坐标，单位米" data-i18n-attr="title:survey.place.title">—</span></div>
+<div class="headline"><h2 id="action" data-i18n="survey.action.reading">读取记录</h2><strong id="battery" title="本帧电量" data-i18n-attr="title:survey.battery.title">—</strong></div>
 <p id="reason"></p>
-<div class="classify"><span id="semantic">等待分类</span><span id="rev">—</span></div>
-<div class="meter"><div>已见可达区域 <b id="seen">—</b></div><progress max="1" value="0" id="known"> </progress></div>
-<div class="meter"><div>已近访区域 <b id="near">—</b></div><progress max="1" value="0" id="swept"> </progress></div>
+<div class="classify"><span id="semantic" data-i18n="survey.semantic.waiting">等待分类</span><span id="rev">—</span></div>
+<div class="meter"><div><span data-i18n="survey.meter.seen">已见可达区域 </span><b id="seen">—</b></div><progress max="1" value="0" id="known"> </progress></div>
+<div class="meter"><div><span data-i18n="survey.meter.near">已近访区域 </span><b id="near">—</b></div><progress max="1" value="0" id="swept"> </progress></div>
 </section>
 </aside>
-<div id="loading" role="status"><strong id="status">载入本次任务的激光和位姿记录…</strong><progress value="0" max="1" id="loaded"></progress>
-<p id="hint">正在核对地图版本</p>
-<a href="#movie">先看 20 秒速览 ↓</a><button id="retry" hidden>重新加载</button></div>
+<div id="loading" role="status"><strong id="status" data-i18n="survey.loading.status">载入本次任务的激光和位姿记录…</strong><progress value="0" max="1" id="loaded"></progress>
+<p id="hint" data-i18n="survey.loading.hint">正在核对地图版本</p>
+<a href="#movie" data-i18n="survey.loading.movie">先看 20 秒速览 ↓</a><button id="retry" hidden data-i18n="survey.retry">重新加载</button></div>
 </div>
 <div class="timeline">
 <div class="controls">
-<button id="play" disabled>▶ 播放</button>
-<div class="steps"><button id="prev" aria-label="上一帧">‹</button><button id="next" aria-label="下一帧">›</button></div>
+<button id="play" disabled data-i18n="survey.play.play">▶ 播放</button>
+<div class="steps"><button id="prev" aria-label="上一帧" data-i18n-attr="aria-label:survey.prev.aria">‹</button><button id="next" aria-label="下一帧" data-i18n-attr="aria-label:survey.next.aria">›</button></div>
 <div class="odometer"><b id="now">—</b><span> / </span><span id="end">—</span></div>
-<select id="speed" aria-label="仿真时间回放倍速"><option>1×</option><option>8×</option><option>32×</option><option>128×</option><option>512×</option><option selected>1024×</option><option>2048×</option><option>4096×</option></select>
-<div id="chapters"><button data-at="start">从头</button><button data-at="indoor">进楼</button><button data-at="near">补扫</button><button data-at="dock">回桩</button><button data-at="charge">充电</button><button data-at="resume">续扫</button><button data-at="return">返航</button><button data-at="finish">全图</button></div>
+<select id="speed" aria-label="仿真时间回放倍速" data-i18n-attr="aria-label:survey.speed.aria"><option>1×</option><option>8×</option><option>32×</option><option>128×</option><option>512×</option><option selected>1024×</option><option>2048×</option><option>4096×</option></select>
+<div id="chapters"><button data-at="start" data-i18n="survey.chapter.start">从头</button><button data-at="indoor" data-i18n="survey.chapter.indoor">进楼</button><button data-at="near" data-i18n="survey.chapter.near">补扫</button><button data-at="dock" data-i18n="survey.chapter.dock">回桩</button><button data-at="charge" data-i18n="survey.chapter.charge">充电</button><button data-at="resume" data-i18n="survey.chapter.resume">续扫</button><button data-at="return" data-i18n="survey.chapter.return">返航</button><button data-at="finish" data-i18n="survey.chapter.finish">全图</button></div>
 </div>
-<div class="graph"><canvas id="gain" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1" step="any" value="0" disabled aria-label="选择仿真时刻"></div>
-<div class="axis"><span><b>━ 已见</b>　<strong>━ 电量</strong><em>　金色底纹标出补能时段</em></span><span>仿真时间 · 时分秒</span></div>
+<div class="graph"><canvas id="gain" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1" step="any" value="0" disabled aria-label="选择仿真时刻" data-i18n-attr="aria-label:survey.seek.aria"></div>
+<div class="axis"><span data-i18n-html="survey.axis.legend"><b>━ 已见</b>　<strong>━ 电量</strong><em>　金色底纹标出补能时段</em></span><span data-i18n="survey.axis.time">仿真时间 · 时分秒</span></div>
 </div>
 </section>
-<noscript>请启用 JavaScript 看地图、轨迹和任务记录，也可直接观看下方视频。</noscript>
-<div class="note">室外来自自采 LAS，室内为仿真补建。本组提供相对位移和局部边界，ROAM 事后复核。<a href="raw.html">切换到原始观测与在线规划 ↗</a> <a href="#results">查看核验 ↓</a></div>
+<noscript data-i18n="survey.noscript">请启用 JavaScript 看地图、轨迹和任务记录，也可直接观看下方视频。</noscript>
+<div class="note" data-i18n-html="survey.note">室外来自自采 LAS，室内为仿真补建。本组提供相对位移和局部边界，ROAM 事后复核。<a href="raw.html">切换到原始观测与在线规划 ↗</a> <a href="#results">查看核验 ↓</a></div>
 <section class="section">
-<small>01　/　充电记录</small>
-<h2>回桩前后，地图有没有丢？</h2>
-<p id="energy">选择一次充电，查看到桩时的低电量、补能期间的观测和续扫时保留下来的地图。</p>
+<small data-i18n="survey.charge.tag">01　/　充电记录</small>
+<h2 data-i18n="survey.charge.title">回桩前后，地图有没有丢？</h2>
+<p id="energy" data-i18n="survey.charge.intro">选择一次充电，查看到桩时的低电量、补能期间的观测和续扫时保留下来的地图。</p>
 <div id="cycles"></div>
-<button id="moreCycles" aria-expanded="false" aria-controls="cycles" hidden>展开全部</button></section>
+<button id="moreCycles" aria-expanded="false" aria-controls="cycles" hidden data-i18n="survey.cycles.more">展开全部</button></section>
 <section class="section rooms">
-<small>02　/　进入建筑</small>
-<h2>回到第一次进楼的那一帧</h2>
-<p>按首次进入排序。深色按钮表示尚未回放到该栋。局部地图显示模拟回波，点击「语义」可叠加该时刻已确认的空间分类。</p>
+<small data-i18n="survey.rooms.tag">02　/　进入建筑</small>
+<h2 data-i18n="survey.rooms.title">回到第一次进楼的那一帧</h2>
+<p data-i18n="survey.rooms.intro">按首次进入排序。深色按钮表示尚未回放到该栋。局部地图显示模拟回波，点击「语义」可叠加该时刻已确认的空间分类。</p>
 <div id="doors"></div></section>
 <section id="results" class="section">
-<div><small>03　/　覆盖范围</small><h2>经过、靠近、看见</h2>
-<p id="metrics">覆盖率以本次起点相连的可通行车心格为分母。经过的轨迹、近距离观测和可见区域分别核对。</p>
-<p id="limitations">只计轮式底盘连通的室外和首层。尚未验证上楼、实机续航或实际充电对接。</p>
-<div class="links"><a href="../atlas/index.html">其他楼层的独立探索 ↗</a><a href="../missions/index.html?at=blocked">受阻与恢复 ↗</a></div></div>
-<div><small>04　/　定位与点云</small><h2>每个点都来自当时的观测</h2>
-<p id="position">机器人在起点建立局部坐标系，仿真器的世界位置只用于评估。</p>
-<p id="classification"></p><p id="cloud">在线三维回波按机器人估计的位置叠入全局图。</p>
-<p>默认全局按高度着色，局部显示模型 RGB，隐藏地面以上 4 米的遮挡。车模为放大的位置标记，金色射线取自本帧部分回波。车标可在相邻采样间插值。空间分类来自几何观测，楼号由评估方标注。</p>
-<div class="links"><a id="receipt" href="manifest.json">数据摘要 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd143-survey.md">验收报告 ↗</a><a href="../explore/index.html">三维场地 ↗</a></div></div>
+<div><small data-i18n="survey.coverage.tag">03　/　覆盖范围</small><h2 data-i18n="survey.coverage.title">经过、靠近、看见</h2>
+<p id="metrics" data-i18n="survey.metrics.init">覆盖率以本次起点相连的可通行车心格为分母。经过的轨迹、近距离观测和可见区域分别核对。</p>
+<p id="limitations" data-i18n="survey.limitations.init">只计轮式底盘连通的室外和首层。尚未验证上楼、实机续航或实际充电对接。</p>
+<div class="links"><a href="../atlas/index.html" data-i18n="survey.links.atlas">其他楼层的独立探索 ↗</a><a href="../missions/index.html?at=blocked" data-i18n="survey.links.missions">受阻与恢复 ↗</a></div></div>
+<div><small data-i18n="survey.position.tag">04　/　定位与点云</small><h2 data-i18n="survey.position.title">每个点都来自当时的观测</h2>
+<p id="position" data-i18n="survey.position.init">机器人在起点建立局部坐标系，仿真器的世界位置只用于评估。</p>
+<p id="classification"></p><p id="cloud" data-i18n="survey.cloud.init">在线三维回波按机器人估计的位置叠入全局图。</p>
+<p data-i18n="survey.results.method">默认全局按高度着色，局部显示模型 RGB，隐藏地面以上 4 米的遮挡。车模为放大的位置标记，金色射线取自本帧部分回波。车标可在相邻采样间插值。空间分类来自几何观测，楼号由评估方标注。</p>
+<div class="links"><a id="receipt" href="manifest.json" data-i18n="survey.links.receipt">数据摘要 ↗</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd143-survey.md" data-i18n="survey.links.report">验收报告 ↗</a><a href="../explore/index.html" data-i18n="survey.links.site">三维场地 ↗</a></div></div>
 </section>
-<section id="movie" class="section"><div><small>05　/　20 秒速览</small><h2>从空图出发，带着地图返回</h2>
-<p>按仿真时间等距取样，共 240 帧。逐次观测请用上方的交互回放。</p>
-<div class="links"><a href="#replay">回到地图 ↑</a><a href="preview.mp4">直接打开视频 ↗</a></div></div>
-<video controls playsinline muted preload="none" poster="preview.webp" src="preview.mp4" aria-label="全园点云、局部观测与电量变化，20 秒速览"></video></section>
+<section id="movie" class="section"><div><small data-i18n="survey.movie.tag">05　/　20 秒速览</small><h2 data-i18n="survey.movie.title">从空图出发，带着地图返回</h2>
+<p data-i18n="survey.movie.intro">按仿真时间等距取样，共 240 帧。逐次观测请用上方的交互回放。</p>
+<div class="links"><a href="#replay" data-i18n="survey.movie.back">回到地图 ↑</a><a href="preview.mp4" data-i18n="survey.movie.video">直接打开视频 ↗</a></div></div>
+<video controls playsinline muted preload="none" poster="preview.webp" src="preview.mp4" aria-label="全园点云、局部观测与电量变化，20 秒速览" data-i18n-attr="aria-label:survey.video.aria"></video></section>
 </main>
-<footer><small>EDGE AGENT ROS　 /　SIMULATION</small><a href="../index.html">返回首页 ↑</a></footer>
+<footer><small>EDGE AGENT ROS　 /　SIMULATION</small><a href="../index.html" data-i18n="survey.footer.home">返回首页 ↑</a></footer>
 </body></html>

@@ -17,20 +17,21 @@ function textLab(){
 }
 const required = [
   ...['index.html','survey.css','survey.js','preview.mp4','preview.webp',
-    'manifest.json','cloud.bin','trace.bin','raw.html','raw.js','raw.css',
+    'manifest.json','cloud.bin','trace.bin','raw.html','raw.js','raw.css','survey.i18n.js',
     'path-e.bin','path-j-1.bin','path-j-2.bin','dock-o.json','dock-j.json','dock-k.json','dock-extended.json','dock-i.json','dock-h.json','dock-e.json','dock-f.json','dock-c.json','dock-d.json','cycle33.json','cycle30.json','cycle31.json','cycle32.json',
     'cycle26.json','cycle27.json','cycle16.json','cycle17.json','cycle18.json','cycle19.json','atlas10.json','atlas11.json','atlas16.json'
   ].map(name=>'survey/'+name),
-  ...['index.html','atlas.js','atlas.css','indoor.bin','outdoor.bin'].map(name=>'atlas/'+name),
+  ...['index.html','atlas.js','atlas.css','atlas.i18n.js','indoor.bin','outdoor.bin'].map(name=>'atlas/'+name),
   ...['index.html','mission.css','mission.js','mission.json','decisions.json','camera.mp4','survey.mp4',
-    'endurance.mp4','endurance.webp','endurance.json','cloud.bin','poster.webp','preview.mp4','preview.webp'].map(name=>'missions/'+name),
-  ...['index.html','explore.css','explore.js','poster.webp','manifest.json',
+    'endurance.mp4','endurance.webp','endurance.json','cloud.bin','poster.webp','preview.mp4','preview.webp','missions.i18n.js'].map(name=>'missions/'+name),
+  ...['index.html','explore.css','explore.js','explore.i18n.js','poster.webp','manifest.json',
       'core.bin','trees.bin','rooms.bin','nav.bin'].map(name=>'explore/'+name),
   'lab.html','lab.css','lab.js','lab-data.js',
   ...['door','bench'].flatMap(id=>['mp4','webp'].map(ext=>'player/media/'+id+'-130.'+ext)),
   'player/index.html',
   ...harnessFiles,
-  'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'xiaochi.svg', 'cover.png',
+  'index.html', 'site.css', 'site.js', 'i18n.js', 'index.i18n.js', 'lab.i18n.js', 'harness.i18n.js',
+  'robot.js', 'robot.webp', 'favicon.svg', 'xiaochi.svg', 'cover.png',
   'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
 ];
 const allowed = new Set([...required, '404.html']);

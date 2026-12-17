@@ -43,17 +43,29 @@
 
   function parse(text) {
     if (typeof text !== 'string') return null;
-    const match = /^(自主探索|直行)\s*(\d+(?:\.\d+)?)\s*(?:米|m)[。！!]?$/u.exec(text.trim());
+    const match = /^(\u81ea\u4e3b\u63a2\u7d22|\u76f4\u884c|explore|straight)\s*(\d+(?:\.\d+)?)\s*(?:\u7c73|m)[\u3002\uff01!]?$/iu.exec(text.trim());
     if (!match || +match[2] < .2 || +match[2] > 20) return null;
-    return {meters:+match[2], straight:match[1] === '直行'};
+    const head = match[1];
+    return {meters:+match[2], straight: head === '\u76f4\u884c' || head.toLowerCase() === 'straight'};
   }
   globalThis.HarnessLab = {score, parse};
   if (typeof document === 'undefined') return;
+  const I18N = window.EdgeI18N;
+  const tr = (key, vars) => I18N.t(key, vars);
   const $ = id => document.getElementById(id);
+  const setText = (el, value) => {
+    el.removeAttribute('data-i18n'); el.removeAttribute('data-i18n-vars');
+    if (el.textContent !== value) el.textContent = value;
+  };
+  const setTextById = (id, value) => setText($(id), value);
+  const put = (target, key, vars) => I18N.put(typeof target === 'string' ? $(target) : target, key, vars);
+  const attr = (el, name, key, vars) => I18N.attr(el, name, key, vars);
   const mint = '#79f4d4', amber = '#ffc06c', red = '#ff917e';
-  const mode = {RTK_ALIGNING_YAW:'航向对齐', RTK_FIXED:'RTK 固定解', GNSS_HOLD_PENDING:'固定解丢失',
-    INDOOR_ODOM_HOLD:'雷达惯性里程计维持', GNSS_REACQUIRING:'重新确认固定解'};
-  const angleText = a => a === 0 ? '直行' : (a > 0 ? '左转 ' : '右转 ') + Math.abs(a) + '°';
+  const modeKey = {RTK_ALIGNING_YAW:'harness.mode.align', RTK_FIXED:'harness.mode.fixed',
+    GNSS_HOLD_PENDING:'harness.mode.hold', INDOOR_ODOM_HOLD:'harness.mode.odom',
+    GNSS_REACQUIRING:'harness.mode.reacquire'};
+  const angleText = a => a === 0 ? tr('harness.angle.straight') :
+    (a > 0 ? tr('harness.angle.left') : tr('harness.angle.right')) + Math.abs(a) + '°';
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2,'0');
   const press = (el, on) => el.setAttribute('aria-pressed', String(on));
   const data = window.HARNESS_RUN;
@@ -67,7 +79,7 @@
     $('error').hidden = true;
   } catch (err) {
     $('lab').hidden = true;
-    $('error').textContent = '观测数据缺失或版本不一致，已停止试算。请刷新页面或查看下方实验记录。';
+    put('error', 'harness.error.invalid');
     console.warn(err.message);
   }
 
@@ -111,7 +123,7 @@
     let t = duration, pose = trail.at(-1), az, el, zoom, follow;
     let playing = false, previous, animation, pending, topic;
     let segment = 5, block = null, missing = false, trial, radarPoint;
-    let frame, depths;
+    let frame, depths, phraseDefault = '';
     const rgb = Uint8ClampedArray.from({length:256}, (_,v) => 255 * (v/255)**.68);
     const firstTime = name => trail.find(r => r[4] === name)[0];
     const hold = firstTime('INDOOR_ODOM_HOLD');
@@ -176,7 +188,7 @@
         line(c,project(i,-18),project(i,18),'#97e1ff15');
         if (i<=18) line(c,project(-20,i),project(50,i),'#97e1ff15');
       }
-      $('cloudCount').textContent = count.toLocaleString('en-US') + ' 个彩色体素';
+      put('cloudCount', 'harness.cloudCount', {count: count.toLocaleString('en-US')});
       c.lineJoin='round';
       c.beginPath();
       for (const p of trail) {
@@ -262,7 +274,7 @@
       if (t < moves[0].t) {
         c.textAlign='center';
         c.fillStyle=mint;
-        c.fillText('等待第一份选路快照',ox,oy/2);
+        c.fillText(tr('harness.radar.wait'),ox,oy/2);
         return;
       }
       const move = moves[segment];
@@ -295,21 +307,21 @@
       }
       disk(c,ox,oy,6,mint);
       c.textAlign='left';
-      c.fillStyle=amber; c.fillText('━ 原选',2,15);
-      c.fillStyle=mint; c.fillText('┄ 试算',2,32);
+      c.fillStyle=amber; c.fillText(tr('harness.radar.original'),2,15);
+      c.fillStyle=mint; c.fillText(tr('harness.radar.trial'),2,32);
       c.textAlign='center';
-      c.fillStyle='#d7edea'; c.fillText('车头 ↑',ox,oy+15);
+      c.fillStyle='#d7edea'; c.fillText(tr('harness.radar.heading'),ox,oy+15);
       c.textAlign='right'; c.fillStyle=red;
-      c.fillText(missing?'测距缺失':block?'● 路障':'',w-2,15);
+      c.fillText(missing?tr('harness.radar.missing'):block?tr('harness.radar.block'):'',w-2,15);
     }
     function calculate() {
       const early = t < moves[0].t;
       for (const control of document.querySelectorAll('#routePanel button, #phrase')) control.disabled=early;
       if (early) {
-        $('baseline').textContent='等待原始观测';
-        $('verdict').textContent='尚未选路';
-        $('why').textContent='播放至第 8 秒或选择一个路段再试。';
-        $('tip').textContent='选路前没有可用的快照。';
+        setTextById('baseline', tr('harness.route.waitBaseline'));
+        setTextById('verdict', tr('harness.route.notChosen'));
+        setTextById('why', tr('harness.route.earlyReason'));
+        setTextById('tip', tr('harness.route.noSnapshot'));
         $('segment').selectedIndex=-1;
         drawRadar();
         return;
@@ -322,17 +334,22 @@
       const {choice,depths,meters,straight} = trial;
       const valid = depths.filter((d,i)=> d>=meters && (!straight || i===9)).length;
       const pool = straight ? 1 : 19;
-      $('baseline').textContent = '原选 · '+clock(move.t)+' · '+angleText(move.chosen)+' · '+move.meters+' 米';
+      setTextById('baseline', tr('harness.baseline', {time:clock(move.t), angle:angleText(move.chosen), meters:move.meters}));
       $('verdict').classList.toggle('stop',choice===null);
-      $('verdict').textContent = !plan ? '未识别指令' : missing ? '拒绝执行 · 缺测' :
-        choice===null ? '停下 · 净空不足' : '试算 · '+angleText(choice)+' · '+meters+' 米';
-      $('why').textContent = !plan ? '请输入“自主探索5米”或“直行2米”等距离指令。' :
-        missing ? '正前方少了一个测距值。未知空间不能当作空地。' :
-        valid+' / '+pool+' 个方向可走。'+(choice===null ?
-          '可用走廊最长 '+(straight?depths[9]:Math.max(...depths)).toFixed(2)+' 米。' :
-          '所选走廊可走 '+depths[9+choice/10].toFixed(2)+' 米，兼顾余量与转角。');
-      $('tip').textContent = block ? '路障在前方 '+block[0].toFixed(1)+' 米，'+(Math.abs(block[1])<.05?'正对车头':(block[1]>0?'偏左 ':'偏右 ')+Math.abs(block[1]).toFixed(1)+' 米')+'。拖动可换位置。' : '在雷达图上点按或拖动路障，观察哪条路还能走。';
-      $('block').textContent = block ? '移除路障' : '放置路障';
+      setTextById('verdict', !plan ? tr('harness.verdict.unknown') : missing ? tr('harness.verdict.missing') :
+        choice===null ? tr('harness.verdict.stop') : tr('harness.verdict.trial', {angle:angleText(choice), meters}));
+      const why = !plan ? tr('harness.why.unknown') :
+        missing ? tr('harness.why.missing') :
+        tr('harness.why.valid', {valid, pool}) + (choice===null ?
+          tr('harness.why.maxCorridor', {max:(straight?depths[9]:Math.max(...depths)).toFixed(2)}) :
+          tr('harness.why.chosenCorridor', {clearance:depths[9+choice/10].toFixed(2)}));
+      setTextById('why', why);
+      if (block) {
+        const side = Math.abs(block[1])<.05 ? tr('harness.tip.side.front') :
+          tr(block[1]>0?'harness.tip.side.left':'harness.tip.side.right', {offset:Math.abs(block[1]).toFixed(1)});
+        setTextById('tip', tr('harness.tip.block', {distance:block[0].toFixed(1), side}));
+      } else setTextById('tip', tr('harness.tip.idle'));
+      put('block', block ? 'harness.block.remove' : 'harness.block.place');
       press($('block'),!!block);
       press($('missing'),missing);
       drawRadar();
@@ -340,7 +357,9 @@
     function restore() {
       missing = false;
       block = null;
-      $('phrase').value='自主探索5米';
+      phraseDefault = tr('harness.sample.explore5');
+      $('phrase').value=phraseDefault;
+      $('phrase').setAttribute('value', phraseDefault);
       calculate();
     }
     radar.onpointerdown = e => {
@@ -365,7 +384,11 @@
     for (const b of document.querySelectorAll('.samples button')) {
       b.onclick = () => { $('phrase').value=b.textContent; calculate(); };
     }
-    moves.forEach((move,i) => $('segment').add(new Option('第 '+(i+1)+' 段 · '+clock(move.t),i)));
+    moves.forEach((move,i) => {
+      const option = new Option('',i);
+      $('segment').add(option);
+      I18N.put(option, 'harness.segment.option', {index:String(i+1), time:clock(move.t)});
+    });
     $('segment').onchange=() => {
       segment=+$('segment').value;
       jump(moves[segment].t);
@@ -374,105 +397,115 @@
 
     const rebootTimes = [stations[0].t, restart[0], restart[1]];
     const recovery = [
-      ['子任务已完成','第一站已经读完位置和净空。父任务的第 4 步仍在等待回执。'],
-      ['两个 Agent 同时中断','首段已经执行，不能因等待超时重新发出移动指令。底层服务继续采样。'],
-      ['按原操作核对回执','恢复任务记录并匹配原操作。沿用第一次读数，接下来从第二段继续。']
+      ['harness.recovery.done.title','harness.recovery.done.reason'],
+      ['harness.recovery.interrupted.title','harness.recovery.interrupted.reason'],
+      ['harness.recovery.reconcile.title','harness.recovery.reconcile.reason']
     ];
     function selectReboot(i) {
       [...$('reboot').children].forEach((b,j)=>press(b,i===j));
       if (i<0) {
-        $('restartTime').textContent='等待首站';
-        $('receipt').textContent='尚未到达中断窗口';
-        $('reconcile').textContent='点选上方时刻核对中断前后的回执。';
+        put('restartTime', 'harness.restart.waitTime');
+        put('receipt', 'harness.restart.notYet');
+        put('reconcile', 'harness.restart.pickTime');
         return;
       }
-      $('restartTime').textContent='记录时间 +'+rebootTimes[i].toFixed(2)+' 秒';
-      [$('receipt').textContent,$('reconcile').textContent]=recovery[i];
+      put('restartTime', 'harness.restart.time', {seconds:rebootTimes[i].toFixed(2)});
+      put('receipt', recovery[i][0]);
+      put('reconcile', recovery[i][1]);
     }
     [...$('reboot').children].forEach((b,i)=>{ b.onclick=()=>jump(rebootTimes[i]); });
     function selectStation(i) {
       [...$('stops').children].forEach((b,j)=>press(b,i===j));
       if (i<0) {
-        $('reading').textContent='等待观测';
-        $('skill').textContent='尚未到达第一站';
-        $('sample').textContent='选择站点可跳到对应的读数。';
+        put('reading', 'harness.learning.idleReading');
+        put('skill', 'harness.learning.idleSkill');
+        put('sample', 'harness.learning.idleSample');
         return;
       }
       const s=stations[i];
-      $('reading').textContent = '第 '+(i+1)+' 站 · '+clock(s.t)+' · 前向净空 '+s.clearance.toFixed(2)+' 米';
-      $('skill').textContent=s.skill?'复用观测技能':'首次规划并保存技能';
-      $('sample').textContent='本机坐标 ('+s.x.toFixed(2)+', '+s.y.toFixed(2)+') 米。'+
-        (s.skill?'复用读取方法，位置与净空仍由本次传感器给出。':'分别读取位置与净空，通过验收后保存读取方法。');
+      put('reading', 'harness.station.reading', {station:String(i+1), time:clock(s.t), clearance:s.clearance.toFixed(2)});
+      put('skill', s.skill ? 'harness.skill.reuse' : 'harness.skill.first');
+      I18N.put($('sample'), s.skill ? 'harness.station.sample.reuse' : 'harness.station.sample.first',
+        {x:s.x.toFixed(2), y:s.y.toFixed(2)});
     }
-    stations.forEach((s,i)=>button('stops','站 '+(i+1),()=>jump(s.t)));
+    stations.forEach((s,i)=>{
+      const b=button('stops','',()=>jump(s.t));
+      I18N.put(b,'harness.stop',{index:String(i+1)});
+    });
     for (const run of data.comparison) {
       const row=document.createElement('div');
       row.className='compare';
       const label=document.createElement('span'), value=document.createElement('strong');
-      label.textContent=(run.learning?'开启':'关闭')+' · '+run.run;
-      value.textContent=run.plannerCalls+' 次规划   '+run.skillHits+' 次复用';
+      I18N.put(label, run.learning?'harness.compare.on':'harness.compare.off', {run:String(run.run)});
+      I18N.put(value,'harness.compare.value',{plans:String(run.plannerCalls), reuses:String(run.skillHits)});
       const cells=document.createElement('div'), stats=document.createElement('small');
       for (let i=0;i<run.stations;i++) {
         const cell=document.createElement('i');
         if (i>=run.plannerCalls) cell.className='reuse';
         cells.append(cell);
       }
-      stats.textContent=run.steps+' 步 · '+run.seconds.toFixed(2)+' 秒 · 12 次读数';
+      I18N.put(stats,'harness.compare.stats',{steps:String(run.steps), seconds:run.seconds.toFixed(2)});
       row.append(label,value,cells,stats);
       $('compare').append(row);
     }
 
-    const events = [['理解指令',run.model[0]],['失去固定解',hold],['恢复定位',fixed],
-      ['强制重启',restart[0]],['继续探路',moves[1].t],['转身返航',run.returnAt],['终点',duration]];
-    events.forEach(([text,stamp])=>button('events',text,()=>jump(stamp)));
+    const events = [['harness.event.understand',run.model[0]],['harness.event.loss',hold],['harness.event.recover',fixed],
+      ['harness.event.restart',restart[0]],['harness.event.resume',moves[1].t],['harness.event.return',run.returnAt],['harness.event.end',duration]];
+    events.forEach(([key,stamp])=>{
+      const b=button('events','',()=>jump(stamp));
+      I18N.put(b,key);
+    });
     function update() {
       const i = trail.findLastIndex(p=>p[0]<=t);
       pose = trail[i];
       document.dispatchEvent(new CustomEvent('harness:frame',{detail:{index:i,time:pose[0],x:pose[1],y:pose[2]}}));
       const [,x,y,,loc,updates] = pose;
-      $('loc').textContent = mode[loc];
-      $('pose').textContent='x '+x.toFixed(2)+' m  ·  y '+y.toFixed(2)+' m  ·  GNSS 更新 '+updates;
-      $('time').textContent = clock(t)+' / '+clock(duration);
+      put('loc', modeKey[loc]);
+      put('pose', 'harness.pose', {x:x.toFixed(2), y:y.toFixed(2), updates:String(updates)});
+      setText($('time'), clock(t)+' / '+clock(duration));
       $('seek').value=t;
-      $('seek').setAttribute('aria-valuetext',t.toFixed(1)+' 秒');
+      attr($('seek'),'aria-valuetext','harness.seek.valuetext',{seconds:t.toFixed(1)});
       const station = stations.findLastIndex(s=>s.t<=t);
       const move = moves.findLastIndex(m=>m.t<=t);
       const status = t<restart[0]?0:t<restart[1]?1:2;
       let title, reason;
       if (t<run.model[0]) {
-        title='等待指令';
-        reason='端侧只接收自身传感器和状态。没有预置目的地或全局路线。';
+        title=tr('harness.action.wait.title');
+        reason=tr('harness.action.wait.reason');
       } else if (t<run.model[1]) {
-        title='本地模型理解口语';
-        reason='整轮只调用一次模型。端侧校验候选动作、距离与观测要求。';
+        title=tr('harness.action.model.title');
+        reason=tr('harness.action.model.reason');
       } else if (move<0) {
-        title='Harness 接管执行';
-        reason='保存起点，检查云台和双夹爪。后续选路只读本机扫描与里程计。';
+        title=tr('harness.action.harness.title');
+        reason=tr('harness.action.harness.reason');
       } else if (loc==='GNSS_HOLD_PENDING' || loc==='INDOOR_ODOM_HOLD' || loc==='GNSS_REACQUIRING') {
-        title=mode[loc]+' · GNSS 更新暂停';
-        reason=loc==='GNSS_REACQUIRING'?'重新收到固定解，等待确认后再参与融合。':'保留连续的局部里程计，避免使用不可靠的卫星定位修正。';
+        title=tr('harness.action.gnssPause',{mode:tr(modeKey[loc])});
+        reason=loc==='GNSS_REACQUIRING'?tr('harness.action.reacquireReason'):tr('harness.action.holdReason');
       } else if (t>=fixed && t<fixed+2) {
-        title='重新接受 RTK 更新';
-        reason='模拟失去固定解 4 秒后，定位模块重新确认观测，恢复融合。';
+        title=tr('harness.action.rtk.title');
+        reason=tr('harness.action.rtk.reason');
       } else if (t>=stations[0].t && t<moves[1].t) {
-        [title,reason]=recovery[status];
+        title=tr(recovery[status][0]);
+        reason=tr(recovery[status][1]);
       } else if (t>=duration) {
-        title='六站完成 · 返回起点';
-        reason='Harness 核对 6 个观测子任务与 7 段运动。仿真独立评分为 59.89 米，终点位置偏差 1.22 厘米。';
+        title=tr('harness.action.done.title');
+        reason=tr('harness.action.done.reason');
       } else if (t>=run.returnAt) {
-        title='沿自己的轨迹返航';
-        reason='从本机记录的去程轨迹生成返程参考线，途中继续检查局部测距。';
+        title=tr('harness.action.return.title');
+        reason=tr('harness.action.return.reason');
       } else if (station===move) {
-        title='第 '+(station+1)+' 站 · '+(stations[station].skill?'复用观测技能':'首次观测');
-        reason='读取当下位置与前向净空，测得 '+stations[station].clearance.toFixed(2)+' 米。';
+        title=tr('harness.action.station',{station:String(station+1),
+          skill:tr(stations[station].skill?'harness.action.station.reuse':'harness.action.station.first')});
+        reason=tr('harness.action.station.reason',{clearance:stations[station].clearance.toFixed(2)});
       } else {
         const m=moves[move];
-        title='第 '+(move+1)+' 段 · '+angleText(m.chosen)+' · '+m.meters+' 米';
-        reason=t>=m.end?'已停稳，等待本次观测结果。':'Harness 从 19 个方向检查通行宽度，选中的走廊可走 '+m.depths[9+m.chosen/10].toFixed(2)+' 米。由 ROS 网关执行。';
+        title=tr('harness.action.move',{segment:String(move+1), angle:angleText(m.chosen), meters:m.meters});
+        reason=t>=m.end?tr('harness.action.move.wait'):
+          tr('harness.action.move.reason',{clearance:m.depths[9+m.chosen/10].toFixed(2)});
       }
-      $('action').textContent=title;
-      $('fact').textContent=title;
-      $('proof').textContent=reason;
+      setText($('action'),title);
+      setText($('fact'),title);
+      setText($('proof'),reason);
       [...$('events').children].forEach((b,i)=>press(b,Math.abs(t-events[i][1])<.05));
       if (topic==='route' && segment!==move) {
         segment=move;
@@ -486,8 +519,8 @@
     function pause() {
       playing=false;
       cancelAnimationFrame(animation);
-      $('play').textContent=t>=duration?'▶ 重播':'▶ 播放';
-      $('play').setAttribute('aria-label','播放');
+      put('play', t>=duration?'harness.play.replay':'harness.play');
+      attr($('play'),'aria-label','harness.play.aria.play');
     }
     function jump(stamp) { t=stamp; pause(); update(); }
     function tick(now) {
@@ -504,12 +537,20 @@
       if (playing) return pause();
       if (t>=duration) t=0;
       playing=true;
-      $('play').textContent='Ⅱ 暂停';
-      $('play').setAttribute('aria-label','暂停');
+      put('play','harness.play.pause');
+      attr($('play'),'aria-label','harness.play.aria.pause');
       previous=performance.now();
       animation=requestAnimationFrame(tick);
     };
     document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
+    document.addEventListener('edge:langchange',()=>{
+      const nextDefault=tr('harness.sample.explore5');
+      if ($('phrase').value===phraseDefault) $('phrase').value=nextDefault;
+      phraseDefault=nextDefault;
+      $('phrase').setAttribute('value', phraseDefault);
+      update();
+      if (topic==='route') calculate();
+    });
     function open() {
       topic=['restart','learning'].includes(location.hash.slice(1))?location.hash.slice(1):'route';
       document.body.dataset.topic=topic;

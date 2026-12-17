@@ -10,7 +10,7 @@ const out = '.ci-results/showcase';
 fs.mkdirSync(out,{recursive:true});
 
 async function verify(browser,width,height,fallback) {
-  const page = await browser.newPage({viewport:{width,height},reducedMotion:fallback?'reduce':'no-preference'});
+  const page = await browser.newPage({viewport:{width,height},reducedMotion:fallback?'reduce':'no-preference',locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',res=>{if(res.status()>=400)errors.push(res.url()+res.status())});

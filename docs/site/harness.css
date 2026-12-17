@@ -147,3 +147,9 @@ blockquote{font-size:13px;padding-left:10px}h2{font-size:15px}.bar{gap:7px;min-h
 #telemetry{padding:6px 12px;background:#10232d;color:#bed2dc;text-align:center;font:12px/1.5 var(--mono)}
 #play{white-space:nowrap;min-width:68px}
 @media(max-width:540px){#telemetry{font-size:11px;padding:5px}#play{min-width:53px;font-size:12px}#time{font-size:10px}}
+html.i18n-pending{background:#071219}
+html.i18n-pending body{visibility:hidden}
+.top nav{margin-left:auto}
+.lang{margin-left:8px;min-height:30px;padding:4px 9px;font-size:12px;color:var(--mint);border-color:#398672}
+@media(max-width:540px){.lang{margin-left:6px;padding:2px 5px;font-size:11px;min-height:26px}}
+@media(max-width:360px){.lang{margin-left:4px;padding:2px 4px}}

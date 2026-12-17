@@ -1,6 +1,9 @@
 // SDD-133. A visitor's eye above a precomputed clearance mask, never a motion command.
 import {entrance,fixture,slidingDoor} from './venues.js';
 
+const tr=(key,vars)=>{const i=globalThis.EdgeI18N;return i?i.t(key,vars):key};
+const i18nError=(key,vars)=>Object.assign(new Error(tr(key,vars)),{i18nKey:key,i18nVars:vars});
+
 function decode(raw){
   if(Uint8Array.fromBase64)return Uint8Array.fromBase64(raw);
   const encoded=atob(raw),bytes=new Uint8Array(encoded.length);
@@ -16,7 +19,7 @@ function occupancy(grid,[east,north],step) {
     if(col<0||row<0||col>=width||row>=height)return false;
     if(!bytes){
       bytes=decode(grid.data);
-      if(bytes.length!==Math.ceil(width*height/8))throw Error('可行走区域尺寸不符');
+      if(bytes.length!==Math.ceil(width*height/8))throw i18nError('explore.error.walkMask');
     }
     const i=col+row*width;
     return !!(bytes[i>>3]&(1<<(i&7)));
@@ -31,7 +34,7 @@ function landscape(world) {
   const height=(x,y)=>{
     if(!heights){
       heights=new Int16Array(decode(world.height).buffer);
-      if(heights.length!==rows*cols)throw Error('地表高程尺寸不符');
+      if(heights.length!==rows*cols)throw i18nError('explore.error.terrain');
     }
     const bound=(v,n)=>Math.min(n-1.00001,Math.max(0,v));
     const col=bound((x-world.origin[0])/(world.step*2),cols);
@@ -98,7 +101,7 @@ export function navigation(nav,isOpen=()=>false) {
   }
   function spawn(key,where='lobby',level=1) {
     const r=rooms[key];
-    if(!r)throw Error('没有找到该楼栋');
+    if(!r)throw i18nError('explore.error.noBuilding');
     const d=r.door,[u,v]=d.outward;
     let pose;
     if(where==='outside'){
@@ -114,7 +117,7 @@ export function navigation(nav,isOpen=()=>false) {
       pose=at(key,1,...r.pad);
     }else{
       const floor=level===1?r:floors?.[key+'_'+level];
-      if(!floor)throw Error('没有找到该楼层');
+      if(!floor)throw i18nError('explore.error.noFloor');
       pose=at(key,level,...floor.start);
       if(pose){
         const next=floor.line?.find(([x,y])=>Math.hypot(x-pose.x,y-pose.y)>.62);
@@ -122,7 +125,7 @@ export function navigation(nav,isOpen=()=>false) {
         pose.yaw=level>1?openView(pose,heading):Math.atan2(-v,-u);
       }
     }
-    if(!pose)throw Error('该起点不在可行走范围内');
+    if(!pose)throw i18nError('explore.error.spawn');
     return pose;
   }
   function move(pose,dx,dy){
@@ -182,7 +185,7 @@ export function createWalk(nav,scene) {
     const room=rooms[p.key];
     if(room&&Math.hypot(p.x-room.pad[0],p.y-room.pad[1])<1.16){
       const active=lit.has(p.key);
-      return {kind:'exhibit',key:p.key,label:active?'复位展台':'点亮展台',active};
+      return {kind:'exhibit',key:p.key,labelKey:active?'explore.walk.exhibit.reset':'explore.walk.exhibit.light',active};
     }
     for(const [key,gate] of gates){
       const d=rooms[key].door;
@@ -191,8 +194,8 @@ export function createWalk(nav,scene) {
       if(dist>2.1||Math.abs(a*v-b*u)>d.width*.5-.18)continue;
       const moving=gate.value!==gate.target,active=gate.target===1;
       const occupied=active&&dist<.57;
-      const label=moving?(active?'开门中':'关门中'):occupied?'请通过门区':active?'关闭玻璃门':'打开玻璃门';
-      return {kind:'door',key,label,active,disabled:moving||occupied};
+      const labelKey=moving?(active?'explore.walk.door.opening':'explore.walk.door.closing'):occupied?'explore.walk.door.clear':active?'explore.walk.door.close':'explore.walk.door.open';
+      return {kind:'door',key,labelKey,active,disabled:moving||occupied};
     }
     return null;
   }

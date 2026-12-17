@@ -2,6 +2,8 @@
 import * as T from 'three';
 import {robot} from '../harness/scene.js';
 import {clamp,hues,past} from './timeline.js';
+const tr=(key,vars,fallback)=>window.EdgeI18N.t(key,vars,fallback);
+const put=(el,key,vars)=>window.EdgeI18N.put(el,key,vars);
 const byId=id=>document.getElementById(id);
 const vertexShader=`
 attribute vec3 tint;
@@ -92,7 +94,7 @@ function layer(scene,bytes,t){
     if(last===s.i)return;
     last=s.i;
     const count=s.local-s.start;
-    if(count>512)throw Error('返回点数量不符');
+    if(count>512)throw Error(tr('survey.err.returns'));
     for(let i=0;i<count;i++){
       const p=(n+s.start+i)*9;
       const x=scale*view.getInt16(p,true),z=-scale*view.getInt16(p+2,true),y=scale*view.getInt16(p+4,true);
@@ -133,7 +135,7 @@ const paint=(color,opacity=1)=>({color,transparent:true,opacity,depthTest:false,
 export function display(t,bytes){
   const canvas=byId('view'),big=byId('big'),mini=byId('mini');
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
-  if(!gl)throw Error('当前浏览器没有可用的 WebGL 2');
+  if(!gl)throw Error(tr('survey.err.webgl2'));
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
   const ratio=Math.min(devicePixelRatio,1.6);
   renderer.setPixelRatio(ratio);
@@ -218,7 +220,7 @@ export function display(t,bytes){
   function select(view){
     mode=view;reset();
     for(const id of ['all','follow','above'])byId(id).setAttribute('aria-pressed',String(id===view));
-    byId('alt').textContent=view==='follow'?'累计全局':'局部观测';
+    put(byId('alt'),view==='follow'?'survey.alt.cumulative':'survey.alt.local');
   }
   for(const id of ['all','follow','above'])byId(id).onclick=()=>select(id);
   mini.onclick=()=>select(mode==='follow'?'all':'follow');
@@ -229,10 +231,10 @@ export function display(t,bytes){
     showLabels=!showLabels;e.currentTarget.setAttribute('aria-pressed',String(showLabels));
     byId('legend').hidden=!showLabels;dirty=true;
   };
-  const palettes=['双视配色','模型 RGB','高度色'];
+  const palettes=['survey.palette.dual','survey.palette.rgb','survey.palette.height'];
   byId('color').onclick=e=>{
     palette=(palette+1)%palettes.length;
-    e.currentTarget.textContent=palettes[palette];
+    put(e.currentTarget,palettes[palette]);
     dirty=true;
   };
   const pointers=new Map();
@@ -302,7 +304,7 @@ export function display(t,bytes){
     aim.position.copy(dot.position);aim.quaternion.copy(cam.quaternion);
     dot.scale.setScalar(half*(small?6:9)/h);aim.scale.copy(dot.scale);
     const height=palette===2||(palette===0&&!follow);
-    if(small)byId('alt').textContent=(follow?'局部':'全局')+(height?' · 高度':' · RGB');
+    if(small)put(byId('alt'),'survey.alt.'+(follow?'local':'global')+(height?'Height':'Rgb'));
     terrain.draw(s,center,half,w,h,ratio,height,small,pitch,follow);
     grid.visible=half>20;
     route.material.opacity=half>70?(height?.18:.13):.66;

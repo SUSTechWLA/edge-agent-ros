@@ -11,7 +11,7 @@ async function serve(){
   if(live)return {base:'https://sustechwla.github.io/edge-agent-ros/',close(){}};
   const server=http.createServer((req,res)=>{
     const pathname=new URL(req.url,'http://127.0.0.1').pathname;
-    const m=/^\/edge-agent-ros\/((?:favicon|xiaochi)\.svg|atlas\/(?:[a-z]+\.(?:bin|css|html|js)))$/.exec(pathname);
+    const m=/^\/edge-agent-ros\/((?:favicon|xiaochi)\.svg|i18n\.js|atlas\/(?:[a-z][a-z0-9.]*\.(?:bin|css|html|js)))$/.exec(pathname);
     const file=m&&path.resolve(__dirname,'../docs/site',m[1]);
     if(!file||!fs.existsSync(file)){res.writeHead(404).end();return}
     const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.bin':'application/octet-stream','.svg':'image/svg+xml'};
@@ -23,7 +23,7 @@ async function serve(){
 }
 
 async function verify(browser,base,width){
-  const page=await browser.newPage({viewport:{width,height:width===390?844:928},hasTouch:width<600});
+  const page=await browser.newPage({viewport:{width,height:width===390?844:928},hasTouch:width<600,locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   page.setDefaultTimeout(live?95000:25000);
   const errors=[],requested=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -86,7 +86,7 @@ async function verify(browser,base,width){
   await page.close();
 }
 async function damaged(browser,base){
-  const p=await browser.newPage({viewport:{width:320,height:720}});
+  const p=await browser.newPage({viewport:{width:320,height:720},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   await p.route('**/outdoor.bin',r=>r.fulfill({body:Buffer.from('cut')}));
   await p.goto(base+'atlas/index.html#outdoor');
   await p.waitForSelector('#failure:visible');

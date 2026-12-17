@@ -318,6 +318,7 @@ RULES = [
     (("tests/site_contract.mjs", "tests/site_archive_contract.mjs", "tests/site_explore_contract.mjs",
       "tests/site_explore_route.mjs", "tests/site_harness_contract.mjs", "tests/site_*.cjs",
       "tests/site_missions_contract.mjs", "tests/site_atlas_contract.mjs", "tests/site_survey_contract.mjs",
+      "tests/site_i18n_contract.mjs",
       ".github/workflows/project-pages.yml", "docs/site-src/*", "docs/assets/showcase/*"), (R,)),
     (("tests/repository_contract.py","tests/document_contract.py","scripts/check_*.py",
       "scripts/publish_wiki.py",".github/copilot-instructions.md",".github/CODEOWNERS",
@@ -397,6 +398,7 @@ class TestSelection(unittest.TestCase):
                      "docs/site-src/player/rover.js",
                      "tests/test_sdd122_mission.py",
                      "tests/site_contract.mjs","tests/site_archive_contract.mjs","docs/site-src/inspect.cjs",
+                     "tests/site_i18n_contract.mjs",
                      "docs/site/lab.html","docs/site/lab-data.js","docs/site-src/lab.cjs",
                      "docs/assets/showcase/orbit.webp",".github/workflows/project-pages.yml"):
             self.assertEqual(selection([path])[0], [R])

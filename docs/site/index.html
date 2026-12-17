@@ -15,14 +15,16 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Edge Agent ROS · XLeRobot 固定共架设计，MID-360 与固定 RGB 相机负责定位，云台 RGB-D 辅助抓取">
 <meta name="twitter:card" content="summary_large_image">
-<title>Edge Agent ROS · 确定性优先的具身自主架构</title>
-<meta name="description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。">
+<title data-i18n="home.meta.title">Edge Agent ROS · 确定性优先的具身自主架构</title>
+<meta name="description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。" data-i18n-attr="content:home.meta.description">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="site.css?v=rig-1">
+<script src="i18n.js?v=i18n-1"></script>
+<script defer src="index.i18n.js?v=i18n-1"></script>
 <script defer src="site.js?v=rig-1"></script>
 </head>
 <body>
-<a class="skip" href="#content">跳到正文</a>
+<a class="skip" href="#content" data-i18n="home.skip">跳到正文</a>
 <svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
@@ -30,165 +32,166 @@
 </svg>
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="xiaochi.svg" alt="">Edge Agent <b>ROS</b></a>
-<nav aria-label="主要内容" id="links">
-<a href="survey/raw.html">原始观测</a><a href="explore/index.html">三维地图</a><a href="#mission">任务速览</a><a href="#system">架构</a><a href="#learning">持续学习</a><a href="#research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs">文档 ↗</a>
+<nav aria-label="主要内容" id="links" data-i18n-attr="aria-label:home.nav.label">
+<a href="survey/raw.html" data-i18n="home.nav.raw">原始观测</a><a href="explore/index.html" data-i18n="home.nav.map">三维地图</a><a href="#mission" data-i18n="home.nav.mission">任务速览</a><a href="#system" data-i18n="home.nav.system">架构</a><a href="#learning" data-i18n="home.nav.learning">持续学习</a><a href="#research" data-i18n="home.nav.research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs" data-i18n="home.nav.docs">文档 ↗</a>
 </nav>
+<button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
-<button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links">☰</button>
+<button class="menu" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="links" data-i18n-attr="aria-label:home.nav.open">☰</button>
 </div></header>
 <main id="content">
 <section id="top" class="hero">
 <div class="wrap front">
 <div class="intro">
-<div class="eyebrow"><i></i> Edge Agent ROS &nbsp; / &nbsp; 端侧自主</div>
+<div class="eyebrow"><i></i> <span data-i18n="home.hero.eyebrow">Edge Agent ROS &nbsp; / &nbsp; 端侧自主</span></div>
 <h1>Edge Agent<br><span>Harness</span></h1>
-<h2>给它一句话，让它自己选路。</h2>
-<p>在自采外场重建的仿真中，XLeRobot 从空图出发，依靠局部感知选路。看它用激光雷达和惯导估计位置，返回起点补能，再回到中断点续扫。</p>
+<h2 data-i18n="home.hero.title">给它一句话，让它自己选路。</h2>
+<p data-i18n="home.hero.text">在自采外场重建的仿真中，XLeRobot 从空图出发，依靠局部感知选路。看它用激光雷达和惯导估计位置，返回起点补能，再回到中断点续扫。</p>
 <div class="actions">
-<a class="btn" href="survey/raw.html">看原始观测回放 <svg><use href="#arrow"/></svg></a>
-<a class="btn outline" href="atlas/index.html"><span class="triangle"></span>逐层建图</a>
-<a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg>三维地图</a>
+<a class="btn" href="survey/raw.html"><span data-i18n="home.hero.raw">看原始观测回放</span> <svg><use href="#arrow"/></svg></a>
+<a class="btn outline" href="atlas/index.html"><span class="triangle"></span><span data-i18n="home.hero.floors">逐层建图</span></a>
+<a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg><span data-i18n="home.hero.map">三维地图</span></a>
 </div>
 </div>
-<div class="studio" aria-label="交互模型展示">
+<div class="studio" aria-label="交互模型展示" data-i18n-attr="aria-label:home.hero.model">
 <div class="model" id="model">
-<img src="robot.webp?v=rig-1" alt="XLeRobot 改装设计，MID-360 与独立 RGB 相机固定共架，原有云台 RGB-D 用于抓取" width="1152" height="720" fetchpriority="high">
-<canvas aria-label="XLeRobot 改装设计，MID-360 与前视 RGB 固定共架，下方为云台 RGB-D。拖动旋转，双指缩放，用方向键调整视角。" tabindex="0"></canvas>
-<div class="lidar-tag"><b>MID-360 + RGB</b><span>定位共架</span></div>
+<img src="robot.webp?v=rig-1" alt="XLeRobot 改装设计，MID-360 与独立 RGB 相机固定共架，原有云台 RGB-D 用于抓取" width="1152" height="720" fetchpriority="high" data-i18n-attr="alt:home.hero.modelAlt">
+<canvas aria-label="XLeRobot 改装设计，MID-360 与前视 RGB 固定共架，下方为云台 RGB-D。拖动旋转，双指缩放，用方向键调整视角。" tabindex="0" data-i18n-attr="aria-label:home.hero.canvas"></canvas>
+<div class="lidar-tag"><b>MID-360 + RGB</b><span data-i18n="home.hero.mount">定位共架</span></div>
 </div>
-<div class="model-tag"><svg><use href="#cube"/></svg> <span>MID-360 + RGB 定位 · 云台 RGB-D 抓取</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/architecture/xlerobot-sensor-rig.md">改装设计 ↗</a></div>
-<div class="toolbar" aria-label="模型视图" hidden>
-<button id="orbit" aria-pressed="true">暂停旋转</button>
-<button id="lidar" aria-pressed="false" aria-controls="model">共架特写</button>
-<button id="grasp" aria-pressed="false" aria-controls="model" hidden>云台俯视</button>
-<button id="explode" aria-pressed="false">分解</button>
-<button id="mesh" aria-pressed="false">线框</button>
-<button id="reset">复位</button>
+<div class="model-tag"><svg><use href="#cube"/></svg> <span data-i18n="home.hero.rig">MID-360 + RGB 定位 · 云台 RGB-D 抓取</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/architecture/xlerobot-sensor-rig.md" data-i18n="home.hero.rigLink">改装设计 ↗</a></div>
+<div class="toolbar" aria-label="模型视图" hidden data-i18n-attr="aria-label:home.toolbar.label">
+<button id="orbit" aria-pressed="true" data-i18n="home.toolbar.orbitPause">暂停旋转</button>
+<button id="lidar" aria-pressed="false" aria-controls="model" data-i18n="home.toolbar.lidarShow">共架特写</button>
+<button id="grasp" aria-pressed="false" aria-controls="model" hidden data-i18n="home.toolbar.graspDown">云台俯视</button>
+<button id="explode" aria-pressed="false" data-i18n="home.toolbar.explode">分解</button>
+<button id="mesh" aria-pressed="false" data-i18n="home.toolbar.mesh">线框</button>
+<button id="reset" data-i18n="home.toolbar.reset">复位</button>
 </div>
 </div>
 </div>
-<div class="wrap flow questions" role="group" aria-label="从一个问题进入端侧实验">
-<a href="missions/index.html?at=blocked"><b>01</b>为什么停下，又怎么走？<svg><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=restart"><b>02</b>重启之后，会重复执行吗？<svg><use href="#arrow"/></svg></a>
-<a href="#learning"><b>03</b>复用技能，省了什么？<svg><use href="#arrow"/></svg></a>
+<div class="wrap flow questions" role="group" aria-label="从一个问题进入端侧实验" data-i18n-attr="aria-label:home.questions.label">
+<a href="missions/index.html?at=blocked"><b>01</b><span data-i18n="home.questions.stop">为什么停下，又怎么走？</span><svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=restart"><b>02</b><span data-i18n="home.questions.restart">重启之后，会重复执行吗？</span><svg><use href="#arrow"/></svg></a>
+<a href="#learning"><b>03</b><span data-i18n="home.questions.reuse">复用技能，省了什么？</span><svg><use href="#arrow"/></svg></a>
 </div>
 </section>
 
 <section id="sensor" class="block" aria-labelledby="sensor-title">
 <div class="wrap">
-<div class="eyebrow">FAST-LIVO2 &nbsp; / &nbsp; 在线 ROAM · 原始观测仿真</div>
-<div class="lead"><h2 id="sensor-title">回到原地之后，地图变大了吗？</h2><p>对比三次 5 Wh 加速补能试验。回放沿时间轴标出局部观测、充电电流和重返后新增的近访格。端侧拿不到真值位姿或通行边界。完整园区仍未通过连续建图验收。</p></div>
+<div class="eyebrow" data-i18n="home.sensor.eyebrow">FAST-LIVO2 &nbsp; / &nbsp; 在线 ROAM · 原始观测仿真</div>
+<div class="lead"><h2 id="sensor-title" data-i18n="home.sensor.title">回到原地之后，地图变大了吗？</h2><p data-i18n="home.sensor.text">对比三次 5 Wh 加速补能试验。回放沿时间轴标出局部观测、充电电流和重返后新增的近访格。端侧拿不到真值位姿或通行边界。完整园区仍未通过连续建图验收。</p></div>
 </div>
-<div class="wrap flow questions" role="group" aria-label="对比三次独立续扫试验">
-<a href="survey/raw.html?run=dock-e"><b>01</b>第三轮新增 286 格<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/raw.html?run=dock-f"><b>02</b>为什么返航时反复转向？<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/raw.html?run=dock-i"><b>03</b>重新观测后回到桩位<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<div class="wrap flow questions" role="group" aria-label="对比三次独立续扫试验" data-i18n-attr="aria-label:home.sensor.flowLabel">
+<a href="survey/raw.html?run=dock-e"><b>01</b><span data-i18n="home.sensor.q1">第三轮新增 286 格</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/raw.html?run=dock-f"><b>02</b><span data-i18n="home.sensor.q2">为什么返航时反复转向？</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/raw.html?run=dock-i"><b>03</b><span data-i18n="home.sensor.q3">重新观测后回到桩位</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 </section>
 
 <section id="mission" class="block">
-<div class="wrap flow" role="group" aria-label="全园探索与回桩续扫">
-<a href="survey/index.html?at=start"><b>01</b>空图出发<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=indoor"><b>02</b>首次进楼<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=dock"><b>03</b>回桩补能<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=charge"><b>04</b>核验充电<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=resume"><b>05</b>原地续扫<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a href="survey/index.html?at=finish"><b>06</b>完成返航<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<div class="wrap flow" role="group" aria-label="全园探索与回桩续扫" data-i18n-attr="aria-label:home.mission.flowLabel">
+<a href="survey/index.html?at=start"><b>01</b><span data-i18n="home.mission.step1">空图出发</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=indoor"><b>02</b><span data-i18n="home.mission.step2">首次进楼</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=dock"><b>03</b><span data-i18n="home.mission.step3">回桩补能</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=charge"><b>04</b><span data-i18n="home.mission.step4">核验充电</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=resume"><b>05</b><span data-i18n="home.mission.step5">原地续扫</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="survey/index.html?at=finish"><b>06</b><span data-i18n="home.mission.step6">完成返航</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 <div class="wrap">
-<div class="eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图简化仿真</div>
-<div class="lead"><h2>简化条件下，能走多远？</h2><p>此处回放使用模拟器提供的相对位移和局部通行边界。沿时间轴查看首层通道、补能和返航，结果单独统计。</p></div>
+<div class="eyebrow" data-i18n="home.mission.eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图简化仿真</div>
+<div class="lead"><h2 data-i18n="home.mission.title">简化条件下，能走多远？</h2><p data-i18n="home.mission.text">此处回放使用模拟器提供的相对位移和局部通行边界。沿时间轴查看首层通道、补能和返航，结果单独统计。</p></div>
 <div class="dispatch">
-<a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放">
-<video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按仿真时间等距采样的全园点云与局部观测速览"></video>
-<span class="watch"><span class="triangle"></span> 打开交互回放</span></a>
+<a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放" data-i18n-attr="aria-label:home.mission.openLabel">
+<video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按仿真时间等距采样的全园点云与局部观测速览" data-i18n-attr="aria-label:home.mission.videoLabel"></video>
+<span class="watch"><span class="triangle"></span> <span data-i18n="home.mission.open">打开交互回放</span></span></a>
 <div class="readout">
-<div class="views" role="group" aria-label="控制实验速览"><button id="clip" aria-pressed="false">播放速览</button><span>按时间跳帧 · 20 秒</span></div>
-<h3>一条指令，37 次充电续扫</h3><p>这组简化仿真提供相对位移和局部边界，ROAM 在事后复核。切换至 <a href="survey/raw.html">FAST-LIVO2 与在线 ROAM 回放 ↗</a>，可查看原始观测下的续扫与阻断。</p>
-<div class="measures"><div><b>207.65 km</b>仿真路径</div><div><b>33 / 34</b>进入首层</div><div><b>0</b>云端调用</div></div>
-<a class="more" href="survey/index.html#results">查看定位误差与覆盖范围 <svg><use href="#arrow"/></svg></a>
+<div class="views" role="group" aria-label="控制实验速览" data-i18n-attr="aria-label:home.mission.viewsLabel"><button id="clip" aria-pressed="false" data-i18n="home.preview.play">播放速览</button><span data-i18n="home.mission.jump">按时间跳帧 · 20 秒</span></div>
+<h3 data-i18n="home.mission.readoutTitle">一条指令，37 次充电续扫</h3><p data-i18n-html="home.mission.readoutHtml">这组简化仿真提供相对位移和局部边界，ROAM 在事后复核。切换至 <a href="survey/raw.html">FAST-LIVO2 与在线 ROAM 回放 ↗</a>，可查看原始观测下的续扫与阻断。</p>
+<div class="measures"><div><b>207.65 km</b><span data-i18n="home.mission.path">仿真路径</span></div><div><b>33 / 34</b><span data-i18n="home.mission.floor">进入首层</span></div><div><b>0</b><span data-i18n="home.mission.cloud">云端调用</span></div></div>
+<a class="more" href="survey/index.html#results"><span data-i18n="home.mission.results">查看定位误差与覆盖范围</span> <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>
 
 <section id="atlas" class="block"><div class="wrap atlas">
-<a href="explore/index.html" aria-label="打开室内外三维地图"><img src="explore/poster.webp" loading="lazy" alt="体育场、街道及周边楼栋的全景三维模型"></a>
+<a href="explore/index.html" aria-label="打开室内外三维地图" data-i18n-attr="aria-label:home.atlas.mapLabel"><img src="explore/poster.webp" loading="lazy" alt="体育场、街道及周边楼栋的全景三维模型" data-i18n-attr="alt:home.atlas.imageAlt"></a>
 <div class="readout"><div class="eyebrow">3D &nbsp;/&nbsp; Field Atlas</div>
-<h2>从全景走进每栋楼</h2>
-<p>沿着外场道路进入东楼资料室，或者切开一栋楼，挑选任一层，试算机器人从入口到目标位置的通行路线。</p>
-<div class="measures"><div><b>34</b>栋建筑</div><div><b>112</b>个楼层</div><div><b>5 cm</b>室内栅格</div></div>
-<div class="actions"><a class="btn" href="explore/index.html">打开三维地图 <svg><use href="#arrow"/></svg></a><a href="explore/index.html#E1-1-exhibit">参观资料室 →</a></div>
-<small>外场由自采 LAS 重建，室内与交互设施为仿真补建。</small></div></div></section>
+<h2 data-i18n="home.atlas.title">从全景走进每栋楼</h2>
+<p data-i18n="home.atlas.text">沿着外场道路进入东楼资料室，或者切开一栋楼，挑选任一层，试算机器人从入口到目标位置的通行路线。</p>
+<div class="measures"><div><b>34</b><span data-i18n="home.atlas.buildings">栋建筑</span></div><div><b>112</b><span data-i18n="home.atlas.floors">个楼层</span></div><div><b>5 cm</b><span data-i18n="home.atlas.grid">室内栅格</span></div></div>
+<div class="actions"><a class="btn" href="explore/index.html"><span data-i18n="home.atlas.open">打开三维地图</span> <svg><use href="#arrow"/></svg></a><a href="explore/index.html#E1-1-exhibit" data-i18n="home.atlas.visit">参观资料室 →</a></div>
+<small data-i18n="home.atlas.note">外场由自采 LAS 重建，室内与交互设施为仿真补建。</small></div></div></section>
 <section id="system" class="block"><div class="wrap">
 <div class="eyebrow">02 &nbsp;/&nbsp; System architecture</div>
-<div class="lead"><h2>任务怎样执行，能力怎样进化？</h2><p>端侧 Harness 优先复用已验证的技能。成功经验可以固化，能力缺口可以交给 Coding Agent。两条路径都要经过独立验收与授权，才能影响下一次任务。</p></div>
-<div class="arch-tabs" role="group" aria-label="高亮架构路径">
-<button data-path="all" aria-pressed="true">全景</button>
-<button data-path="run" aria-pressed="false">任务执行</button>
-<button data-path="learn" aria-pressed="false">经验固化</button>
-<button data-path="code" aria-pressed="false">能力补齐</button>
-<button data-path="reject" aria-pressed="false">验收与回退</button>
+<div class="lead"><h2 data-i18n="home.system.title">任务怎样执行，能力怎样进化？</h2><p data-i18n="home.system.text">端侧 Harness 优先复用已验证的技能。成功经验可以固化，能力缺口可以交给 Coding Agent。两条路径都要经过独立验收与授权，才能影响下一次任务。</p></div>
+<div class="arch-tabs" role="group" aria-label="高亮架构路径" data-i18n-attr="aria-label:home.system.tabsLabel">
+<button data-path="all" aria-pressed="true" data-i18n="home.system.tabAll">全景</button>
+<button data-path="run" aria-pressed="false" data-i18n="home.system.tabRun">任务执行</button>
+<button data-path="learn" aria-pressed="false" data-i18n="home.system.tabLearn">经验固化</button>
+<button data-path="code" aria-pressed="false" data-i18n="home.system.tabCode">能力补齐</button>
+<button data-path="reject" aria-pressed="false" data-i18n="home.system.tabReject">验收与回退</button>
 </div>
 <div class="architecture">
 <div class="arch-figure">
-<div class="arch-map" id="arch-map" role="group" aria-label="执行与持续进化架构图，选择节点查看职责和实例">
+<div class="arch-map" id="arch-map" role="group" aria-label="执行与持续进化架构图，选择节点查看职责和实例" data-i18n-attr="aria-label:home.system.mapLabel">
 <svg class="arch-wires" aria-hidden="true"></svg>
-<button data-node="intent" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8h8M8 12h5"/></svg><strong>理解目标</strong><small>意图与约束</small></button>
-<button data-node="harness" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg><strong>端侧 Harness</strong><small>技能优先 · 按需规划</small></button>
-<button data-node="control" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6"/></svg><strong>授权与执行</strong><small>Core → ROS</small></button>
-<button data-node="proof" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><strong>核验结果</strong><small>回执与独立观测</small></button>
-<button data-node="traces" class="arch-learn" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/></svg><strong>成功轨迹</strong><small>归档 · 去重</small></button>
-<button data-node="skill" class="arch-learn" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 14v6M4 17h6"/></svg><strong>技能固化</strong><small>参数化工作流</small></button>
-<button data-node="gap" class="arch-code" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6v8H4zM14 5h6v14h-6zM2 12h2M20 12h2"/></svg><strong>能力缺口</strong><small>受阻事件与证据</small></button>
-<button data-node="coding" class="arch-code" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg><strong>Coding Agent</strong><small>开发机 · 受限提案</small></button>
-<button data-node="candidate" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5"/></svg><strong>候选版本</strong><small>技能或软件插件</small></button>
-<button data-node="gate" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 12l3 3 6-6"/></svg><strong>独立验收</strong><small>新旧对照 · 防退化</small></button>
-<button data-node="publish" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg><strong>授权发布</strong><small>审批 · 换版 · 撤回</small></button>
-<button data-node="registry" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 18h7M17.5 15v6"/></svg><strong>能力目录</strong><small>发现 · 绑定 · 复核</small></button>
+<button data-node="intent" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8h8M8 12h5"/></svg><strong data-i18n="home.node.intent.name">理解目标</strong><small data-i18n="home.node.intent.role">意图与约束</small></button>
+<button data-node="harness" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg><strong data-i18n="home.node.harness.name">端侧 Harness</strong><small data-i18n="home.node.harness.role">技能优先 · 按需规划</small></button>
+<button data-node="control" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6"/></svg><strong data-i18n="home.node.control.name">授权与执行</strong><small>Core → ROS</small></button>
+<button data-node="proof" class="arch-run" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><strong data-i18n="home.node.proof.name">核验结果</strong><small data-i18n="home.node.proof.role">回执与独立观测</small></button>
+<button data-node="traces" class="arch-learn" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/></svg><strong data-i18n="home.node.traces.name">成功轨迹</strong><small data-i18n="home.node.traces.role">归档 · 去重</small></button>
+<button data-node="skill" class="arch-learn" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 14v6M4 17h6"/></svg><strong data-i18n="home.node.skill.name">技能固化</strong><small data-i18n="home.node.skill.role">参数化工作流</small></button>
+<button data-node="gap" class="arch-code" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6v8H4zM14 5h6v14h-6zM2 12h2M20 12h2"/></svg><strong data-i18n="home.node.gap.name">能力缺口</strong><small data-i18n="home.node.gap.role">受阻事件与证据</small></button>
+<button data-node="coding" class="arch-code" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg><strong>Coding Agent</strong><small data-i18n="home.node.coding.role">开发机 · 受限提案</small></button>
+<button data-node="candidate" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5"/></svg><strong data-i18n="home.node.candidate.name">候选版本</strong><small data-i18n="home.node.candidate.role">技能或软件插件</small></button>
+<button data-node="gate" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 12l3 3 6-6"/></svg><strong data-i18n="home.node.gate.name">独立验收</strong><small data-i18n="home.node.gate.role">新旧对照 · 防退化</small></button>
+<button data-node="publish" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg><strong data-i18n="home.node.publish.name">授权发布</strong><small data-i18n="home.node.publish.role">审批 · 换版 · 撤回</small></button>
+<button data-node="registry" class="arch-version" aria-pressed="false" aria-controls="arch-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 18h7M17.5 15v6"/></svg><strong data-i18n="home.node.registry.name">能力目录</strong><small data-i18n="home.node.registry.role">发现 · 绑定 · 复核</small></button>
 </div>
-<div class="arch-key"><span class="arch-run">端侧执行</span><span class="arch-learn">经验复用</span><span class="arch-code">插件开发</span><span class="arch-version">验证发布</span></div>
+<div class="arch-key"><span class="arch-run" data-i18n="home.key.run">端侧执行</span><span class="arch-learn" data-i18n="home.key.learn">经验复用</span><span class="arch-code" data-i18n="home.key.code">插件开发</span><span class="arch-version" data-i18n="home.key.version">验证发布</span></div>
 </div>
 <div class="arch-detail" id="arch-detail" aria-live="polite" aria-atomic="true">
-<div class="mono" id="level">HARNESS / OVERVIEW</div>
-<h3 id="function">执行与进化如何衔接</h3>
-<p id="explain">任务中，Harness 选择工具、核对授权与结果。任务留下的成功轨迹和受阻记录分别进入两条进化路径。通过验证的新版本重新进入能力目录。</p>
-<div class="arch-case"><strong id="case-title">六站探路 · 仿真</strong><p id="case-text">第 1 站规划如何读取位置和净空。重启后，其余 5 站沿用方法，每站重新采样。</p></div>
-<p id="limit">选择一条路径或任意节点，查看证据与权限边界。</p>
-<a class="more" id="arch-source" href="harness.html#learning">查看六站对照 →</a>
+<div class="mono" id="level" data-i18n="home.detail.all.level">HARNESS / OVERVIEW</div>
+<h3 id="function" data-i18n="home.detail.all.function">执行与进化如何衔接</h3>
+<p id="explain" data-i18n="home.detail.all.explain">任务中，Harness 选择工具、核对授权与结果。任务留下的成功轨迹和受阻记录分别进入两条进化路径。通过验证的新版本重新进入能力目录。</p>
+<div class="arch-case"><strong id="case-title" data-i18n="home.detail.all.caseTitle">六站探路 · 仿真</strong><p id="case-text" data-i18n="home.detail.all.caseText">第 1 站规划如何读取位置和净空。重启后，其余 5 站沿用方法，每站重新采样。</p></div>
+<p id="limit" data-i18n="home.detail.all.limit">选择一条路径或任意节点，查看证据与权限边界。</p>
+<a class="more" id="arch-source" href="harness.html#learning" data-i18n="home.src.learn">查看六站对照 →</a>
 </div></div>
 </div></section>
 
 <section id="learning" class="block"><div class="wrap end">
 <div><div class="eyebrow">03 &nbsp;/&nbsp; Continual learning</div>
-<h2>换一个任务，哪些经验能复用？</h2>
-<p>从 G8 到 G4，XLeRobot 边走边建图。返程两次尝试复用路线，一次因新观测受阻，改走重算路径，另一次按复用路线到站。同图重放 15 组规划请求，6 组复用，9 组回退。</p></div>
+<h2 data-i18n="home.learning.title">换一个任务，哪些经验能复用？</h2>
+<p data-i18n="home.learning.text">从 G8 到 G4，XLeRobot 边走边建图。返程两次尝试复用路线，一次因新观测受阻，改走重算路径，另一次按复用路线到站。同图重放 15 组规划请求，6 组复用，9 组回退。</p></div>
 <div class="directory">
-<a href="missions/index.html?at=blocked">查看受阻时的二维地图与模型建议 ↗</a>
-<a href="missions/index.html?at=restart">跳到重启续办 ↗</a>
-<a href="missions/index.html#endurance">观看七次往返的完整录像 ↗</a>
-<a href="harness.html">另做一次局部观测对照实验 ↗</a>
+<a href="missions/index.html?at=blocked" data-i18n="home.learning.blocked">查看受阻时的二维地图与模型建议 ↗</a>
+<a href="missions/index.html?at=restart" data-i18n="home.learning.restart">跳到重启续办 ↗</a>
+<a href="missions/index.html#endurance" data-i18n="home.learning.endurance">观看七次往返的完整录像 ↗</a>
+<a href="harness.html" data-i18n="home.learning.harness">另做一次局部观测对照实验 ↗</a>
 </div></div></section>
 
-<details class="wrap history"><summary>同一外场的对照实验</summary>
-<p><a href="harness.html#route">局部观测对照</a> · <a href="harness.html#restart">重启对照</a> · <a href="harness.html#learning">技能复用对照</a></p>
+<details class="wrap history"><summary data-i18n="home.history.summary">同一外场的对照实验</summary>
+<p><a href="harness.html#route" data-i18n="home.history.route">局部观测对照</a> · <a href="harness.html#restart" data-i18n="home.history.restart">重启对照</a> · <a href="harness.html#learning" data-i18n="home.history.learning">技能复用对照</a></p>
 </details>
 <section id="research" class="block"><div class="wrap end">
 <div><div class="eyebrow">04 &nbsp;/&nbsp; Research</div>
-<h2>确定性优先的具身自主架构</h2><h3>权限分离、技能固化与持续进化</h3>
+<h2 data-i18n="home.research.title">确定性优先的具身自主架构</h2><h3 data-i18n="home.research.subtitle">权限分离、技能固化与持续进化</h3>
 <p>Deterministic-First Embodied Autonomy: Authority Separation, Skill Consolidation, and Continual Improvement</p>
-<div class="actions"><a class="btn" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper">阅读研究手稿 <svg><use href="#external"/></svg></a>
-<a class="btn outline" href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Paper.zip">下载论文与插图 ↓</a></div>
+<div class="actions"><a class="btn" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper"><span data-i18n="home.research.paper">阅读研究手稿</span> <svg><use href="#external"/></svg></a>
+<a class="btn outline" href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Paper.zip" data-i18n="home.research.download">下载论文与插图 ↓</a></div>
 </div>
 <div class="directory">
-<a href="harness.html#learning">六站探路 · 观测技能的开关对照 <svg><use href="#arrow"/></svg></a>
-<a href="lab.html#door">电动门按压与接触测力 <svg><use href="#arrow"/></svg></a>
-<a href="missions/index.html#endurance">本地模型读图 · 七次往返全程 <svg><use href="#arrow"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments">实验数据与边界 <svg><use href="#external"/></svg></a>
-<a href="missions/index.html">独立试验 · 跨楼导航与重启续办 <svg><use href="#arrow"/></svg></a>
-<a href="atlas/index.html">独立探索 · 112 层与室外 <svg><use href="#external"/></svg></a>
-<a href="missions/index.html?at=blocked">通道被挡后，机器人如何改道？ <svg><use href="#arrow"/></svg></a>
-<a href="lab.html#bench">独立接触实验 · 桌面推箱 <svg><use href="#arrow"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/handbook.md#快速运行">从源码启动仿真 <svg><use href="#external"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki">完整 Wiki <svg><use href="#external"/></svg></a>
+<a href="harness.html#learning"><span data-i18n="home.research.learn">六站探路 · 观测技能的开关对照</span> <svg><use href="#arrow"/></svg></a>
+<a href="lab.html#door"><span data-i18n="home.research.door">电动门按压与接触测力</span> <svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html#endurance"><span data-i18n="home.research.endurance">本地模型读图 · 七次往返全程</span> <svg><use href="#arrow"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments"><span data-i18n="home.research.data">实验数据与边界</span> <svg><use href="#external"/></svg></a>
+<a href="missions/index.html"><span data-i18n="home.research.trial">独立试验 · 跨楼导航与重启续办</span> <svg><use href="#arrow"/></svg></a>
+<a href="atlas/index.html"><span data-i18n="home.research.atlas">独立探索 · 112 层与室外</span> <svg><use href="#external"/></svg></a>
+<a href="missions/index.html?at=blocked"><span data-i18n="home.research.reroute">通道被挡后，机器人如何改道？</span> <svg><use href="#arrow"/></svg></a>
+<a href="lab.html#bench"><span data-i18n="home.research.bench">独立接触实验 · 桌面推箱</span> <svg><use href="#arrow"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/handbook.md#快速运行"><span data-i18n="home.research.source">从源码启动仿真</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki"><span data-i18n="home.research.wiki">完整 Wiki</span> <svg><use href="#external"/></svg></a>
 </div></div></section>
 </main>
-<footer><div class="wrap"><span>EDGE AGENT ROS &nbsp; / &nbsp; RESEARCH</span><span>XLeRobot · 交互模型与仿真任务重放</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md">软件许可 ↗</a><a href="#top">返回顶部 ↑</a></div></footer>
+<footer><div class="wrap"><span>EDGE AGENT ROS &nbsp; / &nbsp; RESEARCH</span><span data-i18n="home.footer.model">XLeRobot · 交互模型与仿真任务重放</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md" data-i18n="home.footer.license">软件许可 ↗</a><a href="#top" data-i18n="home.footer.top">返回顶部 ↑</a></div></footer>
 </body></html>

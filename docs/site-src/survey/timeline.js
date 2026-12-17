@@ -1,9 +1,9 @@
 // SDD-143. A strictly increasing sensor clock also represents time stopped at the dock.
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const STRIDE=64;
-export const labels=['未分类','开阔','通道','狭窄','交叉口','充电桩'];
+export const labels=['survey.semantic.none','survey.semantic.open','survey.semantic.corridor','survey.semantic.narrow','survey.semantic.crossing','survey.semantic.dock'];
 export const hues=[0x9bb5c2,0x5df6d2,0x65c1ff,0xfd947b,0xdfadff,0xffcb65];
-export const phases=['开始扫描','探索前沿','补扫空白','返回起点','低电回桩','停靠充电','恢复探索'];
+export const phases=['survey.phase.start','survey.phase.explore','survey.phase.near','survey.phase.return','survey.phase.dock','survey.phase.charge','survey.phase.resume'];
 export function past(array,value){
   let a=0,b=array.length;
   while(a+1<b){
@@ -52,7 +52,7 @@ export function timeline(meta,raw){
     if(i&&mode===5&&phase(i-1)!==5)cycles.push({start:i});
     if(mode===6&&cycles.length)cycles[cycles.length-1].resume??=i;
   }
-  if(tiles.size!==meta.tiles||updates.length!==meta.revision)throw Error('语义地图与修订记录不一致');
+  if(tiles.size!==meta.tiles||updates.length!==meta.revision)throw Error(window.EdgeI18N.t('survey.err.semantic'));
   const global=i=>i<0?0:data.getUint32(STRIDE*i+52,true);
   const local=i=>i<0?0:data.getUint32(STRIDE*i+56,true);
   const free=i=>data.getUint32(i*STRIDE+32,true);
@@ -64,7 +64,7 @@ export function timeline(meta,raw){
     const coord=n=>line[3*i+n]*(1-u)+line[3*k+n]*u;
     const p=STRIDE*i,mode=phase(i);
     return {i,j:i,elapsed,m:d[i]+u*(d[k]-d[i]),room:data.getUint8(p+30),phase:mode,
-      action:i===count-1?'完成返航':phases[mode],free:free(i),near:data.getUint32(p+36,true),
+      action:i===count-1?'survey.action.finish':phases[mode],free:free(i),near:data.getUint32(p+36,true),
       soc:soc[i],semantic:semantic[i],rev:data.getUint32(p+40,true),err:data.getFloat32(p+48,true),
       charges:recharges.length&&i>=recharges[0]?past(recharges,i)+1:0,
       x:coord(0),z:coord(2),y:coord(1),yaw:data.getInt16(p+28,true)*.0001,

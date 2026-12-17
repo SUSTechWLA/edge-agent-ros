@@ -1,8 +1,21 @@
 // Each clip owns its decoded-frame clock. No robot connection, timers or global map.
 'use strict';
 (() => {
+  const I18N = window.EdgeI18N;
   const $ = id => document.getElementById(id);
   const text = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+  const plain = (id, value) => {
+    const el = $(id);
+    el.removeAttribute('data-i18n'); el.removeAttribute('data-i18n-vars');
+    if (el.textContent !== value) el.textContent = value;
+  };
+  const put = (id, key, vars) => I18N.put($(id), key, vars);
+  const putValue = (el, value) => {
+    if (typeof value === 'string') {
+      el.removeAttribute('data-i18n'); el.removeAttribute('data-i18n-vars');
+      if (el.textContent !== value) el.textContent = value;
+    } else I18N.put(el, value.key, value.vars);
+  };
   const data = window.FIELD_LAB;
   if (!data) {
     $('failure').hidden = false;
@@ -10,27 +23,25 @@
     return;
   }
   const main = {
-    door: ['按下触板，何时能通行？', '定点实验 01', 'MuJoCo · E1 门内',
-      '固定车位 · 双扇分别打开至少 1.54 m',
-      '完整场景中的独立 7 秒实验。右爪与触板接触，压力至少 1 N、行程至少 8 mm，持续 40 ms 才算按下。确认撤臂后才驱动电动门。固定车位，未测试手拉门。'],
-    bench: ['把工件推入目标框', '定点实验 02', 'MuJoCo · E1 工作台',
-      '240 g 自由刚体 · 目标前移 90 mm',
-      '完整场景中的独立 5 秒实验。箱子由接触推动，目标框没有碰撞。控制器已知物品起始位置。该实验验证推送和撤臂后的稳定性，未验证抓起或自主装卸。']
+    door: {kind: 'lab.kind.door', title: 'lab.title.door', camera: 'lab.camera.door',
+      finding: 'lab.finding.door', limits: 'lab.limits.door'},
+    bench: {kind: 'lab.kind.bench', title: 'lab.title.bench', camera: 'lab.camera.bench',
+      finding: 'lab.finding.bench', limits: 'lab.limits.bench'}
   };
   function chapters(key, record) {
     const e = record.events;
     const rows = key === 'door' ? [
-      [0, '右臂接近触板', '右爪前伸。仅仅靠近触板，门扇仍保持关闭。'],
-      [e.touch_s, '接触触板', '从机械臂与触板的接触点读取法向力，同时检查触板行程。'],
-      [e.pressed_s, '按压有效', '压力和行程连续满足判据。机械臂先松开触板并退回，门扇暂时不动。'],
-      [e.retracted_s, '确认撤臂', '触板已释放，机械臂已收回。门电机启动，分别读取两扇门的位移。'],
-      [e.opened_s, '净开口达标', '两扇门分别通过 1.54 m 判据。本次只测开门，底盘保持静止。']
+      [0, 'lab.door.ch0.name', 'lab.door.ch0.story'],
+      [e.touch_s, 'lab.door.ch1.name', 'lab.door.ch1.story'],
+      [e.pressed_s, 'lab.door.ch2.name', 'lab.door.ch2.story'],
+      [e.retracted_s, 'lab.door.ch3.name', 'lab.door.ch3.story'],
+      [e.opened_s, 'lab.door.ch4.name', 'lab.door.ch4.story']
     ] : [
-      [0, '对准工件', '固定底盘，沿工作台轴线伸出右爪，预留接触前的减速距离。'],
-      [e.touch_s, '指尖推动箱体', '接触力来自指尖与箱体的碰撞。绿色框标出期望落点，可以拖动曲线查看前移量。'],
-      [2.9, '撤臂，观察滑移', '右爪开始返回，检查箱体是否仍有台面支撑，位置和朝向是否超出容差。'],
-      [e.stable_s, '工件稳定', '连续 250 个物理步满足位置、姿态、速度与支撑条件，且指尖不再接触工件。'],
-      [4.7, '回到收臂位', '结束时沿推送方向移动 90.43 mm。两处服务门全程保持关闭。']
+      [0, 'lab.bench.ch0.name', 'lab.bench.ch0.story'],
+      [e.touch_s, 'lab.bench.ch1.name', 'lab.bench.ch1.story'],
+      [2.9, 'lab.bench.ch2.name', 'lab.bench.ch2.story'],
+      [e.stable_s, 'lab.bench.ch3.name', 'lab.bench.ch3.story'],
+      [4.7, 'lab.bench.ch4.name', 'lab.bench.ch4.story']
     ];
     return rows.map(([t,name,story])=>[Math.ceil(t*record.fps),name,story]);
   }
@@ -38,30 +49,32 @@
   // The physical event can precede its first visible 20 Hz sample.
   const reviews = {
     door:{
-      outcome:'开度达标', answer:'按压有效后仍需撤臂并等候双扇打开。6.418 s 达标，底盘固定，未驶过门口。',
-      label:'核对开门顺序', range:[29,132],
+      outcome:'lab.outcome.door', answer:'lab.answer.door', label:'lab.checkTitle.door', range:[29,132],
       points:[
-        ['door-touch',data.door.events.touch_s,'右爪接触',r=>val(r[1],2)+' N','接触瞬间还不能判定按压有效。需同时满足 1 N 和 8 mm 两项下限，持续 40 ms。'],
-        ['door-press',data.door.events.pressed_s,'按压有效',r=>val(r[2],2)+' mm','系统已记录按压有效，双扇仍保持关闭。下一步必须释放触板并撤回右臂。'],
-        ['door-retract',data.door.events.retracted_s,'撤臂确认',r=>'开口 '+val(opening(r),2)+' m','撤臂已确认。电机开始开门，左右门扇的位移都要达到 1.54 m。'],
-        ['door-open',data.door.events.opened_s,'双扇到位',r=>'开口 '+val(opening(r),2)+' m','左右门扇位移均已达到 1.54 m，满足开口要求。本次未测试底盘通过。']
+        ['door-touch',data.door.events.touch_s,'lab.door.point.touch',r=>val(r[1],2)+' N','lab.door.point.touch.story'],
+        ['door-press',data.door.events.pressed_s,'lab.door.point.press',r=>val(r[2],2)+' mm','lab.door.point.press.story'],
+        ['door-retract',data.door.events.retracted_s,'lab.door.point.retract',r=>({key:'lab.value.opening',vars:{value:val(opening(r),2)}}),'lab.door.point.retract.story'],
+        ['door-open',data.door.events.opened_s,'lab.door.point.open',r=>({key:'lab.value.opening',vars:{value:val(opening(r),2)}}),'lab.door.point.open.story']
       ],
-      compare:([,a,,b])=>['按压有效后又等了 '+val(b.time-a.time,3)+' s',
-        '按压时开口为 '+val(opening(a.row),2)+' m。达标后的首帧，左右门扇各移动 '+val(b.row[3],3)+' m、'+val(b.row[4],3)+' m。保守开口取较小位移的两倍。'],
-      signals:[['接触力','N',r=>r[1],3],['行程','mm',r=>r[2],2],['开口','m',opening,3]]
+      compare:([,a,,b])=>[
+        {key:'lab.door.compare.difference',vars:{delay:val(b.time-a.time,3)}},
+        {key:'lab.door.compare.interpretation',vars:{opening:val(opening(a.row),2),left:val(b.row[3],3),right:val(b.row[4],3)}}
+      ],
+      signals:[['lab.signal.force','N',r=>r[1],3],['lab.signal.travel','mm',r=>r[2],2],['lab.signal.opening','m',opening,3]]
     },
     bench:{
-      outcome:'落点稳定', answer:'目标前移 90 mm，实测前移 90.43 mm、横移 0.17 mm。3.428 s 完成稳定性检查。',
-      label:'核对推箱结果', range:[21,76],
+      outcome:'lab.outcome.bench', answer:'lab.answer.bench', label:'lab.checkTitle.bench', range:[21,76],
       points:[
-        ['bench-touch',data.bench.events.touch_s,'指尖接触',r=>val(r[1],3)+' N','右爪接触 240 g 的箱子。绿色框只标记目标，不会挡住箱子。'],
-        ['bench-withdraw',2.9,'开始撤臂',r=>val(r[5],2)+' mm','箱子已到达目标附近。此刻仍需观察指尖是否离开，以及撤臂后会不会滑移。'],
-        ['bench-stable',data.bench.events.stable_s,'稳定达标',r=>val(r[5],2)+' mm','连续 250 个物理步满足位置、姿态、速度和支撑条件，指尖已离开工件。'],
-        ['bench-end',data.bench.samples.at(-1)[0],'末帧复查',r=>val(r[5],2)+' mm','本段结束时，箱子仍在台面上。该实验只验证推送，未验证抓起或自主装卸。']
+        ['bench-touch',data.bench.events.touch_s,'lab.bench.point.touch',r=>val(r[1],3)+' N','lab.bench.point.touch.story'],
+        ['bench-withdraw',2.9,'lab.bench.point.withdraw',r=>val(r[5],2)+' mm','lab.bench.point.withdraw.story'],
+        ['bench-stable',data.bench.events.stable_s,'lab.bench.point.stable',r=>val(r[5],2)+' mm','lab.bench.point.stable.story'],
+        ['bench-end',data.bench.samples.at(-1)[0],'lab.bench.point.end',r=>val(r[5],2)+' mm','lab.bench.point.end.story']
       ],
-      compare:([,a,,b])=>['比目标多前移 '+val(b.row[5]-90,2)+' mm',
-        '撤臂起点到末帧，前移量变化 '+val(Math.abs(b.row[5]-a.row[5]),6)+' mm。稳定判据来自物理步记录，无法仅从 20 fps 的画面推断。'],
-      signals:[['前移','mm',r=>r[5],2],['横移','mm',r=>r[6],3],['接触力','N',r=>r[1],3]]
+      compare:([,a,,b])=>[
+        {key:'lab.bench.compare.difference',vars:{extra:val(b.row[5]-90,2)}},
+        {key:'lab.bench.compare.interpretation',vars:{delta:val(Math.abs(b.row[5]-a.row[5]),6)}}
+      ],
+      signals:[['lab.signal.forward','mm',r=>r[5],2],['lab.signal.side','mm',r=>r[6],3],['lab.signal.force','N',r=>r[1],3]]
     }
   };
   function opening(r) {return 2*Math.max(0,Math.min(r[3],r[4]))}
@@ -116,9 +129,10 @@
     const p=s.points.findLast(point=>point.frame<=i);
     s.frame=i;
     document.body.dataset.frame=i;
-    text('step',String(n+1).padStart(2,'0')+' / '+String(marks.length).padStart(2,'0')+'　'+main[key][1]);
+    put('step','lab.step.'+key,{n:String(n+1).padStart(2,'0'),total:String(marks.length).padStart(2,'0')});
     const highlight=p && p.frame>=marks[n][0];
-    text('phase',marks[n][1]);text('story',highlight?p.story:marks[n][2]);
+    put('phase',marks[n][1]);
+    put('story',highlight?p.story:marks[n][2]);
     Array.from($('events').children).forEach((btn,j)=>{
       if(j===n)btn.setAttribute('aria-current','step');else btn.removeAttribute('aria-current');
     });
@@ -128,22 +142,22 @@
     const t=r[0].toFixed(2)+' s';
     text('clock',t);
     text('timer',(i/fps).toFixed(2)+' / '+(rows.length/fps).toFixed(2)+' s');
-    text('alignment',p?.frame===i ? '事件 '+moment(p.time)+' → 画面 '+t+'（帧 '+i+'）' :
-      '点选事件，跳到该时刻或其后首帧。当前帧 '+i+'。');
-    $('seek').value=i;$('seek').setAttribute('aria-valuetext',t+' '+marks[n][1]);
+    if(p?.frame===i) put('alignment','lab.alignment.event',{eventTime:moment(p.time),clock:t,frame:String(i)});
+    else put('alignment','lab.alignment.idle',{frame:String(i)});
+    $('seek').value=i;$('seek').setAttribute('aria-valuetext',t+' '+I18N.t(marks[n][1]));
     const metrics=key==='door'?
-      [['触板行程',val(r[2],1)+' mm'],['接触力',val(r[1],2)+' N'],['保守开口',val(opening(r),2)+' m']]:
-      [['前移',val(r[5],2)+' mm'],['横移',val(r[6],2)+' mm'],['接触力',val(r[1],3)+' N']];
-    metrics.forEach(([k,v],j)=>{text('name'+j,k);text('value'+j,v)});
+      [['lab.metric.plate',val(r[2],1)+' mm'],['lab.metric.force',val(r[1],2)+' N'],['lab.metric.opening',val(opening(r),2)+' m']]:
+      [['lab.metric.forward',val(r[5],2)+' mm'],['lab.metric.side',val(r[6],2)+' mm'],['lab.metric.force',val(r[1],3)+' N']];
+    metrics.forEach(([k,v],j)=>{put('name'+j,k);text('value'+j,v)});
     $('prev').disabled=i===0;$('next').disabled=i===s.last;
-    $('shareUrl').hidden=true;text('share','复制此帧链接');
+    $('shareUrl').hidden=true;put('share','lab.share');
     plot(s);
   }
   function buttons(s) {
     if(current!==s)return;
     const v=s.video;
-    text('play',!v.paused?'Ⅱ 暂停':s.frame===s.last?'↻ 重播':'▶ 播放');
-    text('review',s.stopAt!==null?'Ⅱ 停止复查':'▶ 慢放复查');
+    put('play',!v.paused?'lab.play.pause':s.frame===s.last?'lab.play.replay':'lab.play');
+    put('review',s.stopAt!==null?'lab.review.stop':'lab.review');
     $('rate').disabled=s.stopAt!==null;
     $('rate').value=s.stopAt===null?s.rate:'0.5';
     $('big').hidden=!v.paused||s.frame!==0||s.failed;
@@ -156,22 +170,22 @@
   const controls=['play','begin','prev','next','seek','big','review','share'];
   function reset() {
     $('seek').value=0;$('seek').removeAttribute('aria-valuetext');
-    for(let j=0;j<3;j++)text('name'+j,'');
+    for(let j=0;j<3;j++)plain('name'+j,'');
     delete document.body.dataset.frame;
     $('curve').getContext('2d').clearRect(0,0,$('curve').width,$('curve').height);
-    for(const id of ['clock','timer','step','value0','value1','value2','chartTitle'])text(id,'—');
-    for(const id of ['alignment','story','difference','interpretation'])text(id,'');
+    for(const id of ['clock','timer','step','value0','value1','value2','chartTitle'])plain(id,'—');
+    for(const id of ['alignment','story','difference','interpretation'])plain(id,'');
     for(const id of controls)$(id).disabled=true;
     for(const id of ['events','checkpoints','signals'])$(id).replaceChildren();
     $('big').hidden=true;$('shareUrl').hidden=true;
-    text('review','▶ 慢放复查');text('play','▶ 播放');text('share','复制此帧链接');
+    put('review','lab.review');put('play','lab.play');put('share','lab.share');
   }
   function fail(s) {
     if(current!==s)return;
     s.failed=true;s.video.pause();s.frame=-1;
     reset();
     $('failure').hidden=false;
-    text('phase','画面暂不可用');text('story','请重试或切换到其他实验。');
+    put('phase','lab.failure.phase');put('story','lab.failure.story');
   }
   function play(s) {
     s.video.play().catch(e=>{if(e.name!=='AbortError')fail(s)});
@@ -209,33 +223,34 @@
     $('surface').replaceChildren(v);
     $('failure').hidden=true;
     $('seek').max=s.last;
-    text('phase','正在加载画面');
-    const [title,kind,lens,finding,limits]=main[id];
+    put('phase','lab.phase.loading');
     for(const k of Object.keys(main)){
       if(k===id)$(k).setAttribute('aria-current','page');else $(k).removeAttribute('aria-current');
     }
-    text('kind','XLeRobot　/　'+kind);text('title',title);text('camera',lens);text('finding',finding);text('limits',limits);
-    text('outcome',review.outcome);text('answer',review.answer);text('checkTitle',review.label);
+    put('kind',main[id].kind);put('title',main[id].title);put('camera',main[id].camera);
+    put('finding',main[id].finding);put('limits',main[id].limits);
+    put('outcome',review.outcome);put('answer',review.answer);put('checkTitle',review.label);
     const [difference,interpretation]=review.compare(s.points);
-    text('difference',difference);text('interpretation',interpretation);
-    text('chartHint','拖动复查 · 橙色为复查段');
-    for(const [i,name] of marks){
-      const b=document.createElement('button'),label=document.createElement('span'),t=document.createElement('time');
-      label.textContent=name;t.textContent=rows[i][0].toFixed(2)+' s';
-      b.append(label,t);b.onclick=()=>jump(s,i);$('events').append(b);
+    I18N.put($('difference'),difference.key,difference.vars);
+    I18N.put($('interpretation'),interpretation.key,interpretation.vars);
+    put('chartHint','lab.chartHint');
+    for(const [i,nameKey] of marks){
+      const b=document.createElement('button'),label=document.createElement('span'),time=document.createElement('time');
+      I18N.put(label,nameKey);time.textContent=rows[i][0].toFixed(2)+' s';
+      b.append(label,time);b.onclick=()=>jump(s,i);$('events').append(b);
     }
     const signalAt=frame=>id==='door'?(frame>=s.points[2].frame?2:frame>=s.points[1].frame?1:0):
       frame===s.points[0].frame?2:0;
     for(const p of s.points){
-      const b=document.createElement('button'),t=document.createElement('time');
+      const b=document.createElement('button'),time=document.createElement('time');
       const label=document.createElement('span'),value=document.createElement('strong');
-      t.textContent=moment(p.time);label.textContent=p.name;value.textContent=p.value;
+      time.textContent=moment(p.time);I18N.put(label,p.name);putValue(value,p.value);
       b.dataset.event=p.id;
-      b.append(t,label,value);b.onclick=()=>{setSignal(s,signalAt(p.frame));jump(s,p.frame)};
+      b.append(time,label,value);b.onclick=()=>{setSignal(s,signalAt(p.frame));jump(s,p.frame)};
       $('checkpoints').append(b);
     }
-    review.signals.forEach(([name],i)=>{
-      const b=document.createElement('button');b.textContent=name;
+    review.signals.forEach(([nameKey],i)=>{
+      const b=document.createElement('button');I18N.put(b,nameKey);
       b.onclick=()=>setSignal(s,i);
       $('signals').append(b);
     });
@@ -273,7 +288,7 @@
     v.onended=()=>submit(v.duration);
     v.onerror=()=>fail(s);
     v.onclick=()=>toggle();
-    v.setAttribute('aria-label',title+'，静音仿真回放');
+    I18N.attr(v,'aria-label','lab.video.aria.'+id);
     v.src='player/media/'+id+'-130.mp4';v.playbackRate=+$('rate').value;
   }
   function toggle(){
@@ -303,7 +318,7 @@
     url.hash=s.key+'@'+frame;
     try{
       await navigator.clipboard.writeText(url.href);
-      if(s===current&&frame===s.frame)text('share','已复制帧链接');
+      if(s===current&&frame===s.frame)put('share','lab.share.copied');
     }catch{
       if(s!==current||frame!==s.frame)return;
       const input=$('shareUrl');input.hidden=false;input.value=url.href;input.select();
@@ -321,6 +336,13 @@
     else if(e.key==='ArrowRight')step(1);
     else return;
     e.preventDefault();
+  });
+  document.addEventListener('edge:langchange',()=>{
+    const s=current;
+    if(!s||s.failed||s.frame<0)return;
+    const n=s.marks.findLastIndex(m=>m[0]<=s.frame);
+    const clock=s.rows[s.frame][0].toFixed(2)+' s';
+    $('seek').setAttribute('aria-valuetext',clock+' '+I18N.t(s.marks[n][1]));
   });
   new ResizeObserver(()=>{if(current&&!current.failed)plot(current)}).observe($('curve'));
   function visit(){

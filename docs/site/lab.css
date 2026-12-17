@@ -85,7 +85,11 @@ h3{font-size:16px;color:var(--text)}
 #events button[aria-current] time{color:var(--mint)}
 .notes{align-items:start;gap:24px;margin:24px 0 42px;padding-top:17px;border-top:1px solid var(--line);font-size:14px}
 .notes p{margin-top:5px;max-width:76ch;color:var(--soft)}
-.links{display:grid;gap:6px;flex-shrink:0;color:var(--mint)}
+.links{display:grid;gap:6px;flex-shrink:0;max-width:100%;color:var(--mint)}.links a{overflow-wrap:anywhere}
+html.i18n-pending{background:#071118}
+html.i18n-pending body{visibility:hidden}
+.lang{min-height:32px;padding:3px 10px;font-size:13px;color:var(--soft);letter-spacing:.2px}
+.lang:hover{color:var(--mint);border-color:var(--mint)}
 .player:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#071318;border:0}
 .player:fullscreen .screen{max-height:calc(100vh - 200px);width:100%}
 @media(min-width:981px) and (max-width:1180px){
@@ -100,7 +104,8 @@ h3{font-size:16px;color:var(--text)}
  .review{min-height:0}.source{display:none}.notes{flex-wrap:wrap;gap:12px}
 }
 @media(max-width:740px){
- .rail{height:49px}.logo{font-size:17px}.logo img{width:24px;height:24px;margin-right:6px}.back{font-size:13px}
+ .rail{height:49px;gap:14px}.logo{font-size:17px}.logo img{width:24px;height:24px;margin-right:6px}.back{font-size:13px}
+ .lang{min-height:30px;padding:3px 8px;font-size:12px}
  nav{width:100%}nav a{padding:5px;flex:1;min-height:32px;font-size:13px}nav a img{display:none}
  .head{margin:11px 0 12px;gap:12px}.eyebrow{font-size:11px;margin-bottom:4px}
  h1{font-size:clamp(21px,5.8vw,28px)}
@@ -128,6 +133,7 @@ h3{font-size:16px;color:var(--text)}
  #checkpoints button{padding-inline:8px;font-size:13px}
 }
 @media(max-width:355px){
+ .rail{gap:10px}.lang{padding:2px 6px;font-size:11px;min-height:28px}
  .transport{flex-wrap:wrap}#timer{order:2;flex-basis:100%;text-align:center}
  .caption,#share{font-size:11px}.facts strong{font-size:13px}
 }

@@ -77,6 +77,7 @@
 | [SDD-141](SDD-141-sensor-missions.md) | 自主探索、室内外导航与连续感知回放 |
 | [SDD-100](SDD-100-staged-skill-consolidation-and-site-overlays.md) | 阶段化可挂起技能、轨迹自动固化与冻结核站点覆盖层 |
 | [SDD-117](SDD-117-project-site.md) | 公开项目站与三维仿真任务回放 |
+| [SDD-150](SDD-150-site-bilingual.md) | 官网中英文双语与按访问者默认语言 |
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
 | [SDD-130](SDD-130-field-interactions.md) | XLeRobot 按压开门与桌面推箱回放 |
 | [SDD-133](SDD-133-explore.md) | 三维全景地图与楼栋室内漫游 |

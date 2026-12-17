@@ -24,6 +24,7 @@ on:
       - 'docs/Apache-2.0.txt'
       - 'src/*/package.xml'
       - 'tests/site_contract.mjs'
+      - 'tests/site_i18n_contract.mjs'
       - 'tests/site_harness_contract.mjs'
       - 'tests/site_harness.cjs'
       - 'tests/site_explore_contract.mjs'
@@ -68,6 +69,7 @@ jobs:
             /docs/README.en.md
             /README.md
             /tests/site_contract.mjs
+            /tests/site_i18n_contract.mjs
             /tests/site_harness_contract.mjs
             /tests/site_harness.cjs
             /tests/site_explore_contract.mjs
@@ -79,7 +81,7 @@ jobs:
           node-version: '22'
       - name: Check public files, links and mission evidence
         run: |
-          node --test tests/site_contract.mjs tests/site_harness_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs tests/site_survey_contract.mjs
+          node --test tests/site_contract.mjs tests/site_i18n_contract.mjs tests/site_harness_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs tests/site_survey_contract.mjs
           node --check tests/site_missions.cjs
           node --check tests/site_atlas.cjs
           node --check tests/site_survey.cjs

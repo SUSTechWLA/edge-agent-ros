@@ -167,6 +167,10 @@ test('bounded demonstration parser rejects unknown, negated and out-of-range com
   assert.deepEqual(parse('自主探索5米'), {meters:5,straight:false});
   assert.deepEqual(parse('直行0.2米'), {meters:.2,straight:true});
   assert.deepEqual(parse('自主探索20米'), {meters:20,straight:false});
+  assert.deepEqual(parse('explore 5 m'), {meters:5,straight:false});
+  assert.deepEqual(parse('straight 2 m'), {meters:2,straight:true});
+  assert.deepEqual(parse('STRAIGHT 20M'), {meters:20,straight:true});
+  assert.equal(parse('explore 21 m'), null);
   for (const command of [null, undefined, 3, ['直行2米'], '', '原地等待', '直行', '请勿直行2米', '不要自主探索5米', '直行-2米',
     '直行0米', '自主探索0.1米', '直行21米', '直行2公里', '直行2米然后返回']) {
     assert.equal(parse(command), null, String(command));

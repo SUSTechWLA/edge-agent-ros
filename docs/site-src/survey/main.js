@@ -3,88 +3,94 @@ import {display} from './scene.js';
 import {timeline,clamp,past,chart,clock,hues,labels,STRIDE} from './timeline.js';
 
 const $=id=>document.getElementById(id);
+const tr=(key,vars,fallback)=>window.EdgeI18N.t(key,vars,fallback);
+const put=(el,key,vars)=>window.EdgeI18N.put(el,key,vars);
+const attr=(el,name,key,vars)=>window.EdgeI18N.attr(el,name,key,vars);
 const write=(id,v)=>$(id).textContent=v;
 const fmt=x=>Math.round(x).toLocaleString('en-US');
 const percent=(n,d)=>n===d?'100%':(Math.floor(n/d*10000)/100).toFixed(2)+'%';
 const km=m=>(m/1000).toFixed(3);
 const metres=v=>(Math.abs(v)<.05?0:v).toFixed(1);
 let invalid=false;
+const loaderErrors={'explore.error.fetch':'survey.err.fetch','explore.error.data':'survey.err.map'};
 function failure(err){
   invalid=true;
-  write('status','交互回放暂不可用');
-  write('hint',err?.message||'请刷新后重试');
+  const key=err?.i18nKey&&loaderErrors[err.i18nKey];
+  const message=key?tr(key,err.i18nVars):(err?.message||tr('survey.fail.refresh'));
+  put($('status'),'survey.fail.title');
+  put($('hint'),'survey.fail.hint',{message});
   $('loaded').hidden=true;$('loading').hidden=false;$('retry').hidden=false;
   for(const b of document.querySelectorAll('#replay button:not(#retry),input,select,#cycles button,#doors button'))b.disabled=true;
 }
 $('retry').onclick=()=>location.reload();
-$('view').addEventListener('webglcontextlost',()=>failure(Error('三维画面已中断，请重新加载')));
+$('view').addEventListener('webglcontextlost',()=>failure(Error(tr('survey.err.contextlost'))));
 function information(d){
   const f=d.field;
-  write('boundary','全程 '+km(d.totalM)+' km　 /　'+d.charges+' 次补能　 /　'+f.rooms+' 栋首层');
-  write('metrics','从同一起点可达的 '+fmt(f.reachable)+' 个车心格中，轨迹直接经过 '+fmt(f.visited)+' 格，'+f.radius+' 米内观测 '+fmt(f.near)+' 格，局部扫描看见 '+fmt(f.seen)+' 格。');
-  write('limitations','另外 '+fmt(f.total-f.reachable)+' 个候选格与起点不连通。本轮只计算开门条件下相连的室外与首层。尚未验证上楼、实机定位和实际充电对接。');
-  write('position','端侧结合轮编码器、惯性增量和局部通行边界估计位置。全向底盘保持固定朝向，按照 '+fmt(d.step*100)+' cm 网格规划。事后核对水平误差，均方根 '+(d.ate*100).toFixed(2)+' cm，峰值 '+(d.peakError*100).toFixed(2)+' cm。连续位置保留格心残差。这里使用简化噪声，不能推算实车 SLAM 精度。');
-  write('classification','端侧按邻近障碍、开口方向、上方回波和充电接触更新分类。共记录 '+fmt(d.revision)+' 次修订，形成 '+fmt(d.tiles)+' 个 1 米语义格，其中 '+fmt(d.revision-d.tiles)+' 次修改了先前分类。');
-  write('cloud',fmt(d.count)+' 站在线融合 '+fmt(d.hits3d)+' 个三维回波，全图保留 '+fmt(d.cloudPoints)+' 点。网页按实际观测顺序提供 '+fmt(d.globalPoints)+' 个缩略点，远景进一步抽稀。');
+  put($('boundary'),'survey.boundary',{km:km(d.totalM),charges:d.charges,rooms:f.rooms});
+  put($('metrics'),'survey.metrics',{reachable:fmt(f.reachable),visited:fmt(f.visited),radius:f.radius,near:fmt(f.near),seen:fmt(f.seen)});
+  put($('limitations'),'survey.limitations',{other:fmt(f.total-f.reachable)});
+  put($('position'),'survey.position',{step:fmt(d.step*100),ate:(d.ate*100).toFixed(2),peak:(d.peakError*100).toFixed(2)});
+  put($('classification'),'survey.classification',{revision:fmt(d.revision),tiles:fmt(d.tiles),changed:fmt(d.revision-d.tiles)});
+  put($('cloud'),'survey.cloud',{count:fmt(d.count),hits:fmt(d.hits3d),points:fmt(d.cloudPoints),global:fmt(d.globalPoints)});
 }
 async function boot(){
-  if(!window.WebGL2RenderingContext)throw Error('浏览器未开启 WebGL 2，下方仍可观看速览');
-  if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream)throw Error('请通过 HTTPS 或本机服务打开，使用支持解压的浏览器');
+  if(!window.WebGL2RenderingContext)throw Error(tr('survey.err.webgl'));
+  if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream)throw Error(tr('survey.err.https'));
   const tag=__RECEIPT__;
   const receipt=JSON.parse(new TextDecoder().decode(await fetchBytes('manifest.json',tag.bytes,tag.sha256)));
   const files=receipt.files;
-  if(receipt.schema!=='edge.survey.display.v2'||receipt.count<1||!(receipt.duration>0))throw Error('未知回放版本');
+  if(receipt.schema!=='edge.survey.display.v2'||receipt.count<1||!(receipt.duration>0))throw Error(tr('survey.err.version'));
   information(receipt);
   let received=0;
   const total=files['trace.bin'].bytes+files['cloud.bin'].bytes;
   async function asset(name){
     const {bytes,sha256,rawBytes}=files[name];
-    if(rawBytes>100*1024*1024||bytes>46*1024*1024)throw Error('资源超出浏览器预算');
+    if(rawBytes>100*1024*1024||bytes>46*1024*1024)throw Error(tr('survey.err.budget'));
     const buffer=await fetchBytes(name,bytes,sha256,n=>{
       received+=n;
       $('loaded').value=received/total;
-      if(!invalid)write('hint',(received/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB　·　'+Math.floor(100*received/total)+'%');
+      if(!invalid)put($('hint'),'survey.loading.progress',{received:(received/1048576).toFixed(1),total:(total/1048576).toFixed(1),percent:Math.floor(100*received/total)});
     });
     return decompress(buffer,rawBytes);
   }
   const [trace,cloud]=await Promise.all([asset('trace.bin'),asset('cloud.bin')]);
   if(trace.length!==receipt.count*STRIDE||cloud.length!==(receipt.globalPoints+receipt.localPoints)*9)
-    throw Error('观测记录长度与轨迹不匹配');
-  write('status','正在创建三维视图…');
+    throw Error(tr('survey.err.length'));
+  put($('status'),'survey.loading.building');
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const t=timeline(receipt,trace);
   const {meta:{step,duration,rooms,field},names,jump,cycles}=t;
   if(cycles.length!==receipt.charges||cycles.some(c=>!(c.resume>c.start&&t.soc[c.resume]>t.soc[c.start])))
-    throw Error('充电和续扫记录不完整');
+    throw Error(tr('survey.err.cycles'));
   const draw=display(t,cloud);
   const graph=chart($('gain'),t);
   let current,playing=false,visible=true,prior,raf,changed=true;
   let frame=0;
   const doors=new Map(),buttons=[];
   const actions=[
-    '在起点接收局部观测，建立自己的地图坐标系。',
-    '沿已知可通行格前往观测边缘，探索未知区域。',
-    '靠近已看见的空白区域，补充近距离观测。',
-    '探索结束，沿已建地图回到起点。',
-    '预留返程电量，沿已探明的区域返回充电桩。',
-    '保持停靠，保留已建地图，等待电量回升。',
-    '继续使用充电前的地图，返回未完成的区域。'
+    'survey.action.0',
+    'survey.action.1',
+    'survey.action.2',
+    'survey.action.3',
+    'survey.action.4',
+    'survey.action.5',
+    'survey.action.6'
   ];
   function estimate(){
     const s=current;
     write('distance',km(s.m));write('now',clock(s.elapsed));write('area',fmt(s.free*step*step));
     write('charges',s.charges);
     write('battery',s.soc.toFixed(1)+'%');
-    write('counts','累计 '+fmt(s.global)+' 点');
-    write('region',s.room?rooms[s.room]+' · 首层':'室外');
-    write('scan','扫描 '+fmt(s.i+1)+' / '+fmt(t.scan.length));
+    put($('counts'),'survey.counts',{points:fmt(s.global)});
+    if(s.room)put($('region'),'survey.region.indoor',{room:rooms[s.room]});else put($('region'),'survey.region.outdoor');
+    put($('scan'),'survey.scan',{i:fmt(s.i+1),total:fmt(t.scan.length)});
     write('place','X '+metres(s.lx)+'　Y '+metres(-s.lz)+' m');
-    write('action',s.action);
+    put($('action'),s.action);
     $('decision').dataset.phase=String(s.phase);
-    write('reason',s.elapsed===duration?'已回到起点。向下查看每次补能和到访各楼的时刻。':actions[s.phase]);
-    write('semantic',labels[s.semantic]);
+    put($('reason'),s.elapsed===duration?'survey.reason.finished':actions[s.phase]);
+    put($('semantic'),labels[s.semantic]);
     $('semantic').style.color='#'+hues[s.semantic].toString(16).padStart(6,'0');
-    write('rev','语义更新 '+fmt(s.rev));
+    put($('rev'),'survey.rev',{n:fmt(s.rev)});
     $('known').value=s.free/field.reachable;$('swept').value=s.near/field.reachable;
     write('seen',percent(s.free,field.reachable));write('near',percent(s.near,field.reachable));
     let visited=0;
@@ -100,13 +106,14 @@ async function boot(){
     });
     write('visits',visited+' / '+Object.keys(rooms).length);
     $('seek').value=s.elapsed;
-    $('seek').setAttribute('aria-valuetext',clock(s.elapsed)+'，'+s.action+'，电量 '+s.soc.toFixed(1)+'%');
+    $('seek').setAttribute('aria-valuetext',tr('survey.seek.valuetext',{clock:clock(s.elapsed),action:tr(s.action),battery:s.soc.toFixed(1)}));
     $('replay').dataset.frame=String(s.i);
     graph(s.elapsed);
   }
+  document.addEventListener('edge:langchange',()=>{if(current){estimate();changed=true}});
   function play(value){
     playing=value;prior=0;
-    write('play',playing?'Ⅱ 暂停':current?.elapsed===duration?'↻ 重播':'▶ 播放');
+    put($('play'),playing?'survey.play.pause':current?.elapsed===duration?'survey.play.replay':'survey.play.play');
     $('play').setAttribute('aria-pressed',String(playing));
   }
   function move(elapsed){
@@ -126,31 +133,30 @@ async function boot(){
     const button=document.createElement('button'),caption=document.createElement('span');
     caption.textContent=(t.d[i]/1000).toFixed(2)+' km';
     button.textContent=rooms[id];button.append(caption);
-    button.title='跳到 '+rooms[id]+' 首层';
+    attr(button,'title','survey.doors.jump',{room:rooms[id]});
     button.onclick=()=>inspect(i);
     doors.set(id,button);$('doors').append(button);
   }
   cycles.forEach(({start,resume},n)=>{
     const group=document.createElement('div'),heading=document.createElement('strong');
     group.append(heading);buttons.push(group);
-    heading.textContent='第 '+(n+1)+' 次　·　'+(t.d[start]/1000).toFixed(2)+' km';
+    put(heading,'survey.cycles.heading',{n:n+1,km:(t.d[start]/1000).toFixed(2)});
     const log=document.createElement('span');
-    log.textContent=clock(t.scan[start-1])+' 到桩　·　近访 '+fmt(t.state(t.scan[start-1]).near*step*step)+' m²';
+    put(log,'survey.cycles.log',{clock:clock(t.scan[start-1]),near:fmt(t.state(t.scan[start-1]).near*step*step)});
     group.append(log);
-    for(const [name,i] of [['充电',start],['续扫',resume]]){
+    for(const [key,i] of [['survey.cycles.charge',start],['survey.cycles.resume',resume]]){
       const btn=document.createElement('button');
-      btn.textContent=name+'　'+t.soc[i].toFixed(1)+'%';btn.title=clock(t.scan[i]);
+      put(btn,key,{soc:t.soc[i].toFixed(1)});btn.title=clock(t.scan[i]);
       btn.onclick=()=>inspect(i);group.append(btn);
     }
     $('cycles').append(group);
   });
   if(cycles.length>3){
     const toggle=$('moreCycles');
-    const title='展开全部 '+cycles.length+' 次补能';
-    toggle.hidden=false;toggle.textContent=title;
+    toggle.hidden=false;put(toggle,'survey.cycles.expandAll',{n:cycles.length});
     toggle.onclick=()=>{
       const open=$('cycles').classList.toggle('open');
-      toggle.textContent=open?'收起补能记录':title;toggle.setAttribute('aria-expanded',String(open));
+      put(toggle,open?'survey.cycles.collapse':'survey.cycles.expandAll',{n:cycles.length});toggle.setAttribute('aria-expanded',String(open));
       if(!open)$('energy').scrollIntoView({block:'start'});
     };
   }

@@ -14,7 +14,7 @@ async function host(){
   let intercept;
   const server=http.createServer((req,res)=>{
     const p=new URL(req.url,'http://127.0.0.1').pathname;
-    const icon=/^\/edge-agent-ros\/((?:favicon|xiaochi)\.svg)$/.exec(p);
+    const icon=/^\/edge-agent-ros\/((?:favicon|xiaochi)\.svg|i18n\.js)$/.exec(p);
     const name=icon?'../'+icon[1]:p.replace(/^\/edge-agent-ros\/survey\//,'');
     const file=path.resolve(root,name),mime=type[path.extname(file)];
     if((!icon&&path.dirname(file)!==root)||!mime||!fs.existsSync(file)){
@@ -44,7 +44,7 @@ const render=async(page,m)=>{
 };
 async function movie(browser,url){
   const frames=fs.mkdtempSync(path.join(out,'survey-'));
-  const page=await browser.newPage({viewport:{width:1280,height:938}});
+  const page=await browser.newPage({viewport:{width:1280,height:938},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   await page.goto(url+'?at=start');
   await ready(page);
   const clip=await page.locator('.stage').boundingBox();
@@ -64,7 +64,7 @@ async function movie(browser,url){
   console.log('240 frames, 20 s, full range',m,fs.statSync(path.join(root,'preview.mp4')).size);
 }
 async function smoke(browser,url,w){
-  const page=await browser.newPage({viewport:{width:w,height:w>850?956:844},reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width:w,height:w>850?956:844},reducedMotion:'reduce',locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
@@ -170,7 +170,7 @@ async function smoke(browser,url,w){
 // The local server holds both real response streams open. Their close events
 // prove cancellation rather than just the absence of stale data in the DOM.
 async function splitChecks(browser,local){
-  const page=await browser.newPage({viewport:{width:390,height:860}});
+  const page=await browser.newPage({viewport:{width:390,height:860},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   const parts=[1,2].map(n=>fs.readFileSync(path.join(root,'path-j-'+n+'.bin')));
   const sent=128*1024;
   const jobs=new Map(),errors=[];
@@ -248,7 +248,7 @@ async function splitChecks(browser,local){
   }
 }
 async function rawReplay(browser,url,width){
-  const page=await browser.newPage({viewport:{width,height:860}});
+  const page=await browser.newPage({viewport:{width,height:860},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
@@ -514,7 +514,7 @@ async function rawReplay(browser,url,width){
     if(args.includes('--raw'))return;
     for(const w of (args.includes('--quick')?[1440,390]:[1440,390,320,820]))await smoke(browser,server.url,w);
     if(!live&&!args.includes('--quick'))for(const mode of ['no-webgl','corrupt','missing']){
-      const page=await browser.newPage({viewport:{width:390,height:810}});
+      const page=await browser.newPage({viewport:{width:390,height:810},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
       if(mode==='no-webgl')await page.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
       else if(mode==='missing')await page.route('**/cloud.bin',r=>r.fulfill({status:404,body:'missing'}));
       else await page.route('**/trace.bin',r=>r.fulfill({body:'invalid'}));

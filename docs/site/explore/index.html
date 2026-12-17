@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#08171f">
-<title>三维地图 · 室内外漫游 | Edge Agent ROS</title>
-<meta name="description" content="自由探索自采 LAS 重建的外场。在 34 栋建筑间移动，打开剖面，进入 112 层仿真室内。">
+<title data-i18n="explore.title">三维地图 · 室内外漫游 | Edge Agent ROS</title>
+<meta name="description" content="自由探索自采 LAS 重建的外场。在 34 栋建筑间移动，打开剖面，进入 112 层仿真室内。" data-i18n-attr="content:explore.description">
 <link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">
 <link rel="icon" href="../favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="explore.css">
+<script src="../i18n.js?v=i18n-1"></script>
+<script defer src="explore.i18n.js?v=i18n-1"></script>
 <script defer src="explore.js"></script>
 </head>
 <body>
@@ -27,68 +29,68 @@
 </defs></svg>
 <header>
 <a class="brand" href="../index.html"><img width="30" height="30" alt="" src="../xiaochi.svg">Edge Agent <b>ROS</b></a>
-<nav aria-label="视角" class="hud">
-<button id="all"><svg><use href="#ico-map"/></svg>全景</button>
-<button id="slice"><svg><use href="#ico-floor"/></svg>剖层</button>
-<button id="walk"><svg><use href="#ico-eye"/></svg>漫游</button>
+<nav aria-label="视角" class="hud" data-i18n-attr="aria-label:explore.nav.aria">
+<button id="all"><svg><use href="#ico-map"/></svg><span data-i18n="explore.nav.all">全景</span></button>
+<button id="slice"><svg><use href="#ico-floor"/></svg><span data-i18n="explore.nav.slice">剖层</span></button>
+<button id="walk"><svg><use href="#ico-eye"/></svg><span data-i18n="explore.nav.walk">漫游</span></button>
 </nav>
-<div class="links"><a href="../missions/index.html">自主导航回放 ↗</a><a href="../index.html">返回首页</a></div>
+<div class="links"><a href="../missions/index.html" data-i18n="explore.link.replay">自主导航回放 ↗</a><a href="../index.html" data-i18n="explore.link.home">返回首页</a><button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button></div>
 </header>
 <main id="viewport">
-<canvas id="world" tabindex="0" aria-label="三维场景。拖动旋转，滚轮缩放，点击楼栋。漫游时方向键移动。"></canvas>
+<canvas id="world" tabindex="0" aria-label="三维场景。拖动旋转，滚轮缩放，点击楼栋。漫游时方向键移动。" data-i18n-attr="aria-label:explore.canvas.aria"></canvas>
 <div id="markers"></div>
 <div id="reticle" hidden></div>
 <section id="picker" class="hud">
-<button id="browse" aria-expanded="false" aria-controls="directory"><svg><use href="#ico-search"/></svg>找楼栋 <small>34</small><span>⌄</span></button>
+<button id="browse" aria-expanded="false" aria-controls="directory"><svg><use href="#ico-search"/></svg><span class="find" data-i18n="explore.browse">找楼栋</span> <small>34</small><span>⌄</span></button>
 <div id="directory" hidden>
-<div class="input"><input type="search" id="filter" placeholder="名称或编号，如图书、E1" aria-label="按楼栋名或编号搜索"><button id="close" aria-label="关闭楼栋列表">×</button></div>
-<div id="list"></div><p id="noMatch" hidden>换个名称或编号试试</p>
+<div class="input"><input type="search" id="filter" placeholder="名称或编号，如图书、E1" aria-label="按楼栋名或编号搜索" data-i18n-attr="placeholder:explore.filter.placeholder;aria-label:explore.filter.aria"><button id="close" aria-label="关闭楼栋列表" data-i18n-attr="aria-label:explore.directory.close">×</button></div>
+<div id="list"></div><p id="noMatch" hidden data-i18n="explore.directory.noMatch">换个名称或编号试试</p>
 </div>
 </section>
-<aside class="hud" aria-label="地图控制">
-<button id="north" title="朝北" aria-label="朝北"><small>N</small><svg><use href="#ico-north"/></svg></button>
+<aside class="hud" aria-label="地图控制" data-i18n-attr="aria-label:explore.controls.aria">
+<button id="north" title="朝北" aria-label="朝北" data-i18n-attr="title:explore.control.north;aria-label:explore.control.north"><small>N</small><svg><use href="#ico-north"/></svg></button>
 <div class="tools">
-<button id="labels" title="显示或隐藏地标" aria-label="显示或隐藏地标" aria-pressed="true"><svg><use href="#ico-pin"/></svg></button>
-<button id="sun" title="切换日光与傍晚" aria-label="切换日光与傍晚" aria-pressed="false"><svg><use href="#ico-sun"/></svg></button>
-<button id="reset" title="恢复视角" aria-label="恢复视角"><svg><use href="#ico-fit"/></svg></button>
-<button id="fullscreen" title="全屏" aria-label="全屏"><svg><use href="#ico-expand"/></svg></button>
-<button id="help" title="操作说明" aria-label="操作说明">?</button>
+<button id="labels" title="显示或隐藏地标" aria-label="显示或隐藏地标" aria-pressed="true" data-i18n-attr="title:explore.control.labels;aria-label:explore.control.labels"><svg><use href="#ico-pin"/></svg></button>
+<button id="sun" title="切换日光与傍晚" aria-label="切换日光与傍晚" aria-pressed="false" data-i18n-attr="title:explore.control.sun;aria-label:explore.control.sun"><svg><use href="#ico-sun"/></svg></button>
+<button id="reset" title="恢复视角" aria-label="恢复视角" data-i18n-attr="title:explore.control.reset;aria-label:explore.control.reset"><svg><use href="#ico-fit"/></svg></button>
+<button id="fullscreen" title="全屏" aria-label="全屏" data-i18n-attr="title:explore.control.fullscreen;aria-label:explore.control.fullscreen"><svg><use href="#ico-expand"/></svg></button>
+<button id="help" title="操作说明" aria-label="操作说明" data-i18n-attr="title:explore.control.help;aria-label:explore.control.help">?</button>
 </div>
 </aside>
 <div id="floorbar" class="hud" hidden>
-<button id="up" aria-label="上一层">＋</button><select id="floor" aria-label="楼层"></select><button id="down" aria-label="下一层">−</button>
+<button id="up" aria-label="上一层" data-i18n-attr="aria-label:explore.floor.up">＋</button><select id="floor" aria-label="楼层" data-i18n-attr="aria-label:explore.floor.select"></select><button id="down" aria-label="下一层" data-i18n-attr="aria-label:explore.floor.down">−</button>
 </div>
 <section id="panel" class="hud">
 <div class="meta"><i></i><span id="kicker">LAS　/　FIELD ATLAS</span></div>
-<h1 id="title">室内外三维地图</h1>
-<p id="caption">自采外场重建 · 室内为仿真补建</p>
+<h1 id="title" data-i18n="explore.title.map">室内外三维地图</h1>
+<p id="caption" data-i18n="explore.caption.all">自采外场重建 · 室内为仿真补建</p>
 <div class="actions">
-<button id="enter" class="primary"><span>走进东楼</span><svg><use href="#ico-arrow"/></svg></button>
-<button id="secondary">楼层剖面</button><button id="third" hidden>参观展台</button>
+<button id="enter" class="primary"><span data-i18n="explore.action.enterEast">走进东楼</span><svg><use href="#ico-arrow"/></svg></button>
+<button id="secondary" data-i18n="explore.action.slice">楼层剖面</button><button id="third" hidden data-i18n="explore.action.exhibit">参观展台</button>
 </div>
 </section>
 <div id="bottom" class="hud"><span id="hint"></span></div>
-<button id="minimap" class="hud" hidden title="查看楼层或外场" aria-label="查看楼层或外场"><canvas id="radar" width="360" height="360"></canvas><small>N</small></button>
-<div id="stick" class="hud" hidden aria-label="拖动摇杆行走"><div></div></div>
+<button id="minimap" class="hud" hidden title="查看楼层或外场" aria-label="查看楼层或外场" data-i18n-attr="title:explore.control.minimap;aria-label:explore.control.minimap"><canvas id="radar" width="360" height="360"></canvas><small>N</small></button>
+<div id="stick" class="hud" hidden aria-label="拖动摇杆行走" data-i18n-attr="aria-label:explore.control.stick"><div></div></div>
 <button id="use" class="hud" hidden></button>
 <output id="message" hidden></output>
 <section id="splash">
-<img src="poster.webp" alt="自采外场三维重建全景">
+<img src="poster.webp" alt="自采外场三维重建全景" data-i18n-attr="alt:explore.splash.alt">
 <div class="load">
 <div class="meta"><i></i> EDGE AGENT　/　3D</div>
-<h2>室内外三维地图</h2><p id="phase">正在准备 34 栋建筑与 112 个楼层…</p>
+<h2 data-i18n="explore.title.map">室内外三维地图</h2><p id="phase" data-i18n="explore.phase.default">正在准备 34 栋建筑与 112 个楼层…</p>
 <progress max="1" value=".015"></progress>
-<div id="fallback" hidden><a href="poster.webp">查看静态全景</a><a href="../missions/index.html">自主导航回放</a><button id="retry">重新加载</button></div>
+<div id="fallback" hidden><a href="poster.webp" data-i18n="explore.fallback.poster">查看静态全景</a><a href="../missions/index.html" data-i18n="explore.fallback.replay">自主导航回放</a><button id="retry" data-i18n="explore.fallback.retry">重新加载</button></div>
 <noscript>请启用 JavaScript 使用三维漫游，或<a href="poster.webp">查看静态全景</a>。</noscript>
 </div></section>
 </main>
 <dialog id="guide">
-<button id="dismiss" aria-label="关闭说明">×</button>
-<div class="meta"><i></i> FIELD GUIDE</div><h2>怎样参观</h2>
-<p><b>全景</b>　点楼或地标查看外观。拖动旋转，右键拖动平移，滚轮缩放。触屏可双指缩放和平移。</p>
-<p><b>剖层</b>　切换楼层，点可行走的地面进入。“通行试算”先显示本层仿真参考线。点绿色区域更换橙色终点，按 5 厘米栅格检查连通性，不代表整车可通过。楼层按钮直接切换位置。</p>
-<p><b>漫游</b>　拖动转头，用 WASD、方向键或摇杆行走。按住 Shift 加速。靠近电动门和展台时，按 E 或点操作按钮。</p>
-<p><b>快捷键</b>　Esc 返回全景，R 重置视角。点击指北针朝北，太阳切换光照。</p>
-<p class="note">自采 LAS 外场重建。楼栋用途、室内和门位为模拟设计。参观视角和场景交互仅用于浏览。</p>
+<button id="dismiss" aria-label="关闭说明" data-i18n-attr="aria-label:explore.guide.close">×</button>
+<div class="meta"><i></i> FIELD GUIDE</div><h2 data-i18n="explore.guide.title">怎样参观</h2>
+<p data-i18n-html="explore.guide.overview"><b>全景</b>　点楼或地标查看外观。拖动旋转，右键拖动平移，滚轮缩放。触屏可双指缩放和平移。</p>
+<p data-i18n-html="explore.guide.slice"><b>剖层</b>　切换楼层，点可行走的地面进入。“通行试算”先显示本层仿真参考线。点绿色区域更换橙色终点，按 5 厘米栅格检查连通性，不代表整车可通过。楼层按钮直接切换位置。</p>
+<p data-i18n-html="explore.guide.walk"><b>漫游</b>　拖动转头，用 WASD、方向键或摇杆行走。按住 Shift 加速。靠近电动门和展台时，按 E 或点操作按钮。</p>
+<p data-i18n-html="explore.guide.keys"><b>快捷键</b>　Esc 返回全景，R 重置视角。点击指北针朝北，太阳切换光照。</p>
+<p class="note" data-i18n="explore.guide.note">自采 LAS 外场重建。楼栋用途、室内和门位为模拟设计。参观视角和场景交互仅用于浏览。</p>
 </dialog>
 </body></html>

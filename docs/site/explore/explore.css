@@ -1,4 +1,5 @@
 :root{--bg:#07161e;--text:#f1fbfd;--muted:#adc4cc;--mint:#78f4d1;--panel:rgba(5,20,29,.91);--line:#d2efff2b;--mono:Consolas,monospace;--edge:clamp(16px,2.35vw,40px);--header:62px;color-scheme:dark}
+html.i18n-pending{background:#07161e}html.i18n-pending body{visibility:hidden}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;height:100vh;height:100dvh;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -18,6 +19,8 @@ nav button{min-height:34px;color:#c8d9e0}
 nav [aria-pressed=true],.primary,#use{background:var(--mint);color:#05241f;font-weight:700}
 button[aria-pressed=true]:hover:not(:disabled),.primary:hover:not(:disabled),#use:hover:not(:disabled){background:#a4ffe6;color:#05241f}
 .links{gap:26px;font-size:14px;color:#d2e3e9}
+.lang{min-height:32px;padding:0 10px;font-size:13px;font-weight:600;color:var(--mint);border:1px solid var(--line);background:#102531;white-space:nowrap;flex-shrink:0}
+.lang:hover{border-color:var(--mint)}
 main{position:relative;height:calc(100% - var(--header));isolation:isolate;overflow:hidden}
 #world,#splash,#markers{position:absolute;inset:0;display:block;width:100%;height:100%}
 #world{cursor:grab;outline:none;touch-action:none}
@@ -33,6 +36,7 @@ main{position:relative;height:calc(100% - var(--header));isolation:isolate;overf
 #browse{font-weight:550;min-height:44px;gap:12px;border-radius:12px}
 #browse small,#list small{color:var(--mint);font:600 12px var(--mono)}
 #browse span{color:var(--muted);margin-top:-5px}
+#browse span.find{color:inherit;margin-top:0}
 #directory{width:min(320px,82vw);border-radius:16px;padding:10px}
 #browse[aria-expanded=true]{display:none}
 .input{background:#071922;border-radius:8px;border:1px solid #74b6c166}
@@ -99,6 +103,7 @@ dialog p{color:#cbdee8;margin-top:14px}dialog b{color:var(--text)}.note{font-siz
 header{font-size:13px}
 .brand{font-size:16px}.brand img{width:25px;height:25px;margin-right:6px}
 .links a:first-child{display:block}.links{gap:14px;font-size:12px}
+.lang{min-height:30px;padding:0 8px;font-size:12px}
 nav{z-index:4;top:calc(100% + 12px);box-shadow:0 4px 12px #00142055;white-space:nowrap}
 nav button{padding:0 10px;gap:6px}
 nav svg{width:16px}

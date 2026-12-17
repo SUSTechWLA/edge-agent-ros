@@ -22,7 +22,7 @@ const assert=require('node:assert/strict');
   }).outputFiles[0].text;
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true});
   try{
-    const page=await browser.newPage();
+    const page=await browser.newPage({locale:'zh-CN',timezoneId:'Asia/Shanghai'});
     await page.addScriptTag({content:bundle});
     const nav=fs.readFileSync('docs/site/explore/nav.bin');
     const result=await page.evaluate(async raw=>{

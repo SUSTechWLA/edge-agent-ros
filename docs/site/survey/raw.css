@@ -105,3 +105,7 @@ header{font-size:12px;height:54px}
 #motion:not([hidden]){font-size:12px;gap:4px}
 #motion small{font-size:11px}
 }
+html.i18n-pending{background:#051218}html.i18n-pending body{visibility:hidden}
+.lang{min-height:30px;padding:4px 9px;font-size:12px;font-family:ui-monospace,Consolas,monospace;color:var(--a);white-space:nowrap}
+@media(max-width:460px){.lang{min-height:26px;padding:3px 7px;font-size:11px;border-radius:7px}header{gap:6px}}
+.head label{max-width:100%;min-width:0}#run{max-width:100%;min-width:0}

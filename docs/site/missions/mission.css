@@ -9,6 +9,7 @@ header{padding:13px 4vw;border-bottom:1px solid var(--line);background:#051216cb
 .brand{font-size:21px;letter-spacing:-.8px;font-weight:750;gap:5px;color:white}
 .brand b{color:var(--sea)}
 nav{gap:2vw}nav a{color:var(--muted);font-size:14px}
+.lang{font-size:13px;padding:.3em .62em;line-height:1.4;letter-spacing:.4px}
 main{width:min(92%,1640px);margin:auto}
 .intro{padding:23px 0 19px;gap:3vw}
 h1,h2,h3,p{margin:0}
@@ -86,7 +87,7 @@ aside{grid-template-columns:1fr 1fr;grid-template-rows:1fr;height:clamp(137px,29
 .decode,.further video{margin:20px 0 0}
 }
 @media(max-width:620px){
-header{padding:9px 3vw}.brand{font-size:17px}.brand img{width:24px;height:24px}nav a{font-size:12px}
+header{padding:9px 3vw}.brand{font-size:17px}.brand img{width:24px;height:24px}nav{gap:1.2vw}nav a{font-size:12px}.lang{font-size:11px;padding:3px 6px}
 .intro{display:block;padding:15px 0}.intro p{width:100%;margin-top:9px;padding-left:8px}
 small{font-size:11px}h1{font-size:25px}
 .switch,h2,.total,#range{top:8px}.switch,h2,.legend{left:8px}
@@ -122,3 +123,5 @@ footer{font-size:12px;display:block}
 @media(max-width:1000px){.log{display:block}.log p{margin-bottom:16px}}
 @media(max-width:620px){#decisions{grid-template-columns:repeat(3,minmax(0,1fr))}#decisions button{padding:6px;font-size:12px}#decisions span{font-size:10px}}
 @media(max-width:355px){#decisions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){header{padding:8px 2.5vw}.brand{font-size:16px;gap:3px}nav a{font-size:11px}.lang{padding:2px 5px;font-size:10px}}
+html.i18n-pending{background:#061216}html.i18n-pending body{visibility:hidden}
