@@ -204,7 +204,7 @@ async function failure(page,site) {
 }
 
 async function verify(browser,site,width,height) {
-  const page=await browser.newPage({viewport:{width,height},reducedMotion:width<600?'reduce':'no-preference'});
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:width<600?'reduce':'no-preference',locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   page.setDefaultTimeout(live?45000:12000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));

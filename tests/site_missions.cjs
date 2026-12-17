@@ -64,7 +64,7 @@ async function host() {
   try{
     if(process.argv.includes('--record')){
       assert(!live);
-      const page=await browser.newPage({viewport:{width:1320,height:970}});
+      const page=await browser.newPage({viewport:{width:1320,height:970},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
       await page.goto(server.base+'missions/index.html');
       await page.waitForSelector('#play:enabled');
       assert(await page.locator('#message').isHidden());
@@ -92,7 +92,7 @@ async function host() {
       return;
     }
     for(const width of [1440,390]){
-      const page=await browser.newPage({viewport:{width,height:width>400?970:844}});
+      const page=await browser.newPage({viewport:{width,height:width>400?970:844},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
@@ -138,7 +138,7 @@ async function host() {
         await page.waitForFunction(()=>document.querySelector('#long').currentTime>1&&
           document.querySelector('#long').readyState>=2,null,{timeout:60000});
         await page.locator('#long').evaluate(v=>v.pause());
-        const old=await browser.newPage();
+        const old=await browser.newPage({locale:'zh-CN',timezoneId:'Asia/Shanghai'});
         await old.goto(server.base+'player/index.html#perception-v2@129');
         await old.waitForURL('**/survey/index.html*',{waitUntil:'domcontentloaded'});
         await old.close();
@@ -150,7 +150,7 @@ async function host() {
     if(!live){
       assert(server.ranges>0);
       server.blocked='cloud.bin';
-      const page=await browser.newPage();
+      const page=await browser.newPage({locale:'zh-CN',timezoneId:'Asia/Shanghai'});
       await page.goto(server.base+'missions/index.html');
       await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('未加载'));
       assert(await page.locator('a[href="survey.mp4"]').isVisible());

@@ -55,7 +55,7 @@ async function host() {
 
 
 async function poster(browser,site){
-  const page=await browser.newPage({viewport:{width:1880,height:1100},deviceScaleFactor:1.5});
+  const page=await browser.newPage({viewport:{width:1880,height:1100},deviceScaleFactor:1.5,locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   // Retain just the final rendered canvas in this offline capture. Browser UI is not part of the poster.
   await page.addInitScript(()=>{
     const original=HTMLCanvasElement.prototype.getContext;
@@ -86,7 +86,7 @@ async function poster(browser,site){
 }
 
 async function verify(browser,site,width,height){
-  const page=await browser.newPage({viewport:{width,height},hasTouch:width<600,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:width<600,reducedMotion:'reduce',locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   page.setDefaultTimeout(live?95000:50000);
   const failures=[];
   page.on('pageerror',e=>failures.push(e.message));
@@ -173,7 +173,7 @@ async function verify(browser,site,width,height){
 
 async function errors(browser,site){
   for(const key of ['webgl','rooms.bin','trees.bin']){
-    const p=await browser.newPage({viewport:{width:380,height:740}});
+    const p=await browser.newPage({viewport:{width:380,height:740},locale:'zh-CN',timezoneId:'Asia/Shanghai'});
     if(key==='webgl')await p.addInitScript(()=>{window.WebGL2RenderingContext=undefined});
     else if(key==='trees.bin')await p.route('**/trees.bin',r=>r.fulfill({body:'bad'}));
     else site.blocked=key;

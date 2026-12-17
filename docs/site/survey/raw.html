@@ -5,132 +5,134 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self';script-src 'self';style-src 'self';object-src 'none';base-uri 'none'">
 <meta name="theme-color" content="#061216">
-<title>从回桩到续扫 · FAST-LIVO2 × ROAM · Edge Agent ROS</title>
+<title data-i18n="raw.title">从回桩到续扫 · FAST-LIVO2 × ROAM · Edge Agent ROS</title>
 <link rel="icon" href="../favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="raw.css">
+<script src="../i18n.js?v=i18n-1"></script>
+<script defer src="survey.i18n.js?v=i18n-1"></script>
 <script defer src="raw.js"></script>
 </head>
 <body>
 <header><a class="brand" href="../index.html"><img src="../xiaochi.svg" width="28" height="28" alt="">Edge Agent <b>ROS</b></a>
-<a href="index.html">全园简化仿真 ↗</a></header>
+<a href="index.html" data-i18n="raw.nav.survey">全园简化仿真 ↗</a><button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button></header>
 <main>
 <section class="head">
-<div><small><span id="sdd">SDD-145</span>　/　原始传感器仿真　·　全园未通过</small>
-<h1 id="question">补能后还能继续探索吗？</h1></div>
-<label><span id="version">3.1.5 长程复测</span>　<select id="run" aria-label="独立仿真试次">
-<optgroup label="3.1.11 满电探索">
-<option value="path-j">覆盖停滞　·　path-j</option>
+<div><small><span id="sdd">SDD-145</span><span data-i18n="raw.head.suffix">　/　原始传感器仿真　·　全园未通过</span></small>
+<h1 id="question" data-i18n="raw.question.default">补能后还能继续探索吗？</h1></div>
+<label><span id="version" data-i18n="raw.version.315">3.1.5 长程复测</span>　<select id="run" aria-label="独立仿真试次" data-i18n-attr="aria-label:raw.run.aria">
+<optgroup label="3.1.11 满电探索" data-i18n-attr="label:raw.group.3111">
+<option value="path-j" data-i18n="raw.opt.pathj">覆盖停滞　·　path-j</option>
 </optgroup>
-<optgroup label="3.1.10 重力对齐">
-<option value="dock-o">九次续扫　·　dock-o</option>
+<optgroup label="3.1.10 重力对齐" data-i18n-attr="label:raw.group.3110">
+<option value="dock-o" data-i18n="raw.opt.docko">九次续扫　·　dock-o</option>
 </optgroup>
-<optgroup label="3.1.5 长程复测">
-<option value="dock-j" selected>六次续扫　·　dock-j</option>
-<option value="path-e">满电探索　·　path-e</option>
-<option value="dock-extended">复测　·　dock-extended</option>
-<option value="dock-k">续程中断　·　dock-k</option>
+<optgroup label="3.1.5 长程复测" data-i18n-attr="label:raw.group.315">
+<option value="dock-j" selected data-i18n="raw.opt.dockj">六次续扫　·　dock-j</option>
+<option value="path-e" data-i18n="raw.opt.pathe">满电探索　·　path-e</option>
+<option value="dock-extended" data-i18n="raw.opt.dockextended">复测　·　dock-extended</option>
+<option value="dock-k" data-i18n="raw.opt.dockk">续程中断　·　dock-k</option>
 </optgroup>
-<optgroup label="3.1.4 回桩复测">
-<option value="dock-i">四次补能　·　dock-i</option>
+<optgroup label="3.1.4 回桩复测" data-i18n-attr="label:raw.group.314">
+<option value="dock-i" data-i18n="raw.opt.docki">四次补能　·　dock-i</option>
 </optgroup>
-<optgroup label="3.1.3 返航复测">
-<option value="dock-h">两次补能　·　dock-h</option>
+<optgroup label="3.1.3 返航复测" data-i18n-attr="label:raw.group.313">
+<option value="dock-h" data-i18n="raw.opt.dockh">两次补能　·　dock-h</option>
 </optgroup>
-<optgroup label="3.1.2 目标排序">
-<option value="dock-e">四次补能　·　dock-e</option>
-<option value="dock-f">返航受阻　·　dock-f</option>
+<optgroup label="3.1.2 目标排序" data-i18n-attr="label:raw.group.312">
+<option value="dock-e" data-i18n="raw.opt.docke">四次补能　·　dock-e</option>
+<option value="dock-f" data-i18n="raw.opt.dockf">返航受阻　·　dock-f</option>
 </optgroup>
-<optgroup label="3.1.1 续扫复测">
-<option value="dock-c">三次补能　·　dock-c</option>
-<option value="dock-d">三次补能　·　dock-d</option>
+<optgroup label="3.1.1 续扫复测" data-i18n-attr="label:raw.group.311">
+<option value="dock-c" data-i18n="raw.opt.dockc">三次补能　·　dock-c</option>
+<option value="dock-d" data-i18n="raw.opt.dockd">三次补能　·　dock-d</option>
 </optgroup>
-<optgroup label="3.0.6 开发复测">
-<option value="cycle33">三次补能　·　cycle33</option>
-<option value="atlas16">满电探索　·　atlas16</option>
-<option value="cycle30">返航受阻　·　cycle30</option>
-<option value="cycle31">回执缺失　·　cycle31</option>
-<option value="cycle32">返航受阻　·　cycle32</option>
+<optgroup label="3.0.6 开发复测" data-i18n-attr="label:raw.group.306">
+<option value="cycle33" data-i18n="raw.opt.cycle33">三次补能　·　cycle33</option>
+<option value="atlas16" data-i18n="raw.opt.atlas16">满电探索　·　atlas16</option>
+<option value="cycle30" data-i18n="raw.opt.cycle30">返航受阻　·　cycle30</option>
+<option value="cycle31" data-i18n="raw.opt.cycle31">回执缺失　·　cycle31</option>
+<option value="cycle32" data-i18n="raw.opt.cycle32">返航受阻　·　cycle32</option>
 </optgroup>
-<optgroup label="3.0.4 开发复测">
-<option value="cycle26">补能复测　·　cycle26</option>
-<option value="cycle27">补能复测　·　cycle27</option>
+<optgroup label="3.0.4 开发复测" data-i18n-attr="label:raw.group.304">
+<option value="cycle26" data-i18n="raw.opt.cycle26">补能复测　·　cycle26</option>
+<option value="cycle27" data-i18n="raw.opt.cycle27">补能复测　·　cycle27</option>
 </optgroup>
-<optgroup label="3.0.0 开发试验">
-<option value="cycle16">补能与续扫　·　cycle16</option>
-<option value="cycle17">补能复测　·　cycle17</option>
-<option value="cycle18">回执缺失　·　cycle18</option>
-<option value="cycle19">补能复验　·　cycle19</option>
-<option value="atlas10">连续探索　·　atlas10</option>
-<option value="atlas11">连续探索　·　atlas11</option>
+<optgroup label="3.0.0 开发试验" data-i18n-attr="label:raw.group.300">
+<option value="cycle16" data-i18n="raw.opt.cycle16">补能与续扫　·　cycle16</option>
+<option value="cycle17" data-i18n="raw.opt.cycle17">补能复测　·　cycle17</option>
+<option value="cycle18" data-i18n="raw.opt.cycle18">回执缺失　·　cycle18</option>
+<option value="cycle19" data-i18n="raw.opt.cycle19">补能复验　·　cycle19</option>
+<option value="atlas10" data-i18n="raw.opt.atlas10">连续探索　·　atlas10</option>
+<option value="atlas11" data-i18n="raw.opt.atlas11">连续探索　·　atlas11</option>
 </optgroup>
 </select></label>
 </section>
 <div class="studies">
-<a class="level" href="raw.html?run=dock-o"><small>3.1.10　/　重力对齐　·　dock-o ↗</small><span>连续 9 次有效续扫，第 10 次无新增，回桩中止。</span></a>
-<p class="repeat"><small>同种子复测</small>　<a href="raw.html?run=dock-j">dock-j 有效续扫 6 次</a>，<a href="raw.html?run=dock-extended">dock-extended 仅 2 次</a>。两次的帧数预算和断流处理设置不同，六轮结果尚未稳定复现。　<a href="raw.html?run=path-e">满电探索 888.986 m ↗</a>　<a href="raw.html?run=path-j">1,745.06 m 后覆盖停滞 ↗</a></p>
+<a class="level" href="raw.html?run=dock-o" data-i18n-html="raw.level.docko"><small>3.1.10　/　重力对齐　·　dock-o ↗</small><span>连续 9 次有效续扫，第 10 次无新增，回桩中止。</span></a>
+<p class="repeat" data-i18n-html="raw.repeat"><small>同种子复测</small>　<a href="raw.html?run=dock-j">dock-j 有效续扫 6 次</a>，<a href="raw.html?run=dock-extended">dock-extended 仅 2 次</a>。两次的帧数预算和断流处理设置不同，六轮结果尚未稳定复现。　<a href="raw.html?run=path-e">满电探索 888.986 m ↗</a>　<a href="raw.html?run=path-j">1,745.06 m 后覆盖停滞 ↗</a></p>
 </div>
-<div id="loading" role="status">正在读取端侧记录…</div>
-<noscript>交互回放需要 JavaScript。3.1.5 的 dock-j 六次重返均有新增近访格，但在第 4,500 帧耗尽预算，零速指令送达时轮速仍非零。3.1.1 两单均在第三次重返后没有新增近访格，回桩阻断。满电试验 atlas16 缺少定位回执后发出停车指令。3.0.6 补能试验中两次返航受阻，一次补能中断。cycle33 充电三次，各轮续扫分别新增 924、1、0 格。全园覆盖未通过。</noscript>
+<div id="loading" role="status" data-i18n="raw.loading.reading">正在读取端侧记录…</div>
+<noscript data-i18n="raw.noscript">交互回放需要 JavaScript。3.1.5 的 dock-j 六次重返均有新增近访格，但在第 4,500 帧耗尽预算，零速指令送达时轮速仍非零。3.1.1 两单均在第三次重返后没有新增近访格，回桩阻断。满电试验 atlas16 缺少定位回执后发出停车指令。3.0.6 补能试验中两次返航受阻，一次补能中断。cycle33 充电三次，各轮续扫分别新增 924、1、0 格。全园覆盖未通过。</noscript>
 <section id="replay" hidden>
 <div class="board">
 <div class="map">
-<canvas id="map" role="img" aria-label="终局占据栅格叠加截至当前帧的端侧估计路径和朝向"></canvas>
-<div class="tag">终局占据图　/　0.1 m</div>
-<button id="zoom" aria-pressed="false">局部跟随</button>
-<div class="key"><span>● 探索</span><span>● 返航</span><span>● 续程</span><span>◇ 桩位</span></div>
+<canvas id="map" role="img" aria-label="终局占据栅格叠加截至当前帧的端侧估计路径和朝向" data-i18n-attr="aria-label:raw.map.aria"></canvas>
+<div class="tag" data-i18n="raw.map.tag">终局占据图　/　0.1 m</div>
+<button id="zoom" aria-pressed="false" data-i18n="raw.zoom.follow">局部跟随</button>
+<div class="key"><span data-i18n="raw.key.explore">● 探索</span><span data-i18n="raw.key.return">● 返航</span><span data-i18n="raw.key.resume">● 续程</span><span data-i18n="raw.key.dock">◇ 桩位</span></div>
 </div>
 <aside>
-<div class="line"><small>端侧决策</small><code id="seq"></code></div>
+<div class="line"><small data-i18n="raw.decision.label">端侧决策</small><code id="seq"></code></div>
 <h2 id="phase"></h2><p id="why"></p>
-<div class="pair"><div>电量<strong id="soc"></strong></div><div>电流<strong id="amp"></strong></div></div>
-<div class="line">充电触点<b id="contact"></b></div>
-<div class="line">前 / 后雷达回波<b id="laser"></b></div>
-<div class="line" id="filtered" hidden>可用前 / 后回波<b id="usable"></b></div>
-<div class="line"><span id="depthLabel">有效深度像素</span><b id="depth"></b></div>
-<div class="line">已知面积<b id="area"></b></div>
-<div class="line">近访格数<b id="near"></b></div>
-<div class="line">ROAM 累计规划<b id="plans"></b></div>
+<div class="pair"><div><span data-i18n="raw.soc.label">电量</span><strong id="soc"></strong></div><div><span data-i18n="raw.amp.label">电流</span><strong id="amp"></strong></div></div>
+<div class="line"><span data-i18n="raw.contact.label">充电触点</span><b id="contact"></b></div>
+<div class="line"><span data-i18n="raw.laser.label">前 / 后雷达回波</span><b id="laser"></b></div>
+<div class="line" id="filtered" hidden><span data-i18n="raw.usable.label">可用前 / 后回波</span><b id="usable"></b></div>
+<div class="line"><span id="depthLabel" data-i18n="raw.depth.pixels">有效深度像素</span><b id="depth"></b></div>
+<div class="line"><span data-i18n="raw.area.label">已知面积</span><b id="area"></b></div>
+<div class="line"><span data-i18n="raw.near.label">近访格数</span><b id="near"></b></div>
+<div class="line"><span data-i18n="raw.plans.label">ROAM 累计规划</span><b id="plans"></b></div>
 </aside>
 </div>
-<section class="track" aria-label="仿真时间轴">
-<div class="controls"><button id="play">▶ 播放</button><output id="clock"></output>
-<select id="speed" aria-label="播放倍速"><option>1×</option><option>4×</option><option selected>12×</option><option>60×</option></select>
-<div id="motion" hidden><small>指令</small><b id="linear"></b><b id="angular"></b></div>
-<span>剩余电量　0 – 100 %</span></div>
-<canvas id="charge" aria-label="全程剩余电量趋势，竖线表示当前播放时间" role="img"></canvas>
-<input id="seek" type="range" value="0" min="0" step="1" aria-label="仿真时刻，方向键每次移动 0.1 秒">
-<div id="events" role="group" aria-label="跳至记录节点"></div>
+<section class="track" aria-label="仿真时间轴" data-i18n-attr="aria-label:raw.track.aria">
+<div class="controls"><button id="play" data-i18n="raw.play.play">▶ 播放</button><output id="clock"></output>
+<select id="speed" aria-label="播放倍速" data-i18n-attr="aria-label:raw.speed.aria"><option>1×</option><option>4×</option><option selected>12×</option><option>60×</option></select>
+<div id="motion" hidden><small data-i18n="raw.motion.label">指令</small><b id="linear"></b><b id="angular"></b></div>
+<span data-i18n="raw.charge.axis">剩余电量　0 – 100 %</span></div>
+<canvas id="charge" aria-label="全程剩余电量趋势，竖线表示当前播放时间" role="img" data-i18n-attr="aria-label:raw.charge.aria"></canvas>
+<input id="seek" type="range" value="0" min="0" step="1" aria-label="仿真时刻，方向键每次移动 0.1 秒" data-i18n-attr="aria-label:raw.seek.aria">
+<div id="events" role="group" aria-label="跳至记录节点" data-i18n-attr="aria-label:raw.events.aria"></div>
 </section>
-<div class="result"><small>事后核验　/　<span>全园未通过</span></small>
+<div class="result"><small data-i18n-html="raw.result.label">事后核验　/　<span>全园未通过</span></small>
 <p id="recap"></p><code id="stop"></code></div>
 </section>
-<section class="notes recent" aria-label="最近复测">
-<div><small>3.1.10　/　重力对齐</small>
-<p><a href="raw.html?run=dock-o">dock-o</a> 将双雷达与深度相机的观测点、射线原点按同一时刻的姿态对齐，仍使用 ±5 cm 高度阈值。单次有效续扫 9/10，第九轮新增 168 格，第十轮 0 格。全园未通过。</p></div>
-<div><small>3.1.5　/　预算截止</small>
-<p><a href="raw.html?run=dock-j">dock-j</a> 六次重返均有增量。<a href="raw.html?run=dock-k">dock-k</a> 第六次充电后仍在返回暂停点，只完成五次重返。两次均在第 4,500 帧耗尽预算，收到零速指令时轮速仍非零。</p></div>
-<div><small>3.1.5 与 3.1.11　/　满电探索</small>
-<p><a href="raw.html?run=path-e">path-e</a> 因配准点云未配对中断，近访上界为 0.929%。<a href="raw.html?run=path-j">path-j</a> 在最后 90 秒仅新增 11 格，近访上界为 1.626%。两次均未命中室内标记。</p></div>
-<div><small>3.1.4　/　回桩证据</small>
-<p>对照 <a href="raw.html?run=dock-f">dock-f</a> 和 <a href="raw.html?run=dock-i">dock-i</a>，点击「转向复核」查看第 3,036 号帧。前者改为左转，后者继续右转，之后成功回桩。dock-i 未触发预算截止。</p></div>
+<section class="notes recent" aria-label="最近复测" data-i18n-attr="aria-label:raw.recent.aria">
+<div><small data-i18n="raw.note.recent3110.tag">3.1.10　/　重力对齐</small>
+<p data-i18n-html="raw.note.recent3110"><a href="raw.html?run=dock-o">dock-o</a> 将双雷达与深度相机的观测点、射线原点按同一时刻的姿态对齐，仍使用 ±5 cm 高度阈值。单次有效续扫 9/10，第九轮新增 168 格，第十轮 0 格。全园未通过。</p></div>
+<div><small data-i18n="raw.note.recent315.tag">3.1.5　/　预算截止</small>
+<p data-i18n-html="raw.note.recent315"><a href="raw.html?run=dock-j">dock-j</a> 六次重返均有增量。<a href="raw.html?run=dock-k">dock-k</a> 第六次充电后仍在返回暂停点，只完成五次重返。两次均在第 4,500 帧耗尽预算，收到零速指令时轮速仍非零。</p></div>
+<div><small data-i18n="raw.note.recent3115.tag">3.1.5 与 3.1.11　/　满电探索</small>
+<p data-i18n-html="raw.note.recent3115"><a href="raw.html?run=path-e">path-e</a> 因配准点云未配对中断，近访上界为 0.929%。<a href="raw.html?run=path-j">path-j</a> 在最后 90 秒仅新增 11 格，近访上界为 1.626%。两次均未命中室内标记。</p></div>
+<div><small data-i18n="raw.note.recent314.tag">3.1.4　/　回桩证据</small>
+<p data-i18n-html="raw.note.recent314">对照 <a href="raw.html?run=dock-f">dock-f</a> 和 <a href="raw.html?run=dock-i">dock-i</a>，点击「转向复核」查看第 3,036 号帧。前者改为左转，后者继续右转，之后成功回桩。dock-i 未触发预算截止。</p></div>
 </section>
-<section class="notes compare" aria-label="同场地版本对照">
-<div><small>3.1.1　/　按需补能</small>
-<p><a href="raw.html?run=dock-c">dock-c</a> 和 <a href="raw.html?run=dock-d">dock-d</a> 都完成三轮充电，前两轮重返后仍有新观测，第三轮都没有新增近访格。</p></div>
-<div><small>3.1.2　/　计入往返成本</small>
-<p>第三轮重返后，<a href="raw.html?run=dock-e">dock-e 新增 286 格</a>，<a href="raw.html?run=dock-f">dock-f 仅新增 4 格</a>。第四轮均为零。末次返航时，前者到桩，后者途中受阻。</p></div>
-<div><small>3.1.3　/　保持转向</small>
-<p><a href="raw.html?run=dock-h">dock-h</a> 两轮中仅一轮有效。dock-g 六轮中五轮有效，在 4,500 帧预算用尽时仍发出转向指令，缺少下一帧零速回执，未制作回放。</p></div>
+<section class="notes compare" aria-label="同场地版本对照" data-i18n-attr="aria-label:raw.compare.aria">
+<div><small data-i18n="raw.note.compare311.tag">3.1.1　/　按需补能</small>
+<p data-i18n-html="raw.note.compare311"><a href="raw.html?run=dock-c">dock-c</a> 和 <a href="raw.html?run=dock-d">dock-d</a> 都完成三轮充电，前两轮重返后仍有新观测，第三轮都没有新增近访格。</p></div>
+<div><small data-i18n="raw.note.compare312.tag">3.1.2　/　计入往返成本</small>
+<p data-i18n-html="raw.note.compare312">第三轮重返后，<a href="raw.html?run=dock-e">dock-e 新增 286 格</a>，<a href="raw.html?run=dock-f">dock-f 仅新增 4 格</a>。第四轮均为零。末次返航时，前者到桩，后者途中受阻。</p></div>
+<div><small data-i18n="raw.note.compare313.tag">3.1.3　/　保持转向</small>
+<p data-i18n-html="raw.note.compare313"><a href="raw.html?run=dock-h">dock-h</a> 两轮中仅一轮有效。dock-g 六轮中五轮有效，在 4,500 帧预算用尽时仍发出转向指令，缺少下一帧零速回执，未制作回放。</p></div>
 </section>
 <section class="notes">
-<div><small>01　/　定位与决策</small>
-<p>自采 LAS 重建外场，室内为仿真补建。FAST-LIVO2 运行在 x86 的激光惯导模式，用模拟前雷达与 IMU 估计车姿。端侧另接收后雷达、轮速、RGB-D 和电池反馈，ROAM 在线规划。控制端没有场景真值位姿或现成的通行边界。</p></div>
-<div><small>02　/　怎么看这张图</small>
-<p>底图为本次结束时的地图。蓝灰为可通行，浅色为占据，深色为未知。轨迹只画到当前时刻，箭头表示估计朝向。电量曲线显示全程。每 0.1 秒一帧，锚定期间不画车姿。满电试次 path-e、path-j 的回放需浏览器支持 gzip 解压。3.1 系列显示当前帧的线速度和角速度指令，正角速度为左转。确认模拟器收到指令不能证明车体已停稳。终止结果单独取自评分记录。</p></div>
-<div><small>03　/　验收边界</small>
-<p>5 Wh 为加速测试的模拟电池。回到暂停点 15 cm 内、最低电量超过 10% 且继续探索新增近访格，才计为有效续扫。不同版本复用开发种子，分开统计。单格增量也满足新增条件，无法证明稳定改善。实车、充电硬件及 Orin NX 混载尚待测试。</p></div>
+<div><small data-i18n="raw.note.method01.tag">01　/　定位与决策</small>
+<p data-i18n="raw.note.method01">自采 LAS 重建外场，室内为仿真补建。FAST-LIVO2 运行在 x86 的激光惯导模式，用模拟前雷达与 IMU 估计车姿。端侧另接收后雷达、轮速、RGB-D 和电池反馈，ROAM 在线规划。控制端没有场景真值位姿或现成的通行边界。</p></div>
+<div><small data-i18n="raw.note.method02.tag">02　/　怎么看这张图</small>
+<p data-i18n="raw.note.method02">底图为本次结束时的地图。蓝灰为可通行，浅色为占据，深色为未知。轨迹只画到当前时刻，箭头表示估计朝向。电量曲线显示全程。每 0.1 秒一帧，锚定期间不画车姿。满电试次 path-e、path-j 的回放需浏览器支持 gzip 解压。3.1 系列显示当前帧的线速度和角速度指令，正角速度为左转。确认模拟器收到指令不能证明车体已停稳。终止结果单独取自评分记录。</p></div>
+<div><small data-i18n="raw.note.method03.tag">03　/　验收边界</small>
+<p data-i18n="raw.note.method03">5 Wh 为加速测试的模拟电池。回到暂停点 15 cm 内、最低电量超过 10% 且继续探索新增近访格，才计为有效续扫。不同版本复用开发种子，分开统计。单格增量也满足新增条件，无法证明稳定改善。实车、充电硬件及 Orin NX 混载尚待测试。</p></div>
 </section>
-<footer><a href="../index.html">← 项目首页</a><a href="index.html">207.65 km 简化仿真 ↗</a><a id="data" hidden>本次回放数据 ↗</a><a id="part2" hidden>回放分片 2 / 2 ↗</a></footer>
+<footer><a href="../index.html" data-i18n="raw.footer.home">← 项目首页</a><a href="index.html" data-i18n="raw.footer.survey">207.65 km 简化仿真 ↗</a><a id="data" hidden data-i18n="raw.data.current">本次回放数据 ↗</a><a id="part2" hidden data-i18n="raw.data.part2">回放分片 2 / 2 ↗</a></footer>
 </main>
 </body>
 </html>

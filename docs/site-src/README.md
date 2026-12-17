@@ -26,6 +26,13 @@ node --test tests/site_survey_contract.mjs tests/site_harness_contract.mjs tests
 
 修改首页装配后，用 Node 22.12+ 运行 `node docs/site-src/player/check-rig.mjs --dense` 核对云台和支架，再依次运行 `node docs/site-src/player/build.cjs`、`node docs/site-src/cover.cjs` 和 `node docs/site-src/player/build.cjs --check`。同时更新无 WebGL 备用图、分享图和仓库封面。用 `node tests/site_home.cjs` 核对共架特写、云台俯视、整车复位和静态降级。
 
+## 中英文双语
+
+公开页面默认中文，页眉开关可切换英文，选择记在 `edge-agent-lang`。每个页面在 `<head>` 先同步加载共享运行时 `docs/site/i18n.js`，再加载本页字典 `<页面>.i18n.js`，然后才是页面脚本。静态文本用 `data-i18n`、`data-i18n-html`、`data-i18n-attr` 标记，动态文本用 `EdgeI18N.put` / `EdgeI18N.attr`，画布文字用 `EdgeI18N.t` 并监听 `edge:langchange` 重绘。数据文件不改，渲染时按原值翻译。
+
+- 词条变化须同步提升脚本标记 `?v=i18n-1`，否则浏览器可能继续使用缓存里的旧字典。
+- `node --test tests/site_i18n_contract.mjs` 核对运行时、字典、标记和页面脚本，`Project Pages` 工作流在每次改动 `docs/site/**` 时运行它。
+
 ## 三维地图
 
 [实景漫游入口](https://sustechwla.github.io/edge-agent-ros/explore/index.html)独立加载，首页只请求全景预览图。使用同源 HTTP 静态服务器并保持目录结构。地图需要支持 WebGL 2、DecompressionStream 及 Web Crypto 的浏览器，远程部署用 HTTPS。无 WebGL 时保留静态图。可用 `#NW-3-slice` 打开图书阅览室三层剖面，`#E1-1-outside` 体验东楼门外，`#E4-13-lobby` 查看高层门厅。

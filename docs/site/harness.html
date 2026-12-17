@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#071219">
-<title>端侧 Harness 实验室 · Edge Agent ROS</title>
-<meta name="description" content="移动障碍，改变探路距离，重算 XLeRobot 的六次局部决策。跟随真彩点云回看定位、重启与技能复用。">
+<title data-i18n="harness.meta.title">端侧 Harness 实验室 · Edge Agent ROS</title>
+<meta name="description" content="移动障碍，改变探路距离，重算 XLeRobot 的六次局部决策。跟随真彩点云回看定位、重启与技能复用。" data-i18n-attr="content:harness.meta.description">
 <link rel="icon" href="favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="harness.css">
+<script src="i18n.js?v=i18n-1"></script>
+<script defer src="harness.i18n.js?v=i18n-1"></script>
 <script defer src="harness-data.js"></script>
 <script defer src="harness-observer.js"></script>
 <script defer src="harness-world.js"></script>
@@ -16,89 +18,89 @@
 </head>
 <body>
 <header><div class="wrap top"><a href="index.html" class="brand"><img src="xiaochi.svg" alt="" width="29" height="29">Edge Agent <b>ROS</b></a>
-<nav><a href="index.html">首页</a><a href="missions/index.html">自主导航回放 ↗</a></nav></div></header>
+<nav><a href="index.html" data-i18n="harness.nav.home">首页</a><a href="missions/index.html" data-i18n="harness.nav.missions">自主导航回放 ↗</a></nav><button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button></div></header>
 <main class="wrap">
-<div class="intro"><div><span class="kicker">XLeRobot &nbsp;/&nbsp; MuJoCo 仿真 &nbsp;·&nbsp; 150</span><h1>端侧 Harness <em>实验室</em></h1></div>
-<blockquote>“请记住出发点，检查云台和双夹爪，你自己挑条能走的路探一探三十米，每五米报一下我在哪以及前面还有多少空位，最后回到出发点”</blockquote></div>
-<p id="error" role="alert">正在读入本地观测记录…</p>
-<noscript>需要 JavaScript 才能回放点云和试算方向。</noscript>
+<div class="intro"><div><span class="kicker">XLeRobot &nbsp;/&nbsp; MuJoCo <span data-i18n="harness.kicker.sim">仿真</span> &nbsp;·&nbsp; 150</span><h1><span data-i18n="harness.h1.a">端侧 Harness</span> <em data-i18n="harness.h1.b">实验室</em></h1></div>
+<blockquote data-i18n="harness.blockquote">“请记住出发点，检查云台和双夹爪，你自己挑条能走的路探一探三十米，每五米报一下我在哪以及前面还有多少空位，最后回到出发点”</blockquote></div>
+<p id="error" role="alert" data-i18n="harness.error.loading">正在读入本地观测记录…</p>
+<noscript data-i18n="harness.noscript">需要 JavaScript 才能回放点云和试算方向。</noscript>
 <div hidden id="lab">
-<div class="topics" role="group" aria-label="选择实验">
-<a href="#route">局部择路<span>挡住前路怎么办？</span></a>
-<a href="#restart">重启续办<span>会多跑一遍吗？</span></a>
-<a href="#learning">技能复用<span>学会后省了什么？</span></a>
+<div class="topics" role="group" aria-label="选择实验" data-i18n-attr="aria-label:harness.topics.aria">
+<a href="#route" data-i18n-html="harness.topic.route">局部择路<span>挡住前路怎么办？</span></a>
+<a href="#restart" data-i18n-html="harness.topic.restart">重启续办<span>会多跑一遍吗？</span></a>
+<a href="#learning" data-i18n-html="harness.topic.learning">技能复用<span>学会后省了什么？</span></a>
 </div>
 <div class="work">
 <section class="viewer card">
-<div class="bar viewbar"><h2>任务实录</h2><small>MuJoCo · 同步回放</small><div id="layout" class="tools" hidden><button data-layout="both" aria-pressed="true">双视角</button><button data-layout="local">仅局部</button><button data-layout="world">仅全局</button></div></div>
+<div class="bar viewbar"><h2 data-i18n="harness.viewer.title">任务实录</h2><small data-i18n="harness.viewer.sub">MuJoCo · 同步回放</small><div id="layout" class="tools" hidden><button data-layout="both" aria-pressed="true" data-i18n="harness.layout.both">双视角</button><button data-layout="local" data-i18n="harness.layout.local">仅局部</button><button data-layout="world" data-i18n="harness.layout.world">仅全局</button></div></div>
 <div class="views" id="views" data-layout="local">
-<div class="localView"><div class="bar"><h2>局部真彩地图</h2><div class="tools"><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">+</button><button id="home">全景</button><button id="follow" aria-pressed="false">跟车</button></div></div>
+<div class="localView"><div class="bar"><h2 data-i18n="harness.local.title">局部真彩地图</h2><div class="tools"><button id="minus" aria-label="缩小" data-i18n-attr="aria-label:harness.local.minus.aria">−</button><button id="plus" aria-label="放大" data-i18n-attr="aria-label:harness.local.plus.aria">+</button><button id="home" data-i18n="harness.local.home">全景</button><button id="follow" aria-pressed="false" data-i18n="harness.local.follow">跟车</button></div></div>
 <div class="stage">
-<canvas id="map" tabindex="0" aria-label="截至当前时刻观测到的真彩点云。拖动或使用方向键旋转，滚轮缩放。"></canvas>
+<canvas id="map" tabindex="0" aria-label="截至当前时刻观测到的真彩点云。拖动或使用方向键旋转，滚轮缩放。" data-i18n-attr="aria-label:harness.map.aria"></canvas>
 <div class="hud"><b id="loc"></b><span id="cloudCount"></span></div>
 <div class="mission" id="action"></div>
-<div class="legend"><span>● 已走轨迹</span> &nbsp; ▲ 车头 &nbsp; · &nbsp; 拖动旋转</div>
+<div class="legend" data-i18n-html="harness.legend"><span>● 已走轨迹</span> &nbsp; ▲ 车头 &nbsp; · &nbsp; 拖动旋转</div>
 </div>
 </div>
 <div class="worldView" id="globalView" hidden>
-<div class="bar"><h2>全局旁观</h2><div class="tools">
-<button id="overview" aria-pressed="true">俯视</button><button id="chase" aria-pressed="false">随行 3D</button><button id="beams" aria-pressed="true">扫描</button>
+<div class="bar"><h2 data-i18n="harness.world.title">全局旁观</h2><div class="tools">
+<button id="overview" aria-pressed="true" data-i18n="harness.world.overview">俯视</button><button id="chase" aria-pressed="false" data-i18n="harness.world.chase">随行 3D</button><button id="beams" aria-pressed="true" data-i18n="harness.world.beams">扫描</button>
 </div></div>
 <div class="stage">
-<canvas id="atlas" tabindex="0" aria-label="俯视仿真场景。金色为已走轨迹，白色是机器人。拖动平移，滚轮缩放。"></canvas>
-<canvas id="scene" tabindex="0" hidden aria-label="第三人称随行视角。拖动环绕机器人，方向键调整镜头。"></canvas>
+<canvas id="atlas" tabindex="0" aria-label="俯视仿真场景。金色为已走轨迹，白色是机器人。拖动平移，滚轮缩放。" data-i18n-attr="aria-label:harness.atlas.aria"></canvas>
+<canvas id="scene" tabindex="0" hidden aria-label="第三人称随行视角。拖动环绕机器人，方向键调整镜头。" data-i18n-attr="aria-label:harness.scene.aria"></canvas>
 <div id="worldState" class="hud"></div>
-<div id="worldTools" class="tools"><button id="globalMinus" aria-label="拉远全局视角">−</button><button id="globalPlus" aria-label="拉近全局视角">+</button><button id="globalReset">复位</button></div>
+<div id="worldTools" class="tools"><button id="globalMinus" aria-label="拉远全局视角" data-i18n-attr="aria-label:harness.world.minus.aria">−</button><button id="globalPlus" aria-label="拉近全局视角" data-i18n-attr="aria-label:harness.world.plus.aria">+</button><button id="globalReset" data-i18n="harness.world.reset">复位</button></div>
 <div id="worldCaption" class="legend"></div>
 </div></div></div>
 <div id="telemetry" hidden></div>
 <div class="play">
-<button id="play" aria-label="播放">▶ 重播</button><output id="time"></output>
-<input id="seek" type="range" min="0" max="267" step="0.001" aria-label="观测时间">
-<select aria-label="回放速度" id="rate"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select>
+<button id="play" aria-label="播放" data-i18n="harness.play.replay" data-i18n-attr="aria-label:harness.play.aria.play">▶ 重播</button><output id="time"></output>
+<input id="seek" type="range" min="0" max="267" step="0.001" aria-label="观测时间" data-i18n-attr="aria-label:harness.seek.aria">
+<select aria-label="回放速度" id="rate" data-i18n-attr="aria-label:harness.rate.aria"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select>
 </div>
-<div class="events" id="events" role="group" aria-label="跳转到任务证据"></div>
+<div class="events" id="events" role="group" aria-label="跳转到任务证据" data-i18n-attr="aria-label:harness.events.aria"></div>
 <div id="observerStatus" hidden role="status"></div>
 <div class="note"><h3 id="fact"></h3><p id="proof"></p><div id="pose"></div></div>
 </section>
 <aside class="card">
 <div id="routePanel" class="panel">
-<div class="bar"><h2>改一次选路</h2><small>浏览器试算</small><select id="segment" aria-label="选路快照"></select></div>
-<p class="hint" id="tip">在雷达图上点按或拖动路障，观察哪条路还能走。</p>
-<canvas id="radar" aria-label="车头朝上。琥珀色为实测方向，薄荷绿为试算，红色为路障。也可用下方按钮试算。"></canvas>
-<div class="row" id="changes"><button id="block" aria-pressed="false">放置路障</button><button id="missing" aria-pressed="false">模拟缺测</button><button id="reset">还原</button></div>
-<div id="command"><input id="phrase" value="自主探索5米" aria-label="输入自主探索或直行加距离" maxlength="30" autocomplete="off"><button id="calculate">重算</button></div>
-<div class="row samples"><button>自主探索5米</button><button>直行5米</button><button>自主探索12米</button></div>
+<div class="bar"><h2 data-i18n="harness.route.title">改一次选路</h2><small data-i18n="harness.route.sub">浏览器试算</small><select id="segment" aria-label="选路快照" data-i18n-attr="aria-label:harness.segment.aria"></select></div>
+<p class="hint" id="tip" data-i18n="harness.tip.idle">在雷达图上点按或拖动路障，观察哪条路还能走。</p>
+<canvas id="radar" aria-label="车头朝上。琥珀色为实测方向，薄荷绿为试算，红色为路障。也可用下方按钮试算。" data-i18n-attr="aria-label:harness.radar.aria"></canvas>
+<div class="row" id="changes"><button id="block" aria-pressed="false" data-i18n="harness.block.place">放置路障</button><button id="missing" aria-pressed="false" data-i18n="harness.missing">模拟缺测</button><button id="reset" data-i18n="harness.reset">还原</button></div>
+<div id="command"><input id="phrase" value="自主探索5米" aria-label="输入自主探索或直行加距离" data-i18n-attr="aria-label:harness.phrase.aria" maxlength="30" autocomplete="off"><button id="calculate" data-i18n="harness.calculate">重算</button></div>
+<div class="row samples"><button data-i18n="harness.sample.explore5">自主探索5米</button><button data-i18n="harness.sample.straight5">直行5米</button><button data-i18n="harness.sample.explore12">自主探索12米</button></div>
 <div class="answer" aria-live="polite"><small id="baseline"></small><h3 id="verdict"></h3><p id="why"></p></div>
-<p class="fine">只用所选时刻的 360 个测距值。试算支持“自主探索”或“直行”加 0.2 至 20 米。不会改写轨迹或下发控制。</p>
+<p class="fine" data-i18n="harness.route.fine">只用所选时刻的 360 个测距值。试算支持“自主探索”或“直行”加 0.2 至 20 米。不会改写轨迹或下发控制。</p>
 </div>
 <div id="restartPanel" class="panel" hidden>
-<div class="bar"><h2>第 4 步在哪里恢复？</h2></div>
-<p>第一段已经走完，第一站的观测也已完成。父任务还没收到结果，这时同时终止两个 Agent 进程。</p>
-<div class="row" id="reboot"><button>中断前</button><button>进程中断</button><button>恢复后</button></div>
+<div class="bar"><h2 data-i18n="harness.restart.title">第 4 步在哪里恢复？</h2></div>
+<p data-i18n="harness.restart.intro">第一段已经走完，第一站的观测也已完成。父任务还没收到结果，这时同时终止两个 Agent 进程。</p>
+<div class="row" id="reboot"><button data-i18n="harness.reboot.before">中断前</button><button data-i18n="harness.reboot.during">进程中断</button><button data-i18n="harness.reboot.after">恢复后</button></div>
 <div class="answer"><small id="restartTime"></small><h3 id="receipt"></h3><p id="reconcile"></p></div>
-<dl><dt>第 3 步 · 移动 5 米</dt><dd>下发 1 次</dd><dt>第 4 步 · 第一站观测</dt><dd>1 个子任务</dd><dt>第 5 步 · 继续探索</dt><dd>左转 10°</dd></dl>
-<p class="fine">整轮核对为 6 个观测子任务、12 次读数、7 段底盘运动。只重启两个 Agent，ROS、存储和仿真保持运行。未验证整机断电。</p>
+<dl><dt data-i18n="harness.restart.step3">第 3 步 · 移动 5 米</dt><dd data-i18n="harness.restart.dispatch">下发 1 次</dd><dt data-i18n="harness.restart.step4">第 4 步 · 第一站观测</dt><dd data-i18n="harness.restart.subtask">1 个子任务</dd><dt data-i18n="harness.restart.step5">第 5 步 · 继续探索</dt><dd data-i18n="harness.restart.turn">左转 10°</dd></dl>
+<p class="fine" data-i18n="harness.restart.fine">整轮核对为 6 个观测子任务、12 次读数、7 段底盘运动。只重启两个 Agent，ROS、存储和仿真保持运行。未验证整机断电。</p>
 </div>
 <div id="learningPanel" class="panel" hidden>
-<div class="bar"><h2>六次报数，几次规划？</h2></div>
-<p>点选一站，查看第 150 轮到站时的本机读数和技能来源。</p>
+<div class="bar"><h2 data-i18n="harness.learning.title">六次报数，几次规划？</h2></div>
+<p data-i18n="harness.learning.intro">点选一站，查看第 150 轮到站时的本机读数和技能来源。</p>
 <div id="stops" class="row"></div>
 <div class="answer"><small id="reading"></small><h3 id="skill"></h3><p id="sample"></p> </div>
-<h3 class="comparison">配对实验 · 学习开关</h3>
+<h3 class="comparison" data-i18n="harness.learning.compareTitle">配对实验 · 学习开关</h3>
 <div id="compare"></div>
-<p class="fine">相同输入的两次独立仿真。复用减少了子任务的确定性规划，两轮顶层模型都只调用一次。启用学习的这轮耗时略长。</p>
+<p class="fine" data-i18n="harness.learning.fine">相同输入的两次独立仿真。复用减少了子任务的确定性规划，两轮顶层模型都只调用一次。启用学习的这轮耗时略长。</p>
 </div>
 </aside>
 </div>
-<details open><summary>数据来源与能力边界</summary>
-<p class="context">全局图供观众核验。俯视图由同一 MuJoCo 场景正交渲染，图标放大以便辨认。随行 3D 用公开外场模型复现底盘位姿和每秒采样的关节状态，省略部分植被与室内陈设。底盘按原平面约束运动，局部可见车轮与起伏地面的间隙。绿色为抽稀扫描的近似平面投影。场景没有被传回机器人。</p>
-<div class="sources"><div><h3>一句话如何变成运动</h3><p>本地 Qwen2.5 1.5B 只在理解指令时参与一次。Harness 校验计划、绑定工具、检查观测并核对结果。15 步经 Core 和 ROS 网关执行，运动阶段依据局部测距与自身里程计选路，返程沿历史轨迹回溯。</p></div>
-<div><h3>看得见的点从哪来</h3><p>FAST-LIVO2 使用雷达惯性模式，配合仿真 MID360、IMU 与 RTK。任务结束后，用前视相机重渲染并配准 267 帧，合并着色雷达和 RGB-D 点。按 12 厘米体素首次可见时间显示，提亮便于阅读。彩色点云没有参与控制。</p></div>
-<div><h3>仿真评分与失败记录</h3><p>独立评分为 59.89 米、261.73 秒、回到起点的位置误差 1.22 厘米。时间轴含任务前后的采样。第 149 轮曾因扫描缺口中止，修正投影原点后复测。当前只验证有限指令组合和 x86 容器，未验证实车或任意指令。</p></div></div>
+<details open><summary data-i18n="harness.details.summary">数据来源与能力边界</summary>
+<p class="context" data-i18n="harness.context">全局图供观众核验。俯视图由同一 MuJoCo 场景正交渲染，图标放大以便辨认。随行 3D 用公开外场模型复现底盘位姿和每秒采样的关节状态，省略部分植被与室内陈设。底盘按原平面约束运动，局部可见车轮与起伏地面的间隙。绿色为抽稀扫描的近似平面投影。场景没有被传回机器人。</p>
+<div class="sources"><div><h3 data-i18n="harness.source.how.title">一句话如何变成运动</h3><p data-i18n="harness.source.how.body">本地 Qwen2.5 1.5B 只在理解指令时参与一次。Harness 校验计划、绑定工具、检查观测并核对结果。15 步经 Core 和 ROS 网关执行，运动阶段依据局部测距与自身里程计选路，返程沿历史轨迹回溯。</p></div>
+<div><h3 data-i18n="harness.source.points.title">看得见的点从哪来</h3><p data-i18n="harness.source.points.body">FAST-LIVO2 使用雷达惯性模式，配合仿真 MID360、IMU 与 RTK。任务结束后，用前视相机重渲染并配准 267 帧，合并着色雷达和 RGB-D 点。按 12 厘米体素首次可见时间显示，提亮便于阅读。彩色点云没有参与控制。</p></div>
+<div><h3 data-i18n="harness.source.score.title">仿真评分与失败记录</h3><p data-i18n="harness.source.score.body">独立评分为 59.89 米、261.73 秒、回到起点的位置误差 1.22 厘米。时间轴含任务前后的采样。第 149 轮曾因扫描缺口中止，修正投影原点后复测。当前只验证有限指令组合和 x86 容器，未验证实车或任意指令。</p></div></div>
 </details>
 </div>
 </main>
-<footer class="wrap"><a href="index.html">← 项目首页</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd137-harness-pages.md">实验记录与复测 ↗</a></footer>
+<footer class="wrap"><a href="index.html" data-i18n="harness.footer.home">← 项目首页</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd137-harness-pages.md" data-i18n="harness.footer.notes">实验记录与复测 ↗</a></footer>
 </body>
 </html>

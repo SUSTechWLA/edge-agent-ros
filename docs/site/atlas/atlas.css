@@ -1,5 +1,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+html.i18n-pending{background:#061216}
+html.i18n-pending body{visibility:hidden}
 :root{color-scheme:dark;--ink:#ecf6f8;--sea:#65f2cf;--amber:#ffbc73;--muted:#9eb7c0;--line:#24434c;--bg:#061216;font:15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
 body{margin:0;background:radial-gradient(ellipse at 30% 0%,#0d292e,transparent 57%)}
 a{color:var(--sea);text-decoration:none}
@@ -10,6 +12,7 @@ header{padding:13px 4vw;border-bottom:1px solid var(--line);background:#051216cb
 .brand{font-size:21px;letter-spacing:-.8px;font-weight:750;gap:5px;color:white}
 .brand b{color:var(--sea)}
 nav{gap:2vw}nav a{color:var(--muted);font-size:14px}
+.lang{font-size:13px;padding:.3em .62em;line-height:1.4;letter-spacing:.4px;white-space:nowrap;flex-shrink:0}
 main{width:min(92%,1640px);margin:auto}
 .intro{padding:23px 0 19px;gap:3vw}
 h1,h2,p{margin:0}
@@ -68,6 +71,7 @@ h2,.items,.items output{font-size:13px}
 }
 @media(max-width:520px){
 header{padding:9px 4vw}.brand{font-size:17px}.brand img{width:23px;height:23px}
+.lang{font-size:11px;padding:3px 6px}
 nav a:first-child{display:none}nav a,#venue{font-size:12px}
 .label{left:9px;right:9px;align-items:start;gap:6px}
 .label h2{max-width:63%}

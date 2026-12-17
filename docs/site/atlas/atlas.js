@@ -1,22 +1,38 @@
 // SDD-141. Only centre-space observations and derived paths. No ROS client or motion controls.
 'use strict';
 const packages={"indoor":{"size":10764268,"sha256":"fd74aba8d40bc4720c4b6a0fae0e3b46610b8e756fa612aee2ec49f6a92efdf4"},"outdoor":{"size":2732622,"sha256":"1d36fc284c8813dcaaaff8bb7b4070b06cd7eb07784088138598993ecda756d8"}};
-const sites={"NW":["图书阅览室",4],"NM":["建筑设计室",5],"W1":["西楼会议服务台",2],"W2":["场务器材库",2],"MW":["康复训练中心",3],"MW2":["赛会媒体中心",2],"NC":["访客中心",2],"NE4":["花艺工作间",2],"NE3":["轻食烘焙坊",3],"NE2":["自习空间",4],"NE1":["艺术展馆",5],"E1":["东楼资料室",5],"E2":["包裹中转站",5],"E3":["机电工坊",5],"WS":["衣物服务处",2],"WT":["住宿前台",6],"G1":["西门咨询亭",2],"G2":["饮品吧",2],"G3":["寄存间",2],"G4":["票务服务处",2],"G5":["自行车服务站",2],"G6":["补水站",2],"G7":["志愿者服务亭",1],"G8":["失物招领处",1],"SW":["维修备件中心",2],"East":["音乐排练厅",3],"N1":["模型制作室",5],"N2":["天文科普厅",3],"N3":["纺织设计室",4],"N4":["会议接待区",5],"E4":["商务大厅",13],"E5":["摄影器材室",3],"Hall":["赛事荣誉厅",2],"Annex":["应急服务站",1]};
+const sites={"NW":4,"NM":5,"W1":2,"W2":2,"MW":3,"MW2":2,"NC":2,"NE4":2,"NE3":3,"NE2":4,"NE1":5,"E1":5,"E2":5,"E3":5,"WS":2,"WT":6,"G1":2,"G2":2,"G3":2,"G4":2,"G5":2,"G6":2,"G7":1,"G8":1,"SW":2,"East":3,"N1":5,"N2":3,"N3":4,"N4":5,"E4":13,"E5":3,"Hall":2,"Annex":1};
 const $=id=>document.getElementById(id);
+const i18n=window.EdgeI18N;
+const tr=(key,vars,fallback)=>i18n.t(key,vars,fallback);
+const put=(el,key,vars)=>i18n.put(el,key,vars);
 const zone=$('zone'),slider=$('time'),globalCanvas=$('global'),local=$('scan');
 const rgb=['#08202b','#245367','#88b1bb','#63efc9','#ffaf70','#b6aaee'];
 const decoder=new TextDecoder('utf-8',{fatal:true}),cache=new Map();
-zone.add(new Option('全场 · 室外','outdoor'));
-for(const [building,[label,count]] of Object.entries(sites).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}))){
+const siteName=code=>tr('atlas.site.'+code.toLowerCase(),null,code);
+const zoneChoices=[],zoneGroups=[];
+const outdoorOption=new Option('','outdoor');
+zone.add(outdoorOption);
+for(const [building,count] of Object.entries(sites).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}))){
   const group=document.createElement('optgroup');
-  group.label=building+' · '+label;
-  for(let i=1;i<=count;i++)group.append(new Option(building+' '+label+' · '+i+' 层',building+'_'+i));
+  zoneGroups.push({node:group,code:building});
+  for(let i=1;i<=count;i++){
+    const option=new Option('',building+'_'+i);
+    zoneChoices.push({node:option,code:building,level:i});
+    group.append(option);
+  }
   zone.append(group);
 }
+function labelZones(){
+  outdoorOption.textContent=tr('atlas.zone.outdoor');
+  for(const {node,code} of zoneGroups)node.label=code+' · '+siteName(code);
+  for(const {node,code,level} of zoneChoices)node.textContent=tr('atlas.zone.floor',{code,name:siteName(code),n:level});
+}
+labelZones();
 let loaded=0,live=false,version=0,item,mode='survey',latest=0,raf=0;
 const validKey=k=>Array.from(zone.options).some(o=>o.value===k);
 function pause(){
-  live=false;$('play').textContent='播放';
+  live=false;put($('play'),'atlas.play');
   if(raf)cancelAnimationFrame(raf);
   raf=0;
 }
@@ -24,12 +40,17 @@ function phase(next){
   if(!loaded)return;
   pause();mode=next;
   const speeds=mode==='survey'?[3,15,90,400]:mode==='roam'?[.5,2,5,15]:[.25,.5,1];
-  $('speed').replaceChildren(...speeds.map(v=>new Option(v+' 步/秒',String(v))));
+  $('speed').replaceChildren(...speeds.map(v=>{
+    const option=new Option();
+    option.value=String(v);
+    put(option,'atlas.speed.unit',{n:String(v)});
+    return option;
+  }));
   $('speed').selectedIndex=1;
   for(const k of ['survey','roam','obstacle'])$(k).setAttribute('aria-pressed',String(k===next));
   slider.max=mode==='survey'?item.history.length-1:mode==='roam'?item.paths.length-1:2;
   slider.value=0;
-  $('home').textContent=mode==='obstacle'?'恢复':'返航';
+  put($('home'),mode==='obstacle'?'atlas.restore':'atlas.home');
   paint();
 }
 async function exactBytes(stream,size){
@@ -76,7 +97,7 @@ async function select(){
   $('venue').href='../explore/index.html#'+(key==='outdoor'?'all':building+'-'+floor+'-slice');
   $('replay').hidden=$('failure').hidden=true;
   $('loading').hidden=false;
-  $('loading').textContent='正在读取'+zone.selectedOptions[0].text+'的扫描与规划…';
+  put($('loading'),'atlas.loading.read',{zone:zone.selectedOptions[0].text});
   for(const k of ['survey','roam','obstacle'])$(k).disabled=true;
   try{
     if(!window.DecompressionStream||!window.crypto?.subtle)throw Error('unsupported');
@@ -96,13 +117,15 @@ async function select(){
     loaded=0;item=null;
     $('loading').hidden=$('replay').hidden=true;
     $('failure').hidden=false;
-    $('reason').textContent=error.message==='unsupported'?'需要支持安全连接和压缩数据解码的浏览器。':'本区观测包未加载或校验未通过。请重试或选择其他区域。';
+    put($('reason'),error.message==='unsupported'?'atlas.error.unsupported':'atlas.error.package');
   }
 }
 function stats(rows){
-  $('stats').replaceChildren(...rows.map(([k,v])=>{
-    const row=document.createElement('div'),value=document.createElement('strong');
-    row.className='stat';row.textContent=k;value.textContent=v;row.append(value);return row;
+  $('stats').replaceChildren(...rows.map(([labelKey,valueKey,value])=>{
+    const row=document.createElement('div'),name=document.createElement('span'),valueEl=document.createElement('strong');
+    row.className='stat';put(name,labelKey);
+    if(valueKey)put(valueEl,valueKey);else valueEl.textContent=value;
+    row.append(name,valueEl);return row;
   }));
 }
 function plot(ctx,points,project,color,width){
@@ -154,9 +177,9 @@ function paint(){
   background(ctx,(x,y)=>[(x-X/2)/factor+w/2,(Y/2-y)/factor+h/2],sweep);
   background(c,(x,y)=>[(x-230)/margin+center[0],(230-y)/margin+center[1]],sweep);
   const label=zone.selectedOptions[0].text;
-  $('scope').textContent=label+'　/　'+(survey?'已观测栅格':'完成的自建图');
-  $('counter').textContent=(survey?'扫描 ':route?'规划段 ':'对照 ')+(k+1)+' / '+(Number(slider.max)+1);
-  $('measure').textContent='格长 '+Math.round(step*100)+' cm';
+  put($('scope'),survey?'atlas.scope.survey':'atlas.scope.route',{zone:label});
+  put($('counter'),survey?'atlas.counter.survey':route?'atlas.counter.roam':'atlas.counter.obstacle',{n:k+1,total:Number(slider.max)+1});
+  put($('measure'),'atlas.measure',{cm:Math.round(step*100)});
   if(survey){
     const remaining=m.cells-seen;
     const path=[];
@@ -174,16 +197,17 @@ function paint(){
       const p=close(coord(pos+offset));
       plot(c,[[230,230],p],p=>p,'#58f3ca55',1);dot(c,p,rgb[3],2.8);
     }
-    $('legend').textContent='紫线 · 已走　青点 · 扫描位姿　浅灰 · 阻挡';
-    $('snap').textContent='局部 '+160*step+' m · 命中 '+contacts+' / 120';
-    $('phase').textContent=returning?'沿自建图返航':k?'自主探索':'首个观测点';
-    stats([['自由格覆盖',(seen/m.cells*100).toFixed(2)+'%'],['已观测',seen.toLocaleString()],
-      ['未覆盖',remaining.toLocaleString()],['位移合计',(history[k][2]*step).toFixed(1)+' m']]);
-    $('detail').textContent='覆盖分母为本区全部自由格，仅供事后评估。';
+    put($('legend'),'atlas.legend.survey');
+    put($('snap'),'atlas.snap.survey',{range:160*step,hits:contacts});
+    put($('phase'),returning?'atlas.phase.return':k?'atlas.phase.explore':'atlas.phase.first');
+    stats([['atlas.stat.coverage',null,(seen/m.cells*100).toFixed(2)+'%'],['atlas.stat.observed',null,seen.toLocaleString()],
+      ['atlas.stat.uncovered',null,remaining.toLocaleString()],['atlas.stat.travel',null,(history[k][2]*step).toFixed(1)+' m']]);
+    put($('detail'),'atlas.detail.survey');
   }else{
-    const stages=['单格占用 · 改道','整段封路 · 拒绝','障碍解除 · 重算'];
-    $('snap').textContent=route?'局部路径':'首段对照 · 独立注入';
-    $('phase').textContent=route?(k<paths.length/2?'前往远端':'返回锚点'):stages[k];
+    const stages=['atlas.stage.detour','atlas.stage.cut','atlas.stage.restore'];
+    put($('snap'),route?'atlas.snap.roam':'atlas.snap.obstacle');
+    if(route)put($('phase'),k<paths.length/2?'atlas.phase.outbound':'atlas.phase.inbound');
+    else put($('phase'),stages[k]);
     const last=route?k:0;
     for(let j=0;j<=last;j++){
       const [points,warm]=paths[j];
@@ -192,7 +216,7 @@ function paint(){
       if(j===last)plot(c,points,close,tone,4);
     }
     if(route){
-      $('detail').textContent=paths[k][1]?'本段已复验并采用经验路线。':'当前段使用 ROAM 重新规划。';
+      put($('detail'),paths[k][1]?'atlas.detail.roam.reuse':'atlas.detail.roam.replan');
     }else{
       if(k===0){
         const alternative=obstacle.alternative.map(scalePoint);
@@ -203,11 +227,12 @@ function paint(){
         plot(c,item.wall,close,rgb[4],margin);
         plot(ctx,item.wall,overview,rgb[4],3);
       }
-      $('detail').textContent=['橙点占用后，原路线被否决。青线为重算结果。','局部窗口横断，停在不可达状态。紫线仅示原计划。','解除阻断，重新求得原规划。'][k];
+      put($('detail'),['atlas.detail.obstacle.0','atlas.detail.obstacle.1','atlas.detail.obstacle.2'][k]);
     }
-    $('legend').textContent=route?'青 · 重新规划　橙 · 经验重用':'紫 · 原计划　橙 · 阻断　青 · 改道';
-    stats([['规划里程',m.roamM.toFixed(1)+' m'],['复用段数',m.reuse+' / '+m.segments],
-      ['点阻断',m.detours?'可绕行':'停留'],['全截断',m.cutHolds?'拒绝':'待核验']]);
+    put($('legend'),route?'atlas.legend.roam':'atlas.legend.obstacle');
+    stats([['atlas.stat.distance',null,m.roamM.toFixed(1)+' m'],['atlas.stat.reuse',null,m.reuse+' / '+m.segments],
+      ['atlas.stat.detour',m.detours?'atlas.value.detour':'atlas.value.stay'],
+      ['atlas.stat.cut',m.cutHolds?'atlas.value.refuse':'atlas.value.pending']]);
   }
   if(survey||route||k===0){
     const tone=survey||route?rgb[3]:rgb[4];
@@ -243,10 +268,15 @@ $('play').onclick=()=>{
   if(live)return pause();
   if(!loaded)return;
   if(slider.value===slider.max){slider.value=0;paint()}
-  live=true;latest=performance.now();$('play').textContent='暂停';raf=requestAnimationFrame(advance);
+  live=true;latest=performance.now();put($('play'),'atlas.pause');raf=requestAnimationFrame(advance);
 };
 window.onresize=paint;
 document.onvisibilitychange=()=>{if(document.hidden)pause()};
+document.addEventListener('edge:langchange',()=>{
+  labelZones();
+  if(!$('loading').hidden)put($('loading'),'atlas.loading.read',{zone:zone.selectedOptions[0].text});
+  if(loaded)paint();
+});
 
 function restore(){
   const k=location.hash.slice(1);

@@ -1,10 +1,15 @@
 // SDD-137. Read-only observer. One-way synchronization from the player, including the odometry reading for comparison.
 (() => {
   'use strict';
+  const I18N=window.EdgeI18N;
+  const tr=(key,vars)=>I18N.t(key,vars);
   const $=id=>document.getElementById(id);
-  const status=message=>{
-    $('observerStatus').textContent=message;
-    $('observerStatus').hidden=!message;
+  const status=key=>{
+    const el=$('observerStatus');
+    if(key){ I18N.put(el,key); el.hidden=false; return; }
+    el.removeAttribute('data-i18n'); el.removeAttribute('data-i18n-vars');
+    if(el.textContent!=='')el.textContent='';
+    el.hidden=true;
   };
   const record=window.HARNESS_OBSERVER;
   const map=$('atlas'),scene=$('scene'),image=new Image();
@@ -19,7 +24,7 @@
   function fail() {
     $('layout').hidden=$('globalView').hidden=$('telemetry').hidden=true;
     setLayout('local');
-    status('旁观记录与本次任务不匹配或底图不可用，保留局部感知。');
+    status('harness.world.status.fail');
   }
   try {
     scan=new DataView(Uint8Array.from(atob(record.scans),c=>c.charCodeAt(0)).buffer);
@@ -93,10 +98,12 @@
     if($('globalView').hidden)return;
     const row=record.world[index],hits=endpoints(index);
     const diff=100*Math.hypot(row[1]-localX,row[2]-localY);
-    $('telemetry').textContent='仿真核验  ·  位置差 '+diff.toFixed(2)+' cm  ·  转速 '+(row[5]/rad).toFixed(1)+'°/s  ·  接触 '+row[7];
+    I18N.put($('telemetry'),'harness.world.telemetry',{diff:diff.toFixed(2),spin:(row[5]/rad).toFixed(1),contact:String(row[7])});
     if($('views').dataset.layout==='local')return;
     $('worldState').textContent=Math.abs(row[4]).toFixed(2)+' m/s · '+row[6].toFixed(1)+' m';
-    $('worldCaption').textContent=(beams?'● 实测扫描 · ':'')+(mode==='map'?'俯视真值':'关节 1 Hz · 拖动环绕');
+    const caption=(beams?tr('harness.world.caption.scan'):'')+
+      (mode==='map'?tr('harness.world.caption.map'):tr('harness.world.caption.scene'));
+    if($('worldCaption').textContent!==caption)$('worldCaption').textContent=caption;
     if(mode==='map')overhead(row,hits);
     else render(index,angle,pitch,radius,hits);
   }
@@ -117,22 +124,22 @@
   }
   function fallback(){
     choose('map');
-    status('三维资源或 WebGL 2 不可用，已切回同一时刻的俯视图。');
+    status('harness.world.status.fallback');
     $('chase').disabled=true;
   }
   $('chase').onclick=async()=>{
     if(render)return choose('3d');
     if(loading)return;
     loading=true;
-    $('chase').textContent='加载中';
-    status('正在核对三维外场与机器人模型…');
+    I18N.put($('chase'),'harness.world.chase.loading');
+    status('harness.world.status.loading');
     try{
       await loadScene();
       render=await window.HarnessScene.create(scene,record);
       status('');
       choose('3d');
     }catch(error){console.warn(error.message);fallback()}
-    finally{loading=false;$('chase').textContent='随行 3D'}
+    finally{loading=false;I18N.put($('chase'),'harness.world.chase')}
   };
   scene.onwebglcontextlost=fallback;
   $('overview').onclick=()=>choose('map');
@@ -169,6 +176,7 @@
     };
   }
   for(const b of $('layout').children)b.onclick=()=>{setLayout(b.dataset.layout);draw()};
+  document.addEventListener('edge:langchange',()=>{if(!$('globalView').hidden)draw()});
   let valid=true;
   document.addEventListener('harness:frame',e=>{
     const n=e.detail.index;

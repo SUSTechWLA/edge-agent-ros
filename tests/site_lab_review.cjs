@@ -73,7 +73,7 @@ async function review(page) {
   assert.equal(await page.textContent('#review'),'▶ 慢放复查');
 }
 async function verify(browser,width,height,start) {
-  const page=await browser.newPage({viewport:{width,height},hasTouch:width<600,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:width<600,reducedMotion:'reduce',locale:'zh-CN',timezoneId:'Asia/Shanghai'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(12000);

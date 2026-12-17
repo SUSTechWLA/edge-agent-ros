@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
+import {createContext, runInContext} from 'node:vm';
 
 const base = new URL('../docs/site/atlas/',import.meta.url);
 const read = file => readFileSync(new URL(file,base));
@@ -11,6 +12,11 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const site = read('atlas.js').toString();
 const packages = JSON.parse(site.match(/^const packages=(.*);$/m)[1]);
 const sites = JSON.parse(site.match(/^const sites=(.*);$/m)[1]);
+const atlasDict = (() => {
+  const window = {};
+  runInContext(read('atlas.i18n.js').toString(), createContext({window}));
+  return window.EDGE_I18N_DICT || {};
+})();
 const source = read('../explore/nav.bin');
 const nav = JSON.parse(gunzipSync(source));
 const indoors = Object.fromEntries(Object.entries(nav.rooms).map(([k,v])=>[k+'_1',v.walk]));
@@ -19,9 +25,13 @@ for(const [key,v] of Object.entries(nav.floors)) indoors[key] = v.walk;
 test('113 map options use the same building names and level counts as Explore',()=>{
   assert.equal(Object.keys(sites).length,34);
   assert.equal(Object.keys(indoors).length,112);
-  assert.deepEqual(sites,Object.fromEntries(Object.entries(nav.rooms).map(([k,v])=>[k,[v.style.label,v.levels]])));
-  for(const [name,[,n]] of Object.entries(sites)){
-    for(let i=1;i<=n;i++)assert.ok(indoors[name+'_'+i]);
+  assert.deepEqual(Object.keys(sites).sort(),Object.keys(nav.rooms).sort());
+  for(const [name,levels] of Object.entries(sites)){
+    const entry = atlasDict['atlas.site.' + name.toLowerCase()];
+    assert.ok(Array.isArray(entry) && entry.length === 2, 'atlas.site.' + name.toLowerCase() + ' missing from atlas.i18n.js');
+    assert.equal(entry[0], nav.rooms[name].style.label);
+    assert.equal(levels, nav.rooms[name].levels);
+    for(let i=1;i<=levels;i++)assert.ok(indoors[name+'_'+i]);
   }
   const html = read('index.html').toString();
   assert.match(html,/Content-Security-Policy.*default-src 'none'.*connect-src 'self'.*script-src 'self'.*style-src 'self'/);

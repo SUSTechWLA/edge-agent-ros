@@ -5,83 +5,85 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self';media-src 'self' blob:;img-src 'self' data:;script-src 'self';style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none'">
 <meta name="theme-color" content="#061216">
-<title>从零建图，跨楼返航 · Edge Agent ROS</title>
+<title data-i18n="missions.title">从零建图，跨楼返航 · Edge Agent ROS</title>
 <link rel="icon" href="../favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="mission.css">
+<script src="../i18n.js?v=i18n-1"></script>
+<script defer src="missions.i18n.js?v=i18n-1"></script>
 <script defer src="mission.js"></script>
 </head>
 <body>
 <header><a class="brand" href="../index.html"><img src="../xiaochi.svg" alt="" width="32" height="32">Edge Agent <b>ROS</b></a>
-<nav><a href="../survey/index.html">全园建图 ↗</a><a href="../atlas/index.html">逐层建图</a><a href="../index.html">返回首页</a></nav></header>
+<nav><a href="../survey/index.html" data-i18n="missions.nav.survey">全园建图 ↗</a><a href="../atlas/index.html" data-i18n="missions.nav.atlas">逐层建图</a><a href="../index.html" data-i18n="missions.nav.home">返回首页</a><button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button></nav></header>
 <main>
-<section class="intro"><div><small><i></i> XLeRobot　/　室内外仿真　·　142</small>
-<h1>从零建图，跨楼返航</h1></div><p id="order">从这里自主探索室内外街区寻找不同楼栋6段并保存地图，然后沿自建地图访问两个不同地标再回到起点。</p></section>
+<section class="intro"><div><small><i></i><span data-i18n="missions.intro.tag"> XLeRobot　/　室内外仿真　·　142</span></small>
+<h1 data-i18n="missions.intro.title">从零建图，跨楼返航</h1></div><p id="order" data-i18n="missions.data.1gsrrpx">从这里自主探索室内外街区寻找不同楼栋6段并保存地图，然后沿自建地图访问两个不同地标再回到起点。</p></section>
 <div class="stage">
 <section class="world">
-<canvas id="map" tabindex="0" aria-label="全局累计点云，拖动旋转，滚轮缩放"></canvas>
-<div class="switch"><button id="follow" aria-pressed="true">跟随</button><button id="atlas">全图</button><button id="over">俯视</button><button id="color" title="切换真彩与高度色">RGB ＋ 高度</button></div>
+<canvas id="map" tabindex="0" aria-label="全局累计点云，拖动旋转，滚轮缩放" data-i18n-attr="aria-label:missions.map.aria"></canvas>
+<div class="switch"><button id="follow" aria-pressed="true" data-i18n="missions.control.follow">跟随</button><button id="atlas" data-i18n="missions.control.atlas">全图</button><button id="over" data-i18n="missions.control.over">俯视</button><button id="color" title="切换真彩与高度色" data-i18n="missions.control.color" data-i18n-attr="title:missions.control.color.title">RGB ＋ 高度</button></div>
 <div class="total" id="total"></div>
-<button id="slice" title="在累计地图中高亮刚刚观测的点，也可以单独检查本帧">当前帧 ＋ 全局</button>
+<button id="slice" title="在累计地图中高亮刚刚观测的点，也可以单独检查本帧" data-i18n="missions.slice.current" data-i18n-attr="title:missions.slice.title">当前帧 ＋ 全局</button>
 <div id="match"></div>
-<div class="message" id="message"><small>加载仿真轨迹和累计点云…</small></div>
-<div class="legend"><span class="past">已行驶</span><span class="next">规划</span><span class="actual">仿真真值</span></div>
+<div class="message" id="message"><small data-i18n="missions.message.loading">加载仿真轨迹和累计点云…</small></div>
+<div class="legend"><span class="past" data-i18n="missions.legend.traveled">已行驶</span><span class="next" data-i18n="missions.legend.planned">规划</span><span class="actual" data-i18n="missions.legend.truth">仿真真值</span></div>
 <div id="place"></div>
 </section>
 <aside>
 <section class="eyes">
-<video muted playsinline preload="metadata" id="camera" aria-label="按封存位姿重渲染的前视相机"></video>
-<div class="bad" id="missing">等待相机配对</div>
-<h2>前视 <em>仿真重渲染</em></h2><span class="stamp" id="sample"></span>
+<video muted playsinline preload="metadata" id="camera" aria-label="按封存位姿重渲染的前视相机" data-i18n-attr="aria-label:missions.camera.aria"></video>
+<div class="bad" id="missing" data-i18n="missions.camera.wait">等待相机配对</div>
+<h2><span data-i18n="missions.camera.title">前视</span> <em data-i18n="missions.camera.em">仿真重渲染</em></h2><span class="stamp" id="sample"></span>
 </section>
-<section class="near"><canvas id="radar" aria-label="当前 360 度测距，车头向上"></canvas><h2>局部激光 <em>车头朝上</em></h2><button id="range">10 m</button><span class="stamp" id="scan"></span></section>
+<section class="near"><canvas id="radar" aria-label="当前 360 度测距，车头向上" data-i18n-attr="aria-label:missions.radar.aria"></canvas><h2><span data-i18n="missions.lidar.title">局部激光</span> <em data-i18n="missions.lidar.em">车头朝上</em></h2><button id="range">10 m</button><span class="stamp" id="scan"></span></section>
 </aside>
 </div>
 <section class="desk">
-<div class="story"><div><small id="op">传感器就绪后开始</small><h3 id="event">等待首帧</h3><span id="desc"></span></div>
-<div class="numbers"><div>累计路程<b id="travel">—</b></div><div>速度<b id="speed">—</b></div><div>定位偏差<b id="error">—</b></div><div>观测位置 X / Y<b id="xy">—</b></div></div></div>
-<div class="reasoning" aria-label="按回放时间显示的规划记录">
-<div><small>端侧决策回放</small><strong id="engine">等待规划</strong></div>
-<div><span>地图版本 · 输入帧龄</span><strong id="revision">—</strong></div>
-<div><span>目标 X / Y · 米</span><strong id="target">—</strong></div>
-<div><span>可否直达</span><strong id="direct">—</strong></div>
-<div><span>规划耗时</span><strong id="elapsed">—</strong></div>
+<div class="story"><div><small id="op" data-i18n="missions.story.op.initial">传感器就绪后开始</small><h3 id="event" data-i18n="missions.story.event.initial">等待首帧</h3><span id="desc"></span></div>
+<div class="numbers"><div><span data-i18n="missions.num.travel">累计路程</span><b id="travel">—</b></div><div><span data-i18n="missions.num.speed">速度</span><b id="speed">—</b></div><div><span data-i18n="missions.num.error">定位偏差</span><b id="error">—</b></div><div><span data-i18n="missions.num.xy">观测位置 X / Y</span><b id="xy">—</b></div></div></div>
+<div class="reasoning" aria-label="按回放时间显示的规划记录" data-i18n-attr="aria-label:missions.reasoning.aria">
+<div><small data-i18n="missions.reasoning.title">端侧决策回放</small><strong id="engine" data-i18n="missions.engine.waiting">等待规划</strong></div>
+<div><span data-i18n="missions.reasoning.revision">地图版本 · 输入帧龄</span><strong id="revision">—</strong></div>
+<div><span data-i18n="missions.reasoning.target">目标 X / Y · 米</span><strong id="target">—</strong></div>
+<div><span data-i18n="missions.reasoning.direct">可否直达</span><strong id="direct">—</strong></div>
+<div><span data-i18n="missions.reasoning.elapsed">规划耗时</span><strong id="elapsed">—</strong></div>
 </div>
 <div class="transport">
-<button id="play" disabled>▶ 播放</button><button id="prev" aria-label="上一事件">❮</button><button id="next" aria-label="下一事件">❯</button>
+<button id="play" disabled data-i18n="missions.play.play">▶ 播放</button><button id="prev" aria-label="上一事件" data-i18n-attr="aria-label:missions.prev.aria">❮</button><button id="next" aria-label="下一事件" data-i18n-attr="aria-label:missions.next.aria">❯</button>
 <strong><span id="time">00:00</span><em id="end"></em></strong>
-<select id="rate" aria-label="回放速度"><option>0.5×</option><option>1×</option><option selected>2×</option><option>4×</option><option>8×</option></select>
+<select id="rate" aria-label="回放速度" data-i18n-attr="aria-label:missions.rate.aria"><option>0.5×</option><option>1×</option><option selected>2×</option><option>4×</option><option>8×</option></select>
 <div id="jumps"></div></div>
-<div class="graph"><canvas id="chart" aria-hidden="true"></canvas><input id="seek" type="range" min="0" value="0" max="251" step=".1" disabled aria-label="回放时间"></div>
-<div class="axis"><span>0</span><span>定位偏差 · 厘米</span><span id="limit"></span></div>
+<div class="graph"><canvas id="chart" aria-hidden="true"></canvas><input id="seek" type="range" min="0" value="0" max="251" step=".1" disabled aria-label="回放时间" data-i18n-attr="aria-label:missions.seek.aria"></div>
+<div class="axis"><span>0</span><span data-i18n="missions.axis.error">定位偏差 · 厘米</span><span id="limit"></span></div>
 </section>
 <section class="log">
-<div><small>01　/　自主规划记录</small><h3>为什么选这条路？</h3>
-<p>工单只给出探索段数、访问地标的数量和返航要求。每段的目标与路径由机器人根据观测决定。点选记录，查看当时已知的区域。</p></div>
-<div id="decisions" aria-label="逐次规划记录"></div></section>
+<div><small data-i18n="missions.log.tag">01　/　自主规划记录</small><h3 data-i18n="missions.log.title">为什么选这条路？</h3>
+<p data-i18n="missions.log.body">工单只给出探索段数、访问地标的数量和返航要求。每段的目标与路径由机器人根据观测决定。点选记录，查看当时已知的区域。</p></div>
+<div id="decisions" aria-label="逐次规划记录" data-i18n-attr="aria-label:missions.decisions.aria"></div></section>
 <section class="notes">
-<div><small>02　/　受阻与复核</small><h3>为何停下，又怎么走？</h3>
-<p>探索时，机器人从当前地图选出开口和未观测区域的边界。直线走不过去，就沿 ROAM 核验过的路径前进。返程时新扫描两次否决原路线，网关确认停稳后才重算。</p><p>下方两个栅格由停稳后的首帧离线重建，供查看当时的通道。这个环节没有参与本次驾驶。</p>
-<div class="pills"><button id="block1">第一次受阻</button><button id="block2">第二次受阻</button></div>
+<div><small data-i18n="missions.notes.tag">02　/　受阻与复核</small><h3 data-i18n="missions.notes.title">为何停下，又怎么走？</h3>
+<p data-i18n="missions.notes.p1">探索时，机器人从当前地图选出开口和未观测区域的边界。直线走不过去，就沿 ROAM 核验过的路径前进。返程时新扫描两次否决原路线，网关确认停稳后才重算。</p><p data-i18n="missions.notes.p2">下方两个栅格由停稳后的首帧离线重建，供查看当时的通道。这个环节没有参与本次驾驶。</p>
+<div class="pills"><button id="block1" data-i18n="missions.block.first">第一次受阻</button><button id="block2" data-i18n="missions.block.second">第二次受阻</button></div>
 </div>
-<div class="decode"><canvas width="294" height="294" id="crop" aria-label="受阻时的二维地图，白色障碍，暗格未知，青色可见，橙色车心"></canvas>
-<div><small>独立模型复测</small><h3>把局部图交给 Qwen</h3><p id="diagnosis"></p><p>白色为障碍，暗格为未知，青色为可见区域，橙色为车心。每格 0.4 米。</p></div></div>
+<div class="decode"><canvas width="294" height="294" id="crop" aria-label="受阻时的二维地图，白色障碍，暗格未知，青色可见，橙色车心" data-i18n-attr="aria-label:missions.crop.aria"></canvas>
+<div><small data-i18n="missions.decode.tag">独立模型复测</small><h3 data-i18n="missions.decode.title">把局部图交给 Qwen</h3><p id="diagnosis"></p><p data-i18n="missions.decode.legend">白色为障碍，暗格为未知，青色为可见区域，橙色为车心。每格 0.4 米。</p></div></div>
 </section>
-<section class="further"><div><small>03　/　完整录像</small><h3>沿同一个时钟复查决策</h3>
-<p>本轮以模拟激光、惯导、轮速和卫星定位建图。位置在启动坐标系内，真值仅用于事后核验。主图按秒累加前端配准的激光点，仅当帧有效 RGB 命中才使用实色，其余按高度着色。前视与深度按封存位姿在同一场景离线重渲染，未作为实时视觉输入。激光平面约每 0.1 秒更新。模型显示收臂姿态，图标放大以便观察。</p>
-<a href="survey.mp4">打开第 142 轮全程录像 ↗</a></div>
-<video controls playsinline preload="none" poster="poster.webp" src="survey.mp4" aria-label="第142轮原时标全程录像"></video></section>
-<section class="further" id="endurance"><div><small>04　/　离线长程　·　146</small>
-<h3>门关上了，还能继续吗？</h3>
-<p>在同一场地的另一轮试验中，机器人先探索 15 米，再回到起点，连续往返七次。门关闭后，机器人确认停稳，再由本机 Qwen2.5 1.5B 读取 21 × 21 的局部栅格。即使模型建议重规划，通道未通过复核也不会发车。</p>
+<section class="further"><div><small data-i18n="missions.further1.tag">03　/　完整录像</small><h3 data-i18n="missions.further1.title">沿同一个时钟复查决策</h3>
+<p data-i18n="missions.further1.body">本轮以模拟激光、惯导、轮速和卫星定位建图。位置在启动坐标系内，真值仅用于事后核验。主图按秒累加前端配准的激光点，仅当帧有效 RGB 命中才使用实色，其余按高度着色。前视与深度按封存位姿在同一场景离线重渲染，未作为实时视觉输入。激光平面约每 0.1 秒更新。模型显示收臂姿态，图标放大以便观察。</p>
+<a href="survey.mp4" data-i18n="missions.further1.link">打开第 142 轮全程录像 ↗</a></div>
+<video controls playsinline preload="none" poster="poster.webp" src="survey.mp4" aria-label="第142轮原时标全程录像" data-i18n-attr="aria-label:missions.survey.aria"></video></section>
+<section class="further" id="endurance"><div><small data-i18n="missions.endurance.tag">04　/　离线长程　·　146</small>
+<h3 data-i18n="missions.endurance.title">门关上了，还能继续吗？</h3>
+<p data-i18n="missions.endurance.p1">在同一场地的另一轮试验中，机器人先探索 15 米，再回到起点，连续往返七次。门关闭后，机器人确认停稳，再由本机 Qwen2.5 1.5B 读取 21 × 21 的局部栅格。即使模型建议重规划，通道未通过复核也不会发车。</p>
 <p id="durations"></p><div class="pills" id="moments"></div>
-<p>这是单独一次断网仿真。并行压力下另有两次中止，详情见验收记录。</p>
-<a href="endurance.mp4">打开七次往返全程录像 ↗</a></div>
-<video id="long" controls playsinline preload="none" poster="endurance.webp" src="endurance.mp4" aria-label="第 146 轮离线七次往返"></video></section>
-<section class="further"><div><small>05　/　逐层探索</small><h3>换一层，重新从空图出发</h3>
-<p>在同一场地，把 34 栋楼的 112 层和室外拆成 113 个独立区域。每次依靠已观测栅格探索，随后用自己建的图规划返程。室外还有 78,421 个自由格与起点不连通。</p></div>
-<div><p>逐层测试使用理想位姿和二维射线。没有模拟电梯或整车跨层行驶。</p><a href="../atlas/index.html">选择楼栋和楼层，查看逐步扫描与绕行 ↗</a></div></section>
-<footer><span>外场来自自采 LAS，室内为仿真补建。全局图只累加当前运行已观测到的点。</span>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd141-missions.md">验收记录 ↗</a></footer>
+<p data-i18n="missions.endurance.p3">这是单独一次断网仿真。并行压力下另有两次中止，详情见验收记录。</p>
+<a href="endurance.mp4" data-i18n="missions.endurance.link">打开七次往返全程录像 ↗</a></div>
+<video id="long" controls playsinline preload="none" poster="endurance.webp" src="endurance.mp4" aria-label="第 146 轮离线七次往返" data-i18n-attr="aria-label:missions.endurance.video.aria"></video></section>
+<section class="further"><div><small data-i18n="missions.atlas.tag">05　/　逐层探索</small><h3 data-i18n="missions.atlas.title">换一层，重新从空图出发</h3>
+<p data-i18n="missions.atlas.p1">在同一场地，把 34 栋楼的 112 层和室外拆成 113 个独立区域。每次依靠已观测栅格探索，随后用自己建的图规划返程。室外还有 78,421 个自由格与起点不连通。</p></div>
+<div><p data-i18n="missions.atlas.p2">逐层测试使用理想位姿和二维射线。没有模拟电梯或整车跨层行驶。</p><a href="../atlas/index.html" data-i18n="missions.atlas.link">选择楼栋和楼层，查看逐步扫描与绕行 ↗</a></div></section>
+<footer><span data-i18n="missions.footer.body">外场来自自采 LAS，室内为仿真补建。全局图只累加当前运行已观测到的点。</span>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd141-missions.md" data-i18n="missions.footer.link">验收记录 ↗</a></footer>
 </main>
 </body>
 </html>

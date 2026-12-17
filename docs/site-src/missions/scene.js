@@ -2,10 +2,12 @@
 import * as T from 'three';
 import {robot} from '../harness/scene.js';
 
+const i18n=window.EdgeI18N;
+const put=(el,key)=>i18n.put(el,key);
 const pt=([x,y],h=.09)=>new T.Vector3(x,h,-y);
 export function display(el,d,bytes){
   const gl=el.getContext('webgl2',{antialias:true});
-  if(!gl)throw Error('WebGL 2 不可用，下方可播放全程录像');
+  if(!gl)throw Object.assign(Error(i18n.t('missions.error.webgl')),{i18nKey:'missions.error.webgl'});
   const engine=new T.WebGLRenderer({canvas:el,context:gl,antialias:true});
   engine.setClearColor(0x061318);
   engine.setPixelRatio(Math.min(devicePixelRatio,1.7));
@@ -44,7 +46,7 @@ export function display(el,d,bytes){
   let slice=0;
   document.getElementById('slice').onclick=e=>{
     slice=(slice+1)%3;
-    e.currentTarget.textContent=['当前帧 ＋ 全局','仅当前帧','累计全图'][slice];dirty=true;
+    put(e.currentTarget,['missions.slice.current','missions.slice.only','missions.slice.all'][slice]);dirty=true;
   };
   material.transparent=true;
   scene.add(points,focus);
@@ -84,7 +86,7 @@ export function display(el,d,bytes){
   for(const key of ['follow','over','atlas'])document.getElementById(key).onclick=()=>select(key);
   document.getElementById('color').onclick=e=>{
     tint=1-tint;cloud.setAttribute('color',colors[tint]);recent.setAttribute('color',colors[tint]);
-    e.currentTarget.textContent=tint?'高度色':'RGB ＋ 高度';dirty=true;
+    put(e.currentTarget,tint?'missions.control.color.height':'missions.control.color');dirty=true;
   };
   const pointers=new Map();
   const separation=()=>{const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])};

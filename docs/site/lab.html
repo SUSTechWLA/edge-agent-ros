@@ -5,77 +5,80 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071118">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>XLeRobot 按压开门与推箱实验 · Edge Agent ROS</title>
-<meta name="description" content="逐帧核对 XLeRobot 在两次独立 MuJoCo 定点实验中的按压、撤臂和推箱结果。">
+<title data-i18n="lab.meta.title">XLeRobot 按压开门与推箱实验 · Edge Agent ROS</title>
+<meta name="description" content="逐帧核对 XLeRobot 在两次独立 MuJoCo 定点实验中的按压、撤臂和推箱结果。" data-i18n-attr="content:lab.meta.description">
 <link rel="icon" href="favicon.svg?v=xiaochi-1">
 <link rel="stylesheet" href="lab.css">
+<script src="i18n.js?v=i18n-1"></script>
+<script defer src="lab.i18n.js?v=i18n-1"></script>
 <script defer src="lab-data.js"></script>
 <script defer src="lab.js"></script>
 </head>
 <body>
 <header><div class="wrap rail">
 <a class="logo" href="index.html"><img width="29" height="29" src="xiaochi.svg" alt="">Edge Agent <b>ROS</b></a>
-<span class="source">XLeRobot　/　仿真实验</span>
-<a class="back" href="index.html">← 返回首页</a>
+<span class="source" data-i18n="lab.source">XLeRobot　/　仿真实验</span>
+<a class="back" href="index.html" data-i18n="lab.back">← 返回首页</a>
+<button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button>
 </div></header>
 <main class="wrap">
 <section class="head" aria-labelledby="title">
-<nav aria-label="切换独立仿真实验">
-<a id="door" href="#door"><img src="player/media/door-130.webp" alt="" width="48" height="32">按压开门</a>
-<a id="bench" href="#bench"><img src="player/media/bench-130.webp" alt="" width="48" height="32">桌面推箱</a>
+<nav aria-label="切换独立仿真实验" data-i18n-attr="aria-label:lab.nav.aria">
+<a id="door" href="#door"><img src="player/media/door-130.webp" alt="" width="48" height="32"><span data-i18n="lab.nav.door">按压开门</span></a>
+<a id="bench" href="#bench"><img src="player/media/bench-130.webp" alt="" width="48" height="32"><span data-i18n="lab.nav.bench">桌面推箱</span></a>
 </nav>
 <div class="intro">
-<div class="eyebrow" id="kind">XLeRobot · 仿真回放</div>
-<h1 id="title">按压开门与推箱</h1>
-<p class="result"><strong id="outcome">独立实验</strong><span id="answer">按仿真采样时刻查看接触力、开度和工件位移。</span></p>
+<div class="eyebrow" id="kind" data-i18n="lab.kind.initial">XLeRobot · 仿真回放</div>
+<h1 id="title" data-i18n="lab.heading.initial">按压开门与推箱</h1>
+<p class="result"><strong id="outcome" data-i18n="lab.outcome.initial">独立实验</strong><span id="answer" data-i18n="lab.answer.initial">按仿真采样时刻查看接触力、开度和工件位移。</span></p>
 </div>
 </section>
 <div class="layout">
-<section class="player panel" aria-label="实验画面与播放控制">
+<section class="player panel" aria-label="实验画面与播放控制" data-i18n-attr="aria-label:lab.player.aria">
 <div class="screen">
 <div id="surface"></div>
-<div class="lens"><span id="camera">固定镜头</span><span>仿真 <time id="clock">—</time></span></div>
-<button id="big" aria-label="播放本段" hidden>▶</button>
+<div class="lens"><span id="camera" data-i18n="lab.camera.initial">固定镜头</span><span><span data-i18n="lab.sim">仿真</span> <time id="clock">—</time></span></div>
+<button id="big" aria-label="播放本段" data-i18n-attr="aria-label:lab.big.aria" hidden>▶</button>
 <div class="facts"><div><small id="name0"></small><strong id="value0">—</strong></div><div><small id="name1"></small><strong id="value1">—</strong></div><div><small id="name2"></small><strong id="value2">—</strong></div></div>
-<div id="failure" hidden role="alert"><span id="errorText">画面无法加载</span><button id="retry">重新加载</button></div>
+<div id="failure" hidden role="alert"><span id="errorText" data-i18n="lab.failure.text">画面无法加载</span><button id="retry" data-i18n="lab.failure.retry">重新加载</button></div>
 </div>
 <div class="transport">
-<button id="play" disabled>▶ 播放</button>
-<button id="begin" title="从头播放" aria-label="从头播放" disabled>↺</button>
-<button id="prev" disabled aria-label="上一帧" title="上一帧（左方向键）">‹</button>
-<button id="next" disabled aria-label="下一帧" title="下一帧（右方向键）">›</button>
+<button id="play" data-i18n="lab.play" disabled>▶ 播放</button>
+<button id="begin" title="从头播放" aria-label="从头播放" data-i18n-attr="title:lab.begin;aria-label:lab.begin" disabled>↺</button>
+<button id="prev" disabled aria-label="上一帧" title="上一帧（左方向键）" data-i18n-attr="aria-label:lab.prev.aria;title:lab.prev.title">‹</button>
+<button id="next" disabled aria-label="下一帧" title="下一帧（右方向键）" data-i18n-attr="aria-label:lab.next.aria;title:lab.next.title">›</button>
 <output id="timer">—</output>
-<select id="rate" aria-label="视频倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-<button id="expand" aria-label="切换全屏" title="全屏">⛶</button>
+<select id="rate" aria-label="视频倍速" data-i18n-attr="aria-label:lab.rate.aria"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+<button id="expand" aria-label="切换全屏" title="全屏" data-i18n-attr="aria-label:lab.expand.aria;title:lab.expand.title">⛶</button>
 </div>
 <div class="chart">
-<div class="readout"><div id="signals" role="group" aria-label="切换曲线"></div><span id="chartTitle"></span></div>
+<div class="readout"><div id="signals" role="group" aria-label="切换曲线" data-i18n-attr="aria-label:lab.signals.aria"></div><span id="chartTitle"></span></div>
 <div class="plot">
 <canvas id="curve" aria-hidden="true"></canvas>
-<input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="仿真进度" disabled>
+<input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="仿真进度" data-i18n-attr="aria-label:lab.seek.aria" disabled>
 </div>
-<div class="caption"><span id="chartHint">拖动曲线逐帧复查</span><button id="share" disabled>复制此帧链接</button></div>
-<input id="shareUrl" aria-label="当前画面链接" readonly hidden>
+<div class="caption"><span id="chartHint" data-i18n="lab.chartHint.initial">拖动曲线逐帧复查</span><button id="share" data-i18n="lab.share" disabled>复制此帧链接</button></div>
+<input id="shareUrl" aria-label="当前画面链接" data-i18n-attr="aria-label:lab.shareUrl.aria" readonly hidden>
 </div>
 </section>
-<aside class="panel" aria-label="接触事件与测量记录">
-<div class="review"><div class="eyebrow" id="step">实验记录</div><h2 id="phase">准备画面</h2>
+<aside class="panel" aria-label="接触事件与测量记录" data-i18n-attr="aria-label:lab.aside.aria">
+<div class="review"><div class="eyebrow" id="step" data-i18n="lab.step.initial">实验记录</div><h2 id="phase" data-i18n="lab.phase.initial">准备画面</h2>
 <p id="story"></p></div>
-<div class="label"><h3 id="checkTitle">接触事件</h3><button id="review" disabled>▶ 慢放复查</button></div>
-<div id="checkpoints" role="group" aria-label="定位事件发生后首帧"></div>
+<div class="label"><h3 id="checkTitle" data-i18n="lab.checkTitle.initial">接触事件</h3><button id="review" data-i18n="lab.review" disabled>▶ 慢放复查</button></div>
+<div id="checkpoints" role="group" aria-label="定位事件发生后首帧" data-i18n-attr="aria-label:lab.checkpoints.aria"></div>
 <p id="alignment"></p>
 <div class="comparison"><h3 id="difference"></h3><p id="interpretation"></p></div>
 </aside>
 </div>
 <section class="chapters">
-<div class="label"><h3>完整章节</h3><span>点击暂停在章节首帧 · 时间为仿真采样时间</span></div>
-<div id="events" role="group" aria-label="定位到对应的仿真帧"></div>
+<div class="label"><h3 data-i18n="lab.chapters.title">完整章节</h3><span data-i18n="lab.chapters.hint">点击暂停在章节首帧 · 时间为仿真采样时间</span></div>
+<div id="events" role="group" aria-label="定位到对应的仿真帧" data-i18n-attr="aria-label:lab.events.aria"></div>
 </section>
-<section class="notes"><div><h3 id="finding">实验条件</h3><p id="limits"></p></div><div class="links">
-<a href="missions/index.html">自主建图与跨楼返航 ↗</a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd130-field-interactions.md">数据列说明与实验条件 ↗</a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/evidence/sdd130/record.json">核对源记录与视频摘要 ↗</a>
+<section class="notes"><div><h3 id="finding" data-i18n="lab.finding.initial">实验条件</h3><p id="limits"></p></div><div class="links">
+<a href="missions/index.html" data-i18n="lab.link.missions">自主建图与跨楼返航 ↗</a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd130-field-interactions.md" data-i18n="lab.link.columns">数据列说明与实验条件 ↗</a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/evidence/sdd130/record.json" data-i18n="lab.link.source">核对源记录与视频摘要 ↗</a>
 </div></section>
-<noscript>请启用脚本联动查看数据，或直接打开 <a href="player/media/door-130.mp4">开门录像</a> 或 <a href="player/media/bench-130.mp4">推箱录像</a>。</noscript>
+<noscript data-i18n-html="lab.noscript">请启用脚本联动查看数据，或直接打开 <a href="player/media/door-130.mp4">开门录像</a> 或 <a href="player/media/bench-130.mp4">推箱录像</a>。</noscript>
 </main>
 </body></html>

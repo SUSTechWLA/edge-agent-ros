@@ -3,17 +3,29 @@ import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 const ink=0x182a31,alloy=0x87949b,ivory=0xf1eee4,brass=0xe6af55;
 const color=h=>new T.Color(typeof h==='string'?'#'+h:h);
+const tr=key=>{const i=globalThis.EdgeI18N;return i?i.t(key):key};
+const dataKey=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}return 'explore.data.'+(hash>>>0).toString(36)};
+const tData=value=>{const i=globalThis.EdgeI18N;return i?i.t(dataKey(value),null,value):value};
+const plates=new Set();
+export function refreshPlates(){for(const p of plates){p.draw();p.tex.needsUpdate=true}}
+if(typeof document!=='undefined')document.addEventListener('edge:langchange',refreshPlates);
 export function plate(text,sub,base,em,wide=512,height=112){
   const c=document.createElement('canvas');c.width=wide;c.height=height;
   const g=c.getContext('2d');
-  g.fillStyle='#'+base;g.fillRect(0,0,wide,height);
-  g.fillStyle='#'+em;g.fillRect(0,0,wide*.013,height);
-  g.textBaseline='middle';
-  g.font='bold '+Math.floor(height*.4)+'px "Microsoft YaHei",sans-serif';
-  g.fillStyle='#fcfaf4';g.fillText(text,height*.28,height*.37,wide-.5*height);
-  g.font='600 '+Math.floor(height*.195)+'px Consolas,"Microsoft YaHei",sans-serif';
-  g.fillStyle='#'+em;g.fillText(sub,height*.3,height*.78,wide-.5*height);
+  const draw=()=>{
+    const label=typeof text==='function'?text():text,detail=typeof sub==='function'?sub():sub;
+    g.clearRect(0,0,wide,height);
+    g.fillStyle='#'+base;g.fillRect(0,0,wide,height);
+    g.fillStyle='#'+em;g.fillRect(0,0,wide*.013,height);
+    g.textBaseline='middle';
+    g.font='bold '+Math.floor(height*.4)+'px "Microsoft YaHei",sans-serif';
+    g.fillStyle='#fcfaf4';g.fillText(label,height*.28,height*.37,wide-.5*height);
+    g.font='600 '+Math.floor(height*.195)+'px Consolas,"Microsoft YaHei",sans-serif';
+    g.fillStyle='#'+em;g.fillText(detail,height*.3,height*.78,wide-.5*height);
+  };
+  draw();
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+  plates.add({draw,tex});
   return new T.MeshBasicMaterial({map:tex});
 }
 export function plaque(group,width,height,x,y,z,material){
@@ -169,7 +181,7 @@ export function fixture(key,item){
   }
   box(0,2.316,-.117,2.455,.075,.625,ink);
   lamp(0,2.272,.12,2.22,.015,.052,0xffedce);
-  plaque(root,2.30,.345,0,2.104,-.29,plate(key+'   '+s.label,unit.toUpperCase()+'   /   '+s.task,'14212a',tone));
+  plaque(root,2.30,.345,0,2.104,-.29,plate(()=>key+'   '+tData(s.label),()=>unit.toUpperCase()+'   /   '+tData(s.task),'14212a',tone));
   const indicator=glow(root,0,.755,.393,2.25);
   let moving=null;
   function label(t,sub,x,y,z,w,h){
@@ -186,7 +198,7 @@ export function fixture(key,item){
   function screen(x,y,w=.65){
     b(x,y,-.048,w,.43,.061,ink);c(x,y-.283,-.08,.032,.17,.032,alloy);
     b(x,y-.372,-.08,.234,.018,.174,ink);
-    return label(s.task,'XLE   •   '+key,x,y,-.015,w*.94,.38);
+    return label(()=>tData(s.task),'XLE   •   '+key,x,y,-.015,w*.94,.38);
   }
   function shelf(y){box(0,y,-.086,2.29,.032,.446,skirting);lamp(0,y-.017,.089,2.19,.012,.019,0xffeac0)}
   function bookRow(x,y,n){
@@ -235,10 +247,10 @@ export function fixture(key,item){
         box(.422+side*.312,1.215,.02,.042,.006,.44,0x592e24);
       }
       label('A5-031','E1    ›    W1',.422,1.043,.238,.481,.189);
-      label('会议资料装载','A5-031    /    EAST',.43,1.59,-.282,1.03,.319);
+      label(()=>tr('explore.venue.e1.load'),'A5-031    /    EAST',.43,1.59,-.282,1.03,.319);
     }else{
       b(-.496,1.328,-.114,1.034,.604,.066,ink);
-      label('A5-031','会议资料签收   /   W1',-.496,1.328,-.077,.966,.536);
+      label('A5-031',()=>tr('explore.venue.w1.receive'),-.496,1.328,-.077,.966,.536);
       b(-.496,.927,-.102,.087,.176,.085,alloy);
       box(-.496,.852,.171,.612,.021,.191,ink);
       for(let j=0;j<4;j++)box(-.496,.865,.104+j*.04,.563,.005,.03,alloy);
@@ -247,7 +259,7 @@ export function fixture(key,item){
       for(const sign of [-1,1])b(.557+sign*.411,1.082,-.128,.074,.407,.132,ink);
       b(.557,1.305,-.128,.894,.088,.14,ink);
       lamp(.557,1.271,-.044,.731,.016,.015,0xf69139);
-      label('资料核验','A5-031    /    WEST',.55,1.648,-.282,.887,.283);
+      label(()=>tr('explore.venue.w1.verify'),'A5-031    /    WEST',.55,1.648,-.282,.887,.283);
     }
   }else if(has('books study fabric')){
     for(const y of [1.179,1.55])shelf(y);
@@ -439,7 +451,7 @@ export function entrance(root,id,info){
   group.rotation.y=Math.atan2(d.outward[0],-d.outward[1]);root.add(group);
   for(const q of [-1,1]){
     const sign=plaque(group,d.width*.79,.296,0,d.height+.15,.48*q,
-      plate(id+'   '+s.label,(q===1?'ENTRANCE  /  ':'EXIT  /  ')+s.unit.toUpperCase(),'112732',s.accent));
+      plate(()=>id+'   '+tData(s.label),(q===1?'ENTRANCE  /  ':'EXIT  /  ')+s.unit.toUpperCase(),'112732',s.accent));
     sign.rotation.y=q===1?0:Math.PI;
   }
   const {b,box,flush}=batch(group);
