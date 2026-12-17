@@ -31,7 +31,7 @@ Wiki 可以展示论文和原生折叠记录，无法运行完整交互模型。
 
 ## 变更记录
 
-2026-12-17　AC-1d。原展示雷达与云台相机之间存在两个运动关节。[独立定位相机与雷达](../site-src/player/mid360.js)改装到中央背梁，原 RGB-D 云台仍可切换抓取姿态。按[改装方案与检查数据](../architecture/xlerobot-sensor-rig.md)运行 `node docs/site-src/player/check-rig.mjs --dense`，2,925 姿态下固定组合相对矩阵不变，342,225 条彩色视场射线的新增遮挡由双柱 46 条降到 0 条。按[站点构建说明](../site-src/README.md)复建模型和封面，七组站点契约 52 项通过，`node tests/site_home.cjs` 在 1440、390 px 验证特写和俯视，320 px 验证固定区像素不变、下方云台转动及回位，320、1024 px 验证无 WebGL 降级。未验证样机、深度视场、时钟或实际融合。回退本次 PR 并重新部署 Pages 可恢复 AC-1b 的分体展示。
+2026-12-17　AC-1d。原展示雷达与云台相机之间存在两个运动关节。[独立定位相机与雷达](../site-src/player/mid360.js)改装到中央背梁，原 RGB-D 云台仍可切换抓取姿态。按[改装方案与检查数据](../architecture/xlerobot-sensor-rig.md)运行 `node docs/site-src/player/check-rig.mjs --dense`，2,925 姿态下固定组合相对矩阵不变，342,225 条彩色视场射线的新增遮挡由双柱 46 条降到 0 条。按[站点构建说明](../site-src/README.md)复建模型和封面，七组站点契约 52 项通过，`node tests/site_home.cjs` 在 1440、390 px 验证特写和俯视，320 px 验证固定区像素不变、下方云台转动及回位，320、1024 px 验证无 WebGL 降级。另在 791 px 验证增加俯视按钮后工具栏与三维地图入口不重叠。未验证样机、深度视场、时钟或实际融合。回退本次 PR 并重新部署 Pages 可恢复 AC-1b 的分体展示。
 
 2026-12-17　AC-1c。导航与浏览器标签原先共用三条斜线，封面另有一份旧图。八页导航改用[小驰](../site/xiaochi.svg)，标签使用[简化版](../site/favicon.svg)，[封面生成器](../site-src/cover.cjs)复用完整图。调整四处窄屏样式及 Atlas、Survey 本地测试服务器。按[构建说明](../site-src/README.md)运行七组站点契约共 52 项通过，`node tests/site_home.cjs` 与 `node tests/site_atlas.cjs` 通过。另在 Edge 禁用页面脚本，核对 320、390、1440 px 共 24 个页眉的图标、方形尺寸和返回入口。未改模型或实验数据，未测试实机。回退本次 PR 后重新发布 Pages 即可恢复原图。
 

@@ -133,6 +133,7 @@ footer .wrap{font-size:12px}.end h3{font-size:19px}
 }
 @media(min-width:791px) and (max-width:1050px){
 .toolbar{bottom:2%}
+.model.detail~.toolbar button{padding-inline:8px}
 .flow a,.flow a+a{padding:24px 0 27px;gap:6px;justify-content:center}.flow svg:last-child{display:none}
 }
 

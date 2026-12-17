@@ -227,6 +227,10 @@ async function verify(browser,width,height,fallback) {
     assert.ok(!down.head.equals(before.head),'gimbal command must visibly move the rendered camera');
     await page.click('#grasp');
     assert.ok((await render()).head.equals(before.head),'return to initial pose');
+    await page.setViewportSize({width:791,height:930});
+    const map=await page.locator('.intro .actions a').last().boundingBox();
+    const tools=await page.locator('.toolbar').boundingBox();
+    assert.ok(tools.x>=map.x+map.width,'rig controls overlap the map link');
     await page.click('#reset');
     assert(await page.isHidden('#grasp'));
     await noOverflow();
