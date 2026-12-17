@@ -18,11 +18,12 @@
 <a href="https://sustechwla.github.io/edge-agent-ros/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/showcase/poster.png">
-    <img width="100%" src="docs/assets/showcase/orbit.webp" alt="Edge Agent ROS · 旋转查看加装 Livox MID-360 的 XLeRobot 仿真模型。打开交互演示">
+    <img width="100%" src="docs/assets/showcase/orbit.webp" alt="Edge Agent ROS · 旋转查看搭载 MID-360 与 RGB 定位共架、云台 RGB-D 抓取相机的 XLeRobot。打开交互演示">
   </picture>
 </a>
 
 <p align="center">
+  <a href="docs/architecture/xlerobot-sensor-rig.md">传感器改装方案</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/survey/raw.html">▶ FAST-LIVO2 × ROAM · 原始观测回放</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">逐层建图</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">三维漫游</a> ·

@@ -10,16 +10,16 @@
 <meta property="og:description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
-<meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png?v=xiaochi-1">
+<meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png?v=rig-1">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Edge Agent ROS · 加装 Livox MID-360 的 XLeRobot 仿真模型">
+<meta property="og:image:alt" content="Edge Agent ROS · XLeRobot 固定共架设计，MID-360 与固定 RGB 相机负责定位，云台 RGB-D 辅助抓取">
 <meta name="twitter:card" content="summary_large_image">
 <title>Edge Agent ROS · 确定性优先的具身自主架构</title>
 <meta name="description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=xiaochi-1">
-<link rel="stylesheet" href="site.css?v=mid360">
-<script defer src="site.js?v=mid360"></script>
+<link rel="stylesheet" href="site.css?v=rig-1">
+<script defer src="site.js?v=rig-1"></script>
 </head>
 <body>
 <a class="skip" href="#content">跳到正文</a>
@@ -52,14 +52,15 @@
 </div>
 <div class="studio" aria-label="交互模型展示">
 <div class="model" id="model">
-<img src="robot.webp?v=mid360" alt="改装 XLeRobot 仿真模型，Livox MID-360 激光雷达固定在云台相机上方，保留前置双臂和三层底盘" width="1152" height="720" fetchpriority="high">
-<canvas aria-label="加装 Livox MID-360 的 XLeRobot 仿真模型。拖动旋转，双指缩放，用方向键调整视角。" tabindex="0"></canvas>
-<div class="lidar-tag"><b>MID-360</b><span>激光雷达</span></div>
+<img src="robot.webp?v=rig-1" alt="XLeRobot 改装设计，MID-360 与独立 RGB 相机固定共架，原有云台 RGB-D 用于抓取" width="1152" height="720" fetchpriority="high">
+<canvas aria-label="XLeRobot 改装设计，MID-360 与前视 RGB 固定共架，下方为云台 RGB-D。拖动旋转，双指缩放，用方向键调整视角。" tabindex="0"></canvas>
+<div class="lidar-tag"><b>MID-360 + RGB</b><span>定位共架</span></div>
 </div>
-<div class="model-tag"><svg><use href="#cube"/></svg> <span>XLeRobot / MID-360</span></div>
+<div class="model-tag"><svg><use href="#cube"/></svg> <span>MID-360 + RGB 定位 · 云台 RGB-D 抓取</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/architecture/xlerobot-sensor-rig.md">改装设计 ↗</a></div>
 <div class="toolbar" aria-label="模型视图" hidden>
 <button id="orbit" aria-pressed="true">暂停旋转</button>
-<button id="lidar" aria-pressed="false" aria-controls="model">雷达特写</button>
+<button id="lidar" aria-pressed="false" aria-controls="model">共架特写</button>
+<button id="grasp" aria-pressed="false" aria-controls="model" hidden>云台俯视</button>
 <button id="explode" aria-pressed="false">分解</button>
 <button id="mesh" aria-pressed="false">线框</button>
 <button id="reset">复位</button>
