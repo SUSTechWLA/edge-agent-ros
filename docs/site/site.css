@@ -53,6 +53,8 @@ p{color:var(--dim);text-wrap:pretty}
 .model.loaded canvas{opacity:1}
 .model canvas:focus-visible{outline-offset:-28px}
 .model-tag{position:absolute;pointer-events:none;right:10%;top:6%;color:#a5c3cf}
+.model-tag a{color:var(--teal);pointer-events:auto;letter-spacing:normal;padding:6px 0}
+.model-tag a:hover{text-decoration:underline;text-underline-offset:4px}
 .model-tag svg{color:var(--teal);width:17px;height:17px}
 .model.loaded:not(.detail)+.model-tag,.model:not(.loaded) .lidar-tag,.model.detail .lidar-tag{display:none}
 .lidar-tag{position:absolute;left:var(--lx);top:var(--ly);display:grid;transform:translateY(-50%);margin-left:clamp(45px,9%,112px);pointer-events:none;line-height:1.5;color:#c9e2eb;font-size:12px}
@@ -107,10 +109,14 @@ h1 br{display:none}h1 span:before{content:" "}
 .intro h2{font-size:clamp(19px,4.9vw,30px)}
 .intro p{max-width:29em;margin:11px 0 19px;font-size:14px}
 .studio{width:108%;margin-left:-4%;position:relative;inset:auto;height:clamp(330px,88vw,460px)}
-.model-tag{font-size:10px;top:5%;left:6%;right:auto}.model-tag svg{width:12px;height:12px}
+.model-tag{font-size:10px;top:3%;left:7%;right:7%;gap:6px;letter-spacing:.035em}.model-tag a{margin-left:auto;font-size:12px}.model-tag svg{width:12px;height:12px}
 .model{height:91%}
-.model:not(.loaded)+.model-tag{left:auto;right:7%;top:6%;max-width:32%;line-height:1.6}
-.model:not(.loaded)+.model-tag svg{display:none}
+.model:not(.loaded)+.model-tag{left:auto;right:7%;top:6%;max-width:32%;line-height:1.6;display:grid;gap:0}
+.model:not(.loaded)+.model-tag svg{display:none}.model:not(.loaded)+.model-tag a{margin-left:0}
+.model.detail~.toolbar{gap:0}
+.model.detail~.toolbar button{padding-inline:clamp(4px,1.65vw,10px)}
+.model.detail+.model-tag svg{display:none}
+.model.detail+.model-tag span{font-size:clamp(9px,2.65vw,12px);letter-spacing:0}
 .toolbar{bottom:1%}.toolbar button{padding:6px clamp(6px,2.1vw,11px)}
 .lidar-tag{font-size:10px}.lidar-tag b{font-size:12px}
 .actions{gap:9px}.btn{font-size:14px;height:43px;padding:0 14px}

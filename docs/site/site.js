@@ -192,14 +192,16 @@ preview();
 
 function studio(){
   const host=one('#model'),canvas=host.querySelector('canvas'),tools=one('.toolbar');
-  const tag=one('.lidar-tag'),caption=one('.model-tag span');
+  const tag=one('.lidar-tag'),grasp=one('#grasp');
   let view=null,spin=!reduced.matches,active=true,exploded=false,wire=false,detail=false;
   function mode(expand,focus){
     exploded=expand;detail=focus;
     host.classList.toggle('detail',detail);
-    caption.textContent=detail?'Livox MID-360 / 仿真安装示意':'XLeRobot / MID-360';
+    grasp.hidden=!detail;
+    grasp.setAttribute('aria-pressed','false');
+    grasp.textContent='云台俯视';
     one('#explode').textContent=exploded?'收起':'分解';
-    one('#lidar').textContent=detail?'返回整车':'雷达特写';
+    one('#lidar').textContent=detail?'返回整车':'共架特写';
     one('#explode').setAttribute('aria-pressed',String(exploded));
     one('#lidar').setAttribute('aria-pressed',String(detail));
   }
@@ -234,11 +236,20 @@ function studio(){
       if(!view)return fallback();
 
       canvas.addEventListener('webglcontextlost',fallback,{once:true});
-      setSpin(spin);
+      if(new URLSearchParams(location.search).get('view')==='rig'){
+        mode(false,true);
+        view.lidar(true,true);
+      }else setSpin(spin);
       one('#orbit').onclick=()=>setSpin(!spin);
       one('#lidar').onclick=()=>{
         mode(false,!detail);
         view.lidar(detail,reduced.matches);
+      };
+      grasp.onclick=()=>{
+        const down=grasp.getAttribute('aria-pressed')!=='true';
+        view.grasp(down,reduced.matches);
+        grasp.setAttribute('aria-pressed',String(down));
+        grasp.textContent=down?'云台回正':'云台俯视';
       };
       one('#explode').onclick=()=>{
         mode(!exploded,false);
@@ -267,7 +278,7 @@ function studio(){
   }
   if(navigator.connection?.saveData||!window.WebGL2RenderingContext)return fallback();
   const script=document.createElement('script');
-  script.onload=load;script.onerror=fallback;script.src='robot.js?v=mid360';
+  script.onload=load;script.onerror=fallback;script.src='robot.js?v=rig-1';
   document.head.appendChild(script);
 }
 studio();

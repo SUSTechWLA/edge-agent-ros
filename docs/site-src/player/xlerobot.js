@@ -1,8 +1,8 @@
 // Derived from Vector-Wangel/XLeRobot (Apache-2.0, see LICENSE-XLeRobot.txt).
 // Indexed and quantized visual meshes. This is a presentation pose, not a policy.
 import * as T from 'three';
-import model from './xlerobot.json';
-import {mountMid360} from './mid360.js';
+import model from './xlerobot.json' with {type:'json'};
+import {mountRig} from './mid360.js';
 
 export function decode(mesh) {
   const bytes=Uint8Array.from(atob(mesh.data),c=>c.charCodeAt(0));
@@ -33,8 +33,7 @@ export function mount({bot,group,shape,mat,box,cyl,white,teal,amber,dark,carbon,
     topbase1:graphite,tophead3:ceramic,tophead5:white,tophead6:carbon,
     XLeRobot_camera1:dark,XLeRobot_camera2:carbon};
   const pose={Rotation:1.26,Pitch:1.28,Elbow:1.12,Wrist_Pitch:1.12,Wrist_Roll:.35,Jaw:.78,
-    Rotation_2:-.46,Pitch_2:1.21,Elbow_2:.63,Wrist_Pitch_2:1.37,Wrist_Roll_2:1.5,Jaw_2:.64,
-    head_pan_joint:-.32,head_tilt_joint:.12};
+    Rotation_2:-.46,Pitch_2:1.21,Elbow_2:.63,Wrist_Pitch_2:1.37,Wrist_Roll_2:1.5,Jaw_2:.64};
   const links={root:frame};
   for(const [name,parent,child,xyz,rpy,axis] of model.joints){
     const joint=group(links[parent],...xyz);
@@ -51,13 +50,19 @@ export function mount({bot,group,shape,mat,box,cyl,white,teal,amber,dark,carbon,
     mesh.scale.set(...scale);
   }
   // Decorative details are viewer-only. No additions to the simulation or collision model.
-  const base=links.base_link, head=links.head_tilt_link;
-  const lidar=mountMid360({base,mast:links.top_base_link,group,shape,mat,box,cyl,carbon,dark,silver,amber});
+  const base=links.base_link,pan=links.head_pan_link,tilt=links.head_tilt_link;
+  // The grasping camera follows the original two revolute joints. Both have zero rest rpy.
+  function aimHead(yaw,pitch){
+    pan.rotation.z=yaw;
+    tilt.rotation.y=pitch;
+  }
+  aimHead(-.32,.12);
+  const sensors=mountRig({base,mast:links.top_base_link,group,shape,mat,box,cyl,carbon,dark,silver,amber,teal});
   const glass=mat(0x153646,.6,.14);
   for(const y of [-.031,0,.031]){
-    cyl(head,silver,.036,y,.027,.009,.004,'x');
-    cyl(head,glass,.039,y,.027,.007,.005,'x');
-    cyl(head,teal,.042,y,.027,.003,.001,'x');
+    cyl(tilt,silver,.036,y,.027,.009,.004,'x');
+    cyl(tilt,glass,.039,y,.027,.007,.005,'x');
+    cyl(tilt,teal,.042,y,.027,.003,.001,'x');
   }
   for(const z of [.18,.45,.73]){
     box(base,graphite,.155,0,z,.018,.34,.052,.008);
@@ -95,7 +100,7 @@ export function mount({bot,group,shape,mat,box,cyl,white,teal,amber,dark,carbon,
   const parts=[[links.Base,.05,-.18,.12],[links.Base_2,.05,.18,.12],[links.top_base_link,-.11,0,.17],[wheels,0,0,-.09]];
   const rest=parts.map(([part])=>part.position.clone());
   return {
-    lidar,
+    base,...sensors,pan,tilt,aimHead,graspOptical:links.head_camera_rgb_optical_frame,
     pivots:parts.map(([part])=>part),
     separate(amount){
       harness.visible=amount<.01;

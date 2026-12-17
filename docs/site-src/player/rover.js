@@ -80,7 +80,7 @@ for(let i=0;i<80;i++){
 }
 
 // Batch identical meshes separately for each rigid transform; wheels and sensors remain explodable.
-const rigid=[...assembly.pivots,bot,scan];
+const rigid=[...assembly.pivots,assembly.pan,assembly.tilt,bot,scan];
 scene.updateMatrixWorld(true);
 for(const pivot of rigid){
   const buckets=new Map(), inverse=pivot.matrixWorld.clone().invert();
@@ -110,7 +110,7 @@ const mats=new Map();
 bot.traverse(q=>{if(q.isMesh)mats.set(q,q.material)});
 const meshWire=new T.MeshBasicMaterial({color:0x6af4db,wireframe:true,transparent:true,opacity:.20});
 let visible=true,spin=false,disposed=false,frame=0,dirty=true,needsSize=true;
-let amount=0,detail=0,lastTime=0,transition=null;
+let amount=0,detail=0,bend=0,lastTime=0,transition=null;
 const anchor=new T.Vector3();
 let pixelCap=lite?1.15:1.6;
 const minInterval=lite?1000/15:1000/30;
@@ -138,8 +138,8 @@ function draw(t){
     if(transition){
       const x=Math.min(1,Math.max(0,(t-transition.start)/520));
       const s=x*x*(3-2*x);
-      const {from,expanded,near,focus}=transition;
-      position(T.MathUtils.lerp(from,expanded,s),T.MathUtils.lerp(near,focus,s));
+      const {from,expanded,near,focus,initial,pitch}=transition;
+      position(T.MathUtils.lerp(from,expanded,s),T.MathUtils.lerp(near,focus,s),T.MathUtils.lerp(initial,pitch,s));
       if(x===1)transition=null;
     }
     if(spin){
@@ -173,13 +173,14 @@ function zoom(z){
   camera.updateProjectionMatrix();
   invalidate();
 }
-function position(x,focus){
-  amount=x;detail=focus;
+function position(x,focus,grasp=0){
+  amount=x;detail=focus;bend=grasp;
+  assembly.aimHead(-.32+.62*bend,.12+.82*bend);
   assembly.separate(x);
   const target=new T.Vector3(0,homeHeight+.13*x,0);
   if(focus){
     assembly.lidar.getWorldPosition(anchor);
-    anchor.y-=.29;
+    anchor.y-=.38; // Keep the fixed pair and the moving grasp camera in view.
     target.lerp(anchor,focus);
   }
   camera.position.sub(controls.target).add(target);
@@ -188,17 +189,17 @@ function position(x,focus){
   renderer.shadowMap.needsUpdate=true;
   controls.update();
   // Interpolate the visible height so the sensor stays framed throughout a close-up.
-  zoom(1/(1+.225*x-.81*focus));
+  zoom(1/(1+.225*x-.779*focus));
 }
 function finish(){
   if(transition){
-    const {expanded,focus}=transition;
+    const {expanded,focus,pitch}=transition;
     transition=null;
-    position(expanded,focus);
+    position(expanded,focus,pitch);
   }
 }
-function changeView(expanded,focus,reduced){
-  transition={start:performance.now(),from:amount,near:detail,expanded,focus};
+function changeView(expanded,focus,reduced,pitch=0){
+  transition={start:performance.now(),from:amount,near:detail,expanded,focus,initial:bend,pitch};
   if(reduced)finish();
   invalidate();
 }
@@ -257,8 +258,12 @@ return {
   },
   lidar(enabled,reduced){
     stopAuto();
-    if(enabled)aim(2.18,.27);
+    if(enabled)aim(2.17,.17);
     changeView(0,+enabled,reduced);
+  },
+  grasp(enabled,reduced){
+    stopAuto();
+    changeView(0,1,reduced,+enabled);
   },
   poster(){
     if(!capture)throw Error('Only available during packaging');

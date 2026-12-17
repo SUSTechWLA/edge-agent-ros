@@ -22,9 +22,9 @@ node docs/site-src/harness/build.cjs
 node --test tests/site_survey_contract.mjs tests/site_harness_contract.mjs tests/site_contract.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
 ~~~
 
-站点构建不重跑物理仿真。首页使用 [XLeRobot 原始网格](player/xlerobot.js) 和[独立雷达装配](player/mid360.js)。SDD-136 的 `xle_lidar` 固定在底盘坐标系，扫描原点为 (−0.011, −0.02329, 1.34412) m。立柱分解时支架和雷达一起移出，转动云台不改变雷达姿态。外形按 [Livox MID-360 规格](https://www.livoxtech.com/mid-360/specs)和[用户手册安装图](https://www.livoxtech.com/mid-360/downloads)简化绘制，支架、线缆及外观为仿真示意。任务回放各自保留原先的传感器设定。
+站点构建不重跑物理仿真。首页保留 [XLeRobot 云台与双臂](player/xlerobot.js)，在固定立柱上另装 [MID-360 与定位 RGB 共架](player/mid360.js)。打开[共架特写](https://sustechwla.github.io/edge-agent-ros/index.html?view=rig)，点击「云台俯视」，下方抓取 RGB-D 转动，上方定位组件保持固定。结构尺寸、对时、标定和扫描边界见[改装设计与几何对照](../architecture/xlerobot-sensor-rig.md)。任务回放各自保留历史安装和定位配置。
 
-修改首页装配后，依次运行 `node docs/site-src/player/build.cjs`、`node docs/site-src/cover.cjs` 和 `node docs/site-src/player/build.cjs --check`。同时更新无 WebGL 备用图、分享图和仓库封面。用 `node tests/site_home.cjs` 核对雷达特写、整车复位和静态降级。
+修改首页装配后，用 Node 22.12+ 运行 `node docs/site-src/player/check-rig.mjs --dense` 核对云台和支架，再依次运行 `node docs/site-src/player/build.cjs`、`node docs/site-src/cover.cjs` 和 `node docs/site-src/player/build.cjs --check`。同时更新无 WebGL 备用图、分享图和仓库封面。用 `node tests/site_home.cjs` 核对共架特写、云台俯视、整车复位和静态降级。
 
 ## 三维地图
 

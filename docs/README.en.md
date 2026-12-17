@@ -18,11 +18,12 @@
 <a href="https://sustechwla.github.io/edge-agent-ros/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/poster.png">
-    <img width="100%" src="assets/showcase/orbit.webp" alt="Edge Agent ROS · Explore the simulated XLeRobot with a top-mounted Livox MID-360 LiDAR">
+    <img width="100%" src="assets/showcase/orbit.webp" alt="Edge Agent ROS · Explore the XLeRobot concept with a fixed MID-360 and RGB pair and a separate RGB-D grasping gimbal">
   </picture>
 </a>
 
 <p align="center">
+  <a href="architecture/xlerobot-sensor-rig.md">Sensor mount design (中文)</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/survey/raw.html">▶ Watch FAST-LIVO2 and ROAM in simulation</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">Floor coverage</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>

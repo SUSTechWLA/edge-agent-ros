@@ -65,7 +65,8 @@ async function verify(browser,width,height,fallback) {
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
     assert(await page.isVisible('#model img'));
-    assert.match(await page.innerText('.model-tag'),/MID-360/);
+    assert.match(await page.innerText('.model-tag'),/MID-360.*RGB-D/);
+    assert(await page.isVisible('.model-tag a'));
     assert.equal(await page.locator('#model img').evaluate(img=>img.naturalWidth),1152);
     assert(await page.isHidden('.lidar-tag'));
   }else{
@@ -88,15 +89,30 @@ async function verify(browser,width,height,fallback) {
       assert.ok(x>35&&x<65&&y>4&&y<21&&right<=width,JSON.stringify({width,x,y,right}));
     };
     await checkTag();
+    assert.match(await page.innerText('.lidar-tag'),/MID-360 \+ RGB/);
+    assert(await page.isHidden('#grasp'));
+    assert.equal(await page.innerText('#lidar'),'共架特写');
     await page.focus('#lidar');
     await page.keyboard.press('Enter');
     assert.equal(await page.getAttribute('#lidar','aria-pressed'),'true');
     assert.equal(await page.getAttribute('#orbit','aria-pressed'),'false');
-    assert.match(await page.innerText('.model-tag'),/MID-360.*仿真/);
+    assert.match(await page.innerText('.model-tag'),/MID-360.*RGB.*云台 RGB-D/);
+    assert.match(await page.getAttribute('.model-tag a','href'),/xlerobot-sensor-rig\.md$/);
+    assert.ok(await page.locator('.model-tag a').evaluate(a=>{
+      const b=a.getBoundingClientRect();
+      return b.right<=innerWidth && b.left>=0 && a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }));
     await page.waitForFunction(()=>document.querySelector('.lidar-tag').hidden);
     await page.waitForTimeout(650);
     await page.locator('.studio').screenshot({path:file+'-lidar.png',style:'header{visibility:hidden!important}'});
+    await page.focus('#grasp');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.getAttribute('#grasp','aria-pressed'),'true');
+    await page.waitForTimeout(650);
+    await page.locator('.studio').screenshot({path:file+'-grasp.png',style:'header{visibility:hidden!important}'});
     await page.click('#lidar');
+    assert(await page.isHidden('#grasp'));
+    assert.equal(await page.getAttribute('#grasp','aria-pressed'),'false');
     await checkTag();
     await page.click('#lidar');
     await page.click('#explode');await page.click('#mesh');
@@ -187,6 +203,34 @@ async function verify(browser,width,height,fallback) {
   assert.equal(await paths.first().getAttribute('aria-pressed'),'true');
   await sectionShot('#system','-system');
   await noOverflow();
+  if(width===1440){
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize({width:320,height:820});
+    await page.goto(base+'index.html?view=rig',{waitUntil:'networkidle'});
+    await page.waitForSelector('#model.loaded.detail');
+    assert.equal(await page.getAttribute('#orbit','aria-pressed'),'false');
+    for(const button of await page.locator('.toolbar button').all()){
+      const rect=await button.boundingBox();
+      assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=320,'rig control outside 320 px viewport');
+    }
+    const canvas=page.locator('#model canvas');
+    // Exclude the overlapping control bar, including pointer hover and focus paint.
+    async function render(){
+      const {x,y,width,height}=await canvas.boundingBox();
+      const part=(top,h)=>page.screenshot({clip:{x,y:y+height*top,width,height:height*h}});
+      return {rig:await part(.14,.38),head:await part(.57,.32)};
+    }
+    const before=await render();
+    await page.click('#grasp');
+    const down=await render();
+    assert.ok(down.rig.equals(before.rig),'tracking sensors must remain stationary');
+    assert.ok(!down.head.equals(before.head),'gimbal command must visibly move the rendered camera');
+    await page.click('#grasp');
+    assert.ok((await render()).head.equals(before.head),'return to initial pose');
+    await page.click('#reset');
+    assert(await page.isHidden('#grasp'));
+    await noOverflow();
+  }
   assert.deepEqual(errors,[]);
   console.log(width,fallback?'fallback':'3D','Harness entry, mission preview and architecture verified');
   await page.close();

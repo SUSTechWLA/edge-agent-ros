@@ -96,7 +96,7 @@ test('Xiaochi uses the approved full mark in headers and the compact icon in tab
     assert.equal(new URL(icon?.[1],url).href, new URL('favicon.svg?v=xiaochi-1',base).href,file);
     assert.equal(new URL(brand?.[1],url).href, new URL('xiaochi.svg',base).href,file);
   }
-  assert.match(text('index.html'),/og:image" content="[^"]+cover\.png\?v=xiaochi-1"/);
+  assert.match(text('index.html'),/og:image" content="[^"]+cover\.png\?v=rig-1"/);
 });
 
 test('the software license matches the SPDX license text and four ROS manifests', () => {
@@ -266,19 +266,27 @@ test('the homepage embeds both arms, cameras and chassis of the pinned XLeRobot 
   assert.equal(triangles, 97584);
 });
 
-test('the homepage adds the simulated MID-360 without changing the upstream XLeRobot mesh', () => {
-  const home=text('index.html'), renderer=text('robot.js');
-  const part=text('../site-src/player/mid360.js');
-  assert.match(text('../site-src/player/xlerobot.js'),/mountMid360\(\{base,mast:links\.top_base_link,/);
+test('a fixed LiDAR and RGB pair remains separate from the RGB-D grasp gimbal', () => {
+  const home=text('index.html'),renderer=text('robot.js');
+  const part=text('../site-src/player/mid360.js'),body=text('../site-src/player/xlerobot.js');
+  assert.match(body,/mountRig\(\{base,mast:links\.top_base_link,/);
+  assert.match(body,/pan=links\.head_pan_link/);
+  assert.match(body,/tilt=links\.head_tilt_link/);
+  assert.match(body,/graspOptical:links\.head_camera_rgb_optical_frame/);
   assert.match(part,/mast\.worldToLocal\(base\.localToWorld\(origin\)\)/);
   const origin=part.match(/const origin=new T\.Vector3\(([^)]+)\)/);
-  assert.deepEqual(origin[1].split(',').map(Number),[-.011,-.02329,1.34412]);
-  assert.ok(renderer.includes('Livox MID-360') && renderer.includes('1.34412'));
-  assert.match(home,/<img src="robot\.webp[^"]*" alt="[^"]*MID-360/);
-  assert.match(home,/<canvas aria-label="[^"]*MID-360/);
-  assert.match(home,/og:image:alt[^>]+MID-360/);
-  assert.match(home,/<button id="lidar"[^>]*>雷达特写<\/button>/);
-  for (const file of ['../../README.md','../README.en.md']) assert.match(text(file),/orbit\.webp" alt="[^"]*MID-360/);
+  assert.deepEqual(origin[1].split(',').map(Number),[-.011,0,1.365]);
+  assert.match(part,/lidar=group\(rig\)/);
+  assert.match(part,/rgb=group\(rig,6,0,-76\)/);
+  for(const id of ['Livox MID-360','Fixed RGB','1.365']) assert.ok(renderer.includes(id),id);
+  assert.match(home,/MID-360 \+ RGB.*云台 RGB-D/);
+  assert.match(home,/<button id="grasp"[^>]*>云台俯视<\/button>/);
+  assert.match(home,/<img src="robot\.webp[^"]*" alt="[^"]*MID-360[^"]*RGB-D/);
+  assert.match(home,/<canvas aria-label="[^"]*MID-360[^"]*RGB-D/);
+  assert.match(home,/og:image:alt[^>]+MID-360[^>]+RGB-D/);
+  assert.match(home,/<button id="lidar"[^>]*>共架特写<\/button>/);
+  assert.match(home,/href="[^"]*xlerobot-sensor-rig\.md"/);
+  for (const file of ['../../README.md','../README.en.md']) assert.match(text(file),/orbit\.webp" alt="[^"]*MID-360[^"]*RGB-D/);
 });
 
 test('the public entry points embed a compact, animated model and a reduced-motion poster', () => {
