@@ -2,6 +2,7 @@
 // Indexed and quantized visual meshes. This is a presentation pose, not a policy.
 import * as T from 'three';
 import model from './xlerobot.json';
+import {mountMid360} from './mid360.js';
 
 export function decode(mesh) {
   const bytes=Uint8Array.from(atob(mesh.data),c=>c.charCodeAt(0));
@@ -51,6 +52,7 @@ export function mount({bot,group,shape,mat,box,cyl,white,teal,amber,dark,carbon,
   }
   // Decorative details are viewer-only. No additions to the simulation or collision model.
   const base=links.base_link, head=links.head_tilt_link;
+  const lidar=mountMid360({base,mast:links.top_base_link,group,shape,mat,box,cyl,carbon,dark,silver,amber});
   const glass=mat(0x153646,.6,.14);
   for(const y of [-.031,0,.031]){
     cyl(head,silver,.036,y,.027,.009,.004,'x');
@@ -93,6 +95,7 @@ export function mount({bot,group,shape,mat,box,cyl,white,teal,amber,dark,carbon,
   const parts=[[links.Base,.05,-.18,.12],[links.Base_2,.05,.18,.12],[links.top_base_link,-.11,0,.17],[wheels,0,0,-.09]];
   const rest=parts.map(([part])=>part.position.clone());
   return {
+    lidar,
     pivots:parts.map(([part])=>part),
     separate(amount){
       harness.visible=amount<.01;

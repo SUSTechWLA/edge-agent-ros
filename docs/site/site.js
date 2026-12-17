@@ -192,7 +192,17 @@ preview();
 
 function studio(){
   const host=one('#model'),canvas=host.querySelector('canvas'),tools=one('.toolbar');
-  let view=null,spin=!reduced.matches,active=true,exploded=false,wire=false;
+  const tag=one('.lidar-tag'),caption=one('.model-tag span');
+  let view=null,spin=!reduced.matches,active=true,exploded=false,wire=false,detail=false;
+  function mode(expand,focus){
+    exploded=expand;detail=focus;
+    host.classList.toggle('detail',detail);
+    caption.textContent=detail?'Livox MID-360 / 仿真安装示意':'XLeRobot / MID-360';
+    one('#explode').textContent=exploded?'收起':'分解';
+    one('#lidar').textContent=detail?'返回整车':'雷达特写';
+    one('#explode').setAttribute('aria-pressed',String(exploded));
+    one('#lidar').setAttribute('aria-pressed',String(detail));
+  }
   const setSpin=on=>{
     spin=on;
     one('#orbit').textContent=on?'暂停旋转':'自动旋转';
@@ -200,6 +210,7 @@ function studio(){
     view?.spin(on);
   };
   function fallback(){
+    mode(false,false);
     tools.hidden=true;
     canvas.hidden=true;
     host.classList.remove('loaded');
@@ -211,6 +222,13 @@ function studio(){
     try{
       view=window.EdgeModel.createRover(canvas,{
         lite:matchMedia('(max-width:790px)').matches,
+        onLidar(x,y,focus){
+          tag.hidden=focus>0||x>.65||y<.042||y>.86;
+          if(!tag.hidden){
+            tag.style.setProperty('--lx',x*100+'%');
+            tag.style.setProperty('--ly',y*100+'%');
+          }
+        },
         onInteract:()=>setSpin(false),onError:fallback
       });
       if(!view)return fallback();
@@ -218,19 +236,21 @@ function studio(){
       canvas.addEventListener('webglcontextlost',fallback,{once:true});
       setSpin(spin);
       one('#orbit').onclick=()=>setSpin(!spin);
-      one('#explode').onclick=e=>{
-        exploded=!exploded;
+      one('#lidar').onclick=()=>{
+        mode(false,!detail);
+        view.lidar(detail,reduced.matches);
+      };
+      one('#explode').onclick=()=>{
+        mode(!exploded,false);
         view.expand(exploded,reduced.matches);
-        e.currentTarget.setAttribute('aria-pressed',String(exploded));
-        e.currentTarget.textContent=exploded?'收起':'分解';
       };
       one('#mesh').onclick=e=>{
         wire=!wire;view.wire(wire);e.currentTarget.setAttribute('aria-pressed',String(wire));
       };
       one('#reset').onclick=()=>{
-        view.reset();wire=exploded=false;
-        one('#explode').textContent='分解';
-        ['#explode','#mesh'].forEach(id=>one(id).setAttribute('aria-pressed','false'));
+        view.reset();wire=false;
+        mode(false,false);
+        one('#mesh').setAttribute('aria-pressed','false');
         setSpin(false);
       };
       canvas.onkeydown=e=>{
@@ -247,7 +267,7 @@ function studio(){
   }
   if(navigator.connection?.saveData||!window.WebGL2RenderingContext)return fallback();
   const script=document.createElement('script');
-  script.onload=load;script.onerror=fallback;script.src='robot.js';
+  script.onload=load;script.onerror=fallback;script.src='robot.js?v=mid360';
   document.head.appendChild(script);
 }
 studio();

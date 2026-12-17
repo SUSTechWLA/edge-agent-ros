@@ -5,7 +5,7 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 
 
-export function createRover(canvas,{capture=false,lite=false,onInteract=()=>{},onError=()=>{}}={}) {
+export function createRover(canvas,{capture=false,lite=false,onInteract=()=>{},onError=()=>{},onLidar}={}) {
 const options={alpha:true, antialias:true, powerPreference:'low-power',preserveDrawingBuffer:capture};
 const context=canvas.getContext('webgl2',options);
 if(!context)return null;
@@ -25,7 +25,8 @@ const controls=new OrbitControls(camera,canvas);
 controls.enablePan=false;
 controls.minZoom=.6;controls.maxZoom=2.75;
 controls.maxPolarAngle=Math.PI*.485;
-controls.target.set(0,2.09,0);
+const homeHeight=2.15;
+controls.target.set(0,homeHeight,0);
 controls.autoRotateSpeed=.43;
 const group=(parent,x=0,y=0,z=0)=>{const obj=new T.Group();obj.position.set(x,y,z);parent.add(obj);return obj};
 const world=group(scene),bot=group(world),scan=group(world);
@@ -109,7 +110,8 @@ const mats=new Map();
 bot.traverse(q=>{if(q.isMesh)mats.set(q,q.material)});
 const meshWire=new T.MeshBasicMaterial({color:0x6af4db,wireframe:true,transparent:true,opacity:.20});
 let visible=true,spin=false,disposed=false,frame=0,dirty=true,needsSize=true;
-let amount=0,goal=0,lastTime=0,transition=null;
+let amount=0,detail=0,lastTime=0,transition=null;
+const anchor=new T.Vector3();
 let pixelCap=lite?1.15:1.6;
 const minInterval=lite?1000/15:1000/30;
 function resize(){
@@ -117,7 +119,7 @@ function resize(){
   if(!w||!h)return;
   renderer.setPixelRatio(capture?1:Math.min(devicePixelRatio,pixelCap,Math.sqrt(2300000/(w*h))));
   renderer.setSize(w,h,false);
-  const span=Math.max(4.93,4.4*h/w);
+  const span=Math.max(5.94,4.4*h/w);
   camera.top=span/2;camera.bottom=-span/2;camera.left=-span*w/h/2;camera.right=-camera.left;
   camera.updateProjectionMatrix();
   needsSize=false;
@@ -136,7 +138,8 @@ function draw(t){
     if(transition){
       const x=Math.min(1,Math.max(0,(t-transition.start)/520));
       const s=x*x*(3-2*x);
-      position(transition.base+(goal-transition.base)*s);
+      const {from,expanded,near,focus}=transition;
+      position(T.MathUtils.lerp(from,expanded,s),T.MathUtils.lerp(near,focus,s));
       if(x===1)transition=null;
     }
     if(spin){
@@ -146,6 +149,10 @@ function draw(t){
     }
     const started=performance.now();
     renderer.render(scene,camera);
+    if(onLidar){
+      assembly.lidar.getWorldPosition(anchor).project(camera);
+      onLidar((1+anchor.x)/2,(1-anchor.y)/2,detail);
+    }
     if((spin||transition)&&performance.now()-started>65&&pixelCap>1){
       pixelCap=1;needsSize=true;
     }
@@ -156,7 +163,7 @@ function draw(t){
 }
 function aim(a=1.26,t=.255){
   camera.position.set(8*Math.sin(a)*Math.cos(t)+controls.target.x,
-    8*Math.sin(t)+controls.target.y,8*Math.cos(a)*Math.cos(t));
+    8*Math.sin(t)+controls.target.y,8*Math.cos(a)*Math.cos(t)+controls.target.z);
   camera.lookAt(controls.target);
   controls.update();
   invalidate();
@@ -166,18 +173,34 @@ function zoom(z){
   camera.updateProjectionMatrix();
   invalidate();
 }
-function position(x){
-  amount=x;
+function position(x,focus){
+  amount=x;detail=focus;
   assembly.separate(x);
-  const target=2.09+.19*x;
-  camera.position.y+=target-controls.target.y;
-  controls.target.y=target;
+  const target=new T.Vector3(0,homeHeight+.13*x,0);
+  if(focus){
+    assembly.lidar.getWorldPosition(anchor);
+    anchor.y-=.29;
+    target.lerp(anchor,focus);
+  }
+  camera.position.sub(controls.target).add(target);
+  controls.target.copy(target);
+  controls.maxZoom=focus?9:2.75;
   renderer.shadowMap.needsUpdate=true;
   controls.update();
-  zoom(1-.135*x);
+  // Interpolate the visible height so the sensor stays framed throughout a close-up.
+  zoom(1/(1+.225*x-.81*focus));
 }
 function finish(){
-  if(transition){transition=null;position(goal)}
+  if(transition){
+    const {expanded,focus}=transition;
+    transition=null;
+    position(expanded,focus);
+  }
+}
+function changeView(expanded,focus,reduced){
+  transition={start:performance.now(),from:amount,near:detail,expanded,focus};
+  if(reduced)finish();
+  invalidate();
 }
 function wire(enabled){
   mats.forEach((m,q)=>q.material=enabled?meshWire:m);
@@ -227,13 +250,15 @@ return {
     aim(controls.getAzimuthalAngle()+dx,
       T.MathUtils.clamp(Math.PI/2-controls.getPolarAngle()+dy,.048,1.55));
   },
-  reset(){goal=0;transition=null;position(0);wire(false);aim()},
+  reset(){transition=null;position(0,0);wire(false);aim()},
   top(){stopAuto();aim(.001,1.53)},
   expand(enabled,reduced){
-    goal=+enabled;
-    transition={start:performance.now(),base:amount};
-    if(reduced)finish();
-    invalidate();
+    changeView(+enabled,0,reduced);
+  },
+  lidar(enabled,reduced){
+    stopAuto();
+    if(enabled)aim(2.18,.27);
+    changeView(0,+enabled,reduced);
   },
   poster(){
     if(!capture)throw Error('Only available during packaging');

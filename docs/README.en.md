@@ -18,7 +18,7 @@
 <a href="https://sustechwla.github.io/edge-agent-ros/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/poster.png">
-    <img width="100%" src="assets/showcase/orbit.webp" alt="Edge Agent ROS · Open the interactive XLeRobot viewer">
+    <img width="100%" src="assets/showcase/orbit.webp" alt="Edge Agent ROS · Explore the simulated XLeRobot with a top-mounted Livox MID-360 LiDAR">
   </picture>
 </a>
 
