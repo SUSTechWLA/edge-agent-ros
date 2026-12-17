@@ -29,7 +29,7 @@ canvas{position:absolute;right:-4.5%;top:0;height:100%;width:61%}
 <h1>Edge Agent<br><b>ROS</b></h1>
 <p>Plan with language.<br>Verify every action.</p>
 </main>
-<canvas></canvas><footer>XLeRobot &nbsp;/&nbsp; DUAL ARM</footer>`;
+<canvas></canvas><footer>XLeRobot &nbsp;/&nbsp; MID-360 LiDAR</footer>`;
 
 async function generate() {
   const browser = await chromium.launch({

@@ -182,7 +182,7 @@ test('relative assets, anchors and replay entry points work at the repository su
   }
   const home = text('index.html');
   const controller = text('site.js');
-  assert.match(controller, /\.src\s*=\s*['"]robot\.js['"]/);
+  assert.match(controller, /\.src\s*=\s*['"]robot\.js(?:\?v=[\w.-]+)?['"]/);
   assert.doesNotMatch(controller, /\b(?:fetch|XMLHttpRequest|sendBeacon)\s*\(/);
   for (const [, value] of controller.matchAll(/\.src\s*=\s*['"]([^'"]+)['"]/g)) {
     if (value==='player/media/') {
@@ -248,6 +248,21 @@ test('the homepage embeds both arms, cameras and chassis of the pinned XLeRobot 
     triangles += (bytes.length - start) / 6;
   }
   assert.equal(triangles, 97584);
+});
+
+test('the homepage adds the simulated MID-360 without changing the upstream XLeRobot mesh', () => {
+  const home=text('index.html'), renderer=text('robot.js');
+  const part=text('../site-src/player/mid360.js');
+  assert.match(text('../site-src/player/xlerobot.js'),/mountMid360\(\{base,mast:links\.top_base_link,/);
+  assert.match(part,/mast\.worldToLocal\(base\.localToWorld\(origin\)\)/);
+  const origin=part.match(/const origin=new T\.Vector3\(([^)]+)\)/);
+  assert.deepEqual(origin[1].split(',').map(Number),[-.011,-.02329,1.34412]);
+  assert.ok(renderer.includes('Livox MID-360') && renderer.includes('1.34412'));
+  assert.match(home,/<img src="robot\.webp[^"]*" alt="[^"]*MID-360/);
+  assert.match(home,/<canvas aria-label="[^"]*MID-360/);
+  assert.match(home,/og:image:alt[^>]+MID-360/);
+  assert.match(home,/<button id="lidar"[^>]*>雷达特写<\/button>/);
+  for (const file of ['../../README.md','../README.en.md']) assert.match(text(file),/orbit\.webp" alt="[^"]*MID-360/);
 });
 
 test('the public entry points embed a compact, animated model and a reduced-motion poster', () => {

@@ -65,16 +65,49 @@ async function verify(browser,width,height,fallback) {
   if(fallback){
     assert.equal(await page.isVisible('.toolbar'),false);
     assert(await page.isVisible('#model img'));
+    assert.match(await page.innerText('.model-tag'),/MID-360/);
+    assert.equal(await page.locator('#model img').evaluate(img=>img.naturalWidth),1152);
+    assert(await page.isHidden('.lidar-tag'));
   }else{
     await page.waitForSelector('#model.loaded');
+    await page.waitForSelector('.lidar-tag:visible');
   }
   const file=out+'/'+(live?'live-':'test-')+'home-'+width;
   await page.screenshot({path:file+'.png'});
   if(width===1440)await page.screenshot({path:file+'-full.png',fullPage:true});
   if(!fallback){
+    // AC-1b. The tracked label starts over the mast, survives exploded view and
+    // is replaced by a simulation caption when the camera focuses on the sensor.
+    const checkTag=async()=>{
+      await page.waitForSelector('.lidar-tag:visible');
+      const {x,y,right}=await page.locator('.lidar-tag').evaluate(tag=>{
+        const css=tag.style;
+        return {x:parseFloat(css.getPropertyValue('--lx')),y:parseFloat(css.getPropertyValue('--ly')),
+          right:tag.getBoundingClientRect().right};
+      });
+      assert.ok(x>35&&x<65&&y>4&&y<21&&right<=width,JSON.stringify({width,x,y,right}));
+    };
+    await checkTag();
+    await page.focus('#lidar');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.getAttribute('#lidar','aria-pressed'),'true');
+    assert.equal(await page.getAttribute('#orbit','aria-pressed'),'false');
+    assert.match(await page.innerText('.model-tag'),/MID-360.*仿真/);
+    await page.waitForFunction(()=>document.querySelector('.lidar-tag').hidden);
+    await page.waitForTimeout(650);
+    await page.locator('.studio').screenshot({path:file+'-lidar.png',style:'header{visibility:hidden!important}'});
+    await page.click('#lidar');
+    await checkTag();
+    await page.click('#lidar');
     await page.click('#explode');await page.click('#mesh');
+    assert.equal(await page.getAttribute('#lidar','aria-pressed'),'false');
+    await checkTag();
     assert.equal(await page.getAttribute('#mesh','aria-pressed'),'true');
+    await page.click('#lidar');
+    assert.equal(await page.getAttribute('#explode','aria-pressed'),'false');
     await page.click('#reset');
+    assert.equal(await page.getAttribute('#lidar','aria-pressed'),'false');
+    await checkTag();
     assert.equal(await page.getAttribute('#mesh','aria-pressed'),'false');
     assert.equal(await page.getAttribute('#explode','aria-pressed'),'false');
     await page.focus('#model canvas');await page.keyboard.press('ArrowLeft');

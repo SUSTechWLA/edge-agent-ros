@@ -54,6 +54,13 @@ p{color:var(--dim);text-wrap:pretty}
 .model canvas:focus-visible{outline-offset:-28px}
 .model-tag{position:absolute;pointer-events:none;right:10%;top:6%;color:#a5c3cf}
 .model-tag svg{color:var(--teal);width:17px;height:17px}
+.model.loaded:not(.detail)+.model-tag,.model:not(.loaded) .lidar-tag,.model.detail .lidar-tag{display:none}
+.lidar-tag{position:absolute;left:var(--lx);top:var(--ly);display:grid;transform:translateY(-50%);margin-left:clamp(45px,9%,112px);pointer-events:none;line-height:1.5;color:#c9e2eb;font-size:12px}
+.lidar-tag b{color:var(--teal);font:600 15px/1.45 var(--mono);letter-spacing:.06em}
+.lidar-tag:before,.lidar-tag:after{content:"";position:absolute;top:50%;left:-10px;transform:translate(-100%,-50%);background:var(--teal)}
+.lidar-tag:before{width:clamp(23px,calc(9cqw - 34px),74px);height:1px}
+.lidar-tag:after{margin-left:clamp(-74px,calc(34px - 9cqw),-23px);width:5px;height:5px;border-radius:50%;box-shadow:0 0 8px var(--teal)}
+.model{container-type:inline-size}
 .toolbar{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);display:flex;border:1px solid #406071a6;background:#081722ce;backdrop-filter:blur(13px);padding:4px;border-radius:30px;white-space:nowrap;gap:2px}
 .toolbar button{font-size:12px;letter-spacing:.015em;padding:5px 14px;border-radius:24px;color:#b7ced9}
 .toolbar button:hover,.toolbar button[aria-pressed=true]{background:#163b3f;color:var(--teal)}
@@ -101,7 +108,11 @@ h1 br{display:none}h1 span:before{content:" "}
 .intro p{max-width:29em;margin:11px 0 19px;font-size:14px}
 .studio{width:108%;margin-left:-4%;position:relative;inset:auto;height:clamp(330px,88vw,460px)}
 .model-tag{font-size:10px;top:5%;left:6%;right:auto}.model-tag svg{width:12px;height:12px}
-.model{height:91%}.toolbar{bottom:1%}.toolbar button{padding:5px 11px}
+.model{height:91%}
+.model:not(.loaded)+.model-tag{left:auto;right:7%;top:6%;max-width:32%;line-height:1.6}
+.model:not(.loaded)+.model-tag svg{display:none}
+.toolbar{bottom:1%}.toolbar button{padding:6px clamp(6px,2.1vw,11px)}
+.lidar-tag{font-size:10px}.lidar-tag b{font-size:12px}
 .actions{gap:9px}.btn{font-size:14px;height:43px;padding:0 14px}
 .flow{grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 0}
 .flow a,.flow a+a{padding:10px 5px;font-size:13px;gap:6px;justify-content:center}
@@ -115,6 +126,7 @@ footer .wrap{flex-direction:column;gap:12px;align-items:flex-start}
 footer .wrap{font-size:12px}.end h3{font-size:19px}
 }
 @media(min-width:791px) and (max-width:1050px){
+.toolbar{bottom:2%}
 .flow a,.flow a+a{padding:24px 0 27px;gap:6px;justify-content:center}.flow svg:last-child{display:none}
 }
 
@@ -122,6 +134,7 @@ footer .wrap{font-size:12px}.end h3{font-size:19px}
 .intro .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,390px)}
 .intro .actions .btn:first-child{grid-column:1/-1}
 }
+@media(max-width:640px){.model img{object-fit:cover}}
 @media(max-width:360px){.brand{font-size:16px}.brand img{width:25px;height:25px;margin-right:6px}.github{padding-right:8px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 .dispatch{display:grid;grid-template-columns:1.35fr 1fr;gap:6%;align-items:center}

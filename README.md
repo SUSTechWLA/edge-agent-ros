@@ -18,7 +18,7 @@
 <a href="https://sustechwla.github.io/edge-agent-ros/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/showcase/poster.png">
-    <img width="100%" src="docs/assets/showcase/orbit.webp" alt="Edge Agent ROS · 旋转查看 XLeRobot 前置双臂。打开交互演示">
+    <img width="100%" src="docs/assets/showcase/orbit.webp" alt="Edge Agent ROS · 旋转查看加装 Livox MID-360 的 XLeRobot 仿真模型。打开交互演示">
   </picture>
 </a>
 

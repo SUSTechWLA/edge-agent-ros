@@ -20,7 +20,9 @@ node docs/site-src/harness/build.cjs
 node --test tests/site_survey_contract.mjs tests/site_harness_contract.mjs tests/site_contract.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs tests/site_explore_contract.mjs tests/site_explore_route.mjs
 ~~~
 
-站点构建不重跑物理仿真。修改首页模型时同步更新备用图 `robot.webp`。
+站点构建不重跑物理仿真。首页使用 [XLeRobot 原始网格](player/xlerobot.js) 和[独立雷达装配](player/mid360.js)。SDD-136 的 `xle_lidar` 固定在底盘坐标系，扫描原点为 (−0.011, −0.02329, 1.34412) m。立柱分解时支架和雷达一起移出，转动云台不改变雷达姿态。外形按 [Livox MID-360 规格](https://www.livoxtech.com/mid-360/specs)和[用户手册安装图](https://www.livoxtech.com/mid-360/downloads)简化绘制，支架、线缆及外观为仿真示意。任务回放各自保留原先的传感器设定。
+
+修改首页装配后，依次运行 `node docs/site-src/player/build.cjs`、`node docs/site-src/cover.cjs` 和 `node docs/site-src/player/build.cjs --check`。同时更新无 WebGL 备用图、分享图和仓库封面。用 `node tests/site_home.cjs` 核对雷达特写、整车复位和静态降级。
 
 ## 三维地图
 
