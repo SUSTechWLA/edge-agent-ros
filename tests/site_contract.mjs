@@ -30,7 +30,7 @@ const required = [
   ...['door','bench'].flatMap(id=>['mp4','webp'].map(ext=>'player/media/'+id+'-130.'+ext)),
   'player/index.html',
   ...harnessFiles,
-  'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'cover.png',
+  'index.html', 'site.css', 'site.js', 'robot.js', 'robot.webp', 'favicon.svg', 'xiaochi.svg', 'cover.png',
   'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
 ];
 const allowed = new Set([...required, '404.html']);
@@ -81,6 +81,22 @@ test('only the reviewed public assets are present, without links to external fil
   assert.equal(webp.toString('ascii', 0, 4), 'RIFF');
   assert.equal(webp.toString('ascii', 8, 12), 'WEBP');
   assert.equal(webp.readUInt32LE(4) + 8, webp.length);
+});
+
+test('Xiaochi uses the approved full mark in headers and the compact icon in tabs', () => {
+  assert.equal(sha256(text('xiaochi.svg')), 'b3df2613b72e0ee4e5c5634ac650f7d23a7f202263d9dfd374902ca38ff6a014');
+  assert.equal(sha256(text('favicon.svg')), 'e172518189c8384536073f4b1b4fa780811d1fbefd9f55404e667e771bf6e2a0');
+  const pages=required.filter(file=>file.endsWith('.html') && file!=='player/index.html');
+  assert.equal(pages.length,8);
+  for(const file of pages){
+    const html=text(file);
+    const icon=html.match(/<link rel="icon"[^>]*href="([^"]+)"/);
+    const brand=html.match(/<a [^>]*class="(?:brand|logo)"[^>]*><img [^>]*src="([^"]+)"/);
+    const url=new URL(file,base);
+    assert.equal(new URL(icon?.[1],url).href, new URL('favicon.svg?v=xiaochi-1',base).href,file);
+    assert.equal(new URL(brand?.[1],url).href, new URL('xiaochi.svg',base).href,file);
+  }
+  assert.match(text('index.html'),/og:image" content="[^"]+cover\.png\?v=xiaochi-1"/);
 });
 
 test('the software license matches the SPDX license text and four ROS manifests', () => {

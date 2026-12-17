@@ -86,7 +86,7 @@ aside{grid-template-columns:1fr 1fr;grid-template-rows:1fr;height:clamp(137px,29
 .decode,.further video{margin:20px 0 0}
 }
 @media(max-width:620px){
-header{padding:9px 3vw}.brand{font-size:17px}.brand img{width:24px}nav a{font-size:12px}
+header{padding:9px 3vw}.brand{font-size:17px}.brand img{width:24px;height:24px}nav a{font-size:12px}
 .intro{display:block;padding:15px 0}.intro p{width:100%;margin-top:9px;padding-left:8px}
 small{font-size:11px}h1{font-size:25px}
 .switch,h2,.total,#range{top:8px}.switch,h2,.legend{left:8px}

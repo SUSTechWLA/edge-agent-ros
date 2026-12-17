@@ -6,6 +6,7 @@ const fs = require('node:fs');
 
 const art = path.resolve(__dirname, '../assets/showcase');
 const site = path.resolve(__dirname, '../site');
+const logo = fs.readFileSync(path.join(site, 'xiaochi.svg')).toString('base64');
 const page = `<!doctype html><meta charset="UTF-8">
 <style>
 *{margin:0;box-sizing:border-box} body{background:#061119;color:#f0faff;overflow:hidden;
@@ -18,14 +19,14 @@ main{position:absolute;top:50%;left:5.6%;transform:translateY(-50%);z-index:1}
 h1{font:bold 113px/.91 Arial;letter-spacing:-7.8px;margin:29px 0 25px -6px}
 b{color:#79f7d8}
 aside,footer{font:bold 16px/1.4 Consolas,monospace;letter-spacing:2.9px;color:#82f5dc;display:flex;align-items:center;gap:15px}
-aside svg{width:30px;height:27px}
+aside img{width:42px;height:42px}
 p{font:500 25px/1.48 "Segoe UI",Arial;color:#cbdee8;letter-spacing:-.28px}
 footer{position:absolute;right:3.3%;top:5.6%;font-size:13px;letter-spacing:2px;color:#abccda}
 footer:before{content:'';height:8px;width:8px;background:#ffaa65;border-radius:100%}
 canvas{position:absolute;right:-4.5%;top:0;height:100%;width:61%}
 </style>
 <main>
-<aside><svg viewBox="0 0 32 32"><path d="M10 7h17l-1.5 4.7h-17zM7.7 14H23l-1.5 4.6H6.2zm-2.3 7H23l-1.5 4.5H4z" fill="currentColor"/></svg>EMBODIED AUTONOMY</aside>
+<aside><img src="data:image/svg+xml;base64,${logo}" alt="">EMBODIED AUTONOMY</aside>
 <h1>Edge Agent<br><b>ROS</b></h1>
 <p>Plan with language.<br>Verify every action.</p>
 </main>

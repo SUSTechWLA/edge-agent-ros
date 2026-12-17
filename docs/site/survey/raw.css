@@ -99,7 +99,7 @@ button,select{padding:6px}
 }
 @media(max-width:460px){
 header{font-size:12px;height:54px}
-.brand{font-size:16px}.brand img{width:21px;margin-right:0}
+.brand{font-size:16px}.brand img{width:21px;height:21px;margin-right:0}
 .controls,footer,#events button{font-size:12px}
 .key,.tag,#zoom{font-size:11px}
 #motion:not([hidden]){font-size:12px;gap:4px}

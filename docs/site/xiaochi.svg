@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 67 67">
+<defs><linearGradient id="turn" x1="0%" y1="0%" x2="70%" y2="100%"><stop stop-color="#098f94"/><stop offset=".52" stop-color="#1eddb3"/><stop offset="1" stop-color="#60fcd3"/></linearGradient></defs>
+  <path id="resume" fill="url(#turn)" d="M29.48 4.14A29 29 0 1 0 50.4 54.65L53.55 58.14A1.7 1.7 0 0 0 56.45 57.46L60.77 41.87A1.7 1.7 0 0 0 58.85 39.74L42.89 42.4A1.7 1.7 0 0 0 41.91 45.21L45.05 48.71A21 21 0 1 1 26 12.7Z"/>
+  <g transform="rotate(9 39 20)">
+    <path id="dialog" fill="#CBFFF3" d="M17.6 21C17.6 8.7 24 2.4 36.8 2.4H39.5Q41.1 2.4 41.5 4.4Q42.2 8.1 46.2 9.5Q47.3 13.1 52.6 13.1H58.8Q61.5 13.1 61.5 16L61.5 18.6C61.5 31.5 55.1 37.4 42.2 37.4H36Q32.3 37.4 29.7 39.8L23 46Q20.3 48.6 19.8 45.5L17.9 27Q17.6 24.5 17.6 21Z"/>
+    <rect id="visor" fill="#061922" x="24" y="13.8" width="28" height="17" rx="8.5"/>
+    <path id="eyes" fill="none" stroke="#43F1C1" stroke-width="5" stroke-linecap="round" d="M32.5 19.3v6m11-6v6"/>
+    <path id="module" fill="#43F1C1" d="M49.5 1.9Q49.5-1.1 52.5-1.1H58Q61-1.1 61 1.9V7.1Q61 10.1 58 10.1H52.5Q49.5 10.1 49.5 7.1V6.4A2.7 2.7 0 1 1 49.5 2.6Z"/>
+  </g>
+</svg>
