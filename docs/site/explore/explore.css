@@ -97,7 +97,7 @@ dialog p{color:#cbdee8;margin-top:14px}dialog b{color:var(--text)}.note{font-siz
 @media(max-width:720px){
 :root{--header:52px;--edge:12px}
 header{font-size:13px}
-.brand{font-size:16px}.brand img{width:25px;margin-right:6px}
+.brand{font-size:16px}.brand img{width:25px;height:25px;margin-right:6px}
 .links a:first-child{display:block}.links{gap:14px;font-size:12px}
 nav{z-index:4;top:calc(100% + 12px);box-shadow:0 4px 12px #00142055;white-space:nowrap}
 nav button{padding:0 10px;gap:6px}

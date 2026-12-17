@@ -14,9 +14,10 @@ async function host(){
   let intercept;
   const server=http.createServer((req,res)=>{
     const p=new URL(req.url,'http://127.0.0.1').pathname;
-    const name=p==='/edge-agent-ros/favicon.svg'?'../favicon.svg':p.replace(/^\/edge-agent-ros\/survey\//,'');
+    const icon=/^\/edge-agent-ros\/((?:favicon|xiaochi)\.svg)$/.exec(p);
+    const name=icon?'../'+icon[1]:p.replace(/^\/edge-agent-ros\/survey\//,'');
     const file=path.resolve(root,name),mime=type[path.extname(file)];
-    if((name!=='../favicon.svg'&&path.dirname(file)!==root)||!mime||!fs.existsSync(file)){
+    if((!icon&&path.dirname(file)!==root)||!mime||!fs.existsSync(file)){
       return res.writeHead(404).end();
     }
     if(intercept?.(name,res))return;

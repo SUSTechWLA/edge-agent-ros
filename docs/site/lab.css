@@ -100,7 +100,7 @@ h3{font-size:16px;color:var(--text)}
  .review{min-height:0}.source{display:none}.notes{flex-wrap:wrap;gap:12px}
 }
 @media(max-width:740px){
- .rail{height:49px}.logo{font-size:17px}.logo img{width:24px;margin-right:6px}.back{font-size:13px}
+ .rail{height:49px}.logo{font-size:17px}.logo img{width:24px;height:24px;margin-right:6px}.back{font-size:13px}
  nav{width:100%}nav a{padding:5px;flex:1;min-height:32px;font-size:13px}nav a img{display:none}
  .head{margin:11px 0 12px;gap:12px}.eyebrow{font-size:11px;margin-bottom:4px}
  h1{font-size:clamp(21px,5.8vw,28px)}

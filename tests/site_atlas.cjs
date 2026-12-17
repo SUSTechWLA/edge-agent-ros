@@ -10,7 +10,8 @@ const live=process.argv.includes('--live');
 async function serve(){
   if(live)return {base:'https://sustechwla.github.io/edge-agent-ros/',close(){}};
   const server=http.createServer((req,res)=>{
-    const m=/^\/edge-agent-ros\/(favicon\.svg|atlas\/(?:[a-z]+\.(?:bin|css|html|js)))$/.exec(req.url);
+    const pathname=new URL(req.url,'http://127.0.0.1').pathname;
+    const m=/^\/edge-agent-ros\/((?:favicon|xiaochi)\.svg|atlas\/(?:[a-z]+\.(?:bin|css|html|js)))$/.exec(pathname);
     const file=m&&path.resolve(__dirname,'../docs/site',m[1]);
     if(!file||!fs.existsSync(file)){res.writeHead(404).end();return}
     const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.bin':'application/octet-stream','.svg':'image/svg+xml'};
