@@ -1,6 +1,6 @@
-<h1 align="center">Edge Agent ROS</h1>
+<h1 align="center">远行 Trek</h1>
 
-<p align="center">让 ROS 2 机器人按自然语言工单执行长程任务，遇到异常能查证、练习并复验。</p>
+<p align="center">面向开放世界长程复杂任务的自然语言驱动具身自主系统</p>
 
 <p align="center">
   <a href="#快速运行">快速运行</a> ·
@@ -18,12 +18,13 @@
 <a href="https://sustechwla.github.io/edge-agent-ros/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/showcase/poster.png">
-    <img width="100%" src="docs/assets/showcase/orbit.webp" alt="Edge Agent ROS · 旋转查看搭载 MID-360 与 RGB 定位共架、云台 RGB-D 抓取相机的 XLeRobot。打开交互演示">
+    <img width="100%" src="docs/assets/showcase/orbit.webp" alt="远行 Trek · 旋转查看搭载 MID-360 与 RGB 定位共架、云台 RGB-D 抓取相机的 XLeRobot。打开交互演示">
   </picture>
 </a>
 
 <p align="center">
   <a href="docs/architecture/xlerobot-sensor-rig.md">传感器改装方案</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/?lang=zh#showcase">三栋楼巡检回放</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/survey/raw.html">▶ FAST-LIVO2 × ROAM · 原始观测回放</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">逐层建图</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">三维漫游</a> ·

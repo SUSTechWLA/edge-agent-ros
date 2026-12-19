@@ -374,6 +374,7 @@ class TestSelection(unittest.TestCase):
 
     def test_project_pages_do_not_require_robot_fixtures(self):
         for path in ("docs/site/index.html","docs/site/player/index.html","docs/evidence/sdd119/mission-windows.csv",
+                     "docs/site/study.js","docs/site/trek-map.js","docs/site-src/cover.cjs",
                      "docs/site-src/player/field_route.py","docs/site-src/player/mission.py",
                      "tests/site_missions_contract.mjs","tests/site_missions.cjs","tests/site_atlas_contract.mjs","tests/site_atlas.cjs",
                      "tests/site_survey_contract.mjs","tests/site_survey.cjs","docs/site/survey/cloud.bin",

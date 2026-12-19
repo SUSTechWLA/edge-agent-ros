@@ -1,6 +1,7 @@
 /* SDD-150. Dictionary for harness.html. Loaded after i18n.js; the markup is Chinese. */
 window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
-  'harness.meta.title': ["端侧 Harness 实验室 · Edge Agent ROS", "On-device Harness Lab · Edge Agent ROS"],
+  'harness.brand': ['远行 <b>Trek</b>', '<b>Trek</b>'],
+  'harness.meta.title': ["端侧 Harness 实验室 · 远行 Trek", "On-device Harness Lab · Trek"],
   'harness.meta.description': ["移动障碍，改变探路距离，重算 XLeRobot 的六次局部决策。跟随真彩点云回看定位、重启与技能复用。", "Move obstacles, change the lookahead distance and recompute XLeRobot's six local decisions. Follow the true-colour point cloud to replay localisation, restart and skill reuse."],
   'harness.nav.home': ["首页", "Home"],
   'harness.nav.missions': ["自主导航回放 ↗", "Autonomous navigation replay ↗"],

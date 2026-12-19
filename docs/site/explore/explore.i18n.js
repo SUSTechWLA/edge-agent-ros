@@ -1,6 +1,7 @@
 /* SDD-150. Bilingual dictionary for the 3D map page. */
 window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
-  "explore.title": ["三维地图 · 室内外漫游 | Edge Agent ROS", "3D Map · Indoor and Outdoor Roaming | Edge Agent ROS"],
+  "explore.brand": ["远行 <b>Trek</b>", "<b>Trek</b>"],
+  "explore.title": ["三维地图 · 室内外漫游 | 远行 Trek", "3D Map · Indoor and Outdoor Roaming | Trek"],
   "explore.description": ["自由探索自采 LAS 重建的外场。在 34 栋建筑间移动，打开剖面，进入 112 层仿真室内。", "Explore the field reconstructed from self-collected LAS. Move among 34 buildings, open floor cutaways, and step into 112 simulated indoor floors."],
   "explore.nav.aria": ["视角", "Views"],
   "explore.nav.all": ["全景", "Overview"],

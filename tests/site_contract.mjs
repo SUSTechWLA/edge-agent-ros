@@ -32,6 +32,7 @@ const required = [
   ...harnessFiles,
   'index.html', 'site.css', 'site.js', 'i18n.js', 'index.i18n.js', 'lab.i18n.js', 'harness.i18n.js',
   'robot.js', 'robot.webp', 'favicon.svg', 'xiaochi.svg', 'cover.png',
+  'study.js', 'trek-map.js',
   'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
 ];
 const allowed = new Set([...required, '404.html']);
@@ -97,7 +98,7 @@ test('Xiaochi uses the approved full mark in headers and the compact icon in tab
     assert.equal(new URL(icon?.[1],url).href, new URL('favicon.svg?v=xiaochi-1',base).href,file);
     assert.equal(new URL(brand?.[1],url).href, new URL('xiaochi.svg',base).href,file);
   }
-  assert.match(text('index.html'),/og:image" content="[^"]+cover\.png\?v=rig-1"/);
+  assert.match(text('index.html'),/og:image" content="[^"]+cover\.png\?v=trek-1"/);
 });
 
 test('the software license matches the SPDX license text and four ROS manifests', () => {
@@ -344,4 +345,107 @@ test('SDD-130 binds each rendered frame to its own relative measurements and sou
   assert.ok(Math.min(...door.samples.at(-1).slice(3,5))>=1.54);
   assert.ok(bench.samples.every(([,,,l,r])=>l===0&&r===0));
   assert.ok(Math.abs(bench.samples.at(-1)[5]-90.428)<.01);
+});
+
+test('SDD-156: the frozen Trek replay follows the local floor, revised stops, closure and dock', () => {
+  // Read the assignment as data. The public package needs no private trial files or runtime.
+  const source = text('trek-map.js');
+  assert.equal(sha256(source), 'd5bfbb7e74ec945841867551bffb632027402642ba1de0dc129d062b4a2687cf');
+  const match = /^window\.TREK_MAP = (\{[^\n]*\});\n$/.exec(source);
+  assert.ok(match, 'Expected only a single JSON assignment');
+  const map = JSON.parse(match[1]);
+  assert.equal(map.schema, 'trek.floor_geometry.v1');
+  assert.deepEqual([map.width, map.height, map.cell_m], [161, 146, 0.1]);
+  const expected = {atrium:['E2',197], detour:['Hall',409], recharge:['W2',301]};
+  assert.deepEqual(Object.keys(map.scenes).sort(), Object.keys(expected).sort());
+
+  // The local SVG uses half-cell boundaries. Recover even/odd row crossings from M/H/V/Z.
+  function mask(path) {
+    assert.match(path, /^(?:M-?\d+\.5 -?\d+\.5(?:[HV]-?\d+\.5)+Z)+$/);
+    const rows = Array.from({length:map.height}, () => []);
+    for (const ring of path.slice(0,-1).split('Z')) {
+      const tokens = ring.match(/[MHV]|-?\d+\.5/g);
+      const x0 = Number(tokens[1]), y0 = Number(tokens[2]);
+      let x = x0, y = y0;
+      function edge(a,b) {
+        assert.ok(a >= -.5 && a < map.width && b >= -.5 && b < map.height);
+        assert.ok(x === a || y === b);
+        for (let row = Math.ceil(Math.min(y,b)); row < Math.max(y,b); row++) rows[row].push(x);
+        x = a; y = b;
+      }
+      for (let i=3; i<tokens.length; i+=2) {
+        const v = Number(tokens[i+1]);
+        if (tokens[i] === 'H') edge(v,y);
+        else edge(x,v);
+      }
+      edge(x0,y0);
+    }
+    return ([x,y]) => rows[y].filter(v => v < x).length % 2 === 1;
+  }
+
+  for (const [key, [building, steps]] of Object.entries(expected)) {
+    const {floor, targets, stations, legs, barrier, withdrawn, metres, ...info} = map.scenes[key];
+    assert.equal(info.building, building);
+    assert.deepEqual(stations, [
+      {name:'前台',result:'clear'}, {name:'车间',result:'unknown'}, {name:'实验室',result:'occupied'},
+    ]);
+    assert.deepEqual(Object.keys(targets).sort(), ['充电桩','前台','仓库','车间','实验室'].sort());
+    const {indoor, outdoor, blocked, restricted} = Object.fromEntries(
+      Object.entries(floor).map(([k,d]) => [k,mask(d)]));
+    const dock = targets.充电桩;
+    assert.ok(outdoor(dock));
+    for (const name of ['前台','仓库','车间','实验室']) assert.ok(indoor(targets[name]));
+    function walk(leg) {
+      const cells = [leg.points[0]];
+      for (const [a,b] of leg.points.slice(1)) {
+        const [x,y] = cells.at(-1);
+        assert.notEqual(a === x, b === y, 'Expected a nonempty four-connected segment');
+        const n = Math.abs(a-x) + Math.abs(b-y);
+        for (let i=1; i<=n; i++) cells.push([x+i*Math.sign(a-x), y+i*Math.sign(b-y)]);
+      }
+      for (const p of cells) {
+        assert.ok(p.every(Number.isInteger) && p[0]>=0 && p[0]<map.width && p[1]>=0 && p[1]<map.height);
+        assert.ok((indoor(p) || outdoor(p)) && !blocked(p) && !restricted(p), building+' invalid cell '+p);
+      }
+      assert.equal((cells.length-1)/10, leg.metres);
+      return cells;
+    }
+    assert.deepEqual(legs.map(l => l.kind), key === 'recharge'
+      ? ['navigate','return','charge','rejoin','navigate','navigate'] : ['navigate','navigate','navigate']);
+    const closed = barrier && mask(barrier.d);
+    if (key === 'detour') {
+      assert.equal(barrier.stage,2);
+      assert.equal(withdrawn.op,'trip/step/2');
+      assert.deepEqual(withdrawn.points[0],targets.前台);
+      assert.deepEqual(withdrawn.points.at(-1),targets.车间);
+      const old = walk(withdrawn);
+      assert.ok(old.some(closed), 'The withdrawn route must cross the new closure');
+      assert.equal(walk(legs[1]).length - old.length,132);
+    } else {
+      assert.equal(withdrawn,null);
+      assert.equal(barrier,null);
+    }
+    let position = dock, stage = 1, total = 0;
+    for (const leg of legs) {
+      assert.equal(leg.stage, stage);
+      assert.equal(leg.op, 'trip/step/'+stage);
+      assert.equal(leg.place, stations[stage-1].name);
+      const cells = walk(leg);
+      assert.deepEqual(cells[0],position);
+      if (closed && stage >= barrier.stage) assert.ok(!cells.some(closed));
+      total += cells.length-1;
+      position = cells.at(-1);
+      if (leg.kind === 'navigate') {
+        assert.deepEqual(position,targets[leg.place]);
+        stage++;
+      } else {
+        assert.equal(stage,2);
+        assert.deepEqual(position,leg.kind === 'rejoin' ? targets.前台 : dock);
+        assert.equal(cells.length === 1,leg.kind === 'charge');
+      }
+    }
+    assert.equal(stage,4);
+    assert.equal(total,steps);
+    assert.equal(metres,total/10);
+  }
 });
