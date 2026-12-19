@@ -259,7 +259,8 @@ test('every page loads the runtime first, its dictionary, a header toggle and th
     const runtimeAt = html.indexOf('<script src="' + runtimeSrc + '?v=i18n-1"></script>');
     // The tag is relative to the page, while dict names the file from the site root.
     const dictSrc = posix.relative(posix.dirname(page), dict);
-    const dictAt = html.indexOf('<script defer src="' + dictSrc + '?v=trek-1"></script>');
+    const version = page === 'index.html' ? 'trek-2' : 'trek-1';
+    const dictAt = html.indexOf('<script defer src="' + dictSrc + '?v=' + version + '"></script>');
     assert.ok(runtimeAt > 0 && runtimeAt < headEnd, page + ' must load the runtime synchronously in the head');
     assert.ok(dictAt > runtimeAt && dictAt < headEnd, page + ' must load its dictionary after the runtime');
     for (const script of html.slice(0, headEnd).matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {

@@ -2,9 +2,25 @@
 
 [官网](https://sustechwla.github.io/edge-agent-ros/) · [站点规格](../specs/SDD-117-project-site.md) · [回放规格](../specs/SDD-141-sensor-missions.md) · [公开实验记录](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments)
 
-首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。默认演示为 [FAST-LIVO2 与在线 ROAM](https://sustechwla.github.io/edge-agent-ros/survey/raw.html)。[全园连续建图](https://sustechwla.github.io/edge-agent-ros/survey/index.html)使用简化观测。[打包与核验说明](survey/README.md)包含两次现场几何仿真。`node tests/site_survey.cjs` 可复测互动，`--live` 核对部署，`--record` 录制全园速览。独立的[跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)按采样时标呈现，旧地址跳转到新入口。
+首页位于 [docs/site/index.html](../site/index.html)，由 [Three.js 模块](player/rover.js) 展示 XLeRobot 前置双臂模型。首个回放为[三栋楼的巡检仿真](https://sustechwla.github.io/edge-agent-ros/?lang=zh#showcase)。下方可查看 [FAST-LIVO2 与在线 ROAM](https://sustechwla.github.io/edge-agent-ros/survey/raw.html)。[全园连续建图](https://sustechwla.github.io/edge-agent-ros/survey/index.html)使用简化观测。[打包与核验说明](survey/README.md)包含两次现场几何仿真。`node tests/site_survey.cjs` 可复测互动，`--live` 核对部署，`--record` 录制全园速览。独立的[跨楼导航与恢复](https://sustechwla.github.io/edge-agent-ros/missions/index.html)按采样时标呈现，旧地址跳转到新入口。
 
 [双视角实验](https://sustechwla.github.io/edge-agent-ros/harness.html)与[三维随行入口](https://sustechwla.github.io/edge-agent-ros/harness.html?view=follow)来自同一次六站往返仿真。页面先加载局部记录和独立旁观记录，选择随行时再按需读取已有的外场包。数据复建、浏览器复测、误差和回退见 [SDD-137 实验报告](../testing/sdd137-harness-pages.md)。
+
+## 楼栋巡检回放
+
+[SDD-157](../specs/SDD-157-building-replay.md) 记录 E2 运动中改站、Hall 封路绕行和 W2 回桩续行的来源和适用范围。网页只需 [buildings](../site/buildings) 内的静态文件。场景和原始实验材料不随站点分发。
+
+离线复建需要已归档的两份实验 JSON、SDD-133 的三维资产与 SDD-142 的 field-strict 地面数据。脚本检查输入摘要。使用项目 Python、MuJoCo 3.17、NumPy、OpenCV、FFmpeg 和 ffprobe，在仓库根目录执行。下例的 `$Research` 为实验归档根路径，`$Fields` 为两个场景目录的共同父目录。依赖位于独立目录时给 render.py 传入一个或多个 `--lib`，可通过 `--ffmpeg` 和 `--ffprobe` 指定程序。
+
+~~~powershell
+./scripts/project-python.ps1 -B docs/site-src/buildings/verify.py --research $Research --write
+./scripts/project-python.ps1 -B docs/site-src/buildings/render.py --assets $Fields
+node docs/site-src/buildings/package.mjs
+node --test tests/site_contract.mjs tests/site_i18n_contract.mjs
+node tests/site_home.cjs
+~~~
+
+核验归档和已有事件时省略 `--write`。用 `--preview 6` 每六格检查一次镜头，另包含停留点。渲染器读入原场景并按记录设定位置，采用运动学重放，不运行新的规划、传感器推理或动力学验收。运行后比对 `.ci-results/replay/` 中的帧序列和导出的 MP4。核对封面、方向、遮挡、事件时机和三份摘要，再随同本次发布提交媒体。不同渲染环境产生的字节可能不同。更新媒体时同步更新页面引用版本。
 
 ## 本地复建
 

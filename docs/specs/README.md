@@ -79,6 +79,7 @@
 | [SDD-117](SDD-117-project-site.md) | 公开项目站与三维仿真任务回放 |
 | [SDD-150](SDD-150-site-bilingual.md) | 官网中英文双语与按访问者默认语言 |
 | [SDD-156](SDD-156-trek-pages.md) | 远行 Trek 官网与三栋楼的巡检回放 |
+| [SDD-157](SDD-157-building-replay.md) | 楼栋巡检仿真逐帧回放 |
 | [SDD-118](SDD-118-public-handbook.md) | 公开文档、可复核演示与社区协作入口 |
 | [SDD-130](SDD-130-field-interactions.md) | XLeRobot 按压开门与桌面推箱回放 |
 | [SDD-133](SDD-133-explore.md) | 三维全景地图与楼栋室内漫游 |
