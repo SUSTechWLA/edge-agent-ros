@@ -1,6 +1,6 @@
-<h1 align="center">Edge Agent ROS</h1>
+<h1 align="center">Trek</h1>
 
-<p align="center">Turn natural language into ROS 2 tasks, reuse skills and verify results with sensor data.</p>
+<p align="center">Language-driven embodied autonomy for complex, long-horizon tasks in open worlds.</p>
 
 <p align="center">
   <a href="#inspect-a-failed-grasp">Quick start</a> ·
@@ -18,12 +18,13 @@
 <a href="https://sustechwla.github.io/edge-agent-ros/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/poster.png">
-    <img width="100%" src="assets/showcase/orbit.webp" alt="Edge Agent ROS · Explore the XLeRobot concept with a fixed MID-360 and RGB pair and a separate RGB-D grasping gimbal">
+    <img width="100%" src="assets/showcase/orbit.webp" alt="Trek · Explore the XLeRobot concept with a fixed MID-360 and RGB pair and a separate RGB-D grasping gimbal">
   </picture>
 </a>
 
 <p align="center">
   <a href="architecture/xlerobot-sensor-rig.md">Sensor mount design (中文)</a> ·
+  <a href="https://sustechwla.github.io/edge-agent-ros/?lang=en#showcase">Replay three building inspections</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/survey/raw.html">▶ Watch FAST-LIVO2 and ROAM in simulation</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/atlas/index.html">Floor coverage</a> ·
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>

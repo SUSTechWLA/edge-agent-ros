@@ -6,22 +6,24 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#071219">
 <link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/">
-<meta property="og:title" content="Edge Agent ROS · 确定性优先的具身自主架构">
-<meta property="og:description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。">
+<meta property="og:title" content="远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统">
+<meta property="og:description" content="在三栋楼的巡检仿真里，跟随远行 Trek 途中换站、绕过封路、返桩补能。逐站查看行驶路线和观察记录。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
-<meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png?v=rig-1">
+<meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png?v=trek-1">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Edge Agent ROS · XLeRobot 固定共架设计，MID-360 与固定 RGB 相机负责定位，云台 RGB-D 辅助抓取">
+<meta property="og:image:alt" content="远行 Trek · XLeRobot 固定共架设计，MID-360 与固定 RGB 相机负责定位，云台 RGB-D 辅助抓取">
 <meta name="twitter:card" content="summary_large_image">
-<title data-i18n="home.meta.title">Edge Agent ROS · 确定性优先的具身自主架构</title>
-<meta name="description" content="跟随 XLeRobot 在自采场地里从零建图、跨楼返航。核对局部激光、累计点云、遇阻重算和重启续办。" data-i18n-attr="content:home.meta.description">
+<title data-i18n="home.meta.title">远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统</title>
+<meta name="description" content="在三栋楼的巡检仿真里，跟随远行 Trek 途中换站、绕过封路、返桩补能。逐站查看行驶路线和观察记录。" data-i18n-attr="content:home.meta.description">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=xiaochi-1">
-<link rel="stylesheet" href="site.css?v=rig-1">
+<link rel="stylesheet" href="site.css?v=trek-1">
 <script src="i18n.js?v=i18n-1"></script>
-<script defer src="index.i18n.js?v=i18n-1"></script>
+<script defer src="index.i18n.js?v=trek-1"></script>
 <script defer src="site.js?v=rig-1"></script>
+<script defer src="trek-map.js?v=trek-1"></script>
+<script defer src="study.js?v=trek-1"></script>
 </head>
 <body>
 <a class="skip" href="#content" data-i18n="home.skip">跳到正文</a>
@@ -31,9 +33,9 @@
 <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5m-10 5v10"/></symbol>
 </svg>
 <header><div class="wrap bar">
-<a class="brand" href="#top"><img width="33" height="33" src="xiaochi.svg" alt="">Edge Agent <b>ROS</b></a>
+<a class="brand" href="#top"><img width="33" height="33" src="xiaochi.svg" alt=""><span data-i18n-html="home.brand">远行 <b>Trek</b></span></a>
 <nav aria-label="主要内容" id="links" data-i18n-attr="aria-label:home.nav.label">
-<a href="survey/raw.html" data-i18n="home.nav.raw">原始观测</a><a href="explore/index.html" data-i18n="home.nav.map">三维地图</a><a href="#mission" data-i18n="home.nav.mission">任务速览</a><a href="#system" data-i18n="home.nav.system">架构</a><a href="#learning" data-i18n="home.nav.learning">持续学习</a><a href="#research" data-i18n="home.nav.research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs" data-i18n="home.nav.docs">文档 ↗</a>
+<a href="survey/raw.html" data-i18n="home.nav.raw">原始观测</a><a href="explore/index.html" data-i18n="home.nav.map">三维地图</a><a href="#showcase" data-i18n="home.nav.cases">楼栋实验</a><a href="#mission" data-i18n="home.nav.mission">任务速览</a><a href="#system" data-i18n="home.nav.system">架构</a><a href="#learning" data-i18n="home.nav.learning">持续学习</a><a href="#research" data-i18n="home.nav.research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs" data-i18n="home.nav.docs">文档 ↗</a>
 </nav>
 <button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
@@ -43,13 +45,13 @@
 <section id="top" class="hero">
 <div class="wrap front">
 <div class="intro">
-<div class="eyebrow"><i></i> <span data-i18n="home.hero.eyebrow">Edge Agent ROS &nbsp; / &nbsp; 端侧自主</span></div>
-<h1>Edge Agent<br><span>Harness</span></h1>
+<div class="eyebrow"><i></i> <span data-i18n="home.hero.eyebrow">Trek   /   端侧自主</span></div>
+<h1 data-i18n-html="home.name">远行<br><span>Trek</span></h1>
 <h2 data-i18n="home.hero.title">给它一句话，让它自己选路。</h2>
-<p data-i18n="home.hero.text">在自采外场重建的仿真中，XLeRobot 从空图出发，依靠局部感知选路。看它用激光雷达和惯导估计位置，返回起点补能，再回到中断点续扫。</p>
+<p data-i18n-html="home.hero.command">“先到前台，再去仓库，最后去实验室。”<br>在自采外场重建的仿真中，看机器人如何应对临时改口、走廊封闭和电量不足，最后交回一份巡检报告。</p>
 <div class="actions">
-<a class="btn" href="survey/raw.html"><span data-i18n="home.hero.raw">看原始观测回放</span> <svg><use href="#arrow"/></svg></a>
-<a class="btn outline" href="atlas/index.html"><span class="triangle"></span><span data-i18n="home.hero.floors">逐层建图</span></a>
+<a class="btn" href="#showcase"><span data-i18n="home.hero.cases">看楼栋实验</span> <svg><use href="#arrow"/></svg></a>
+<a class="btn outline" href="#showcase" data-start-replay><span class="triangle"></span><span data-i18n="home.hero.replay">逐站回放</span></a>
 <a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg><span data-i18n="home.hero.map">三维地图</span></a>
 </div>
 </div>
@@ -70,10 +72,72 @@
 </div>
 </div>
 </div>
-<div class="wrap flow questions" role="group" aria-label="从一个问题进入端侧实验" data-i18n-attr="aria-label:home.questions.label">
-<a href="missions/index.html?at=blocked"><b>01</b><span data-i18n="home.questions.stop">为什么停下，又怎么走？</span><svg><use href="#arrow"/></svg></a>
-<a href="missions/index.html?at=restart"><b>02</b><span data-i18n="home.questions.restart">重启之后，会重复执行吗？</span><svg><use href="#arrow"/></svg></a>
-<a href="#learning"><b>03</b><span data-i18n="home.questions.reuse">复用技能，省了什么？</span><svg><use href="#arrow"/></svg></a>
+<div class="wrap flow questions" role="group" aria-label="从一个问题进入楼栋实验" data-i18n-attr="aria-label:home.cases.label">
+<a href="#showcase" data-case="atrium"><b>01</b><span data-i18n="home.cases.atrium">途中改口，哪一站会变？</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="#showcase" data-case="detour"><b>02</b><span data-i18n="home.cases.detour">走廊封了，怎么绕过去？</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a href="#showcase" data-case="recharge"><b>03</b><span data-i18n="home.cases.recharge">充完电，从哪里继续？</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</div>
+</section>
+
+<section class="block" id="showcase" aria-labelledby="study-title">
+<div class="wrap">
+<div class="eyebrow">01 &nbsp;/&nbsp; Field missions</div>
+<div class="lead">
+<h2 id="study-title" data-i18n="home.cases.title">途中有变，巡检怎么继续？</h2>
+<p data-i18n="home.cases.intro">三栋楼，同一条巡检指令。机器人只在门口观察，有人或看不清就标记待复核。切换场景，查看仿真路线和每站的记录。</p>
+</div>
+<div class="study-switch" role="group" aria-label="选择巡检场景" data-i18n-attr="aria-label:home.cases.switch" hidden>
+<button type="button" data-scene="atrium" aria-pressed="true" data-i18n="home.cases.tab.atrium">途中改站</button>
+<button type="button" data-scene="detour" aria-pressed="false" data-i18n="home.cases.tab.detour">封路绕行</button>
+<button type="button" data-scene="recharge" aria-pressed="false" data-i18n="home.cases.tab.recharge">返桩续行</button>
+</div>
+<div class="field-study">
+<figure class="study-fig" hidden>
+  <div class="map-caption"><span id="map-id"></span><span id="map-distance">19.7 m</span></div>
+  <svg id="study-map" viewBox="0 0 600 396" role="img" aria-label="">
+    <defs>
+      <pattern id="survey-grid" patternUnits="userSpaceOnUse" width="10" height="10">
+        <path d="M0 10V0H10" fill="none" stroke="#c6eee5" stroke-opacity=".18" stroke-width=".4"/>
+      </pattern>
+      <pattern id="survey-hatch" patternUnits="userSpaceOnUse" width="2.5" height="2.5">
+        <path d="M0 0V2.5" stroke="#9bbeb7" stroke-opacity=".26" stroke-width=".7"/>
+      </pattern>
+    </defs>
+    <g id="map-art"></g>
+  </svg>
+  <figcaption><span data-i18n="home.cases.path">行驶轨迹</span><span id="map-note"></span></figcaption>
+</figure>
+<div class="study-copy">
+<div class="study-story" aria-live="polite" aria-atomic="true">
+<div class="mono" id="study-meta" data-i18n="home.study.atrium.meta">E2 首层　/　途中改站</div>
+<h3 id="study-heading"><span data-i18n="home.study.atrium.first">仓库先别去了，</span><br><span data-i18n="home.study.atrium.second">换成车间，最后一站照旧。</span></h3>
+<p id="study-detail" data-i18n="home.study.atrium.text">前台这一站照走，第二站从仓库改为车间，最后仍去实验室。同一条指令重发后，路线只改了一次。</p>
+</div>
+<div class="study-result">
+<strong data-i18n="home.cases.observe">门口观察 · 仿真</strong>
+<p id="study-observations" aria-live="polite" data-i18n="home.cases.outcome">前台无人，车间看不清，实验室有人。车间和实验室待复核。</p>
+</div>
+<div class="study-actions">
+<button class="more" id="study-play" hidden data-i18n="home.cases.play">查看逐站回放 →</button>
+<div id="study-steps" hidden>
+<button id="study-prev" data-i18n="home.cases.prev">上一站</button>
+<button id="study-next" data-i18n="home.cases.next">下一站</button>
+<button id="study-all" data-i18n="home.cases.all">全程路线</button>
+</div>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/specs/SDD-156-trek-pages.md" data-i18n="home.cases.methods">实验说明 ↗</a>
+</div>
+</div>
+</div>
+<div class="study-notes">
+<details>
+<summary data-i18n="home.cases.stop">途中改口，会立即停车吗？</summary>
+<p data-i18n="home.cases.handover">不会。文字指令可以修改尚未开始的站点。要更换当前目标，运动控制方须先停车、核验停稳并重新授权。外部事件也不能直接取得控制权。</p>
+</details>
+<details>
+<summary data-i18n="home.cases.resume">绕路或回充后，怎样接着做？</summary>
+<p data-i18n="home.cases.rejoin">巡检会重新检查通路，充电后沿用原操作号继续。这里使用已知地图上的 0.1 米栅格，部分室内布局由外场数据推定。站点用途、门口观察与补能均为模拟，实车行为仍需验证。</p>
+</details>
+</div>
 </div>
 </section>
 
@@ -99,8 +163,9 @@
 <a href="survey/index.html?at=finish"><b>06</b><span data-i18n="home.mission.step6">完成返航</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 <div class="wrap">
-<div class="eyebrow" data-i18n="home.mission.eyebrow">01 &nbsp;/&nbsp; XLeRobot · 全园建图简化仿真</div>
+<div class="eyebrow" data-i18n="home.mission.eyebrow">02 &nbsp;/&nbsp; XLeRobot · 全园建图简化仿真</div>
 <div class="lead"><h2 data-i18n="home.mission.title">简化条件下，能走多远？</h2><p data-i18n="home.mission.text">此处回放使用模拟器提供的相对位移和局部通行边界。沿时间轴查看首层通道、补能和返航，结果单独统计。</p></div>
+<p class="mission-context" data-i18n="home.hero.text">在自采外场重建的仿真中，XLeRobot 从空图出发，依靠局部感知选路。看它用激光雷达和惯导估计位置，返回起点补能，再回到中断点续扫。</p>
 <div class="dispatch">
 <a class="preview" href="survey/index.html" aria-label="打开园区连续建图回放" data-i18n-attr="aria-label:home.mission.openLabel">
 <video muted playsinline loop preload="none" id="still" poster="survey/preview.webp" aria-label="按仿真时间等距采样的全园点云与局部观测速览" data-i18n-attr="aria-label:home.mission.videoLabel"></video>
@@ -112,6 +177,12 @@
 <a class="more" href="survey/index.html#results"><span data-i18n="home.mission.results">查看定位误差与覆盖范围</span> <svg><use href="#arrow"/></svg></a>
 </div></div></div></section>
 
+<div id="mission-questions" class="wrap flow questions" role="group" aria-label="从一个问题进入端侧实验" data-i18n-attr="aria-label:home.questions.label">
+<a href="missions/index.html?at=blocked"><b>01</b><span data-i18n="home.questions.stop">为什么停下，又怎么走？</span><svg><use href="#arrow"/></svg></a>
+<a href="missions/index.html?at=restart"><b>02</b><span data-i18n="home.questions.restart">重启之后，会重复执行吗？</span><svg><use href="#arrow"/></svg></a>
+<a href="#learning"><b>03</b><span data-i18n="home.questions.reuse">复用技能，省了什么？</span><svg><use href="#arrow"/></svg></a>
+</div>
+
 <section id="atlas" class="block"><div class="wrap atlas">
 <a href="explore/index.html" aria-label="打开室内外三维地图" data-i18n-attr="aria-label:home.atlas.mapLabel"><img src="explore/poster.webp" loading="lazy" alt="体育场、街道及周边楼栋的全景三维模型" data-i18n-attr="alt:home.atlas.imageAlt"></a>
 <div class="readout"><div class="eyebrow">3D &nbsp;/&nbsp; Field Atlas</div>
@@ -121,7 +192,7 @@
 <div class="actions"><a class="btn" href="explore/index.html"><span data-i18n="home.atlas.open">打开三维地图</span> <svg><use href="#arrow"/></svg></a><a href="explore/index.html#E1-1-exhibit" data-i18n="home.atlas.visit">参观资料室 →</a></div>
 <small data-i18n="home.atlas.note">外场由自采 LAS 重建，室内与交互设施为仿真补建。</small></div></div></section>
 <section id="system" class="block"><div class="wrap">
-<div class="eyebrow">02 &nbsp;/&nbsp; System architecture</div>
+<div class="eyebrow">03 &nbsp;/&nbsp; System architecture</div>
 <div class="lead"><h2 data-i18n="home.system.title">任务怎样执行，能力怎样进化？</h2><p data-i18n="home.system.text">端侧 Harness 优先复用已验证的技能。成功经验可以固化，能力缺口可以交给 Coding Agent。两条路径都要经过独立验收与授权，才能影响下一次任务。</p></div>
 <div class="arch-tabs" role="group" aria-label="高亮架构路径" data-i18n-attr="aria-label:home.system.tabsLabel">
 <button data-path="all" aria-pressed="true" data-i18n="home.system.tabAll">全景</button>
@@ -160,7 +231,7 @@
 </div></section>
 
 <section id="learning" class="block"><div class="wrap end">
-<div><div class="eyebrow">03 &nbsp;/&nbsp; Continual learning</div>
+<div><div class="eyebrow">04 &nbsp;/&nbsp; Continual learning</div>
 <h2 data-i18n="home.learning.title">换一个任务，哪些经验能复用？</h2>
 <p data-i18n="home.learning.text">从 G8 到 G4，XLeRobot 边走边建图。返程两次尝试复用路线，一次因新观测受阻，改走重算路径，另一次按复用路线到站。同图重放 15 组规划请求，6 组复用，9 组回退。</p></div>
 <div class="directory">
@@ -174,7 +245,7 @@
 <p><a href="harness.html#route" data-i18n="home.history.route">局部观测对照</a> · <a href="harness.html#restart" data-i18n="home.history.restart">重启对照</a> · <a href="harness.html#learning" data-i18n="home.history.learning">技能复用对照</a></p>
 </details>
 <section id="research" class="block"><div class="wrap end">
-<div><div class="eyebrow">04 &nbsp;/&nbsp; Research</div>
+<div><div class="eyebrow">05 &nbsp;/&nbsp; Research</div>
 <h2 data-i18n="home.research.title">确定性优先的具身自主架构</h2><h3 data-i18n="home.research.subtitle">权限分离、技能固化与持续进化</h3>
 <p>Deterministic-First Embodied Autonomy: Authority Separation, Skill Consolidation, and Continual Improvement</p>
 <div class="actions"><a class="btn" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper"><span data-i18n="home.research.paper">阅读研究手稿</span> <svg><use href="#external"/></svg></a>
@@ -193,5 +264,5 @@
 <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki"><span data-i18n="home.research.wiki">完整 Wiki</span> <svg><use href="#external"/></svg></a>
 </div></div></section>
 </main>
-<footer><div class="wrap"><span>EDGE AGENT ROS &nbsp; / &nbsp; RESEARCH</span><span data-i18n="home.footer.model">XLeRobot · 交互模型与仿真任务重放</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md" data-i18n="home.footer.license">软件许可 ↗</a><a href="#top" data-i18n="home.footer.top">返回顶部 ↑</a></div></footer>
+<footer><div class="wrap"><span>TREK &nbsp; / &nbsp; RESEARCH</span><span data-i18n="home.footer.model">XLeRobot · 交互模型与仿真任务重放</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md" data-i18n="home.footer.license">软件许可 ↗</a><a href="#top" data-i18n="home.footer.top">返回顶部 ↑</a></div></footer>
 </body></html>

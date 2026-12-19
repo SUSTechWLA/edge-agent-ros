@@ -1,6 +1,7 @@
 /* SDD-150. Bilingual dictionary for the floor-by-floor atlas page. */
 window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
-  "atlas.title": ["113 张自建地图 · Edge Agent ROS", "113 Self-built Maps · Edge Agent ROS"],
+  "atlas.brand": ["远行 <b>Trek</b>", "<b>Trek</b>"],
+  "atlas.title": ["113 张自建地图 · 远行 Trek", "113 Self-built Maps · Trek"],
   "atlas.nav.map": ["三维地图 ↗", "3D map ↗"],
   "atlas.nav.missions": ["← 返回跨楼任务", "← Cross-building missions"],
   "atlas.intro.tag": ["自主探索　/　二维栅格仿真", "Autonomous exploration　/　2D grid simulation"],

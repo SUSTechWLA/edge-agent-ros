@@ -1,6 +1,7 @@
 /* SDD-150. Dictionary for lab.html. Loaded after i18n.js; the markup is Chinese. */
 window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
-  'lab.meta.title': ["XLeRobot 按压开门与推箱实验 · Edge Agent ROS", "XLeRobot press-open door and box push experiments · Edge Agent ROS"],
+  'lab.brand': ['远行 <b>Trek</b>', '<b>Trek</b>'],
+  'lab.meta.title': ["XLeRobot 按压开门与推箱实验 · 远行 Trek", "XLeRobot press-open door and box push experiments · Trek"],
   'lab.meta.description': ["逐帧核对 XLeRobot 在两次独立 MuJoCo 定点实验中的按压、撤臂和推箱结果。", "Inspect frame by frame how XLeRobot presses, retracts its arm and pushes a box in two independent MuJoCo fixed-point experiments."],
   'lab.source': ["XLeRobot　/　仿真实验", "XLeRobot / Simulation experiments"],
   'lab.back': ["← 返回首页", "← Back to home"],

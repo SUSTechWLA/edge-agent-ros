@@ -1,6 +1,7 @@
 /* SDD-150. Bilingual dictionary for the missions replay page. */
 window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
-  "missions.title": ["从零建图，跨楼返航 · Edge Agent ROS", "Mapping from Scratch, Returning Across Buildings · Edge Agent ROS"],
+  "missions.brand": ["远行 <b>Trek</b>", "<b>Trek</b>"],
+  "missions.title": ["从零建图，跨楼返航 · 远行 Trek", "Mapping from Scratch, Returning Across Buildings · Trek"],
   "missions.nav.survey": ["全园建图 ↗", "Campus mapping ↗"],
   "missions.nav.atlas": ["逐层建图", "Floor-by-floor mapping"],
   "missions.nav.home": ["返回首页", "Back to home"],

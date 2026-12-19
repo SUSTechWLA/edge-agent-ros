@@ -23,7 +23,7 @@ const PAGES = [
 const DICTIONARIES = [...new Set(PAGES.map(entry => entry.dict))];
 // Page scripts only. The frozen data files (lab-data.js, harness-data.js, harness-observer.js) are not scripts:
 // they keep their bytes, and the page translates any Chinese value when it renders it.
-const SCRIPTS = ['site.js', 'lab.js', 'harness.js', 'harness-world.js', 'atlas/atlas.js', 'survey/raw.js',
+const SCRIPTS = ['site.js', 'study.js', 'lab.js', 'harness.js', 'harness-world.js', 'atlas/atlas.js', 'survey/raw.js',
   'missions/mission.js', 'survey/survey.js', 'explore/explore.js', 'robot.js', 'harness-scene.js'];
 const TEXT_ATTRS = ['aria-label', 'title', 'alt', 'placeholder', 'aria-valuetext'];
 
@@ -259,7 +259,7 @@ test('every page loads the runtime first, its dictionary, a header toggle and th
     const runtimeAt = html.indexOf('<script src="' + runtimeSrc + '?v=i18n-1"></script>');
     // The tag is relative to the page, while dict names the file from the site root.
     const dictSrc = posix.relative(posix.dirname(page), dict);
-    const dictAt = html.indexOf('<script defer src="' + dictSrc + '?v=i18n-1"></script>');
+    const dictAt = html.indexOf('<script defer src="' + dictSrc + '?v=trek-1"></script>');
     assert.ok(runtimeAt > 0 && runtimeAt < headEnd, page + ' must load the runtime synchronously in the head');
     assert.ok(dictAt > runtimeAt && dictAt < headEnd, page + ' must load its dictionary after the runtime');
     for (const script of html.slice(0, headEnd).matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {

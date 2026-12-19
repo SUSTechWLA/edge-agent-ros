@@ -1,6 +1,8 @@
 /* SDD-150. Dictionaries for the public survey replay pages. */
 window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
-  'survey.title': ['全园自主建图与回桩续扫 · Edge Agent ROS', 'Campus-wide Autonomous Mapping and Dock-Resumed Survey · Edge Agent ROS'],
+  'survey.brand': ['远行 <b>Trek</b>', '<b>Trek</b>'],
+  'survey.footer.brand': ['远行 Trek　 /　模拟实验', 'Trek　 /　Simulation'],
+  'survey.title': ['全园自主建图与回桩续扫 · 远行 Trek', 'Campus-wide Autonomous Mapping and Dock-Resumed Survey · Trek'],
   'survey.description': ['跟随 XLeRobot 在自采场景仿真中从空图出发，看端侧 Agent 如何融合观测、选择探索方向、回桩充电并继续扫描。', 'Follow XLeRobot from an empty map in a self-collected scene simulation as the on-device Agent fuses observations, chooses where to explore, returns to dock for charging, and resumes scanning.'],
   'survey.nav.raw': ['原始观测', 'Raw observations'],
   'survey.nav.explore': ['三维漫游 ↗', '3D walkthrough ↗'],
@@ -156,7 +158,7 @@ window.EDGE_I18N_DICT = Object.assign(window.EDGE_I18N_DICT || {}, {
   'survey.movie.video': ['直接打开视频 ↗', 'Open video directly ↗'],
   'survey.video.aria': ['全园点云、局部观测与电量变化，20 秒速览', 'Campus point cloud, local observations and battery changes, 20-second overview'],
   'survey.footer.home': ['返回首页 ↑', 'Home ↑'],
-  'raw.title': ['从回桩到续扫 · FAST-LIVO2 × ROAM · Edge Agent ROS', 'From Docking to Resumed Survey · FAST-LIVO2 × ROAM · Edge Agent ROS'],
+  'raw.title': ['从回桩到续扫 · FAST-LIVO2 × ROAM · 远行 Trek', 'From Docking to Resumed Survey · FAST-LIVO2 × ROAM · Trek'],
   'raw.nav.survey': ['全园简化仿真 ↗', 'Campus simplified simulation ↗'],
   'raw.head.suffix': ['　/　原始传感器仿真　·　全园未通过', '　/　Raw sensor simulation　·　Campus-wide not passed'],
   'raw.question.default': ['补能后还能继续探索吗？', 'Can exploration continue after recharging?'],

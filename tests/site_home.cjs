@@ -29,8 +29,10 @@ async function verify(browser,width,height,fallback) {
   assert.deepEqual(errors,[]);
   // These deep links must work without the model renderer or JS navigation.
   const linksIn=selector=>page.locator(selector+' a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
-  assert.deepEqual(await linksIn('#top .intro .actions'),['survey/raw.html','atlas/index.html','explore/index.html']);
-  assert.deepEqual(await linksIn('#top .flow'),['missions/index.html?at=blocked','missions/index.html?at=restart','#learning']);
+  assert.deepEqual(await linksIn('#top .intro .actions'),['#showcase','#showcase','explore/index.html']);
+  assert.deepEqual(await linksIn('#top .flow'),['#showcase','#showcase','#showcase']);
+  assert.deepEqual(await linksIn('#mission-questions'),['missions/index.html?at=blocked','missions/index.html?at=restart','#learning']);
+  for(const target of ['survey/raw.html','atlas/index.html']) assert.ok(await page.locator('a[href="'+target+'"]').count());
   assert.deepEqual(await linksIn('#sensor .flow'),
     ['dock-e','dock-f','dock-i'].map(id=>'survey/raw.html?run='+id));
   assert.match(await page.innerText('#sensor'),/5 Wh.*未通过/);
@@ -52,8 +54,10 @@ async function verify(browser,width,height,fallback) {
     if(gap!==null)assert.ok(gap>=0 && gap<=20,width+'px '+label+' arrow gap '+gap);
   }
   const hero=await page.innerText('#top');
-  assert.match(hero,/仿真中.*XLeRobot.*空图.*局部感知.*起点/);
-  assert.match(hero,/学会|学习|技能/);
+  assert.match(hero,/远行\s*Trek/);
+  assert.match(hero,/仿真中.*临时改口.*走廊封闭.*电量不足/);
+  assert.match(await page.innerText('#mission'),/仿真中.*XLeRobot.*空图.*局部感知.*起点/);
+  assert.match(await page.innerText('#mission-questions'),/学会|学习|技能/);
   assert.match(await page.innerText('#atlas'),/LAS.*重建.*仿真补建/);
   assert.match(await page.innerText('#mission'),/207\.65\s*km/);
   if(width<=480 || width===1024){
@@ -130,6 +134,30 @@ async function verify(browser,width,height,fallback) {
     assert.equal(await page.getAttribute('#orbit','aria-pressed'),'false');
   }
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  await page.click('[data-start-replay]');
+  assert.match(await page.innerText('#study-heading'),/第 1 站/);
+  await page.click('#study-all');
+  for(const [key,building,metres] of [['atrium','E2','19.7'],['detour','Hall','40.9'],['recharge','W2','30.1']]){
+    await page.click('[data-case="'+key+'"]');
+    assert.equal(await page.getAttribute('[data-scene][aria-pressed=true]','data-scene'),key);
+    assert.equal(await page.getAttribute('#map-art g','data-building'),building);
+    assert.equal(await page.innerText('#map-distance'),metres+' m');
+    await page.click('#study-play');
+    assert.match(await page.innerText('#study-observations'),/^前台无人。$/);
+    await page.click('#study-next');
+    await page.click('[data-lang-toggle]');
+    assert.match(await page.innerText('#study-meta'),new RegExp('^'+building+'.*Stop 2 of 3'));
+    assert.match(await page.innerText('#study-observations'),/Workshop.*unclear/);
+    await noOverflow();
+    await page.click('#study-next');
+    assert.match(await page.innerText('#map-distance'),new RegExp('^'+metres+' m '));
+    await page.click('[data-lang-toggle]');
+    assert.match(await page.innerText('#study-observations'),/车间和实验室待复核/);
+    await page.click('#study-all');
+  }
+  await page.click('[data-scene=atrium]');
+  await page.locator('#showcase').screenshot({path:file+'-trek.png',animations:'disabled',style:'header{visibility:hidden!important}'});
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await noOverflow();
   if(width<790){
     await page.click('.menu');await page.click('nav a[href="#mission"]');
