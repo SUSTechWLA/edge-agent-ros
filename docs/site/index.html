@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#071219">
 <link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:title" content="远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统">
-<meta property="og:description" content="在三栋楼的巡检仿真里，跟随远行 Trek 途中换站、绕过封路、返桩补能。逐站查看行驶路线和观察记录。">
+<meta property="og:description" content="跟随远行 Trek 进入三栋楼，回看它在巡检仿真中如何响应改令、绕过封路、返桩续行。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png?v=trek-1">
@@ -16,14 +16,15 @@
 <meta property="og:image:alt" content="远行 Trek · XLeRobot 固定共架设计，MID-360 与固定 RGB 相机负责定位，云台 RGB-D 辅助抓取">
 <meta name="twitter:card" content="summary_large_image">
 <title data-i18n="home.meta.title">远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统</title>
-<meta name="description" content="在三栋楼的巡检仿真里，跟随远行 Trek 途中换站、绕过封路、返桩补能。逐站查看行驶路线和观察记录。" data-i18n-attr="content:home.meta.description">
+<meta name="description" content="跟随远行 Trek 进入三栋楼，回看它在巡检仿真中如何响应改令、绕过封路、返桩续行。" data-i18n-attr="content:home.meta.description">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=xiaochi-1">
-<link rel="stylesheet" href="site.css?v=trek-1">
+<link rel="stylesheet" href="site.css?v=trek-2">
 <script src="i18n.js?v=i18n-1"></script>
-<script defer src="index.i18n.js?v=trek-1"></script>
+<script defer src="index.i18n.js?v=trek-2"></script>
 <script defer src="site.js?v=rig-1"></script>
-<script defer src="trek-map.js?v=trek-1"></script>
-<script defer src="study.js?v=trek-1"></script>
+<script defer src="buildings/runs.js?v=trek-2"></script>
+<script defer src="buildings/media.js?v=trek-2"></script>
+<script defer src="study.js?v=trek-2"></script>
 </head>
 <body>
 <a class="skip" href="#content" data-i18n="home.skip">跳到正文</a>
@@ -51,7 +52,7 @@
 <p data-i18n-html="home.hero.command">“先到前台，再去仓库，最后去实验室。”<br>在自采外场重建的仿真中，看机器人如何应对临时改口、走廊封闭和电量不足，最后交回一份巡检报告。</p>
 <div class="actions">
 <a class="btn" href="#showcase"><span data-i18n="home.hero.cases">看楼栋实验</span> <svg><use href="#arrow"/></svg></a>
-<a class="btn outline" href="#showcase" data-start-replay><span class="triangle"></span><span data-i18n="home.hero.replay">逐站回放</span></a>
+<a class="btn outline" href="#showcase" data-start-replay><span class="triangle"></span><span data-i18n="home.hero.replay">跟随巡检</span></a>
 <a class="btn outline" href="explore/index.html"><svg><use href="#cube"/></svg><span data-i18n="home.hero.map">三维地图</span></a>
 </div>
 </div>
@@ -81,61 +82,59 @@
 
 <section class="block" id="showcase" aria-labelledby="study-title">
 <div class="wrap">
-<div class="eyebrow">01 &nbsp;/&nbsp; Field missions</div>
+<div class="eyebrow">01 &nbsp;/&nbsp; Simulation replay</div>
 <div class="lead">
 <h2 id="study-title" data-i18n="home.cases.title">途中有变，巡检怎么继续？</h2>
-<p data-i18n="home.cases.intro">三栋楼，同一条巡检指令。机器人只在门口观察，有人或看不清就标记待复核。切换场景，查看仿真路线和每站的记录。</p>
+<p data-i18n="home.cases.intro">三栋楼，同一条巡检指令。跟着机器人进楼，点选任务记录，回看它如何回应新指令、绕过封路或回桩充电。</p>
 </div>
 <div class="study-switch" role="group" aria-label="选择巡检场景" data-i18n-attr="aria-label:home.cases.switch" hidden>
 <button type="button" data-scene="atrium" aria-pressed="true" data-i18n="home.cases.tab.atrium">途中改站</button>
 <button type="button" data-scene="detour" aria-pressed="false" data-i18n="home.cases.tab.detour">封路绕行</button>
 <button type="button" data-scene="recharge" aria-pressed="false" data-i18n="home.cases.tab.recharge">返桩续行</button>
 </div>
-<div class="field-study">
-<figure class="study-fig" hidden>
-  <div class="map-caption"><span id="map-id"></span><span id="map-distance">19.7 m</span></div>
-  <svg id="study-map" viewBox="0 0 600 396" role="img" aria-label="">
-    <defs>
-      <pattern id="survey-grid" patternUnits="userSpaceOnUse" width="10" height="10">
-        <path d="M0 10V0H10" fill="none" stroke="#c6eee5" stroke-opacity=".18" stroke-width=".4"/>
-      </pattern>
-      <pattern id="survey-hatch" patternUnits="userSpaceOnUse" width="2.5" height="2.5">
-        <path d="M0 0V2.5" stroke="#9bbeb7" stroke-opacity=".26" stroke-width=".7"/>
-      </pattern>
-    </defs>
-    <g id="map-art"></g>
-  </svg>
-  <figcaption><span data-i18n="home.cases.path">行驶轨迹</span><span id="map-note"></span></figcaption>
+<div class="field-study" hidden>
+<figure class="study-fig">
+<div class="study-player" id="study-player">
+  <div class="study-screen">
+    <video id="study-video" muted playsinline preload="none" aria-label="楼栋巡检仿真回放" data-i18n-attr="aria-label:home.cases.labelVideo"></video>
+    <div class="study-hud"><span id="study-meta"></span><span id="study-distance"></span></div>
+    <div id="study-subtitles" aria-hidden="true"></div>
+    <p id="study-error" hidden role="status" data-i18n="home.cases.error">视频暂时无法播放，仍可点选任务记录。</p>
+  </div>
+  <div class="study-controls">
+    <button type="button" id="study-play" aria-controls="study-video">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+    </button>
+    <span id="study-time"></span>
+    <input type="range" id="study-seek" min="0" step="1" value="0" aria-label="回放进度" data-i18n-attr="aria-label:home.cases.scrub">
+    <span id="study-duration"></span>
+    <button type="button" id="study-full" aria-label="全屏播放" data-i18n-attr="aria-label:home.cases.full" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+    </button>
+  </div>
+</div>
+<figcaption><span data-i18n="home.cases.caption">根据仿真位置记录在原场景中重放，门口情况来自仿真设定。</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/specs/SDD-157-building-replay.md" data-i18n="home.cases.methods">实验说明 ↗</a></figcaption>
 </figure>
 <div class="study-copy">
 <div class="study-story" aria-live="polite" aria-atomic="true">
-<div class="mono" id="study-meta" data-i18n="home.study.atrium.meta">E2 首层　/　途中改站</div>
-<h3 id="study-heading"><span data-i18n="home.study.atrium.first">仓库先别去了，</span><br><span data-i18n="home.study.atrium.second">换成车间，最后一站照旧。</span></h3>
-<p id="study-detail" data-i18n="home.study.atrium.text">前台这一站照走，第二站从仓库改为车间，最后仍去实验室。同一条指令重发后，路线只改了一次。</p>
+<div id="study-speaker" class="mono"></div>
+<h3 id="study-heading"></h3>
+<p id="study-detail"></p>
 </div>
-<div class="study-result">
-<strong data-i18n="home.cases.observe">门口观察 · 仿真</strong>
-<p id="study-observations" aria-live="polite" data-i18n="home.cases.outcome">前台无人，车间看不清，实验室有人。车间和实验室待复核。</p>
-</div>
-<div class="study-actions">
-<button class="more" id="study-play" hidden data-i18n="home.cases.play">查看逐站回放 →</button>
-<div id="study-steps" hidden>
-<button id="study-prev" data-i18n="home.cases.prev">上一站</button>
-<button id="study-next" data-i18n="home.cases.next">下一站</button>
-<button id="study-all" data-i18n="home.cases.all">全程路线</button>
-</div>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/specs/SDD-156-trek-pages.md" data-i18n="home.cases.methods">实验说明 ↗</a>
+<div class="study-log-heading"><strong data-i18n="home.cases.log">任务记录</strong><span id="study-total"></span></div>
+<div id="study-events" role="group" aria-label="任务记录" data-i18n-attr="aria-label:home.cases.log"></div>
 </div>
 </div>
-</div>
+<p id="study-fallback" data-i18n="home.cases.fallback">E2 行驶中改站，Hall 遇到封路后绕行，W2 补能后从前台继续。三次仿真均记录了前台无人、车间看不清、实验室有人，后两站待复核。</p>
 <div class="study-notes">
 <details>
 <summary data-i18n="home.cases.stop">途中改口，会立即停车吗？</summary>
 <p data-i18n="home.cases.handover">不会。文字指令可以修改尚未开始的站点。要更换当前目标，运动控制方须先停车、核验停稳并重新授权。外部事件也不能直接取得控制权。</p>
 </details>
 <details>
-<summary data-i18n="home.cases.resume">绕路或回充后，怎样接着做？</summary>
-<p data-i18n="home.cases.rejoin">巡检会重新检查通路，充电后沿用原操作号继续。这里使用已知地图上的 0.1 米栅格，部分室内布局由外场数据推定。站点用途、门口观察与补能均为模拟，实车行为仍需验证。</p>
+<summary data-i18n="home.cases.source">这些画面是怎么来的？</summary>
+<p data-i18n="home.cases.explain">三次任务都在已知地图上仿真，机器人每走 10 厘米记一格。画面按记录在同源三维场景里离线重放，朝向按行进方向推算，转弯和停留时间为方便观看而调整。室内部分布局由外场数据推定。封路、门口状态和充电由仿真设定，画面不代表当时的相机输入或实机录像。</p>
 </details>
 </div>
 </div>

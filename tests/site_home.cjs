@@ -19,6 +19,17 @@ async function verify(browser,width,height,fallback) {
     if(!url.startsWith(base)){errors.push(url);return route.abort()}
     if(live)return route.continue();
     const name=new URL(url).pathname.slice(new URL(base).pathname.length)||'index.html';
+    // Match Pages byte serving so the browser can seek before it has buffered the full clip.
+    if (name.endsWith('.mp4')) {
+      const file=fs.readFileSync(path.resolve('docs/site',name));
+      const range=/^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range);
+      if (range) {
+        const start=Number(range[1]), end=range[2] ? Number(range[2]) : file.length-1;
+        return route.fulfill({status:206,contentType:'video/mp4',headers:{
+          'Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+end+'/'+file.length,
+        },body:file.subarray(start,end+1)});
+      }
+    }
     return route.fulfill({path:path.resolve('docs/site',name)});
   });
   await page.addInitScript(disabled=>{
@@ -134,29 +145,81 @@ async function verify(browser,width,height,fallback) {
     assert.equal(await page.getAttribute('#orbit','aria-pressed'),'false');
   }
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  // SDD-157. Verify decoded frames and timestamps as well as the text beside them.
+  const movie = page.locator('#study-video');
+  const waitForPlayback = () => page.waitForFunction(() => {
+    const v = document.querySelector('#study-video');
+    if (v.error) throw new Error(v.error.message);
+    return v.currentTime > 0 && !v.paused && v.readyState >= 2;
+  });
   await page.click('[data-start-replay]');
-  assert.match(await page.innerText('#study-heading'),/第 1 站/);
-  await page.click('#study-all');
-  for(const [key,building,metres] of [['atrium','E2','19.7'],['detour','Hall','40.9'],['recharge','W2','30.1']]){
+  await waitForPlayback();
+  await page.click('#study-play');
+  assert.ok(await movie.evaluate(v => v.paused));
+  for (const [key,building,metres,event,value,spot] of [
+    ['atrium','E2','19.7','revise','0.6',/换成车间/],
+    ['detour','Hall','40.9','detour','11.8',/13\.2/],
+    ['recharge','W2','30.1','charge','5.4',/31%/],
+  ]) {
     await page.click('[data-case="'+key+'"]');
     assert.equal(await page.getAttribute('[data-scene][aria-pressed=true]','data-scene'),key);
-    assert.equal(await page.getAttribute('#map-art g','data-building'),building);
-    assert.equal(await page.innerText('#map-distance'),metres+' m');
-    await page.click('#study-play');
-    assert.match(await page.innerText('#study-observations'),/^前台无人。$/);
-    await page.click('#study-next');
+    assert.equal(await page.innerText('#study-total'),building+' / '+metres+' m');
+    assert.match(await page.innerText('#study-meta'),/仿真回放/);
+    if (fallback) {
+      assert.ok(await movie.evaluate(v=>v.paused));
+      await page.click('#study-play');
+    }
+    await waitForPlayback();
+    assert.ok(await movie.evaluate((v,k)=>v.currentSrc.endsWith('/'+k+'.mp4') && v.videoWidth>=1152,key));
+    const jump = async kind => {
+      await page.click('[data-event="'+kind+'"]');
+      await page.waitForFunction(() => {
+        const v = document.querySelector('#study-video');
+        return v.readyState >= 2 && !v.seeking && v.paused;
+      });
+      assert.equal(await page.getAttribute('#study-events [aria-current]','data-event'),kind);
+      const position = await movie.evaluate((v,k) => {
+        const {steps,fps}=window.TREK_MEDIA[k];
+        return (steps[Math.floor(v.currentTime*fps+1e-5)]/10).toFixed(1)+' m';
+      }, key);
+      assert.equal(await page.innerText('#study-distance'),position);
+    };
+    await jump(event);
+    assert.match(await page.innerText('#study-heading'),spot);
+    assert.equal(await page.innerText('#study-distance'),value+' m');
+    if (width===1440 && key==='atrium' && await page.isVisible('#study-full')) {
+      await page.click('#study-full');
+      await page.waitForSelector('#study-player:fullscreen #study-subtitles:visible');
+      assert.match(await page.innerText('#study-subtitles'),/换成车间/);
+      await page.click('#study-full');
+      await page.waitForFunction(()=>!document.fullscreenElement);
+    }
+    if (width===1440 || width===390) {
+      await page.locator('#showcase').screenshot({path:file+'-'+key+'.png',animations:'disabled',style:'header,.skip{visibility:hidden!important}'});
+    }
+    await jump('workshop');
+    const time = await movie.evaluate(v=>v.currentTime);
     await page.click('[data-lang-toggle]');
-    assert.match(await page.innerText('#study-meta'),new RegExp('^'+building+'.*Stop 2 of 3'));
-    assert.match(await page.innerText('#study-observations'),/Workshop.*unclear/);
+    assert.match(await page.innerText('#study-detail'),/workshop.*review/i);
+    assert.equal(await movie.evaluate(v=>v.currentTime),time);
+    assert.equal(await page.getAttribute('#study-events [aria-current]','data-event'),'workshop');
     await noOverflow();
-    await page.click('#study-next');
-    assert.match(await page.innerText('#map-distance'),new RegExp('^'+metres+' m '));
+    await jump('lab');
+    assert.equal(await page.innerText('#study-distance'),metres+' m');
     await page.click('[data-lang-toggle]');
-    assert.match(await page.innerText('#study-observations'),/车间和实验室待复核/);
-    await page.click('#study-all');
+    assert.match(await page.innerText('#study-detail'),/车间.*实验室.*复核/);
+    await page.locator('#study-seek').press('Home');
+    await page.waitForFunction(()=>document.querySelector('#study-video').currentTime===0);
+    assert.equal(await page.innerText('#study-distance'),'0.0 m');
+    await noOverflow();
   }
-  await page.click('[data-scene=atrium]');
-  await page.locator('#showcase').screenshot({path:file+'-trek.png',animations:'disabled',style:'header{visibility:hidden!important}'});
+  await page.locator('[data-scene=recharge]').press('ArrowRight');
+  assert.equal(await page.getAttribute('[data-scene][aria-pressed=true]','data-scene'),'atrium');
+  await page.click('[data-event=query]');
+  assert.match(await page.innerText('#study-detail'),/仓库、实验室/);
+  await page.click('[data-event=retry]');
+  assert.match(await page.innerText('#study-detail'),/只改了一次/);
+  await page.locator('#showcase').screenshot({path:file+'-trek.png',animations:'disabled',style:'header,.skip{visibility:hidden!important}'});
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await noOverflow();
   if(width<790){
@@ -263,8 +326,22 @@ async function verify(browser,width,height,fallback) {
     assert(await page.isHidden('#grasp'));
     await noOverflow();
   }
+  if (!live && width===320) {
+    await page.route('**/buildings/detour.mp4',route=>route.abort());
+    await page.click('[data-scene=detour]');
+    // Metadata may already have failed and disabled play before this click.
+    await page.locator('#study-play').evaluate(button=>button.click());
+    await page.waitForSelector('#study-error:visible');
+    assert.ok(await page.isDisabled('#study-play'));
+    await page.click('[data-event=closure]');
+    assert.match(await page.innerText('#study-detail'),/封闭路段/);
+    await page.click('[data-scene=recharge]');
+    assert.ok(await page.isHidden('#study-error'));
+    await page.click('#study-play');
+    await waitForPlayback();
+  }
   assert.deepEqual(errors,[]);
-  console.log(width,fallback?'fallback':'3D','Harness entry, mission preview and architecture verified');
+  console.log(width,fallback?'fallback':'3D','Building replays, Harness entry, mission preview and architecture verified');
   await page.close();
 }
 

@@ -11,6 +11,8 @@ const base = new URL('https://sustechwla.github.io/edge-agent-ros/');
 const harnessEvents = ['route','restart','learning'];
 const harnessFiles = ['harness.html','harness.css','harness.js','harness-data.js',
   'harness-observer.js','harness-world.js','harness-overview.webp','harness-scene.js'];
+const buildingIds = ['atrium', 'detour', 'recharge'];
+const buildingClips = buildingIds.map(id => 'buildings/'+id+'.mp4');
 const lab=JSON.parse(textLab());
 function textLab(){
   return readFileSync(new URL('lab-data.js',root),'utf8').trim().replace(/^window\.FIELD_LAB=/,'').slice(0,-1);
@@ -33,6 +35,8 @@ const required = [
   'index.html', 'site.css', 'site.js', 'i18n.js', 'index.i18n.js', 'lab.i18n.js', 'harness.i18n.js',
   'robot.js', 'robot.webp', 'favicon.svg', 'xiaochi.svg', 'cover.png',
   'study.js', 'trek-map.js',
+  'buildings/runs.js', 'buildings/media.js', ...buildingClips,
+  ...buildingIds.map(id => 'buildings/'+id+'.webp'),
   'LICENSE-XLeRobot.txt', 'LICENSE-three.txt',
 ];
 const allowed = new Set([...required, '404.html']);
@@ -45,7 +49,7 @@ function inventory(prefix = '') {
   const files = new Set();
   for (const name of readdirSync(folder)) {
     const path = prefix + name;
-    if (path === 'player' || path === 'player/media' || ['explore','missions','atlas','survey'].includes(path)) {
+    if (path === 'player' || path === 'player/media' || ['explore','missions','atlas','survey','buildings'].includes(path)) {
       for (const child of inventory(path + '/')) files.add(child);
       continue;
     }
@@ -61,7 +65,7 @@ function inventory(prefix = '') {
       'explore/core.bin': 6,
       'explore/trees.bin': 18,
       'explore/rooms.bin': 1,
-    }[path] ?? 2;
+    }[path] ?? (buildingClips.includes(path) ? 12 : 2);
     assert.ok(stat.size > 0 && stat.size <= limit * 1024 * 1024, 'Check asset size: ' + path);
     files.add(path);
   }
@@ -112,7 +116,7 @@ test('the software license matches the SPDX license text and four ROS manifests'
   }
 });
 
-function checkClip(path, digest, activeMs, {width, height, frameMs}) {
+function checkClip(path, digest, frames, fps) {
   const data = readFileSync(new URL(path, root));
   assert.equal(sha256(data), digest, path);
   assert.equal(data.toString('ascii', 4, 8), 'ftyp', path);
@@ -123,17 +127,21 @@ function checkClip(path, digest, activeMs, {width, height, frameMs}) {
   const header = data.subarray(0, payload);
   const dref = header.indexOf('dref'), mdhd = header.indexOf('mdhd'), stsz = header.indexOf('stsz');
   const stsd = header.indexOf('stsd'), avc = header.indexOf('avc1', stsd);
+  const trak = header.indexOf('trak'), stts = header.indexOf('stts');
+  assert.ok(trak > 0 && header.lastIndexOf('trak') === trak && stts > 0, path);
   assert.ok(dref > 0 && mdhd > 0 && stsz > 0 && stsd > 0 && avc > stsd && header.indexOf('avcC') > avc, path);
   assert.equal(header.readUInt32BE(dref + 8), 1, path);
   assert.equal(header.toString('ascii', dref + 16, dref + 20), 'url ', path);
   assert.equal(header.readUInt32BE(dref + 20), 1, path); // Self-contained reference.
-  assert.equal(header.readUInt16BE(avc + 28), width, path);
-  assert.equal(header.readUInt16BE(avc + 30), height, path);
   assert.equal(header[mdhd + 4], 0, path);
-  const frames = header.readUInt32BE(stsz + 12);
-  const duration = header.readUInt32BE(mdhd + 20) * 1000 / header.readUInt32BE(mdhd + 16);
-  assert.equal(duration, frames * frameMs, path);
-  assert.equal(frames, Math.ceil(activeMs / frameMs) + 1, path); // Include the initial frame.
+  const timescale = header.readUInt32BE(mdhd + 16);
+  assert.ok(timescale > 0, path);
+  assert.equal(header.readUInt32BE(stsz + 12), frames, path);
+  assert.equal(header.readUInt32BE(stts + 8), 1, path); // Constant frame duration.
+  assert.equal(header.readUInt32BE(stts + 12), frames, path);
+  assert.equal(header.readUInt32BE(stts + 16) * fps, timescale, path);
+  assert.equal(header.readUInt32BE(mdhd + 20) * fps, frames * timescale, path);
+  return [header.readUInt16BE(avc + 28), header.readUInt16BE(avc + 30)];
 }
 
 let mapRooms;
@@ -324,8 +332,7 @@ test('SDD-130 binds each rendered frame to its own relative measurements and sou
     assert.equal(clip.frames,samples.length);
     assert.equal(clip.fps,fps);
     const path='player/media/'+id+'-130';
-    checkClip(path+'.mp4',clip.mp4,Math.floor((samples.length-1)*1000/fps),
-      {width:960,height:540,frameMs:1000/fps});
+    assert.deepEqual(checkClip(path+'.mp4',clip.mp4,samples.length,fps),[960,540]);
     assert.equal(sha256(readFileSync(new URL(path+'.webp',root))),clip.webp);
     for(const [i,row] of samples.entries()){
       assert.equal(row.length,9);
@@ -347,13 +354,29 @@ test('SDD-130 binds each rendered frame to its own relative measurements and sou
   assert.ok(Math.abs(bench.samples.at(-1)[5]-90.428)<.01);
 });
 
-test('SDD-156: the frozen Trek replay follows the local floor, revised stops, closure and dock', () => {
+function frozenMap() {
   // Read the assignment as data. The public package needs no private trial files or runtime.
   const source = text('trek-map.js');
   assert.equal(sha256(source), 'd5bfbb7e74ec945841867551bffb632027402642ba1de0dc129d062b4a2687cf');
   const match = /^window\.TREK_MAP = (\{[^\n]*\});\n$/.exec(source);
   assert.ok(match, 'Expected only a single JSON assignment');
-  const map = JSON.parse(match[1]);
+  return JSON.parse(match[1]);
+}
+
+function legCells(leg) {
+  const cells = [leg.points[0]];
+  for (const [a,b] of leg.points.slice(1)) {
+    const [x,y] = cells.at(-1);
+    assert.notEqual(a === x, b === y, 'Expected a nonempty four-connected segment');
+    const n = Math.abs(a-x) + Math.abs(b-y);
+    for (let i=1; i<=n; i++) cells.push([x+i*Math.sign(a-x), y+i*Math.sign(b-y)]);
+  }
+  assert.equal((cells.length-1)/10, leg.metres);
+  return cells;
+}
+
+test('SDD-156: the frozen Trek replay follows the local floor, revised stops, closure and dock', () => {
+  const map = frozenMap();
   assert.equal(map.schema, 'trek.floor_geometry.v1');
   assert.deepEqual([map.width, map.height, map.cell_m], [161, 146, 0.1]);
   const expected = {atrium:['E2',197], detour:['Hall',409], recharge:['W2',301]};
@@ -396,18 +419,11 @@ test('SDD-156: the frozen Trek replay follows the local floor, revised stops, cl
     assert.ok(outdoor(dock));
     for (const name of ['前台','仓库','车间','实验室']) assert.ok(indoor(targets[name]));
     function walk(leg) {
-      const cells = [leg.points[0]];
-      for (const [a,b] of leg.points.slice(1)) {
-        const [x,y] = cells.at(-1);
-        assert.notEqual(a === x, b === y, 'Expected a nonempty four-connected segment');
-        const n = Math.abs(a-x) + Math.abs(b-y);
-        for (let i=1; i<=n; i++) cells.push([x+i*Math.sign(a-x), y+i*Math.sign(b-y)]);
-      }
+      const cells = legCells(leg);
       for (const p of cells) {
         assert.ok(p.every(Number.isInteger) && p[0]>=0 && p[0]<map.width && p[1]>=0 && p[1]<map.height);
         assert.ok((indoor(p) || outdoor(p)) && !blocked(p) && !restricted(p), building+' invalid cell '+p);
       }
-      assert.equal((cells.length-1)/10, leg.metres);
       return cells;
     }
     assert.deepEqual(legs.map(l => l.kind), key === 'recharge'
@@ -447,5 +463,98 @@ test('SDD-156: the frozen Trek replay follows the local floor, revised stops, cl
     assert.equal(stage,4);
     assert.equal(total,steps);
     assert.equal(metres,total/10);
+  }
+});
+
+function buildingData(file, name) {
+  const match = /^window\.(\w+)\s*=\s*(\{[\s\S]*\});$/.exec(text('buildings/'+file).trim());
+  assert.equal(match?.[1], name, 'Expected one JSON assignment in '+file);
+  return JSON.parse(match[2]);
+}
+
+test('SDD-157: dialogue, arrivals, detour and charging match the reviewed trial behind each replay', () => {
+  const map = frozenMap();
+  const runs = buildingData('runs.js', 'TREK_RUNS');
+  assert.deepEqual(Object.keys(runs).sort(), ['cell_m','fixture','scenes','schema']);
+  assert.equal(runs.schema, 'trek.building_replays.v1');
+  assert.equal(runs.fixture, map.fixture);
+  assert.equal(runs.cell_m, map.cell_m);
+  assert.deepEqual(Object.keys(runs.scenes).sort(), buildingIds);
+  const via = {
+    atrium: [],
+    detour: [{step:27, kind:'closure'}, {step:118, kind:'detour'}],
+    recharge: [{step:27, kind:'return'}, {step:54, kind:'charge', before:186, after:600}, {step:81, kind:'rejoin'}],
+  };
+  for (const id of buildingIds) {
+    const {building, checkpoint_sha256, legs, targets, metres} = map.scenes[id];
+    const cells = [targets.充电桩, ...legs.flatMap(leg => legCells(leg).slice(1))];
+    const steps = cells.length-1;
+    const workshop = {atrium:117, detour:289, recharge:211}[id];
+    assert.deepEqual(cells[27], targets.前台);
+    assert.deepEqual(cells[workshop], targets.车间);
+    assert.deepEqual(cells[steps], targets.实验室);
+    if (id === 'detour') assert.deepEqual(cells[118], [14,55]); // Just outside the closed span.
+    if (id === 'recharge') {
+      assert.deepEqual(cells[54], targets.充电桩);
+      assert.deepEqual(cells[81], cells[27]);
+    }
+
+    // The two E2 exports have the same motion checkpoint. Only SDD-155 recorded in-motion replies.
+    const moving = id === 'atrium';
+    const initial = id === 'recharge' ? 240 : 4000;
+    const capacity = id === 'recharge' ? 600 : 4000;
+    const remaining = id === 'recharge' ? capacity-(steps-54) : initial-steps;
+    assert.deepEqual(runs.scenes[id], {
+      building, checkpoint_sha256, steps, metres, initial, capacity, remaining,
+      source: moving ? 'docs/evidence/sdd155/moving.json' : map.source,
+      source_sha256_lf: moving ? 'a05e2b533573acc684f97efd5d5e524d2c7b3b0399ee56293f82b6adcc3e1e8b' : map.source_sha256_lf,
+      events: [
+        {step:0, kind:'start'}, {step:moving ? 2 : 0, kind:'query'},
+        {step:moving ? 6 : 0, kind:'revise'}, {step:moving ? 10 : 0, kind:'retry'},
+        {step:27, kind:'front', result:'clear'}, ...via[id],
+        {step:workshop, kind:'workshop', result:'unknown'}, {step:steps, kind:'lab', result:'occupied'},
+      ],
+    }, building);
+  }
+});
+
+test('SDD-157: each H.264 frame maps to a recorded step with no jumps, reversals or missing events', () => {
+  const runs = buildingData('runs.js', 'TREK_RUNS');
+  const media = buildingData('media.js', 'TREK_MEDIA');
+  assert.equal(sha256(text('buildings/media.js')), '3fddc8908ba5befa26b3fc6bba671323fdf648c246d738432c2b546286c4e533');
+  assert.deepEqual(Object.keys(media).sort(), buildingIds);
+  const hashes = new Set();
+  for (const id of buildingIds) {
+    assert.deepEqual(Object.keys(media[id]).sort(), ['fps','mp4','steps','webp']);
+    const {fps, steps, mp4, webp} = media[id];
+    const run = runs.scenes[id];
+    assert.equal(fps, 20, id);
+    assert.ok(Array.isArray(steps) && steps[0] === 0 && steps.at(-1) === run.steps, id);
+    for (const [frame, step] of steps.entries()) {
+      assert.ok(Number.isSafeInteger(step), id+' frame '+frame);
+      if (frame) assert.ok([0,1].includes(step-steps[frame-1]), id+' frame '+frame);
+    }
+    for (const {step, kind} of run.events) assert.ok(steps.includes(step), id+' '+kind);
+    const path = 'buildings/'+id;
+    const [width, height] = checkClip(path+'.mp4', mp4, steps.length, fps);
+    assert.ok(width >= 1152 && width*9 === height*16, id);
+    const poster = readFileSync(new URL(path+'.webp', root));
+    assert.equal(sha256(poster), webp, id);
+    assert.equal(poster.toString('ascii', 0, 4), 'RIFF', id);
+    assert.equal(poster.toString('ascii', 8, 12), 'WEBP', id);
+    assert.equal(poster.readUInt32LE(4)+8, poster.length, id);
+    hashes.add(mp4);
+    hashes.add(webp);
+  }
+  assert.equal(hashes.size, 2*buildingIds.length, 'Each scene requires its own video and poster');
+});
+
+test('SDD-157: the homepage loads the replay manifests and replaces the floor diagram with a video', () => {
+  const home = text('index.html');
+  assert.match(home, /<video\b[^>]*\bid="study-video"/);
+  assert.doesNotMatch(home+text('study.js'), /trek-map\.js|TREK_MAP|study-map/);
+  for (const path of ['buildings/runs.js','buildings/media.js']) {
+    const index = home.indexOf('src="'+path);
+    assert.ok(index >= 0 && index < home.indexOf('src="study.js'), path);
   }
 });
