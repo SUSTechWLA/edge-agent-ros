@@ -258,7 +258,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True, help="read-only Edge console HTTP base URL")
     parser.add_argument("--ollama-url", required=True, help="Ollama base URL")
-    parser.add_argument("--model", default=os.getenv("EDGE_OLLAMA_MODEL","qwen2.5:1.5b"))
+    parser.add_argument("--model", default=os.getenv("EDGE_OLLAMA_MODEL", author_tool.DEFAULT_MODEL))
     parser.add_argument("--out-dir", type=Path, required=True, help="private proposal and cursor directory")
     parser.add_argument("--once", action="store_true", help="import one page and process up to 32 due events, then exit")
     args = parser.parse_args()

@@ -74,6 +74,21 @@ def _sample_campus_graph():
 
 
 class TopologicalPatrolTest(unittest.TestCase):
+    def test_local_default_is_opt_in_and_times_out_to_graph(self):
+        body = {"query": "从教学楼门厅出发，顺时针绕着教学楼转一圈再回教学楼门厅",
+                "walk_graph": _sample_campus_graph()}
+        with patch.dict("os.environ", {}, clear=True), patch(
+                "navigation.topological_patrol.urlopen", side_effect=TimeoutError) as send:
+            self.assertEqual(plan_topological_patrol(body)["engine"], "deterministic_graph")
+            send.assert_not_called()
+            reply = plan_topological_patrol({**body, "llm_url": "http://adapter"})
+            send.assert_called_once()
+            request = json.loads(send.call_args.args[0].data)
+            self.assertEqual(request["model"], "qwen3:1.7b")
+            self.assertIs(request["think"], False)
+            self.assertEqual(reply["engine"], "fallback_from_llm(qwen3:1.7b)")
+            self.assertFalse(reply["llm_verified"])
+
     def test_ac1_schema_matches_model_provider_structured_vocabulary(self):
         self.assertTrue(current_schema(TOPOLOGY_PATROL_SCHEMA))
         sample = {

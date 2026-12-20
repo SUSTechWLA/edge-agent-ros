@@ -174,7 +174,7 @@ def run(image, out):
                         for item in [json.loads(path.read_text(encoding="utf8"))]}
             series = releases["derived.series_mean"]
             upgrade = prepare_upgrade(site, series)
-            env.update(COMPOSE_DISABLE_ENV_FILE="1",EDGE_SOFT_SITE=str(site),EDGE_SOFT_IMAGE=info["Id"],
+            env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_OLLAMA_URL="",EDGE_SOFT_SITE=str(site),EDGE_SOFT_IMAGE=info["Id"],
                        EDGE_SOFT_PLATFORM_DIGEST=descriptor,EDGE_IMAGE=image,EDGE_CONSOLE_PORT="0",
                        EDGE_EVIDENCE_PORT="0",EDGE_PLUGINS_DIR=str(plugins),EDGE_EXTRA_PLUGIN_DIR="",
                        EDGE_CONTRACTS_DIR=str(contracts))

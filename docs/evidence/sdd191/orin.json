@@ -1,0 +1,102 @@
+{
+  "project": "trek-orin-191-public",
+  "internal_network": true,
+  "host": "linux/amd64",
+  "ollama_version": "ollama version is 0.40.16",
+  "loaded": {
+    "name": "qwen3:1.7b",
+    "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "size_vram": 0,
+    "context_length": 8192
+  },
+  "limits": {
+    "model": {
+      "image": "sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592",
+      "cpus": 1.5,
+      "memory_bytes": 3984588800,
+      "memory_swap_bytes": 3984588800,
+      "shm_bytes": 67108864,
+      "read_only": true,
+      "pids_limit": 128,
+      "restart_count": 0,
+      "cpu_max": "150000 100000",
+      "memory_max": "3984588800",
+      "swap_max": "0",
+      "peak_bytes_at_sample": "2637369344",
+      "pids_max": "128",
+      "oom_kill": "oom_kill 0"
+    },
+    "control-plane": {
+      "image": "sha256:00ce94fc3798ac87b5f1517f85c3e030ba1d5eeaa7ea96e3b57e9f19d6e16b3f",
+      "cpus": 0.45,
+      "memory_bytes": 402653184,
+      "memory_swap_bytes": 402653184,
+      "shm_bytes": 67108864,
+      "read_only": true,
+      "pids_limit": 128,
+      "restart_count": 0,
+      "cpu_max": "45000 100000",
+      "memory_max": "402653184",
+      "swap_max": "0",
+      "peak_bytes_at_sample": "106897408",
+      "pids_max": "128",
+      "oom_kill": "oom_kill 0"
+    },
+    "realtime": {
+      "image": "sha256:00ce94fc3798ac87b5f1517f85c3e030ba1d5eeaa7ea96e3b57e9f19d6e16b3f",
+      "cpus": 0.65,
+      "memory_bytes": 234881024,
+      "memory_swap_bytes": 234881024,
+      "shm_bytes": 134217728,
+      "read_only": true,
+      "pids_limit": 96,
+      "restart_count": 0,
+      "cpu_max": "65000 100000",
+      "memory_max": "234881024",
+      "swap_max": "0",
+      "peak_bytes_at_sample": "14983168",
+      "pids_max": "96",
+      "oom_kill": "oom_kill 0"
+    }
+  },
+  "probe": {
+    "core_owner": null,
+    "environment": "simulation",
+    "inferred": {
+      "adapter_version": null,
+      "call_id": "87018354fcba48208bb06269cb2eefe1",
+      "duration_ms": 10335.72,
+      "eval_count": 40,
+      "event_id": "8b5c30db679942cab2ac3dd4c313f48e",
+      "model_calls": 1,
+      "operation": "sdd191-6ae630f2227248678f4748e4363a5e6e/step/1",
+      "prompt_eval_count": 202,
+      "provider": "ollama/qwen3:1.7b",
+      "reported_model": null,
+      "request_sha256": "252e0042f7766c0651757b674af414988d62c6ff59c329c17b1b897c55a424e3",
+      "stamp_ns": 1797780105129665010,
+      "state": "SUCCEEDED",
+      "task": "sdd191-6ae630f2227248678f4748e4363a5e6e",
+      "think": false,
+      "tool": "status",
+      "upstream_model": "qwen3:1.7b"
+    },
+    "local": {
+      "model_calls": 0,
+      "operation": "sdd191-62ba9c31701d4f31b2ee021751a575ec/step/1",
+      "provider": "local",
+      "stamp_ns": 1797780094557772929,
+      "state": "SUCCEEDED",
+      "task": "sdd191-62ba9c31701d4f31b2ee021751a575ec",
+      "tool": "status"
+    },
+    "missing_route": "model.route_missing",
+    "missing_route_event_id": "a4703a29f4e64446a08898ae41a2f05b",
+    "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "odometry_source": "/edge/perception/pose",
+    "quantization": "Q4_K_M",
+    "route_sha256": "4d91788b55f0ae8c625fae21697dce9d4f363bc02e1774c58da96e70f8dc114c",
+    "sdd": 191,
+    "stopped_fixture": "tool.odom_stale"
+  }
+}

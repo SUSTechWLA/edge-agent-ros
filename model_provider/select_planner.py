@@ -98,7 +98,7 @@ def change(directory, *, model=None, url="http://model-provider:8134", restore=N
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("--model", help="configured alias, e.g. qwen2.5:1.5b or deepseek-flash")
+    target.add_argument("--model", help="configured alias, e.g. qwen3:1.7b or deepseek-flash")
     target.add_argument("--restore", help="previous digest from a receipt, or environment")
     parser.add_argument("--url", default="http://model-provider:8134", help="address reachable from the Agent")
     parser.add_argument("--contracts-dir", type=Path, default=ROOT / "contracts")

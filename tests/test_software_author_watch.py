@@ -73,6 +73,7 @@ class TestCodeWatch(unittest.TestCase):
         return json.dumps({"done":True,"message":{"content":json.dumps(fields or self.fields)}}).encode()
 
     def test_new_model_tool_and_verified_handoff_survive_replay(self):
+        self.watch.model = "qwen3:1.7b"
         row,path=self.add("count")
         with patch.object(code,"http_bytes",return_value=self.answer()) as model:
             self.drain()
@@ -84,6 +85,7 @@ class TestCodeWatch(unittest.TestCase):
         prompt=json.loads(model.call_args.args[1])
         self.assertEqual(set(prompt["format"]["required"]),{"description","prefix","expression"})
         self.assertEqual(prompt["options"]["num_predict"],384)
+        self.assertIs(prompt["think"], False)
         self.assertEqual({key:(spec["minLength"],spec["maxLength"]) for key,spec in prompt["format"]["properties"].items()},
                          {"description":(1,160),"prefix":(1,160),"expression":(1,512)})
         authored,=self.events("authored")

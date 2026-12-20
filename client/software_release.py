@@ -74,6 +74,7 @@ def emit(journal, event, stage, parent, *, key=None, **data):
 def generate(args, draft):
     content = json_bytes({"goal":draft["goal"],"tool":read_json(args.package/"contract.json",2048)}).decode()
     reply = send(args.ollama_url.rstrip("/")+"/api/chat", {"model":args.model, "stream":False,
+                 **author_tool.author_chat_settings(args.model),
                  "options":{"temperature":0},"format":{"type":"object","properties":{"expression":{"type":"string"}},
                  "required":["expression"],"additionalProperties":False},
                  "messages":[{"role":"system","content":PROMPT},{"role":"user","content":content}]},65536,120)

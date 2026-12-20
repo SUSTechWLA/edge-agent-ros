@@ -41,7 +41,7 @@ def run(image, output):
             command([*prep,"--site",str(site),"--image",image],timeout=300)
             command([*prep,"--site",str(second),"--version","2.0.0","--image-manifest",str(site/"trust/image.json"),
                      "--image-digest",digest])
-            env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_IMAGE=image,EDGE_PHYSICAL_IMAGE=info["Id"],
+            env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_OLLAMA_URL="", EDGE_IMAGE=image,EDGE_PHYSICAL_IMAGE=info["Id"],
                        EDGE_PHYSICAL_PLATFORM_DIGEST=digest,EDGE_PHYSICAL_SITE=str(site),
                        EDGE_CONSOLE_PORT="0",EDGE_PHYSICAL_DOMAIN_ID="161",EDGE_EXTRA_PLUGIN_DIR="",
                        EDGE_PLUGINS_DIR=str(work/"plugins"))

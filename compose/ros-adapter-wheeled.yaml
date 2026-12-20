@@ -101,7 +101,7 @@ services:
   agent:
     environment:
       EDGE_OLLAMA_URL: ${EDGE_CAMPUS_PLANNER_OLLAMA_URL:-http://model-provider:8134}
-      EDGE_OLLAMA_MODEL: ${EDGE_CAMPUS_PLANNER_MODEL:-deepseek-flash}
+      EDGE_OLLAMA_MODEL: ${EDGE_CAMPUS_PLANNER_MODEL:-qwen3:1.7b}
     volumes:
       - ./agent:/opt/edge/agent:ro
       - ./scene/campus_large/navigation/tools:/campus-tools:ro

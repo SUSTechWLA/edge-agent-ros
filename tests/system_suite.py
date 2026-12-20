@@ -49,7 +49,7 @@ def run(args, selected, reasons):
     # Never import the developer's planner URL, plugin directories, port or project name.
     env = {k:v for k,v in env.items() if not k.startswith(("EDGE_", "COMPOSE_"))}
     image = "edge-agent-ros:system-" + run_id.lower()
-    env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_IMAGE=image, EDGE_ROS_DOMAIN_ID="103",
+    env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_OLLAMA_URL="", EDGE_PLANNER_URL="", EDGE_IMAGE=image, EDGE_ROS_DOMAIN_ID="103",
                EDGE_CONSOLE_PORT="0", EDGE_EVIDENCE_PORT="0", EDGE_REVISION=revision+("-dirty" if dirty else ""),
                EDGE_EVIDENCE_DIR=str(directory), EDGE_VERIFY_ROOT=str(directory/"core"),
                EDGE_RESILIENCE_REPORT=str(directory/"resilience.json"), PYTHONUTF8="1",
@@ -116,10 +116,11 @@ def run(args, selected, reasons):
                                 test("document_contract.py","-v"),test("test_package_boundaries.py","-v"),
                                 test("test_kernel.py","-v"),test("test_offline_analysis.py","-v"),
                                 test("test_conformance.py","-v"),test("system/orin_deployment_contract.py","-v"),
-                                test("test_selection.py","-v"),test("test_robot_release.py","-v"),
+                                test("test_selection.py","-v"),test("test_sdd191_qwen_orin.py","-v"),test("test_robot_release.py","-v"),
                                 [PY,"-m","unittest","discover","-s","tests","-p","test_sdd122*.py","-v"],
                                 test("test_console_theme.py","-v"),
                                 test("test_calibration_station_cli.py","-v"),
+                                test("test_fixed_rover_geometry.py","-v"),
                                 test("test_mission_recording.py","-v"),
                                 test("test_task_recorder.py","-v"),test("test_recorder_cli.py","-v"),
                                 test("test_promo_recorder.py","-v"),
@@ -416,7 +417,7 @@ def run(args, selected, reasons):
                             "-ec","test -d /cache/models/blobs && mkdir -p /root/.ollama/models && cp -a /cache/models/. /root/.ollama/models/"]])
                         if seeded:
                             env["EDGE_OLLAMA_URL"]="http://model:11434"
-                            env["EDGE_OLLAMA_MODEL"]="qwen2.5:1.5b"
+                            env["EDGE_OLLAMA_MODEL"]="qwen3:1.7b"
                             services.append("model")
                         else:
                             skip("model","could not initialize isolated model data; see model-cache.log","blocked")

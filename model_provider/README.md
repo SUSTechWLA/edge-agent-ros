@@ -13,7 +13,7 @@ docker compose -f compose.yaml -f compose/model-provider.yaml up -d model-provid
 Invoke-RestMethod http://127.0.0.1:8134/api/tags
 ```
 
-本地 Ollama 需要预先安装要用的权重。可用 `docker compose exec model ollama pull qwen2.5:1.5b`（或边缘端标定/感知常用的 `qwen3:4b-instruct`、`qwen3:8b`）下载。首次拉取需要能访问模型仓库。本地路由信任部署者指定的 `EDGE_MODEL_LOCAL_URL`，请将其指向本机或受控内网的 Ollama 进程。真实云调用还需追加一个只读凭据挂载，例如已有凭据文件的 Windows 工作站可以执行：
+默认文本路由为 `qwen3:1.7b`，[独立仿真](../docs/testing/sdd191-qwen-orin.md)提供离线验收方法。需要预先安装权重。可用 `docker compose exec model ollama pull qwen3:1.7b`（或边缘端标定/感知常用的 `qwen3:4b-instruct`、`qwen3:8b`）下载。首次拉取需要能访问模型仓库。本地路由信任部署者指定的 `EDGE_MODEL_LOCAL_URL`，请将其指向本机或受控内网的 Ollama 进程。真实云调用还需追加一个只读凭据挂载，例如已有凭据文件的 Windows 工作站可以执行：
 
 ```powershell
 $env:EDGE_DEEPSEEK_KEY_FILE = Join-Path $env:LOCALAPPDATA 'edge-agent-ros/secrets/deepseek-api-key'

@@ -15,6 +15,21 @@ from select_planner import change
 
 
 class ModelSelectionTest(unittest.TestCase):
+    def test_local_default_and_explicit_overrides(self):
+        with TemporaryDirectory() as temp, patch.dict(os.environ, {
+                "EDGE_CONTRACT_DIR": temp, "EDGE_OLLAMA_URL": "http://model:11434"}, clear=True):
+            default = planner_profile()
+            self.assertEqual(default["model"], "qwen3:1.7b")
+            self.assertIs(default["think"], False)
+            os.environ["EDGE_OLLAMA_MODEL"] = "qwen2.5:1.5b"
+            self.assertEqual(planner_profile()["model"], "qwen2.5:1.5b")
+            self.assertNotIn("think", planner_profile())
+            os.environ["EDGE_PLANNER_URL"] = "http://explicit"
+            self.assertEqual(planner_profile()["protocol"], "http-planner")
+            change(Path(temp), model="qwen3:8b", think=True)
+            self.assertEqual(planner_profile()["model"], "qwen3:8b")
+            self.assertIs(planner_profile()["think"], True)
+
     def test_ollama_thread_budget_is_optional_and_bounded(self):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {"EDGE_CONTRACT_DIR":temp}):
             path = Path(temp) / "planner-profile.json"

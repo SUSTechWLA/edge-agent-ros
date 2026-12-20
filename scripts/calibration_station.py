@@ -19,6 +19,8 @@ from calibration.hardware_profile import (
     validate_hardware_profile,
 )
 
+DEFAULT_MODEL = "qwen3:1.7b"
+
 MODES = {
     "sim-stationary": {
         "project": "edge-board-cal",
@@ -101,7 +103,7 @@ def build_plan(mode: str, *, project: str | None = None, profile_path: Path | No
             resolved_profile = Path(raw) if raw else None
         else:
             resolved_profile = ROOT / spec["default_profile"]
-    selected_model = (ollama_model or environ.get("EDGE_CAL_OLLAMA_MODEL", "")).strip() or "qwen3:4b-instruct"
+    selected_model = (ollama_model or environ.get("EDGE_CAL_OLLAMA_MODEL", "")).strip() or DEFAULT_MODEL
     bind = environ.get("EDGE_CALIBRATION_CONSOLE_BIND", "127.0.0.1")
     port = int(environ.get(spec["port_env"], str(spec["default_port"])))
     proj = project or spec["project"]
@@ -161,11 +163,11 @@ def preflight(plan: dict, *, env: dict | None = None, check_live: bool = False) 
     derived_env: dict[str, str] = {}
     if plan.get("ollama_model_override"):
         derived_env["EDGE_CAL_OLLAMA_MODEL"] = plan["ollama_model_override"]
-    target_model = plan.get("ollama_model") or "qwen3:4b-instruct"
+    target_model = plan.get("ollama_model") or DEFAULT_MODEL
     if "thinking" in target_model.lower():
         warnings.append(
             f"model {target_model!r} is a pure thinking checkpoint and may add 10-40s CoT latency per step; "
-            "prefer 'qwen3:4b-instruct' or hybrid 'qwen3:8b' (auto think=false)"
+            f"prefer hybrid '{DEFAULT_MODEL}' (auto think=false) or 'qwen3:4b-instruct'"
         )
     for cf in plan["compose_files"]:
         if not (ROOT / cf).is_file():
@@ -296,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=tuple(MODES), default="sim-mobile")
     parser.add_argument("--project", help="override Docker Compose project name")
     parser.add_argument("--profile", type=Path, help="sensor profile JSON (required on hardware unless EDGE_CAL_HW_PROFILE is set)")
-    parser.add_argument("--ollama-model", help="override calibration planner model tag, e.g. qwen3:4b-instruct or qwen3:8b")
+    parser.add_argument("--ollama-model", help=f"override calibration planner model tag (default {DEFAULT_MODEL})")
     parser.add_argument("--passive-livox", action="store_true", help="include passive Livox UDP receiver on hardware")
     parser.add_argument("--with-clock", action="store_true", help="enable temporal offset calibration observer")
     parser.add_argument("--attended-motion", action="store_true",

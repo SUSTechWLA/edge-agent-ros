@@ -12,7 +12,7 @@ import plugin_design as design
 from plugin_design_watch import EventWorkWatch, HEX, serve
 import software_provider as provider
 from software_release import http_bytes
-from author_tool import sync_directory
+from author_tool import author_chat_settings, sync_directory
 
 
 FIELD_LIMITS = {"description":160,"prefix":160,"expression":512}
@@ -162,7 +162,7 @@ class SoftwareAuthor(EventWorkWatch):
         if feedback:
             context["previous_failure"]=feedback
         system=PROMPT+CORRECTION if feedback else PROMPT
-        wire = design.json_bytes({"model":self.model,"stream":False,
+        wire = design.json_bytes({"model":self.model,"stream":False, **author_chat_settings(self.model),
              "options":{"temperature":0,"num_predict":OUTPUT_TOKENS},"format":SCHEMA,
              "messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(context,ensure_ascii=False)}]})
         requested = self.fact(row,"model_requested","model-request/"+request_id,row["event_id"],request_id,

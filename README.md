@@ -37,6 +37,8 @@
 
 ## 快速运行
 
+文本模型默认使用本地 **Qwen3-1.7B**（Ollama 标签 `qwen3:1.7b`）。首次启动请先[准备权重](docs/model.md#部署与复启)。标准流程继续走确定性技能。可在 Docker 里[按 Orin NX 预算运行隔离仿真并核验模型回执](docs/testing/sdd191-qwen-orin.md)。
+
 用 Node.js 22+ 核对视频、轨迹、地图与实验摘要，无需安装 ROS 或接入机器人。
 
 ```sh

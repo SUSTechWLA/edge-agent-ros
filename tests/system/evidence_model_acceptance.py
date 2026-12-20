@@ -9,6 +9,8 @@ from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 import uuid
 
+from model_readiness import DEFAULT_MODEL
+
 ROOT=Path(__file__).resolve().parents[2]
 
 
@@ -27,10 +29,12 @@ def experiment(url, endpoint, model_project, report, save):
     report.update(session_markdown=session["markdown"],tool_schema=schema)
     save()
     def model(prompt, response_schema):
-        body={"model":"qwen2.5:1.5b","stream":False,"format":response_schema,
+        body={"model":report["model"],"stream":False,"format":response_schema,
               "options":{"temperature":0,"num_ctx":4096},
               "messages":[{"role":"system","content":"你是证据诊断助手，严格依据已提供事实和字段。输出符合格式的 JSON。"},
                           {"role":"user","content":prompt}]}
+        if body["model"] == DEFAULT_MODEL:
+            body["think"] = False
         encoded=base64.b64encode(json.dumps(body,ensure_ascii=False).encode()).decode()
         script=("import base64,json,urllib.request\n"
                 "body=base64.b64decode('"+encoded+"')\n"
@@ -40,9 +44,12 @@ def experiment(url, endpoint, model_project, report, save):
                                      "exec","-T","console","python3","-"],input=script.encode(),cwd=ROOT)
         reply=json.loads(raw)
         call={"prompt":prompt,"response_schema":response_schema,"raw_answer":reply["message"]["content"],
+              "reported_model":reply.get("model"),"think":body.get("think"),
               "usage":{"prompt_tokens":reply.get("prompt_eval_count"),"output_tokens":reply.get("eval_count")}}
         report["model_calls"].append(call)
         save()
+        if reply.get("model") != body["model"]:
+            raise ValueError("Ollama returned a different model from the requested tag")
         call["parsed"]=json.loads(call["raw_answer"])
         save()
         return call["parsed"],call["usage"]
@@ -137,14 +144,14 @@ def experiment(url, endpoint, model_project, report, save):
                 json.dumps({key:evidence[key] for key in ("columns","rows")},ensure_ascii=False)+
                 "\n上次回答和真实校验反馈：\n"+json.dumps(answer_attempt,ensure_ascii=False))
     assert verified,"real model answer did not match source within three diagnostic rounds"
-    report.update({"passed":True,"model":"qwen2.5:1.5b","model_call_count":len(report["model_calls"]),"task_id":task["id"],
+    report.update({"passed":True,"model_call_count":len(report["model_calls"]),"task_id":task["id"],
             "generated_sql":query["sql"],"event_seq":answer["event_seq"],"distance_m":answer["distance_m"],
             "matches_source":True,"attempts":attempts,"answer_usage":second_usage,
             "summary_bytes":len(session["markdown"].encode()),"query_result_bytes":len(json.dumps(evidence).encode())})
 
 
-def run(url,endpoint,model_project,out):
-    report={"passed":False,"model":"qwen2.5:1.5b","model_calls":[],"attempts":[],
+def run(url,endpoint,model_project,out,model=DEFAULT_MODEL):
+    report={"passed":False,"model":model,"model_calls":[],"attempts":[],
             "limitations":"One fixed disclosed navigation fixture and a known front_range_m field path. "
                 "At most three diagnostic correction rounds after one event-kind discovery call. "
                 "This validates real model query execution and source-checked extraction, not general diagnosis or autonomous repair. "
@@ -174,6 +181,7 @@ if __name__=="__main__":
     parser.add_argument("--url",required=True)
     parser.add_argument("--evidence-url",required=True)
     parser.add_argument("--model-project",required=True)
+    parser.add_argument("--model",default=DEFAULT_MODEL)
     parser.add_argument("--out",type=Path,required=True)
     args=parser.parse_args()
-    run(args.url,args.evidence_url,args.model_project,args.out)
+    run(args.url,args.evidence_url,args.model_project,args.out,args.model)

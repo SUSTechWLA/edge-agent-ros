@@ -16,7 +16,7 @@ import uuid
 
 from plugin_design_acceptance import DeclineOdometry, MODEL_IMAGE, ROOT, Watch
 from lifecycle_acceptance import check,wait_for
-from model_readiness import wait_for_cached_model
+from model_readiness import DEFAULT_MODEL, wait_for_cached_model
 from runtime_plugin_acceptance import mounted
 from plugin_design import ModuleJournal,run as design
 from software_provider import digest,program,Invalid
@@ -342,7 +342,7 @@ if __name__=="__main__":
     parser.add_argument("--image",required=True)
     parser.add_argument("--out",required=True,type=Path)
     parser.add_argument("--model-cache")
-    parser.add_argument("--model",default="qwen2.5:1.5b")
+    parser.add_argument("--model",default=DEFAULT_MODEL)
     parser.add_argument("--scenario",choices=("word-count","word-count-correction","uppercase"),default="word-count")
     parser.add_argument("--automatic",action="store_true",help="Verify resident author, design and code plugins before explicit release")
     run(parser.parse_args())

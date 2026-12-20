@@ -2,6 +2,8 @@
 import subprocess
 import time
 
+DEFAULT_MODEL = "qwen3:1.7b"
+
 
 def wait_for_cached_model(stack, project, env, model, seconds=40):
     deadline = time.monotonic() + seconds

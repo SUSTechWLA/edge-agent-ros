@@ -53,6 +53,18 @@ def read_definition(path):
         return parse_definition(stream.read(MAX_BYTES+1))
 
 
+DEFAULT_MODEL = "qwen3:1.7b"
+
+
+def author_chat_settings(model):
+    """Shared by declaration, design and software authors before hashing their request."""
+    lower = model.strip().lower()
+    if re.match(r"^(?:[a-z0-9_.-]+/)?qwen3(?:[:.-]|$)", lower) and not any(
+            marker in lower for marker in ("instruct", "coder", "thinking")):
+        return {"think": False}
+    return {}
+
+
 def draft(args):
     check_id(args.id)
     source_task = None
@@ -107,10 +119,7 @@ def draft(args):
     body = {"model":args.model, "stream":False, "format":schema, "options":{"temperature":0, "num_ctx":4096},
             "messages":[{"role":"system","content":prompt},
                         {"role":"user","content":json.dumps(context,ensure_ascii=False)}]}
-    lower_model = args.model.strip().lower()
-    if re.match(r"^(?:[a-z0-9_.-]+/)?qwen3(?:[:.-]|$)", lower_model) and not any(
-            marker in lower_model for marker in ("instruct", "coder", "thinking")):
-        body["think"] = False
+    body.update(author_chat_settings(args.model))
     request = Request(args.ollama_url.rstrip("/")+"/api/chat", data=json_bytes(body),
                       headers={"Content-Type":"application/json"})
     with urlopen(request, timeout=90) as response:
@@ -428,7 +437,7 @@ def main():
     origin.add_argument("--request")
     origin.add_argument("--from-task", type=Path, help="JSON exported from GET /agent/tasks?id=...; an unserved input before dispatch")
     author.add_argument("--ollama-url", default=os.getenv("EDGE_OLLAMA_URL"))
-    author.add_argument("--model", default=os.getenv("EDGE_OLLAMA_MODEL","qwen2.5:1.5b"))
+    author.add_argument("--model", default=os.getenv("EDGE_OLLAMA_MODEL", DEFAULT_MODEL))
     author.add_argument("--record", type=Path, help="save the request and model decision as an audit artifact")
     for action in ("check","publish","remove"):
         cmd = commands.add_parser(action)

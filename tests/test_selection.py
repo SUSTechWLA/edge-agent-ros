@@ -15,6 +15,9 @@ OBS = ("observations", "console-missions", "places", "scene-binding", "scene-out
 MOTION = ("core", "motion-sensors", "motion-world", "resilience", "agent-faults", "console-missions",
           "places", "scene-binding", "scene-outage")
 RULES = [
+    (("tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py", "compose/emulate-orin-nx.yaml",
+      "scripts/import-qwen.ps1"), ("planner", "agent-contracts", "agent-faults", "model", "board", "plugin-isolation",
+                                   "observations", "ui", "campus-world", "rover-commissioning")),
     (("console/web/scan-map.js", "console/server/test_scan_session.py", "tests/scan_map.test.mjs",
       "tests/system/scan_monitor_browser.cjs"), ("ui", "observations", "console-missions", "rover-commissioning", "plugin-isolation")),
     (("edge_contracts/occupancy_windows.py", "exploration/checkpoint.py",
@@ -48,6 +51,7 @@ RULES = [
      ("planner", "board", "plugin-isolation", "campus-world", "rover-commissioning")),
     (("navigation/grid_corridor.py", "tests/test_semantic_costmap.py"), ("planner","motion-world","ui","campus-world","rover-commissioning")),
     (("calibration/intrinsic_*.py", "tests/system/gazebo_joint_calibration.py", "tests/system/intrinsic_board_operator.py",
+      "tests/fixtures/fixed-rover-geometry.xacro", "tests/test_fixed_rover_geometry.py",
       "tests/system/fixed_rover_*.py", "tests/system/fixed_rover_browser.cjs", "tests/system/fixed_rover_timelapse.cjs"),
      ("planner","board","observations","ui","motion-world")),
     (("navigation/target_tracking.py", "navigation/view_motion_*.py", "navigation/lingao_perimeter_bridge.py",
@@ -88,7 +92,7 @@ RULES = [
     (("agent/physical_*.py","agent/plugin_tracks.py","scripts/prepare_physical_camera.py","perception/camera/physical*.py",
       "compose/physical-camera*.yaml","tests/system/physical_camera*.py"), (*AGENT,"observations","board","plugin-isolation")),
     (("tests/test_physical_*.py","tests/test_plugin_tracks.py"), ("planner","plugin-isolation")),
-    (("tests/system/model_readiness.py","tests/test_model_readiness.py"), ("planner","agent-faults")),
+    (("tests/system/model_readiness.py","tests/test_model_readiness.py"), ("planner","agent-faults","model","board")),
     (("tests/test_plugin_tracks_metrics.py",), ("planner","places","resilience","agent-faults")),
     (("tests/system/plugin_tracks_metrics.py","tests/fixtures/plugin-tracks/frozen-missions.json"),
      ("places","resilience","agent-faults")),
@@ -185,7 +189,7 @@ RULES = [
       "edge_contracts/gnss_relocalization.py", "edge_contracts/gnss_enu.py",
       "perception/manual_hd_map.py", "perception/las_field_importer.py",
       "scripts/embedded_control_plane.py", "compose/orin-nx-embedded.yaml",
-      "compose/emulate-orin-nx.yaml", "compose/emulate-rk3588.yaml",
+      "compose/emulate-rk3588.yaml",
       "compose/campus-fastlivo2-rtk.yaml", "tests/test_fastlivo2_rtk_fusion.py",
       "tests/test_outdoor_gnss_relocalization.py", "tests/system/outdoor_reloc_end_to_end_sim.py",
       "tests/test_orin_nx_consolidation_and_las_field.py", "tests/test_sdd085_edge_consolidation.py",
@@ -357,6 +361,12 @@ def selection(files=None):
 
 
 class TestSelection(unittest.TestCase):
+    def test_orin_qwen_consumers(self):
+        for path in ("compose/emulate-orin-nx.yaml", "scripts/import-qwen.ps1",
+                     "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py"):
+            stages, _ = selection([path])
+            self.assertTrue({R, "planner", "agent-contracts", "model", "board", "plugin-isolation"} <= set(stages), path)
+
     def test_known_map_acceptance_consumers(self):
         for path in ("tests/system/orin_deployment_contract.py", "compose/orin-nx-embedded.yaml"):
             self.assertTrue({"repository","board"} <= set(selection([path])[0]))
@@ -432,6 +442,13 @@ class TestSelection(unittest.TestCase):
         for path in ("scripts/lingao_control/vehicle-web-remote-20261031.patch", "tests/system/lingao_remote_recovery.py",
                      "tests/system/lingao_guard_rearm.py"):
             self.assertEqual(set(selection([path])[0]), {"repository", "board", "rover-commissioning"})
+
+    def test_fixed_station_inputs_select_the_geometry_and_calibration_consumers(self):
+        for name in ("tests/fixtures/fixed-rover-geometry.xacro", "tests/test_fixed_rover_geometry.py",
+                     "tests/system/fixed_rover_calibration_witness.py", "tests/system/fixed_rover_world.py"):
+            self.assertEqual(set(selection([name])[0]),
+                             {R, "planner", "board", "observations", "ui", "motion-world", "console-missions", "places"},
+                             name)
 
     def test_guided_calibration_shared_detection(self):
         for path in ("perception/target_detection.py","compose/calibration-board.yaml",
@@ -571,7 +588,7 @@ class TestSelection(unittest.TestCase):
 
     def test_cold_model_readiness_runs_its_consumers(self):
         for path in ("tests/system/model_readiness.py","tests/test_model_readiness.py"):
-            self.assertEqual(selection([path])[0],[R,"planner","agent-faults"])
+            self.assertEqual(selection([path])[0],[R,"planner","agent-faults","model","board"])
 
     def test_frozen_mission_witnesses(self):
         self.assertEqual(selection(["tests/test_plugin_tracks_metrics.py"])[0],

@@ -102,13 +102,13 @@ services:
     environment:
       ROS_DOMAIN_ID: ${EDGE_ROS_DOMAIN_ID:-72}
       RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
-      EDGE_OLLAMA_URL: ${EDGE_OLLAMA_URL:-}
+      EDGE_OLLAMA_URL: ${EDGE_OLLAMA_URL-http://model:11434}
       EDGE_PLANNER_URL: ${EDGE_PLANNER_URL:-}
       EDGE_EXTRA_PLUGIN_DIR: ${EDGE_EXTRA_PLUGIN_DIR-/opt/edge/scene/plugins}
       EDGE_TRACE_CONTENT: ${EDGE_TRACE_CONTENT:-redacted}
       EDGE_RETRY_LIMIT: ${EDGE_RETRY_LIMIT:-7}
       EDGE_STEP_TIMEOUT: ${EDGE_STEP_TIMEOUT:-1800}
-      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen2.5:1.5b}
+      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3:1.7b}
       EDGE_OLLAMA_THINK: ${EDGE_OLLAMA_THINK:-}
       EDGE_OLLAMA_KEEP_ALIVE: ${EDGE_OLLAMA_KEEP_ALIVE:-}
       EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-}
@@ -124,6 +124,7 @@ services:
     restart: unless-stopped
     profiles: ["model"]
     environment:
+      OLLAMA_NO_CLOUD: "true"
       OLLAMA_FLASH_ATTENTION: "${EDGE_OLLAMA_FLASH_ATTENTION:-1}"
       OLLAMA_KV_CACHE_TYPE: "${EDGE_OLLAMA_KV_CACHE_TYPE:-q8_0}"
       OLLAMA_NUM_PARALLEL: "${EDGE_OLLAMA_NUM_PARALLEL:-1}"
@@ -239,7 +240,7 @@ services:
     entrypoint: ["python3", "-B", "/opt/edge/client/plugin_design_watch.py"]
     command: ["--url", "http://console:8080", "--decisions", "/decisions", "--state", "/private",
               "--journal", "/journal/module-events.sqlite", "--contracts-dir", "/contracts",
-              "--ollama-url", "${EDGE_DESIGN_MODEL_URL:-http://model:11434}", "--model", "${EDGE_DESIGN_MODEL:-qwen2.5:1.5b}"]
+              "--ollama-url", "${EDGE_DESIGN_MODEL_URL:-http://model:11434}", "--model", "${EDGE_DESIGN_MODEL:-qwen3:1.7b}"]
     volumes:
       - type: volume
         source: author-proposals
@@ -280,7 +281,7 @@ services:
     entrypoint: ["python3", "-B", "/opt/edge/client/software_author_watch.py"]
     command: ["--url", "http://console:8080", "--drafts", "/drafts", "--state", "/private",
               "--journal", "/journal/module-events.sqlite", "--contract", "/contract.json",
-              "--ollama-url", "${EDGE_CODE_MODEL_URL:-http://model:11434}", "--model", "${EDGE_CODE_MODEL:-qwen2.5:1.5b}"]
+              "--ollama-url", "${EDGE_CODE_MODEL_URL:-http://model:11434}", "--model", "${EDGE_CODE_MODEL:-qwen3:1.7b}"]
     volumes:
       - type: volume
         source: design-private
@@ -306,7 +307,7 @@ services:
     entrypoint: ["python3","/opt/edge/client/plugin_author_watch.py"]
     environment:
       EDGE_AUTHOR_EVENT_DB: /var/lib/edge-author-events/module-events.sqlite
-    command: ["--url","http://console:8080","--out-dir","/proposals","--ollama-url","${EDGE_OLLAMA_URL:-http://model:11434}","--model","${EDGE_OLLAMA_MODEL:-qwen2.5:1.5b}"]
+    command: ["--url","http://console:8080","--out-dir","/proposals","--ollama-url","${EDGE_OLLAMA_URL:-http://model:11434}","--model","${EDGE_OLLAMA_MODEL:-qwen3:1.7b}"]
     volumes:
       - author-proposals:/proposals
       - author-events:/var/lib/edge-author-events

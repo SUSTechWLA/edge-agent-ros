@@ -201,7 +201,7 @@ def run(args):
         (tmp / "plugins").mkdir()
         env = {k: v for k, v in os.environ.items() if not k.startswith(("EDGE_", "COMPOSE_", "DEEPSEEK_"))}
         env.update(
-            COMPOSE_DISABLE_ENV_FILE="1",
+            COMPOSE_DISABLE_ENV_FILE="1", EDGE_OLLAMA_URL="",
             EDGE_IMAGE=args.image,
             EDGE_ROS_DOMAIN_ID="157",
             EDGE_CAMERA_PORT="0",

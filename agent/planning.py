@@ -437,7 +437,7 @@ def planner_profile():
         if plugin:
             return {"version":"env","protocol":"http-planner","url":plugin}
         try:
-            model=os.getenv("EDGE_OLLAMA_MODEL","qwen2.5:1.5b")
+            model=os.getenv("EDGE_OLLAMA_MODEL","qwen3:1.7b")
             raw_ctx=os.getenv("EDGE_OLLAMA_NUM_CTX","").strip()
             ctx=int(raw_ctx) if raw_ctx else 4096
             if not 128<=ctx<=65536:

@@ -203,8 +203,9 @@ class PluginDesign(unittest.TestCase):
         def response(*args, **kwargs):
             return json_bytes({"done":True,"message":{"content":json.dumps(choice)}})
         with patch("plugin_design.bounded_http.read",side_effect=response) as endpoint:
-            result = self.execute("http://model","fixture",contracts_dir=config)
+            result = self.execute("http://model","qwen3:1.7b",contracts_dir=config)
             body = json.loads(endpoint.call_args.args[1])
+            self.assertIs(body["think"], False)
             draft = json.loads(Path(result["path"]).read_bytes())
             self.assertEqual(json.loads(body["messages"][1]["content"])["contracts"],draft["interfaces"])
             self.assertIn("ros-observation",body["format"]["properties"]["interface"]["enum"])
@@ -212,7 +213,7 @@ class PluginDesign(unittest.TestCase):
             self.assertEqual(draft["development"]["permissions_granted"],[])
             (config/sample.name).unlink()
             with self.assertRaisesRegex(DesignError,"model_reply_invalid"):
-                self.execute("http://model","fixture",contracts_dir=config)
+                self.execute("http://model","qwen3:1.7b",contracts_dir=config)
 
 
 if __name__ == "__main__":

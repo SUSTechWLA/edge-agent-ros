@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SDD-191. Minimal geometry for tests/system/fixed_rover_world.py.
+     No meshes, drivers or deployment parameters. Dimensions in metres. -->
+<robot name="station_geometry" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- console/web/lingao-urdf-model.js, URDF_SPEC.wheels -->
+  <xacro:property name="wheel_base" value="0.240" />
+  <xacro:property name="wheel_track" value="0.281" />
+  <xacro:property name="wheel_width" value="0.050" />
+  <xacro:property name="wheel_radius" value="0.075" />
+  <!-- examples/stationary-perception/jetson-rover.json, sources.mid360.front.
+       Pitch from 2 atan2(q_y, q_w). -->
+  <joint type="fixed" name="front_lidar_joint">
+    <origin rpy="0 0.6977 0" xyz="0.215 0 0.2" />
+  </joint>
+  <!-- calibration/station/lingao-orin-nx-mobile.example.json, extrinsics.imu.
+       In the lidar frame the offset is transpose(R_front) * (t_imu - t_front). -->
+  <joint type="fixed" name="livox_imu_joint">
+    <origin rpy="0 0 0" xyz="0.011 0.02329 -0.04412" />
+  </joint>
+</robot>

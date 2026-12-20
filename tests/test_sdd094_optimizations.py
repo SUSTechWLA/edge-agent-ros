@@ -867,6 +867,9 @@ class TestAC8ImmutableOciRelease(unittest.TestCase):
             (rel_dir / "repo").rmdir()
 
             compose_p = rel_dir / "compose.orin.yaml"
+            composed = compose_p.read_text(encoding="utf-8")
+            self.assertIn("EDGE_OLLAMA_MODEL: qwen3:1.7b", composed)
+            self.assertIn("EDGE_MODEL_SURVEY_VISION: deepseek-flash", composed)
             compose_p.write_text(
                 compose_p.read_text(encoding="utf-8") + "\n# /opt/edge-rel/repo\n",
                 encoding="utf-8",
