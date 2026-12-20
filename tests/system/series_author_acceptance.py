@@ -13,6 +13,7 @@ from urllib.request import build_opener, ProxyHandler, Request
 import uuid
 
 from lifecycle_acceptance import TERMINAL, check, wait_for
+from model_readiness import DEFAULT_MODEL
 from runtime_plugin_acceptance import mounted
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -134,6 +135,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", default="edge-agent-ros:v0.1")
     parser.add_argument("--cache", required=True, help="read-only existing Ollama model volume")
-    parser.add_argument("--model", default="qwen2.5:1.5b")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--out", required=True, type=Path)
     run(parser.parse_args())

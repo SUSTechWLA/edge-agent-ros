@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 import uuid
 
 from lifecycle_acceptance import check, wait_for
+from model_readiness import DEFAULT_MODEL
 from runtime_plugin_acceptance import mounted
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,7 +68,10 @@ class Fixture(DeclineOdometry):
         if self.path != "/design/api/chat":
             return self.send_error(404)
         wire = self.rfile.read(int(self.headers["Content-Length"]))
-        payload = json.loads(json.loads(wire)["messages"][-1]["content"])
+        request = json.loads(wire)
+        if request["model"] == DEFAULT_MODEL and request.get("think") is not False:
+            return self.send_error(400, "expected non-thinking Qwen3 request")
+        payload = json.loads(request["messages"][-1]["content"])
         with self.server.guard:
             self.server.counts["design_calls"] += 1
             self.server.counts["model_contracts_sha256"] = snapshot_digest(payload["contracts"])
@@ -275,7 +279,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image",default="edge-agent-ros:v0.1")
     parser.add_argument("--cache",help="existing read-only Ollama cache for a real model proposal")
-    parser.add_argument("--model",default="qwen2.5:1.5b")
+    parser.add_argument("--model",default=DEFAULT_MODEL)
     parser.add_argument("--out",type=Path)
     parser.add_argument("--serve-fixture",action="store_true")
     args=parser.parse_args()

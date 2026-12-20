@@ -309,16 +309,17 @@ def run(args):
             or site_identity.get("calibration_status_available") is not True):
         raise ValueError("only simulation is supported by this witness")
     tags=ollama_inventory(agent,"tags")
-    matches=[row for row in tags["models"] if row["name"]=="qwen3:4b-instruct"]
+    matches=[row for row in tags["models"] if row["name"]==args.model]
     if len(matches)!=1:
-        raise ValueError("local station lacks qwen3:4b-instruct")
+        raise ValueError(f"local station lacks {args.model}")
     out=args.out
     if args.resume:
         requested=json.loads((out/"request.json").read_bytes())
         prior=json.loads((out/"site.json").read_bytes())
         if ((args.task_text is not None and requested["text"]!=args.task_text) or not re.fullmatch(r"[A-Za-z0-9][\w.-]{0,95}",requested["id"],re.ASCII)
                 or args.task_id and args.task_id!=requested["id"]
-                or prior["project"]!=project or prior["console"]!=origin or prior["model"]["digest"]!=matches[0]["digest"]):
+                or prior["project"]!=project or prior["console"]!=origin or prior["model"]["name"]!=args.model
+                or prior["model"]["digest"]!=matches[0]["digest"]):
             raise ValueError("saved evidence belongs to a different task or station")
         initial=prior["start_pose"]
     else:
@@ -496,7 +497,7 @@ def run(args):
                 stop_pose=None if epoch_changed else stopped,world_epoch_changed=epoch_changed,
                 stop_world_window_s=seconds,source_model=matches[0]["digest"],capture=captured,mount_errors=errors,
                 physical_steps=moves,physical_owner=owners)
-    report["passed"]=(task["state"]=="SUCCEEDED" and task["provider"]=="ollama/qwen3:4b-instruct" and moved and quiet
+    report["passed"]=(task["state"]=="SUCCEEDED" and task["provider"]=="ollama/"+args.model and moved and quiet
                       and bool(errors) and all(e["within_limits"] for e in errors.values())
                       and bool(moves) and all(row["verified"] for row in moves))
     if args.staged_board:
@@ -510,8 +511,11 @@ def run(args):
 
 
 if __name__=="__main__":
+    from model_readiness import DEFAULT_MODEL
+
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--project",default="edge-fixed-cal")
+    cli.add_argument("--model", default=DEFAULT_MODEL, help="expected Ollama tag, including when resuming an older run")
     cli.add_argument("--timeout",default=1600,type=int)
     cli.add_argument("--out",type=Path,required=True)
     cli.add_argument("--task-id",help="agreed recording correlation ID for a new submission")

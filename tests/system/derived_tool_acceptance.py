@@ -144,7 +144,7 @@ def run(image, out, draft, model_network=None, watch_with_model=False):
             "test-odom": {"image": image, "pull_policy": "never", "command": ["python3", "-c", PUBLISHER],
                           "environment": {"ROS_DOMAIN_ID": "148", "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp"}}}})
         env = {k:v for k,v in os.environ.items() if not k.startswith(("EDGE_", "COMPOSE_"))}
-        env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_CONSOLE_PORT="0", EDGE_ROS_DOMAIN_ID="148",
+        env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_OLLAMA_URL="", EDGE_CONSOLE_PORT="0", EDGE_ROS_DOMAIN_ID="148",
                    EDGE_IMAGE=image, EDGE_PLUGINS_DIR=str(plugins), EDGE_RETRY_LIMIT="3", PYTHONUTF8="1")
 
         def compose(*args):

@@ -5,7 +5,7 @@
 # Usage:
 #   docker compose -f compose.hardware.yaml -f compose/hardware-autonomy.yaml \
 #     -f compose/ollama-hardware.yaml up -d ollama
-#   docker compose ... exec -T ollama ollama pull qwen3:4b-instruct
+#   docker compose ... exec -T ollama ollama pull qwen3:1.7b
 services:
   ollama:
     image: ${EDGE_OLLAMA_IMAGE:-ollama/ollama:latest}

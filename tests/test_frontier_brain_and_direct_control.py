@@ -516,6 +516,7 @@ class FrontierBrainAndDirectControlTest(unittest.TestCase):
         )
 
         router = DualPathTaskRouter(takeover_enabled=True)
+        self.assertEqual(router.framework_planner_model, "qwen3:1.7b")
 
         # 1. Normal task solved by Edge Native Path -> Path 2 never touched!
         takeover_invocations = 0

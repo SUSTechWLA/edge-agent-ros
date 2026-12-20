@@ -5,7 +5,8 @@ try {
     if (-not $SkipBuild) { & (Join-Path $PSScriptRoot "build.ps1") }
     $config = docker compose config --format json | ConvertFrom-Json
     if ($LASTEXITCODE) { throw "Could not resolve Compose configuration." }
-    if ($config.services.agent.environment.EDGE_OLLAMA_URL -match '^http://model:11434/?$') {
+    if (-not $config.services.agent.environment.EDGE_PLANNER_URL -and
+        $config.services.agent.environment.EDGE_OLLAMA_URL -match '^http://model:11434/?$') {
         docker compose --profile model up -d model
         if ($LASTEXITCODE) { throw "Local model service startup failed." }
     }

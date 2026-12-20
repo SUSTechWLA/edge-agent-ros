@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 from author_bus_acceptance import CLIENT, author_model, ros
 from derived_tool_acceptance import DEFAULT, PUBLISHER, fixtures, write_json
 from lifecycle_acceptance import check, wait_for
-from model_readiness import wait_for_cached_model
+from model_readiness import DEFAULT_MODEL, wait_for_cached_model
 from runtime_plugin_acceptance import SAMPLE, mounted
 
 
@@ -34,7 +34,7 @@ def compact(row):
     return {k: row[k] for k in ("seq", "event_id", "parent_event_id", "cause_seq", "trace_id", "kind", "module", "code")}
 
 
-def stack_config(image, workspace, cache):
+def stack_config(image, workspace, cache, model=DEFAULT_MODEL):
     plugins, proposals, audit, inputs = [workspace / name for name in ("plugins", "proposals", "audit", "inputs")]
     for path in (plugins, proposals, audit, inputs):
         path.mkdir()
@@ -60,7 +60,7 @@ def stack_config(image, workspace, cache):
                                 "supervisor:/var/lib/edge-module-sources/plugin.supervisor:ro",
                                 mounted(plugins, "/etc/edge/plugins")]},
         "author": {**common, "read_only":True, "tmpfs":["/tmp"], "entrypoint":["python3","/opt/edge/client/plugin_author_watch.py"],
-                   "command":["--url","http://console:8080","--ollama-url",model_url,"--model","qwen2.5:1.5b",
+                   "command":["--url","http://console:8080","--ollama-url",model_url,"--model",model,
                               "--out-dir","/proposals"],"environment":{"EDGE_AUTHOR_EVENT_DB":"/events/module-events.sqlite"},
                    "volumes": ["author_events:/events", mounted(proposals, "/proposals", read_only=False)]},
         "supervisor": {**common, "read_only": True, "tmpfs":["/tmp"],
@@ -87,18 +87,18 @@ def stack_config(image, workspace, cache):
     return {"services":services,"volumes":volumes,"networks":{"default":{"internal":True}}}
 
 
-def run(image, out, cache=None):
+def run(image, out, cache=None, model=DEFAULT_MODEL):
     project = "edge-plugin-manager-" + uuid.uuid4().hex[:12]
     env = {k:v for k,v in os.environ.items() if not k.startswith(("EDGE_", "COMPOSE_"))}
     env["COMPOSE_DISABLE_ENV_FILE"] = "1"
     report = {"project":project,"passed":False,"started_at":datetime.now(timezone.utc).isoformat(),
-              "image":image,"author_model":"qwen2.5:1.5b" if cache else "deterministic Ollama protocol fixture",
+              "image":image,"author_model":model if cache else "deterministic Ollama protocol fixture",
               "stages":{}}
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="edge-plugin-manager-") as temp:
         folder = Path(temp)
         stack = folder / "compose.json"
-        config = stack_config(image, folder, cache)
+        config = stack_config(image, folder, cache, model)
         write_json(stack, config)
         def compose(*args, stdin=None, fail=False):
             result = subprocess.run(["docker","compose","-p",project,"-f",str(stack),*args], input=stdin, env=env,
@@ -130,7 +130,7 @@ def run(image, out, cache=None):
             compose("up","-d","--no-build",*services)
             wait_for(lambda: api("/agent/capabilities")["capabilities"], "agent startup", 60)
             if cache:
-                wait_for_cached_model(stack, project, env, "qwen2.5:1.5b")
+                wait_for_cached_model(stack, project, env, model)
 
             trigger = {"kind":"user","source":"operator-console","id":"user-request-171"}
             original = api("/agent/tasks",{"id":"speed-request","text":ALLOWED,"trigger":trigger})
@@ -164,7 +164,7 @@ def run(image, out, cache=None):
             raw = (folder / "proposals" / "decisions" / (proposal["data"]["receipt_id"] + ".json")).read_bytes()
             check(proposal["data"]["receipt_sha256"] == hashlib.sha256(raw).hexdigest(), "private author receipt bytes changed")
             decision = json.loads(raw)
-            check(decision["model"]["model"] == "qwen2.5:1.5b" and decision["model"]["reply"]["field"] == "speed"
+            check(decision["model"]["model"] == model and decision["model"]["reply"]["field"] == "speed"
                   and decision["model"]["reply"]["unit"] == "km/h" and decision["definition"]["id"] == tool,
                   "private receipt does not support the claimed model-generated semantics")
             check(verified["data"]["followup_task_id"] == key and followup["state"] == "SUCCEEDED"
@@ -365,5 +365,6 @@ if __name__ == "__main__":
     parser.add_argument("--image", default="edge-agent-ros:v0.1", help="local image under test")
     parser.add_argument("--out", type=Path, default=ROOT/".ci-results/system/plugin-manager.json")
     parser.add_argument("--ollama-cache-volume", help="existing Ollama home volume to seed read-only into an isolated model")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     args = parser.parse_args()
-    run(args.image, args.out, args.ollama_cache_volume)
+    run(args.image, args.out, args.ollama_cache_volume, args.model)

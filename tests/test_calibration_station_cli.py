@@ -87,6 +87,7 @@ class CalibrationStationCliTest(unittest.TestCase):
     def test_simulation_plans_and_preflight_pass_out_of_the_box(self):
         for mode, port, expected_count in (("sim-stationary", "8911", 4), ("sim-mobile", "8916", 5)):
             plan = station.build_plan(mode, env={})
+            self.assertEqual(plan["ollama_model"], "qwen3:1.7b")
             self.assertEqual(len(plan["compose_files"]), expected_count)
             self.assertIn(port, plan["console_url"])
             report = station.preflight(plan, env={})

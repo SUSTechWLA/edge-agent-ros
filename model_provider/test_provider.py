@@ -73,6 +73,23 @@ class ModelAdapters(unittest.TestCase):
     def events(self):
         return [json.loads(s[0]) for s in self.journal.db.execute("SELECT event FROM module_bus_events ORDER BY seq")]
 
+    def test_shipped_local_routes_and_think_flag(self):
+        adapter = p.Adapter(Path(__file__).parent / "config", self.journal)
+        sent = []
+        def local(provider, path, body):
+            sent.append((provider, path, body))
+            return {"model": body["model"], "done": True, "done_reason": "stop",
+                    "message": {"content": '{"ok":true}'}}
+        for alias in ("qwen3:1.7b", "qwen2.5:1.5b", "qwen3:4b-instruct", "qwen3:8b"):
+            request = dict(self.body, model=alias)
+            if alias == "qwen3:1.7b":
+                request["think"] = False
+            reply = adapter.invoke("/api/chat", request, local)
+            self.assertEqual(sent[-1], ("ollama", "/api/chat", request))
+            self.assertEqual(reply["model"], alias)
+            self.assertEqual(reply["adapter"]["upstream_model"], alias)
+        self.assertEqual(len(sent), 4)
+
     def test_fixed_stationary_vision_role_and_private_receipt(self):
         # An actual 32x32 JPEG fixture from the usual isolated OpenCV encoder.
         data = base64.b64decode((Path(__file__).parent.parent/"tests/fixtures/indoor-scope-jpeg.b64").read_bytes())
@@ -217,6 +234,8 @@ class ModelAdapters(unittest.TestCase):
         with serving(target) as destination:
             class Redirect(BaseHTTPRequestHandler):
                 def do_POST(self):
+                    # Drain the request so Windows does not reset the socket on close.
+                    self.rfile.read(int(self.headers["Content-Length"]))
                     self.send_response(307)
                     self.send_header("Location",destination+"/forbidden-receiver")
                     self.end_headers()

@@ -134,7 +134,7 @@ services:
       EDGE_TASK_DIR: /var/lib/edge-tasks
       EDGE_EXTRA_PLUGIN_DIR: /etc/edge/hardware-autonomy/tools
       EDGE_OLLAMA_URL: ${EDGE_OLLAMA_URL:-http://127.0.0.1:8134}
-      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen2.5:1.5b}
+      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3:1.7b}
       EDGE_OLLAMA_KEEP_ALIVE: ${EDGE_OLLAMA_KEEP_ALIVE:-90s}
       EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-2048}
       EDGE_SURVEY_MODE: attended_hardware
@@ -150,6 +150,7 @@ services:
       EDGE_AUTO_RELOCALIZE: "0"
       EDGE_ODOM_FRAME: explore_odom
       EDGE_MAPS_STATE: /var/lib/edge-survey-maps
+      EDGE_MODEL_LOCAL_URL: ${EDGE_MODEL_LOCAL_URL:-http://127.0.0.1:11434}
       EDGE_MODEL_ROUTES: /etc/edge/model-routes
       EDGE_MODEL_JOURNAL: /var/lib/edge-model-journal/module-events.sqlite
     volumes:

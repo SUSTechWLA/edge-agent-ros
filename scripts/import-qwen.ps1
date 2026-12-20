@@ -2,15 +2,15 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
-$registry = 'https://registry.ollama.ai/v2/library/qwen2.5'
-$manifestHash = '65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b'
-$work = Join-Path ([IO.Path]::GetTempPath()) 'edge-agent-ros-qwen2.5-1.5b'
+$registry = 'https://registry.ollama.ai/v2/library/qwen3'
+$manifestHash = '8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7'
+$work = Join-Path ([IO.Path]::GetTempPath()) 'edge-agent-ros-qwen3-1.7b'
 $null = New-Item -Path $work -ItemType Directory -Force
 $lock = [IO.File]::Open((Join-Path $work '.import.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
-    $manifest = Join-Path $work '1.5b'
-    curl.exe -fsSL --retry 3 --max-time 60 "$registry/manifests/1.5b" -o $manifest
+    $manifest = Join-Path $work '1.7b'
+    curl.exe -fsSL --retry 3 --max-time 60 "$registry/manifests/1.7b" -o $manifest
     if ($LASTEXITCODE -ne 0 -or (Get-FileHash $manifest).Hash -ne $manifestHash) {
         throw 'The model manifest did not match the verified version. Check the upstream revision before importing.'
     }
@@ -57,7 +57,7 @@ try {
     docker compose --profile model up -d --no-build model
     if ($LASTEXITCODE -ne 0) { throw 'Model service failed to start.' }
     $target = '/root/.ollama/models'
-    $directory = "$target/manifests/registry.ollama.ai/library/qwen2.5"
+    $directory = "$target/manifests/registry.ollama.ai/library/qwen3"
     docker compose exec -T model mkdir -p "$target/blobs" $directory
     if ($LASTEXITCODE -ne 0) { throw 'Model volume is unavailable.' }
     foreach ($blob in $files) {
@@ -67,11 +67,11 @@ try {
         docker compose exec -T model mv "$path.import" $path
         if ($LASTEXITCODE -ne 0) { throw 'Failed to install verified model blob.' }
     }
-    docker compose cp $manifest "model:$directory/1.5b.import"
+    docker compose cp $manifest "model:$directory/1.7b.import"
     if ($LASTEXITCODE -ne 0) { throw 'Failed to copy the model manifest.' }
-    docker compose exec -T model mv "$directory/1.5b.import" "$directory/1.5b"
+    docker compose exec -T model mv "$directory/1.7b.import" "$directory/1.7b"
     if ($LASTEXITCODE -ne 0) { throw 'Failed to publish the verified model manifest.' }
-    docker compose exec -T model ollama show qwen2.5:1.5b
+    docker compose exec -T model ollama show qwen3:1.7b
     if ($LASTEXITCODE -ne 0) { throw 'Ollama could not read the imported model.' }
     foreach ($file in (@($files) + $manifest)) { Remove-Item -LiteralPath $file }
 } finally {

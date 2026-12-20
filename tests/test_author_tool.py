@@ -70,6 +70,22 @@ class TestAuthorTool(unittest.TestCase):
         return SimpleNamespace(id=self.name, request=None, from_task=self.write("task.json", task),
                                record=self.root/"decision.json", ollama_url="http://fixture", model="test-model")
 
+    def test_declaration_author_selects_local_default(self):
+        task = blocked_task()
+        args = self.draft_args(task)
+        wire = json.dumps({"message":{"content":json.dumps({
+            "field":"speed", "unit":"km/h", "op":"read", "threshold":0})}}).encode()
+        argv = ["author_tool.py", "draft", "--id", args.id, "--from-task", str(args.from_task),
+                "--ollama-url", args.ollama_url, "--record", str(args.record)]
+        with (patch.dict("os.environ", {}, clear=True),
+              patch.object(author_tool, "urlopen", return_value=io.BytesIO(wire)) as endpoint,
+              patch.object(sys, "argv", argv), patch.object(sys, "stdout", SimpleNamespace(buffer=io.BytesIO()))):
+            author_tool.main()
+        request = json.loads(endpoint.call_args.args[0].data)
+        self.assertEqual(request["model"], "qwen3:1.7b")
+        self.assertIs(request["think"], False)
+        self.assertEqual(author_tool.author_chat_settings("qwen3:4b-instruct"), {})
+
     def test_draft_from_blocked_task_uses_the_request_and_records_its_origin(self):
         answer = {"field":"speed", "unit":"km/h", "op":"read", "threshold":0}
         for code in ("planner.capability_missing", "planner.not_configured"):

@@ -124,7 +124,7 @@ docker load -i edge-agent-hardware.tar.gz
 
 部分网络可通过可达的软件镜像缩短构建时间。构建 ARM64 Ubuntu 软件包要选择 `ubuntu-ports`，amd64 使用 `ubuntu`。例如 ARM64 可先执行 `export UBUNTU_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports ROS_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/ros2/ubuntu`。项目保留发行版签名校验。
 
-模型规划器可使用独立 Ollama 服务。在硬件 host 网络中本机模型可填 `EDGE_OLLAMA_URL=http://127.0.0.1:11434`；其他设备上的服务填可达地址，同时设 `EDGE_OLLAMA_MODEL` 为服务已有模型，再运行 `sh scripts/deploy.sh hardware start agent` 使配置生效。仿真使用 Compose 网络，若已启用 `model` profile 并已拉取所选模型，服务地址为 `http://model:11434`。模型首次下载需要网络。端侧内存或算力有限时可以外置模型；本地解析已支持的明确坐标巡检和状态查询无需启动模型。[Ollama Chat API](https://docs.ollama.com/api/chat)
+模型规划器可使用独立 Ollama 服务。在硬件 host 网络中本机模型可填 `EDGE_OLLAMA_URL=http://127.0.0.1:11434`；其他设备上的服务填可达地址，同时设 `EDGE_OLLAMA_MODEL` 为服务已有模型，再运行 `sh scripts/deploy.sh hardware start agent` 使配置生效。仿真启动脚本默认使用 `http://model:11434` 与 `qwen3:1.7b`，先[安装模型](model.md)。手动 Compose 需启用 `--profile model`。模型首次下载需要网络。端侧内存或算力有限时可以外置模型；本地解析已支持的明确坐标巡检和状态查询无需启动模型。[Ollama Chat API](https://docs.ollama.com/api/chat)
 
 ## 已经验证过哪些环节
 

@@ -1,10 +1,9 @@
-# Local Docker resource-emulation overlay for NVIDIA Jetson Orin NX (16GB / 8GB) (SDD-084 AC-5).
-# Enforces zero-swap hard memory limits (mem_limit == memswap_limit), calibrated x86->A78AE CPU quotas,
-# bounded /dev/shm & pids_limit, and zero-rclpy CoreHttpBridge consolidation.
+# SDD-085 / SDD-191. Standalone desktop simulation, use -f compose/emulate-orin-nx.yaml.
+# No host DDS, hardware acknowledgement, cloud secrets or device passthrough.
 name: edge-emulate-orin-nx
 
 x-emulate-orin-common: &orin-common
-  image: ${EDGE_EMULATE_IMAGE:-edge-agent-ros/hardware:v0.1}
+  image: ${EDGE_EMULATE_IMAGE:-${EDGE_IMAGE:-edge-agent-ros:v0.1}}
   pull_policy: never
   init: true
   read_only: true
@@ -26,7 +25,6 @@ x-emulate-orin-common: &orin-common
 services:
   realtime:
     <<: *orin-common
-    network_mode: host
     ipc: shareable
     shm_size: "128m"
     cpus: "${EDGE_ORIN_RT_CPUS:-0.65}"
@@ -42,15 +40,18 @@ services:
       - /opt/edge/install/lib/edge_gateway/edge_realtime_node
       - --threads
       - "3"
-      - --gateway-cmd-topic
-      - /edge/cmd_vel_raw
+      - --no-gateway
+      - --no-perception
       - --ros-args
       - -p
       - core_http_port:=8129
 
   control-plane:
     <<: *orin-common
-    network_mode: host
+    network_mode: service:realtime
+    depends_on:
+      model:
+        condition: service_healthy
     ipc: "service:realtime"
     cpus: "${EDGE_ORIN_CTRL_CPUS:-0.45}"
     mem_limit: "${EDGE_ORIN_CTRL_MEM:-384m}"
@@ -64,23 +65,101 @@ services:
       EDGE_CORE_BRIDGE_URL: http://127.0.0.1:8129
       EDGE_AGENT_MAX_HTTP_WORKERS: "12"
       EDGE_ENABLE_FACTS: "1"
-      EDGE_SURVEY_MODE: attended_hardware
-      EDGE_HARDWARE_AUTONOMY_ACK: "1"
+      EDGE_ORIN_EMULATION: "1"
+      EDGE_SURVEY_MODE: isolated_gazebo
+      GZ_PARTITION: sdd058_orin_local
+      EDGE_OLLAMA_URL: http://127.0.0.1:8134
+      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3:1.7b}
+      EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-8192}
+      EDGE_OLLAMA_NUM_THREAD: ${EDGE_OLLAMA_NUM_THREAD:-2}
+      EDGE_OLLAMA_KEEP_ALIVE: ${EDGE_OLLAMA_KEEP_ALIVE:-10m}
+      EDGE_MODEL_LOCAL_URL: http://model:11434
       EDGE_SURVEY_CONFIG: /opt/edge/capabilities/hardware-autonomy/site-default.json
       EDGE_SURVEY_STATE: /var/lib/survey/sessions.json
       EDGE_SURVEY_REGISTRY: /opt/edge/capabilities/hardware-autonomy/runtime
       EDGE_SURVEY_AGENT: http://127.0.0.1:8090
       EDGE_MAPS_STATE: /var/lib/edge-survey-maps
     volumes:
+      - ../scripts/embedded_control_plane.py:/opt/edge/scripts/embedded_control_plane.py:ro
+      - ../tests/system/orin_qwen_probe.py:/opt/edge/tests/system/orin_qwen_probe.py:ro
+      - ../model_provider:/opt/edge/model_provider:ro
+      - ../model_provider/config:/etc/edge/model-routes:ro
+      - ../capabilities/hardware-autonomy:/opt/edge/capabilities/hardware-autonomy:ro
+      - ../contracts:/etc/edge/contracts:ro
+      - ../capabilities/hardware-autonomy/runtime:/etc/edge/plugins/runtime:ro
+      - ../plugins/skills:/etc/edge/plugins/skills:ro
+      - ../collab_eval:/opt/edge/collab_eval:ro
+      - orin-model-journal:/var/lib/edge-model-journal
       - orin-task-state:/var/lib/edge-tasks
       - orin-survey-maps:/var/lib/edge-survey-maps
       - orin-survey-state:/var/lib/survey
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -B
+        - -c
+        - |
+          import json, urllib.request as u
+          endpoints = ('8090/agent/health', '8134/health', '8139/status', '8129/v1/health')
+          agent, routes, survey, core = (json.load(u.urlopen('http://127.0.0.1:' + path, timeout=2)) for path in endpoints)
+          if (agent.get('status'), routes.get('status'), survey.get('environment')) != ('ok', 'ready', 'simulation'):
+              raise SystemExit(1)
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 3s
     command:
       - python3
       - -B
       - /opt/edge/scripts/embedded_control_plane.py
 
+  model:
+    image: ${EDGE_MODEL_IMAGE:-ollama/ollama@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592}
+    pull_policy: never
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: "${EDGE_ORIN_MODEL_CPUS:-1.5}"
+    mem_limit: "${EDGE_ORIN_MODEL_MEM:-3800m}"
+    memswap_limit: "${EDGE_ORIN_MODEL_MEM:-3800m}"
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=128m,nosuid,nodev
+      - /root/.ollama:size=8m,noexec,nosuid,nodev
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODELS: /cache/models
+      OLLAMA_NO_CLOUD: "true"
+      OLLAMA_NOPRUNE: "true"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      LLAMA_ARG_CACHE_RAM: "0"
+    volumes:
+      - type: volume
+        source: orin-weights
+        target: /cache/models
+        read_only: true
+        volume: {subpath: models}
+    healthcheck:
+      test: ["CMD", "ollama", "show", "${EDGE_OLLAMA_MODEL:-qwen3:1.7b}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_interval: 2s
+      start_period: 10s
+
+networks:
+  default:
+    internal: true
+
 volumes:
+  orin-weights:
+    external: true
+    name: ${EDGE_ORIN_MODEL_VOLUME:-edge-agent-ros_models}
+  orin-model-journal:
   orin-core-state:
   orin-task-state:
   orin-survey-maps:

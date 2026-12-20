@@ -75,7 +75,9 @@ fi
 if [ "$mode" = sim ]; then
   case " $* " in
     *" agent "*)
-      if compose config --environment | grep -Eq '^EDGE_OLLAMA_URL=http://model:11434/?$'; then
+      rendered=$(compose config)
+      if printf '%s\n' "$rendered" | grep -Eq '^[[:space:]]+EDGE_OLLAMA_URL: http://model:11434/?$' &&
+         printf '%s\n' "$rendered" | grep -Eq '^[[:space:]]+EDGE_PLANNER_URL: ""$'; then
         compose --profile model up -d model
       fi ;;
   esac

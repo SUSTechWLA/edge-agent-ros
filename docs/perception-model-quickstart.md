@@ -14,7 +14,7 @@ $edgeStack = @('-f','compose.yaml','-f','compose/camera.yaml','-f','compose/mode
 docker compose @edgeStack --profile model up -d model
 docker compose @edgeStack exec -T model ollama list
 # 此镜像首次使用 Qwen 时执行一次
-docker compose @edgeStack exec -T model ollama pull qwen2.5:1.5b
+docker compose @edgeStack exec -T model ollama pull qwen3:1.7b
 docker compose @edgeStack up -d sim bridge gateway core perception scene agent console
 docker compose @edgeStack up -d map3d map3d-sensor camera camera-sensor rgbd rgbd-sensor model-provider
 docker compose @edgeStack ps -a
@@ -40,14 +40,14 @@ $cloudStack = $edgeStack + @('-f','compose/model-provider-cloud.yaml')
 docker compose @cloudStack up -d model-provider
 
 # 在默认 contracts 目录运行；若部署指定了 EDGE_CONTRACTS_DIR，显式传 --contracts-dir 该目录。
-$localReceipt = python model_provider/select_planner.py --model qwen2.5:1.5b | ConvertFrom-Json
+$localReceipt = python model_provider/select_planner.py --model qwen3:1.7b | ConvertFrom-Json
 # 此时在工作台发起只读自然语言任务，例如“请读取本机当前的位置和速度”。
 $cloudReceipt = python model_provider/select_planner.py --model deepseek-flash --expect $localReceipt.active | ConvertFrom-Json
 # 再用一个新的任务 ID 提交等价的只读请求。
 python model_provider/select_planner.py --restore $cloudReceipt.previous --expect $cloudReceipt.active
 ```
 
-工作台测试选中了同一条 `status` 工具，并从 `/odom` 获得实测值。一次本地 Qwen 调用和一次云端调用在 Agent 侧分别记录约 4.18 秒与 1.17 秒。它们是两次实验记录；比较性能需要一致的输入集、冷/热启动、网络条件及多轮重复。Agent 侧 `ollama/deepseek-flash` 表示客户端所用的兼容协议。公共源 `journal:model.provider` 中的 provider=deepseek、模型 ID 及请求摘要才标明这次调用抵达哪个提供者。两次摘要均可与原生 Agent 事件对账。[实际调用摘要](evidence/workbench-model-routing.json) · [模型架构、权限与错误码](../model_provider/README.md)
+既有 Qwen2.5 对照的工作台测试选中了同一条 `status` 工具，并从 `/odom` 获得实测值。一次本地 Qwen 调用和一次云端调用在 Agent 侧分别记录约 4.18 秒与 1.17 秒。它们是两次实验记录；比较性能需要一致的输入集、冷/热启动、网络条件及多轮重复。Agent 侧 `ollama/deepseek-flash` 表示客户端所用的兼容协议。公共源 `journal:model.provider` 中的 provider=deepseek、模型 ID 及请求摘要才标明这次调用抵达哪个提供者。两次摘要均可与原生 Agent 事件对账。[实际调用摘要](evidence/workbench-model-routing.json) · [模型架构、权限与错误码](../model_provider/README.md)
 
 ## 3　从固定台站迁移到真实机器人
 

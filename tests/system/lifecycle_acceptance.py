@@ -96,7 +96,7 @@ def exercise(image, count, out_root):
     directory.mkdir(parents=True)
     project = "edge-lifecycle-" + tag
     env = {k:v for k,v in os.environ.items() if not k.startswith(("EDGE_", "COMPOSE_"))}
-    env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_CONSOLE_PORT="0", EDGE_IMAGE=image,
+    env.update(COMPOSE_DISABLE_ENV_FILE="1", EDGE_OLLAMA_URL="", EDGE_PLANNER_URL="", EDGE_CONSOLE_PORT="0", EDGE_IMAGE=image,
                EDGE_ROS_DOMAIN_ID="143", EDGE_RETRY_LIMIT="3", PYTHONUTF8="1",
                NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost")
     cmd = ["docker","compose","-p",project,"-f",str(ROOT/"compose.yaml")]

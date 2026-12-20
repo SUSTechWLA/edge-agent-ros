@@ -13,7 +13,7 @@ import design_contracts
 import bounded_http
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
-from author_tool import json_bytes, public_reference, read_json, write_atomic, writer_lock
+from author_tool import author_chat_settings, json_bytes, public_reference, read_json, write_atomic, writer_lock
 from module_journal import ModuleJournal
 
 
@@ -109,6 +109,7 @@ def propose(url, model, goal, interfaces):
     body = {"model": model, "stream": False, "format": schema, "options": {"temperature": 0},
             "messages": [{"role": "system", "content": PROMPT},
                          {"role": "user", "content": json.dumps({"goal": goal, "contracts": interfaces}, ensure_ascii=False)}]}
+    body.update(author_chat_settings(model))
     wire = json_bytes(body)
     evidence = {"request_sha256": sha(wire), "prompt_sha256": sha(PROMPT.encode())}
     try:
