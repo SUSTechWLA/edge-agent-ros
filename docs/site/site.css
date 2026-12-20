@@ -426,3 +426,20 @@ nav{gap:clamp(12px,1.85vw,36px)}
   :lang(en) .toolbar button, :lang(en) .model.detail~.toolbar button { font-size:11px; padding:6px 0; }
   :lang(en) .lidar-tag { max-width:35%; }
 }
+
+/* Wiki 09. In English the heading and subtitle already form the full title. */
+html[lang="en"] #research .paper-title{display:none}
+#research h2,#research h3,#research .paper-title{text-wrap:balance}
+#research .paper-title{margin-bottom:18px}
+#research .paper-title span{white-space:nowrap}
+#research .finding{margin:18px 0 24px;color:var(--fg)}
+#research .paper-links{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:20px;font-size:14px;color:var(--teal)}
+#research .paper-links a:hover{text-decoration:underline}
+#research .directory a{gap:16px}
+#research .directory svg{flex-shrink:0}
+#research .history{padding-bottom:0}
+@media(max-width:475px){
+  #research .actions{display:grid;grid-template-columns:1fr}
+  #research .paper-links{gap:6px 14px}
+  #research .directory a{padding:14px 0}
+}

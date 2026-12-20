@@ -18,9 +18,9 @@
 <title data-i18n="home.meta.title">远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统</title>
 <meta name="description" content="跟随远行 Trek 进入三栋楼，回看它在巡检仿真中如何响应改令、绕过封路、返桩续行。" data-i18n-attr="content:home.meta.description">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=xiaochi-1">
-<link rel="stylesheet" href="site.css?v=trek-2">
+<link rel="stylesheet" href="site.css?v=wiki09-1">
 <script src="i18n.js?v=i18n-1"></script>
-<script defer src="index.i18n.js?v=trek-2"></script>
+<script defer src="index.i18n.js?v=wiki09-1"></script>
 <script defer src="site.js?v=rig-1"></script>
 <script defer src="buildings/runs.js?v=trek-2"></script>
 <script defer src="buildings/media.js?v=trek-2"></script>
@@ -243,25 +243,37 @@
 <details class="wrap history"><summary data-i18n="home.history.summary">同一外场的对照实验</summary>
 <p><a href="harness.html#route" data-i18n="home.history.route">局部观测对照</a> · <a href="harness.html#restart" data-i18n="home.history.restart">重启对照</a> · <a href="harness.html#learning" data-i18n="home.history.learning">技能复用对照</a></p>
 </details>
-<section id="research" class="block"><div class="wrap end">
-<div><div class="eyebrow">05 &nbsp;/&nbsp; Research</div>
-<h2 data-i18n="home.research.title">确定性优先的具身自主架构</h2><h3 data-i18n="home.research.subtitle">权限分离、技能固化与持续进化</h3>
-<p>Deterministic-First Embodied Autonomy: Authority Separation, Skill Consolidation, and Continual Improvement</p>
-<div class="actions"><a class="btn" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper"><span data-i18n="home.research.paper">阅读研究手稿</span> <svg><use href="#external"/></svg></a>
-<a class="btn outline" href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Edge-Agent-ROS-Paper.zip" data-i18n="home.research.download">下载论文与插图 ↓</a></div>
+<section id="research" class="block" aria-labelledby="research-title"><div class="wrap end">
+<div>
+<div class="eyebrow">05 &nbsp;/&nbsp; Research &nbsp;·&nbsp; Wiki 09</div>
+<h2 id="research-title" data-i18n="home.research.title">语言驱动的具身自主性</h2>
+<h3 data-i18n="home.research.subtitle">面向开放世界中的长程复杂任务</h3>
+<p class="paper-title" lang="en"><span>Language-Driven</span> Embodied Autonomy for <span>Long-Horizon</span> Complex Tasks in <span>Open-World</span> Environments</p>
+<p class="finding" data-i18n="home.research.finding">机器人离开后，现场发生了变化。在 32 张仿真路网上，收到准确位置通知时，机器人逐处回查，完成了全部 32 单。没有通知时，同一策略只完成了 6 单。</p>
+<div class="actions">
+<a class="btn" href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper" data-i18n-attr="href:home.research.paperUrl;title:home.research.formal" title="面向开放世界环境中长程复杂任务的语言驱动具身自主性"><span data-i18n="home.research.paper">阅读研究手稿</span> <svg><use href="#external"/></svg></a>
+<a class="btn outline" href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Trek-Paper-Wiki09.zip" data-i18n="home.research.download">下载论文与实验复核包 ↓</a>
+</div>
+<div class="paper-links">
+<a href="https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Trek-Paper-Wiki09.pdf" data-i18n="home.research.pdf">英文 PDF · 18 页</a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Versions" data-i18n="home.research.versions">版本与校验</a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/b00a24ede2a202b078b783ba79d62c3e5eb35b21/research/trek-09/README.md" data-i18n="home.research.code">研究代码</a>
+</div>
 </div>
 <div class="directory">
-<a href="harness.html#learning"><span data-i18n="home.research.learn">六站探路 · 观测技能的开关对照</span> <svg><use href="#arrow"/></svg></a>
-<a href="lab.html#door"><span data-i18n="home.research.door">电动门按压与接触测力</span> <svg><use href="#arrow"/></svg></a>
-<a href="missions/index.html#endurance"><span data-i18n="home.research.endurance">本地模型读图 · 七次往返全程</span> <svg><use href="#arrow"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments"><span data-i18n="home.research.data">实验数据与边界</span> <svg><use href="#external"/></svg></a>
-<a href="missions/index.html"><span data-i18n="home.research.trial">独立试验 · 跨楼导航与重启续办</span> <svg><use href="#arrow"/></svg></a>
-<a href="atlas/index.html"><span data-i18n="home.research.atlas">独立探索 · 112 层与室外</span> <svg><use href="#external"/></svg></a>
-<a href="missions/index.html?at=blocked"><span data-i18n="home.research.reroute">通道被挡后，机器人如何改道？</span> <svg><use href="#arrow"/></svg></a>
-<a href="lab.html#bench"><span data-i18n="home.research.bench">独立接触实验 · 桌面推箱</span> <svg><use href="#arrow"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/handbook.md#快速运行"><span data-i18n="home.research.source">从源码启动仿真</span> <svg><use href="#external"/></svg></a>
-<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki"><span data-i18n="home.research.wiki">完整 Wiki</span> <svg><use href="#external"/></svg></a>
-</div></div></section>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Changes"><span data-i18n="home.research.changes">环境变化 · 离站后何时需要回查？</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Replay-Guide"><span data-i18n="home.research.recovery">长程恢复 · 追踪 258 次模拟动作</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Evaluation"><span data-i18n="home.research.transfer">跨任务泛化 · 四处建筑布局的组合任务</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-Language"><span data-i18n="home.research.language">真人指令 · 能走对未示范的路线吗？</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper-RUA"><span data-i18n="home.research.rua">RUA 对照 · 回执恢复与原生代理循环</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Experiments"><span data-i18n="home.research.data">实验数据与适用边界</span> <svg><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Product"><span data-i18n="home.research.product">产品接入与验证方案</span> <svg><use href="#external"/></svg></a>
+</div></div>
+<details class="wrap history">
+<summary data-i18n="home.research.history">更多仿真回放与开发资料</summary>
+<p><a href="lab.html#door" data-i18n="home.research.door">电动门按压与接触测力</a> · <a href="lab.html#bench" data-i18n="home.research.bench">桌面推箱</a> · <a href="missions/index.html" data-i18n="home.research.trial">跨楼导航与重启续办</a> · <a href="atlas/index.html" data-i18n="home.research.atlas">112 层与室外探索</a></p>
+<p><a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Field-Study" data-i18n="home.research.field">实机研究方案（待验证）</a> · <a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/handbook.md#快速运行" data-i18n="home.research.source">从源码启动仿真</a> · <a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki" data-i18n="home.research.wiki">完整 Wiki</a></p>
+</details></section>
 </main>
 <footer><div class="wrap"><span>TREK &nbsp; / &nbsp; RESEARCH</span><span data-i18n="home.footer.model">XLeRobot · 交互模型与仿真任务重放</span><a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/licensing.md" data-i18n="home.footer.license">软件许可 ↗</a><a href="#top" data-i18n="home.footer.top">返回顶部 ↑</a></div></footer>
 </body></html>

@@ -145,6 +145,19 @@ async function verify(browser,width,height,fallback) {
     assert.equal(await page.getAttribute('#orbit','aria-pressed'),'false');
   }
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);
+  // SDD-179. Check the rendered title and the anchor itself after each language change.
+  const research = page.locator('#research');
+  const paper = research.locator('.actions a').first();
+  for (const [step,english] of [false,true,false].entries()) {
+    const slug = english ? 'Paper-English' : 'Paper';
+    assert.equal(await paper.getAttribute('href'),'https://github.com/SUSTechWLA/edge-agent-ros/wiki/'+slug);
+    assert.equal(await research.locator('.paper-title').isVisible(),!english);
+    const label = (await research.innerText()).replace(/\s+/g,' ');
+    assert.equal(label.split('Language-Driven Embodied Autonomy for Long-Horizon Complex Tasks in Open-World Environments').length,2);
+    assert.ok(await research.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await noOverflow();
+    if (step < 2) await page.click('[data-lang-toggle]');
+  }
   // SDD-157. Verify decoded frames and timestamps as well as the text beside them.
   const movie = page.locator('#study-video');
   const waitForPlayback = () => page.waitForFunction(() => {
