@@ -3,6 +3,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from urllib.parse import urlsplit
 
@@ -19,7 +20,16 @@ CLOUD_ENDPOINTS = {
 MAX_REPLY = 256 * 1024
 
 
-def fetch(url, body, headers):
+def _unique_fields(pairs):
+    result = {}
+    for name, value in pairs:
+        if name in result:
+            raise ValueError("duplicate field")
+        result[name] = value
+    return result
+
+
+def fetch(url, body, headers, *, strict_reply=False):
     target = urlsplit(url)
     connection_class = http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
     connection = connection_class(target.hostname, target.port, timeout=75)
@@ -35,7 +45,7 @@ def fetch(url, body, headers):
         raw = reply.read(MAX_REPLY + 1)
         if len(raw) > MAX_REPLY:
             return {"error": "reply_too_large"}
-        return {"reply": json.loads(raw)}
+        return {"reply": json.loads(raw, object_pairs_hook=_unique_fields if strict_reply else None)}
     finally:
         connection.close()
 
@@ -61,6 +71,13 @@ def exchange(provider, path, body):
             headers["anthropic-version"] = "2023-06-01"
         else:
             headers["Authorization"] = "Bearer " + key
+    elif provider == "llamacpp" and path in ("/api/chat", "/api/generate"):
+        # Match the entire trusted origin. No userinfo, suffix, path, proxy or redirect.
+        local = os.getenv("EDGE_MODEL_LOCAL_URL", "")
+        match = re.fullmatch(r"http://(?:model:11434|127\.0\.0\.1:([1-9][0-9]{0,4}))", local)
+        if not match or (match[1] and int(match[1]) > 65535):
+            return {"error": "local_url_invalid"}
+        url = local + "/v1/chat/completions"
     elif provider == "ollama" and path in ("/api/chat", "/api/generate"):
         local = os.getenv("EDGE_MODEL_LOCAL_URL", "http://model:11434")
         target = urlsplit(local)
@@ -71,6 +88,8 @@ def exchange(provider, path, body):
     else:
         return {"error": "route_invalid"}
     try:
+        if provider == "llamacpp":
+            return fetch(url, body, headers, strict_reply=True)
         return fetch(url, body, headers)
     except TimeoutError:
         return {"error": "timeout"}

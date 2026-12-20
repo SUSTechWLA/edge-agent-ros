@@ -93,6 +93,7 @@
 | [SDD-119](SDD-119-simulation-replay.md) | 任务画面与传感器回放、XLeRobot 仿真对照、论文排版与许可 |
 | [SDD-122](SDD-122-xlerobot-mission.md) | XLeRobot 四站巡检、按证据改道、抓放复核与断点续办 |
 | [SDD-191](SDD-191-qwen-orin.md) | [Qwen3-1.7B 默认选型和 Docker Orin NX 限额仿真](../testing/sdd191-qwen-orin.md) |
+| [SDD-192](SDD-192-local-llama.md) | [本地 llama.cpp 与 Ollama 的同权重对照和切换](../testing/sdd192-llama.md) |
 
 ## 已合并与清理的过渡规格映射（28 份）
 

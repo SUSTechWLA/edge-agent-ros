@@ -15,6 +15,7 @@ from typing import Any
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
 DOF_RE = re.compile(r"[a-z][a-z0-9_]{1,47}")
 
+LOCAL_PROVIDERS = ("ollama", "llamacpp")
 CLOUD_PROVIDER_PREFIXES: dict[str, tuple[str, ...]] = {
     "deepseek": ("deepseek-",),
     "anthropic": ("claude-",),
@@ -168,7 +169,7 @@ def route_matches_provider(alias: str, provider: str) -> bool:
     """Enforce deterministic namespace isolation between local edge and cloud frontier routes."""
     if not isinstance(alias, str) or not isinstance(provider, str):
         return False
-    if provider == "ollama":
+    if provider in LOCAL_PROVIDERS:
         return not alias.startswith(ALL_CLOUD_PREFIXES)
     prefixes = CLOUD_PROVIDER_PREFIXES.get(provider)
     if not prefixes:

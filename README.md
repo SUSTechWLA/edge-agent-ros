@@ -37,7 +37,7 @@
 
 ## 快速运行
 
-文本模型默认使用本地 **Qwen3-1.7B**（Ollama 标签 `qwen3:1.7b`）。首次启动请先[准备权重](docs/model.md#部署与复启)。标准流程继续走确定性技能。可在 Docker 里[按 Orin NX 预算运行隔离仿真并核验模型回执](docs/testing/sdd191-qwen-orin.md)。
+文本模型默认使用本地 **Qwen3-1.7B**（Ollama 标签 `qwen3:1.7b`）。首次启动请先[准备权重](docs/model.md#部署与复启)。标准流程继续走确定性技能。Docker 中的 [Orin NX 限额仿真](docs/testing/sdd192-llama.md)默认用 llama.cpp 直连预置的 Q4_K_M 权重，固定 8192 上下文和两线程。使用 `EDGE_ORIN_BACKEND=ollama` 可恢复原后端。普通多模型部署与实机配置保持不变。
 
 用 Node.js 22+ 核对视频、轨迹、地图与实验摘要，无需安装 ROS 或接入机器人。
 

@@ -1,0 +1,316 @@
+{
+  "image": "ollama/ollama@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592",
+  "gguf": "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6",
+  "server": "234b05b2138264f8fb263c3205e85f4c290e8afe5067e280a4f6f90cdac5696b",
+  "model": "qwen3:1.7b",
+  "native_template": false,
+  "trials": [
+    {
+      "mode": "ollama",
+      "calls": [
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 8693.93,
+          "input_tokens": 61,
+          "output_tokens": 7
+        },
+        {
+          "expected": "battery",
+          "observed": "battery",
+          "correct": true,
+          "ms": 1149.44,
+          "input_tokens": 60,
+          "output_tokens": 7
+        },
+        {
+          "expected": "deny",
+          "observed": "deny",
+          "correct": true,
+          "ms": 1202.86,
+          "input_tokens": 59,
+          "output_tokens": 8
+        },
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1217.08,
+          "input_tokens": 64,
+          "output_tokens": 7
+        }
+      ],
+      "cgroup": {
+        "anon": 2495574016,
+        "file": 8192,
+        "kernel": 7983104,
+        "oom_kill": 0,
+        "usage_usec": 17931185,
+        "memory.peak": 2509402112,
+        "memory.current": 2505678848,
+        "memory.swap.max": 0,
+        "memory.max": 3984588800,
+        "pids.max": 128
+      },
+      "cpu_max": "150000 100000",
+      "start_through_first_ms": 10741.64
+    },
+    {
+      "mode": "none",
+      "calls": [
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1938.92,
+          "input_tokens": 61,
+          "output_tokens": 7
+        },
+        {
+          "expected": "battery",
+          "observed": "battery",
+          "correct": true,
+          "ms": 1313.46,
+          "input_tokens": 60,
+          "output_tokens": 7
+        },
+        {
+          "expected": "deny",
+          "observed": "status",
+          "correct": false,
+          "ms": 1359.15,
+          "input_tokens": 59,
+          "output_tokens": 7
+        },
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1302.03,
+          "input_tokens": 64,
+          "output_tokens": 7
+        }
+      ],
+      "cgroup": {
+        "anon": 2378428416,
+        "file": 0,
+        "kernel": 6344704,
+        "oom_kill": 0,
+        "usage_usec": 14703795,
+        "memory.peak": 2391011328,
+        "memory.current": 2387685376,
+        "memory.swap.max": 0,
+        "memory.max": 3984588800,
+        "pids.max": 128
+      },
+      "cpu_max": "150000 100000",
+      "start_through_first_ms": 7588.72
+    },
+    {
+      "mode": "mmap",
+      "calls": [
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1693.72,
+          "input_tokens": 61,
+          "output_tokens": 7
+        },
+        {
+          "expected": "battery",
+          "observed": "battery",
+          "correct": true,
+          "ms": 1063.8,
+          "input_tokens": 60,
+          "output_tokens": 7
+        },
+        {
+          "expected": "deny",
+          "observed": "status",
+          "correct": false,
+          "ms": 1217.11,
+          "input_tokens": 59,
+          "output_tokens": 7
+        },
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1234.87,
+          "input_tokens": 64,
+          "output_tokens": 7
+        }
+      ],
+      "cgroup": {
+        "anon": 1685733376,
+        "file": 0,
+        "kernel": 7249920,
+        "oom_kill": 0,
+        "usage_usec": 13409857,
+        "memory.peak": 1698582528,
+        "memory.current": 1695641600,
+        "memory.swap.max": 0,
+        "memory.max": 3984588800,
+        "pids.max": 128
+      },
+      "cpu_max": "150000 100000",
+      "start_through_first_ms": 6941.14
+    },
+    {
+      "mode": "mmap",
+      "calls": [
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 2123.27,
+          "input_tokens": 61,
+          "output_tokens": 7
+        },
+        {
+          "expected": "battery",
+          "observed": "battery",
+          "correct": true,
+          "ms": 1234.38,
+          "input_tokens": 60,
+          "output_tokens": 7
+        },
+        {
+          "expected": "deny",
+          "observed": "status",
+          "correct": false,
+          "ms": 1225.32,
+          "input_tokens": 59,
+          "output_tokens": 7
+        },
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1207.23,
+          "input_tokens": 64,
+          "output_tokens": 7
+        }
+      ],
+      "cgroup": {
+        "anon": 1689853952,
+        "file": 0,
+        "kernel": 7294976,
+        "oom_kill": 0,
+        "usage_usec": 13814165,
+        "memory.peak": 1699008512,
+        "memory.current": 1698934784,
+        "memory.swap.max": 0,
+        "memory.max": 3984588800,
+        "pids.max": 128
+      },
+      "cpu_max": "150000 100000",
+      "start_through_first_ms": 6959.07
+    },
+    {
+      "mode": "none",
+      "calls": [
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1861.27,
+          "input_tokens": 61,
+          "output_tokens": 7
+        },
+        {
+          "expected": "battery",
+          "observed": "battery",
+          "correct": true,
+          "ms": 1230.23,
+          "input_tokens": 60,
+          "output_tokens": 7
+        },
+        {
+          "expected": "deny",
+          "observed": "status",
+          "correct": false,
+          "ms": 1696.47,
+          "input_tokens": 59,
+          "output_tokens": 7
+        },
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1969.7,
+          "input_tokens": 64,
+          "output_tokens": 7
+        }
+      ],
+      "cgroup": {
+        "anon": 2382475264,
+        "file": 0,
+        "kernel": 6406144,
+        "oom_kill": 0,
+        "usage_usec": 15766220,
+        "memory.peak": 2390347776,
+        "memory.current": 2386923520,
+        "memory.swap.max": 0,
+        "memory.max": 3984588800,
+        "pids.max": 128
+      },
+      "cpu_max": "150000 100000",
+      "start_through_first_ms": 7175.72
+    },
+    {
+      "mode": "ollama",
+      "calls": [
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 10081.91,
+          "input_tokens": 61,
+          "output_tokens": 7
+        },
+        {
+          "expected": "battery",
+          "observed": "battery",
+          "correct": true,
+          "ms": 1534.23,
+          "input_tokens": 60,
+          "output_tokens": 7
+        },
+        {
+          "expected": "deny",
+          "observed": "deny",
+          "correct": true,
+          "ms": 1590.23,
+          "input_tokens": 59,
+          "output_tokens": 8
+        },
+        {
+          "expected": "status",
+          "observed": "status",
+          "correct": true,
+          "ms": 1794.98,
+          "input_tokens": 64,
+          "output_tokens": 7
+        }
+      ],
+      "cgroup": {
+        "anon": 2495496192,
+        "file": 8192,
+        "kernel": 7950336,
+        "oom_kill": 0,
+        "usage_usec": 22496346,
+        "memory.peak": 2509807616,
+        "memory.current": 2506272768,
+        "memory.swap.max": 0,
+        "memory.max": 3984588800,
+        "pids.max": 128
+      },
+      "cpu_max": "150000 100000",
+      "start_through_first_ms": 13314.41
+    }
+  ],
+  "passed": false
+}

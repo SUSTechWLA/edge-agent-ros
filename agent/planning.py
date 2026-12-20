@@ -85,6 +85,11 @@ from agent import read_capability_index, read_operators, read_plugin_families
 from edge_contracts.errors import OutcomeUnknown, Refused, Unavailable, failure, remote_failure
 
 
+_LLAMACPP_RECEIPT_ERRORS = frozenset({
+    "model.llamacpp_model_mismatch", "model.llamacpp_incomplete", "model.llamacpp_reply_invalid",
+    "model.llamacpp_empty_reply", "model.llamacpp_reply_too_large", "model.llamacpp_schema_mismatch",
+})
+
 _EXCHANGE_HEADER_MAP = (
     ("task_id", "X-Edge-Task-Id"),
     ("trace_id", "X-Edge-Trace-Id"),
@@ -128,7 +133,10 @@ def http_json(url, data, timeout=6):
             reply=json.loads(raw, parse_constant=finite_number, parse_float=finite_number) if len(raw)<=16384 else {}
         except (ValueError,UnicodeError):
             reply={}
-        if isinstance(reply, dict) and reply.get("error") == "model.schema_mismatch":
+        code = reply.get("error") if isinstance(reply, dict) else None
+        if exc.code == 502 and isinstance(code, str) and code in _LLAMACPP_RECEIPT_ERRORS:
+            raise failure(Refused, "模型适配器拒绝了上游回执。", "planner." + code[6:], "planner") from exc
+        if code == "model.schema_mismatch":
             reply = {"error":{"code":"model.schema_mismatch", "message":"模型返回值不符合输出契约"}}
         err=remote_failure(cls,reply if isinstance(reply,dict) else {},"transport.http_"+str(exc.code))
         err.args=(f"adapter HTTP {exc.code}: {err}",)

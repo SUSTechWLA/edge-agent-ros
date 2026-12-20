@@ -44,3 +44,7 @@ Invoke-RestMethod -Method Post -ContentType application/json -Body $body -Uri ht
 上游调用最多 75 秒，包含 DNS / TLS 与接收正文。每个请求最多 128 KiB，上游正文最多 256 KiB，同时最多受理 4 个 HTTP 连接；过载连接会被关闭。密钥、提示、输出正文及上游错误正文不会写入 ModuleJournal。可检查 GET `/api/events?source=journal%3Amodel.provider`。对于成功请求可由 `adapter.event_id` 找到完成事实，按父事件回到开始事实，以 `request_sha256` 与规划器保存的规范化输入摘要比对。相同正文会产生相同摘要，精确区分重复调用应再核对 call_id 与时间。作者保有自己的重试预算，适配器不自动重试。HTTP 认证 / 余额错误分别记录 auth_failed / balance，限流为 rate_limit，网络离线或超时分别为 upstream_unavailable / timeout，云端 JSON 违反声明为 schema_mismatch。上游达到 token 限额时保留 `done_reason=length` 和可用计数，清空未确认内容以供作者按原规则决定。进程中断时，重启从持久日志找回未确认请求，生成 outcome_unknown 并引用原开始事件。
 
 测试使用合成凭据与独立 HTTP 上游。可在根目录运行 `python model_provider/test_provider.py -v`，并对照真实模型实测判断现场授权、网络和模型质量。
+
+## 固定单模型的 llama.cpp 服务
+
+[专用路由](llamacpp/routes.json)与[启动脚本](llamacpp/orin.sh)用于隔离的 Orin NX 模拟。Adapter 1.3.0 继续接受非流式 chat 和 generate，按部署方固定目标调用本地服务。只读权重及摘要校验、线程和上下文上限、停接和回退见[验证报告](../docs/testing/sdd192-llama.md)。以回执的 `adapter.provider` 区分直连和 Ollama，沿用 Agent 的协议标签。

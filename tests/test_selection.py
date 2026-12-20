@@ -15,7 +15,8 @@ OBS = ("observations", "console-missions", "places", "scene-binding", "scene-out
 MOTION = ("core", "motion-sensors", "motion-world", "resilience", "agent-faults", "console-missions",
           "places", "scene-binding", "scene-outage")
 RULES = [
-    (("tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py", "compose/emulate-orin-nx.yaml",
+    (("tests/test_sdd192_llama.py", "tests/system/orin_llama_compare.py", "model_provider/llamacpp/*",
+      "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py", "compose/emulate-orin-nx.yaml",
       "scripts/import-qwen.ps1"), ("planner", "agent-contracts", "agent-faults", "model", "board", "plugin-isolation",
                                    "observations", "ui", "campus-world", "rover-commissioning")),
     (("console/web/scan-map.js", "console/server/test_scan_session.py", "tests/scan_map.test.mjs",
@@ -363,7 +364,9 @@ def selection(files=None):
 class TestSelection(unittest.TestCase):
     def test_orin_qwen_consumers(self):
         for path in ("compose/emulate-orin-nx.yaml", "scripts/import-qwen.ps1",
-                     "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py"):
+                     "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py",
+                     "tests/test_sdd192_llama.py", "tests/system/orin_llama_compare.py",
+                     "model_provider/llamacpp/orin.sh", "model_provider/llamacpp/routes.json"):
             stages, _ = selection([path])
             self.assertTrue({R, "planner", "agent-contracts", "model", "board", "plugin-isolation"} <= set(stages), path)
 

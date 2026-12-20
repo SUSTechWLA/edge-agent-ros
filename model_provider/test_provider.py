@@ -27,6 +27,10 @@ class Endpoint(BaseHTTPRequestHandler):
             self.server.entered.set()
             self.server.release.wait(5)
         result={"done":True,"done_reason":"stop","eval_count":3,"message":{"content":"{\"ok\":true}"},"response":"hello"}
+        if self.path == "/v1/chat/completions":
+            result = {"model": body["model"], "choices": [{"finish_reason": "stop",
+                      "message": {"role": "assistant", "content": '{"ok":true}'}}],
+                      "usage": {"prompt_tokens": 12, "completion_tokens": 3}}
         wire=p.encoded(result)
         self.send_response(200)
         self.send_header("Content-Length",str(len(wire)))
@@ -73,6 +77,155 @@ class ModelAdapters(unittest.TestCase):
     def events(self):
         return [json.loads(s[0]) for s in self.journal.db.execute("SELECT event FROM module_bus_events ORDER BY seq")]
 
+    def direct_request(self):
+        routes = {"schema_version": 1, "routes": {
+            "local-qwen": {"provider": "llamacpp", "model": "qwen3:1.7b"}}}
+        (self.root / "routes.json").write_bytes(p.encoded(routes))
+        return dict(self.body, think=False, keep_alive="10m",
+                    options=dict(temperature=0, num_ctx=8192, num_thread=2, num_predict=64))
+
+    def test_llamacpp_chat_and_generate_keep_alias_and_identity(self):
+        chat = self.direct_request()
+        generate = dict(model="local-qwen", prompt="status", system="brief", format="json")
+        local = ThreadingHTTPServer(("127.0.0.1", 0), Endpoint)
+        local.calls = []
+        with serving(local) as base, patch.dict(os.environ, EDGE_MODEL_LOCAL_URL=base):
+            for path, body, field in (("/api/chat", chat, "message"), ("/api/generate", generate, "response")):
+                reply = self.adapter.invoke(path, body)
+                receipt = reply["adapter"]
+                self.assertEqual((reply["model"], receipt["provider"], receipt["adapter_version"]),
+                                 ("local-qwen", "llamacpp", "1.3.0"))
+                self.assertEqual(receipt["upstream_model"], "qwen3:1.7b")
+                self.assertEqual(receipt["reported_model"], receipt["upstream_model"])
+                self.assertEqual(receipt["server_policy"], dict(num_ctx=8192, num_thread=2, keep_alive=-1, think=False))
+                self.assertEqual(reply[field]["content"] if field == "message" else reply[field], '{"ok":true}')
+                self.assertEqual((reply["done"], reply["done_reason"], reply["prompt_eval_count"],
+                                  reply["eval_count"]), (True, "stop", 12, 3))
+                requested, completed = self.events()[-2:]
+                self.assertEqual(completed["parent_event_id"], requested["event_id"])
+                self.assertEqual(completed["data"]["reported_model"], "qwen3:1.7b")
+                self.assertNotIn("private prompt", json.dumps(completed))
+        self.assertEqual(len(local.calls), 2)
+        for path, payload, auth in local.calls:
+            self.assertEqual(path, "/v1/chat/completions")
+            self.assertIsNone(auth)
+            self.assertEqual(payload["model"], "qwen3:1.7b")
+            self.assertFalse(payload["stream"])
+            self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+            self.assertTrue({"options", "think", "keep_alive", "format"}.isdisjoint(payload))
+        first, second = [row[1] for row in local.calls]
+        self.assertEqual(first["messages"], [{"role":"user", "content":"private prompt /no_think"}])
+        self.assertEqual(chat["messages"], [{"role":"user", "content":"private prompt"}])
+        self.assertEqual(first["max_tokens"], 64)
+        self.assertEqual(first["response_format"], {"type":"json_schema", "json_schema":{
+            "name":"trek", "strict":True, "schema":self.schema}})
+        self.assertEqual(second["response_format"], {"type":"json_object"})
+        self.assertEqual(second["messages"], [{"role":"system", "content":"\nbrief"},
+                                               {"role":"user", "content":"status /no_think"}])
+
+    def test_llamacpp_qwen_template_preserves_history_and_other_models(self):
+        messages = [{"role": role, "content": text} for role, text in
+                    (("system", "rules"), ("user", "first"), ("assistant", "ack"),
+                     ("user", "second"), ("assistant", "prefix"))]
+        body = dict(self.direct_request(), messages=messages)
+        before = p.encoded(body)
+        result = p._llamacpp_payload(body, "qwen3:1.7b", messages)
+        self.assertEqual([m["content"] for m in result["messages"]],
+                         ["\nrules", "first", "ack", "second /no_think", "prefix"])
+        self.assertEqual(p.encoded(body), before)
+        self.assertEqual(p._llamacpp_payload(body, "other", messages)["messages"], messages)
+        self.assertFalse(result["chat_template_kwargs"]["enable_thinking"])
+
+    def test_llamacpp_station_scope_and_unsupported_options(self):
+        body = self.direct_request()
+        with patch.object(upstream, "fetch") as send, patch.object(upstream, "_read_secret") as key:
+            for url in ("", "http://model:11434/", "http://model:8080", "http://model:11434?key=x",
+                        "http://model:11434@host:80", "https://model:11434", "http://127.0.0.1:0",
+                        "http://127.0.0.1:65536", "http://127.0.0.1:1/path", "http://llm.example:80"):
+                with self.subTest(url=url), patch.dict(os.environ, EDGE_MODEL_LOCAL_URL=url):
+                    self.assertEqual(upstream.exchange("llamacpp", "/api/chat", {}),
+                                     {"error":"local_url_invalid"})
+            send.assert_not_called()
+            with patch.dict(os.environ, EDGE_MODEL_LOCAL_URL="http://model:11434"):
+                upstream.exchange("llamacpp", "/api/chat", {"x":1})
+            send.assert_called_once_with("http://model:11434/v1/chat/completions", {"x":1},
+                                         {"Content-Type":"application/json"}, strict_reply=True)
+            key.assert_not_called()
+        for change in (dict(think=True), dict(keep_alive="0"), dict(keep_alive=0),
+                       dict(options=dict(num_ctx=16384)), dict(options=dict(num_thread=3)),
+                       dict(options=dict(num_ctx=256, num_predict=256)),
+                       dict(format={"type":"array"}), dict(format={"$ref":"untrusted"})):
+            with self.subTest(change=change), self.assertRaises(p.Fault):
+                self.adapter.invoke("/api/chat", dict(body, **change), lambda *_:self.fail("sent invalid body"))
+
+    def test_llamacpp_rejects_duplicate_identity_before_deserializing_reply(self):
+        with patch.dict(os.environ, EDGE_MODEL_LOCAL_URL="http://127.0.0.1:1234"), patch.object(
+                upstream.http.client, "HTTPConnection") as connection:
+            response = connection.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b'{"model":"other","model":"qwen3:1.7b"}'
+            self.assertEqual(upstream.exchange("llamacpp", "/api/chat", {}), {"error":"reply_invalid"})
+
+    def test_llamacpp_refuses_mismatched_incomplete_or_malformed_reply(self):
+        body = self.direct_request()
+        message = {"role": "assistant", "content": '{"ok":true}'}
+        choice = {"finish_reason": "stop", "message": message}
+        valid = {"model": "qwen3:1.7b", "choices": [choice], "usage": dict(prompt_tokens=10, completion_tokens=2)}
+        invalid = [dict(valid, model=value) for value in (None, "", "other", "local-qwen")]
+        invalid.extend([dict(valid, truncated=True), dict(valid, usage={}),
+                        dict(valid, usage=dict(prompt_tokens=8180, completion_tokens=30)),
+                        dict(valid, usage=dict(prompt_tokens=10, completion_tokens=65)),
+                        dict(valid, usage=dict(prompt_tokens=True, completion_tokens=2)),
+                        dict(valid, usage=dict(prompt_tokens=20, completion_tokens=-1)),
+                        dict(valid, usage=dict(prompt_tokens=10, completion_tokens=2, total_tokens=3))])
+        invalid.extend([dict(valid, error="failed"), dict(valid, choices=[]),
+                        dict(valid, choices=[choice,choice]), dict(valid, choices=[dict(choice,finish_reason="length")])])
+        for edit in (dict(role="user"), dict(tool_calls=[{}]), dict(reasoning_content="hidden"),
+                     dict(content=""), dict(content="null"), dict(content='{"ok":1}'),
+                     dict(content='{"ok":true, "ok":false}'), dict(content='{"ok":true, "x":2}')):
+            invalid.append(dict(valid, choices=[dict(choice, message=dict(message, **edit))]))
+        for error in invalid:
+            with self.subTest(error=error), self.assertRaises(p.Fault) as rejected:
+                self.adapter.invoke("/api/chat", body, lambda *_:error)
+            self.assertEqual(rejected.exception.status, 502)
+            self.assertTrue(rejected.exception.reason.startswith("llamacpp_"))
+            self.assertEqual(self.events()[-1]["kind"], "model.provider.failed")
+        self.assertFalse(self.journal.db.execute("SELECT 1 FROM model_provider_pending").fetchone())
+
+    def test_llamacpp_timeout_does_not_retry_or_switch_provider(self):
+        body = self.direct_request()
+        with patch.object(p.subprocess, "run", side_effect=subprocess.TimeoutExpired("bounded", 75)) as run:
+            with self.assertRaises(p.Fault) as failure:
+                self.adapter.invoke("/api/chat", body)
+        self.assertEqual((failure.exception.reason, failure.exception.status), ("timeout", 504))
+        run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs["timeout"], p.TIMEOUT)
+        self.assertEqual([event["data"]["provider"] for event in self.events()], ["llamacpp"] * 2)
+
+    def test_llamacpp_request_correlation_survives_a_route_change(self):
+        body = self.direct_request()
+        corr = p.parse_correlation_headers({"X-Edge-Request-Id": "req-01", "X-Edge-Task-Id": "task-01",
+                                            "X-Edge-Trace-Id": "trace-01", "X-Edge-Operation-Id": "op-01",
+                                            "X-Edge-Parent-Event-Id": "source-01"})
+        def change_route(provider, path, payload):
+            self.route()
+            return {"model": payload["model"], "usage": {"prompt_tokens":12,"completion_tokens":3},
+                    "choices": [{"finish_reason": "stop",
+                    "message": {"role": "assistant", "content": '{"ok":true}'}}]}
+        first = self.adapter.invoke("/api/chat", body, change_route, correlation=corr)
+        receipt = first["adapter"]
+        start, end = self.events()
+        self.assertEqual(start["data"]["request_sha256"], p.digest(body))
+        self.assertEqual(receipt["request_id"], "req-01")
+        self.assertEqual(receipt["provider"], "llamacpp")
+        self.assertEqual(start["parent_event_id"], "source-01")
+        self.assertEqual(end["parent_event_id"], start["event_id"])
+        self.assertEqual(end["data"]["correlation"], corr)
+        self.assertNotEqual(receipt["route_sha256"], p.read_routes(self.root)[1])
+        for bad in ("", " ", "req / 2"):
+            with self.assertRaises(p.Fault):
+                p.parse_correlation_headers({"X-Edge-Request-Id": bad})
+
     def test_shipped_local_routes_and_think_flag(self):
         adapter = p.Adapter(Path(__file__).parent / "config", self.journal)
         sent = []
@@ -88,6 +241,8 @@ class ModelAdapters(unittest.TestCase):
             self.assertEqual(sent[-1], ("ollama", "/api/chat", request))
             self.assertEqual(reply["model"], alias)
             self.assertEqual(reply["adapter"]["upstream_model"], alias)
+            self.assertEqual(reply["adapter"]["reported_model"], alias)
+            self.assertEqual(reply["adapter"]["provider"], "ollama")
         self.assertEqual(len(sent), 4)
 
     def test_fixed_stationary_vision_role_and_private_receipt(self):
@@ -146,6 +301,7 @@ class ModelAdapters(unittest.TestCase):
                 local.release.set()
                 worker.join(6)
             self.assertEqual(old[0]["message"]["content"],'{"ok":true}')
+            self.assertNotIn("reported_model", old[0]["adapter"])
             self.assertEqual([(a,b["model"],auth) for a,b,auth in local.calls],
                              [("/api/chat","pause",None),("/api/generate","new-local",None)])
             self.assertEqual(local.calls[0][1],dict(self.body,model="pause"))

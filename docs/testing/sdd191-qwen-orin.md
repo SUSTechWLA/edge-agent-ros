@@ -2,6 +2,8 @@
 
 [SDD-191](../specs/SDD-191-qwen-orin.md) · [独立 Compose](../../compose/emulate-orin-nx.yaml) · [运行回执和 cgroup 实测](../evidence/sdd191/orin.json) · [探测程序](../../tests/system/orin_qwen_probe.py)
 
+复现本页历史配置时先设置 `$env:EDGE_ORIN_BACKEND="ollama"`。新版独立模拟栈的默认后端及适用条件见 [SDD-192 实测](sdd192-llama.md)。
+
 ## 实测结果
 
 2026-12-20 在 linux/amd64 开发镜像上运行 C++ Core、嵌入式控制平面和 CPU 版 Ollama 0.40.16。模型标签为 `qwen3:1.7b`，Q4_K_M，8192 token 上下文。标签与权重身份由 `/api/tags`、`/api/ps` 和调用回执交叉检查，清单 SHA-256 为 `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`。沿用已有缓存，本轮未从零下载整个模型。
