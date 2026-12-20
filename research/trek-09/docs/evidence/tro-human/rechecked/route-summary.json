@@ -1,0 +1,800 @@
+{
+  "archive_sha256": "54621071ec5d0728cee9c1dd31ba8c455c2a568883156394b7af9a9d80d8c89c",
+  "results": {
+    "candidates_by_start": {
+      "1": 265,
+      "2": 160,
+      "3": 110,
+      "4": 49,
+      "5": 27,
+      "6": 21,
+      "7": 10,
+      "8": 2,
+      "9": 4,
+      "11": 1,
+      "12": 1
+    },
+    "digest": "eeba7fcdf5a17aa5eb174f5bcaaa9db68515c74a55458346d83049e4228ed4b2",
+    "edges": 2299,
+    "nodes": 912,
+    "primary_contrasts": {
+      "full-blind": {
+        "cluster_interval": [
+          0.14109697933227344,
+          0.18290854572713644
+        ],
+        "delta": 0.1659802306425041,
+        "paired": {
+          "00": 922,
+          "01": 361,
+          "10": 764,
+          "11": 381
+        }
+      },
+      "ordered-blind": {
+        "cluster_interval": [
+          0.17371090448013524,
+          0.217680608365019
+        ],
+        "delta": 0.200164744645799,
+        "paired": {
+          "00": 877,
+          "01": 323,
+          "10": 809,
+          "11": 419
+        }
+      },
+      "ordered-full": {
+        "cluster_interval": [
+          0.02422145328719723,
+          0.044657762938230386
+        ],
+        "delta": 0.03418451400329489,
+        "paired": {
+          "00": 1133,
+          "01": 67,
+          "10": 150,
+          "11": 1078
+        }
+      },
+      "ordered-goal": {
+        "cluster_interval": [
+          0.19720873786407767,
+          0.2993688007213706
+        ],
+        "delta": 0.25205930807248766,
+        "paired": {
+          "00": 1196,
+          "01": 4,
+          "10": 616,
+          "11": 612
+        }
+      }
+    },
+    "primary_scenes": {
+      "0": {
+        "blind": {
+          "checked": 326,
+          "dispatched": 3352,
+          "endpoint": 122,
+          "exact": 116,
+          "prefix_steps": 1748,
+          "queries": 326,
+          "sealed": 3352
+        },
+        "expected_steps": 3408,
+        "full": {
+          "checked": 326,
+          "dispatched": 3394,
+          "endpoint": 161,
+          "exact": 156,
+          "prefix_steps": 2141,
+          "queries": 326,
+          "sealed": 3394
+        },
+        "goal": {
+          "checked": 326,
+          "dispatched": 2857,
+          "endpoint": 178,
+          "exact": 59,
+          "prefix_steps": 1022,
+          "queries": 326,
+          "sealed": 2857
+        },
+        "n": 326,
+        "ordered": {
+          "checked": 326,
+          "dispatched": 3493,
+          "endpoint": 178,
+          "exact": 175,
+          "prefix_steps": 2342,
+          "queries": 326,
+          "sealed": 3493
+        },
+        "paths": 163,
+        "scenes": 1
+      },
+      "1": {
+        "blind": {
+          "checked": 18,
+          "dispatched": 100,
+          "endpoint": 8,
+          "exact": 8,
+          "prefix_steps": 74,
+          "queries": 18,
+          "sealed": 100
+        },
+        "expected_steps": 86,
+        "full": {
+          "checked": 18,
+          "dispatched": 101,
+          "endpoint": 10,
+          "exact": 10,
+          "prefix_steps": 80,
+          "queries": 18,
+          "sealed": 101
+        },
+        "goal": {
+          "checked": 18,
+          "dispatched": 93,
+          "endpoint": 14,
+          "exact": 14,
+          "prefix_steps": 82,
+          "queries": 18,
+          "sealed": 93
+        },
+        "n": 18,
+        "ordered": {
+          "checked": 18,
+          "dispatched": 93,
+          "endpoint": 14,
+          "exact": 14,
+          "prefix_steps": 82,
+          "queries": 18,
+          "sealed": 93
+        },
+        "paths": 9,
+        "scenes": 1
+      },
+      "10": {
+        "blind": {
+          "checked": 236,
+          "dispatched": 1404,
+          "endpoint": 66,
+          "exact": 60,
+          "prefix_steps": 714,
+          "queries": 236,
+          "sealed": 1404
+        },
+        "expected_steps": 1478,
+        "full": {
+          "checked": 236,
+          "dispatched": 1398,
+          "endpoint": 102,
+          "exact": 98,
+          "prefix_steps": 908,
+          "queries": 236,
+          "sealed": 1398
+        },
+        "goal": {
+          "checked": 236,
+          "dispatched": 1293,
+          "endpoint": 110,
+          "exact": 53,
+          "prefix_steps": 602,
+          "queries": 236,
+          "sealed": 1293
+        },
+        "n": 236,
+        "ordered": {
+          "checked": 236,
+          "dispatched": 1424,
+          "endpoint": 110,
+          "exact": 105,
+          "prefix_steps": 930,
+          "queries": 236,
+          "sealed": 1424
+        },
+        "paths": 118,
+        "scenes": 1
+      },
+      "2": {
+        "blind": {
+          "checked": 228,
+          "dispatched": 1870,
+          "endpoint": 68,
+          "exact": 66,
+          "prefix_steps": 826,
+          "queries": 228,
+          "sealed": 1870
+        },
+        "expected_steps": 2128,
+        "full": {
+          "checked": 228,
+          "dispatched": 2299,
+          "endpoint": 113,
+          "exact": 108,
+          "prefix_steps": 1274,
+          "queries": 228,
+          "sealed": 2299
+        },
+        "goal": {
+          "checked": 228,
+          "dispatched": 1607,
+          "endpoint": 115,
+          "exact": 26,
+          "prefix_steps": 434,
+          "queries": 228,
+          "sealed": 1607
+        },
+        "n": 228,
+        "ordered": {
+          "checked": 228,
+          "dispatched": 2330,
+          "endpoint": 115,
+          "exact": 111,
+          "prefix_steps": 1314,
+          "queries": 228,
+          "sealed": 2330
+        },
+        "paths": 114,
+        "scenes": 1
+      },
+      "3": {
+        "blind": {
+          "checked": 388,
+          "dispatched": 3148,
+          "endpoint": 134,
+          "exact": 130,
+          "prefix_steps": 1634,
+          "queries": 388,
+          "sealed": 3148
+        },
+        "expected_steps": 3202,
+        "full": {
+          "checked": 388,
+          "dispatched": 3070,
+          "endpoint": 207,
+          "exact": 203,
+          "prefix_steps": 2134,
+          "queries": 388,
+          "sealed": 3070
+        },
+        "goal": {
+          "checked": 388,
+          "dispatched": 2647,
+          "endpoint": 220,
+          "exact": 122,
+          "prefix_steps": 1488,
+          "queries": 388,
+          "sealed": 2647
+        },
+        "n": 388,
+        "ordered": {
+          "checked": 388,
+          "dispatched": 3095,
+          "endpoint": 220,
+          "exact": 216,
+          "prefix_steps": 2215,
+          "queries": 388,
+          "sealed": 3095
+        },
+        "paths": 194,
+        "scenes": 1
+      },
+      "4": {
+        "blind": {
+          "checked": 304,
+          "dispatched": 2440,
+          "endpoint": 104,
+          "exact": 102,
+          "prefix_steps": 1294,
+          "queries": 304,
+          "sealed": 2440
+        },
+        "expected_steps": 2298,
+        "full": {
+          "checked": 304,
+          "dispatched": 2381,
+          "endpoint": 160,
+          "exact": 157,
+          "prefix_steps": 1595,
+          "queries": 304,
+          "sealed": 2381
+        },
+        "goal": {
+          "checked": 304,
+          "dispatched": 2084,
+          "endpoint": 166,
+          "exact": 84,
+          "prefix_steps": 1096,
+          "queries": 304,
+          "sealed": 2084
+        },
+        "n": 304,
+        "ordered": {
+          "checked": 304,
+          "dispatched": 2378,
+          "endpoint": 166,
+          "exact": 163,
+          "prefix_steps": 1661,
+          "queries": 304,
+          "sealed": 2378
+        },
+        "paths": 152,
+        "scenes": 1
+      },
+      "5": {
+        "blind": {
+          "checked": 250,
+          "dispatched": 1526,
+          "endpoint": 70,
+          "exact": 68,
+          "prefix_steps": 844,
+          "queries": 250,
+          "sealed": 1526
+        },
+        "expected_steps": 1856,
+        "full": {
+          "checked": 250,
+          "dispatched": 1926,
+          "endpoint": 119,
+          "exact": 117,
+          "prefix_steps": 1271,
+          "queries": 250,
+          "sealed": 1926
+        },
+        "goal": {
+          "checked": 250,
+          "dispatched": 1723,
+          "endpoint": 132,
+          "exact": 79,
+          "prefix_steps": 1025,
+          "queries": 250,
+          "sealed": 1723
+        },
+        "n": 250,
+        "ordered": {
+          "checked": 250,
+          "dispatched": 1954,
+          "endpoint": 132,
+          "exact": 129,
+          "prefix_steps": 1326,
+          "queries": 250,
+          "sealed": 1954
+        },
+        "paths": 125,
+        "scenes": 1
+      },
+      "6": {
+        "blind": {
+          "checked": 158,
+          "dispatched": 1076,
+          "endpoint": 46,
+          "exact": 46,
+          "prefix_steps": 496,
+          "queries": 158,
+          "sealed": 1076
+        },
+        "expected_steps": 990,
+        "full": {
+          "checked": 158,
+          "dispatched": 926,
+          "endpoint": 58,
+          "exact": 58,
+          "prefix_steps": 566,
+          "queries": 158,
+          "sealed": 926
+        },
+        "goal": {
+          "checked": 158,
+          "dispatched": 965,
+          "endpoint": 59,
+          "exact": 56,
+          "prefix_steps": 553,
+          "queries": 158,
+          "sealed": 965
+        },
+        "n": 158,
+        "ordered": {
+          "checked": 158,
+          "dispatched": 968,
+          "endpoint": 59,
+          "exact": 59,
+          "prefix_steps": 573,
+          "queries": 158,
+          "sealed": 968
+        },
+        "paths": 79,
+        "scenes": 1
+      },
+      "7": {
+        "blind": {
+          "checked": 428,
+          "dispatched": 2602,
+          "endpoint": 130,
+          "exact": 118,
+          "prefix_steps": 1386,
+          "queries": 428,
+          "sealed": 2602
+        },
+        "expected_steps": 2520,
+        "full": {
+          "checked": 428,
+          "dispatched": 2558,
+          "endpoint": 205,
+          "exact": 196,
+          "prefix_steps": 1663,
+          "queries": 428,
+          "sealed": 2558
+        },
+        "goal": {
+          "checked": 428,
+          "dispatched": 2304,
+          "endpoint": 220,
+          "exact": 107,
+          "prefix_steps": 1130,
+          "queries": 428,
+          "sealed": 2304
+        },
+        "n": 428,
+        "ordered": {
+          "checked": 428,
+          "dispatched": 2585,
+          "endpoint": 220,
+          "exact": 211,
+          "prefix_steps": 1763,
+          "queries": 428,
+          "sealed": 2585
+        },
+        "paths": 214,
+        "scenes": 1
+      },
+      "9": {
+        "blind": {
+          "checked": 92,
+          "dispatched": 674,
+          "endpoint": 28,
+          "exact": 28,
+          "prefix_steps": 416,
+          "queries": 92,
+          "sealed": 674
+        },
+        "expected_steps": 758,
+        "full": {
+          "checked": 92,
+          "dispatched": 790,
+          "endpoint": 42,
+          "exact": 42,
+          "prefix_steps": 570,
+          "queries": 92,
+          "sealed": 790
+        },
+        "goal": {
+          "checked": 92,
+          "dispatched": 647,
+          "endpoint": 46,
+          "exact": 16,
+          "prefix_steps": 370,
+          "queries": 92,
+          "sealed": 647
+        },
+        "n": 92,
+        "ordered": {
+          "checked": 92,
+          "dispatched": 796,
+          "endpoint": 46,
+          "exact": 45,
+          "prefix_steps": 575,
+          "queries": 92,
+          "sealed": 796
+        },
+        "paths": 46,
+        "scenes": 1
+      }
+    },
+    "source": {
+      "demo_speakers": 40,
+      "overlap": 0,
+      "query_speakers": 90,
+      "scans": 11
+    },
+    "starts": 650,
+    "strata": {
+      "all": {
+        "blind": {
+          "checked": 3034,
+          "dispatched": 22506,
+          "endpoint": 1336,
+          "exact": 1300,
+          "prefix_steps": 13486,
+          "queries": 3034,
+          "sealed": 22506
+        },
+        "expected_steps": 22808,
+        "full": {
+          "checked": 3034,
+          "dispatched": 23199,
+          "endpoint": 1733,
+          "exact": 1701,
+          "prefix_steps": 16256,
+          "queries": 3034,
+          "sealed": 23199
+        },
+        "goal": {
+          "checked": 3034,
+          "dispatched": 20133,
+          "endpoint": 1815,
+          "exact": 937,
+          "prefix_steps": 10192,
+          "queries": 3034,
+          "sealed": 20133
+        },
+        "n": 3034,
+        "ordered": {
+          "checked": 3034,
+          "dispatched": 23467,
+          "endpoint": 1815,
+          "exact": 1783,
+          "prefix_steps": 16834,
+          "queries": 3034,
+          "sealed": 23467
+        },
+        "paths": 1517,
+        "scenes": 11
+      },
+      "many": {
+        "blind": {
+          "checked": 2504,
+          "dispatched": 18498,
+          "endpoint": 806,
+          "exact": 770,
+          "prefix_steps": 9478,
+          "queries": 2504,
+          "sealed": 18498
+        },
+        "expected_steps": 18800,
+        "full": {
+          "checked": 2504,
+          "dispatched": 19191,
+          "endpoint": 1203,
+          "exact": 1171,
+          "prefix_steps": 12248,
+          "queries": 2504,
+          "sealed": 19191
+        },
+        "goal": {
+          "checked": 2504,
+          "dispatched": 16549,
+          "endpoint": 1285,
+          "exact": 641,
+          "prefix_steps": 7850,
+          "queries": 2504,
+          "sealed": 16549
+        },
+        "n": 2504,
+        "ordered": {
+          "checked": 2504,
+          "dispatched": 19459,
+          "endpoint": 1285,
+          "exact": 1253,
+          "prefix_steps": 12826,
+          "queries": 2504,
+          "sealed": 19459
+        },
+        "paths": 1252,
+        "scenes": 10
+      },
+      "one": {
+        "blind": {
+          "checked": 530,
+          "dispatched": 4008,
+          "endpoint": 530,
+          "exact": 530,
+          "prefix_steps": 4008,
+          "queries": 530,
+          "sealed": 4008
+        },
+        "expected_steps": 4008,
+        "full": {
+          "checked": 530,
+          "dispatched": 4008,
+          "endpoint": 530,
+          "exact": 530,
+          "prefix_steps": 4008,
+          "queries": 530,
+          "sealed": 4008
+        },
+        "goal": {
+          "checked": 530,
+          "dispatched": 3584,
+          "endpoint": 530,
+          "exact": 296,
+          "prefix_steps": 2342,
+          "queries": 530,
+          "sealed": 3584
+        },
+        "n": 530,
+        "ordered": {
+          "checked": 530,
+          "dispatched": 4008,
+          "endpoint": 530,
+          "exact": 530,
+          "prefix_steps": 4008,
+          "queries": 530,
+          "sealed": 4008
+        },
+        "paths": 265,
+        "scenes": 11
+      },
+      "primary": {
+        "blind": {
+          "checked": 2428,
+          "dispatched": 18192,
+          "endpoint": 776,
+          "exact": 742,
+          "prefix_steps": 9432,
+          "queries": 2428,
+          "sealed": 18192
+        },
+        "expected_steps": 18724,
+        "full": {
+          "checked": 2428,
+          "dispatched": 18843,
+          "endpoint": 1177,
+          "exact": 1145,
+          "prefix_steps": 12202,
+          "queries": 2428,
+          "sealed": 18843
+        },
+        "goal": {
+          "checked": 2428,
+          "dispatched": 16220,
+          "endpoint": 1260,
+          "exact": 616,
+          "prefix_steps": 7802,
+          "queries": 2428,
+          "sealed": 16220
+        },
+        "n": 2428,
+        "ordered": {
+          "checked": 2428,
+          "dispatched": 19116,
+          "endpoint": 1260,
+          "exact": 1228,
+          "prefix_steps": 12781,
+          "queries": 2428,
+          "sealed": 19116
+        },
+        "paths": 1214,
+        "scenes": 10
+      },
+      "primary_long": {
+        "blind": {
+          "checked": 748,
+          "dispatched": 7256,
+          "endpoint": 236,
+          "exact": 224,
+          "prefix_steps": 4296,
+          "queries": 748,
+          "sealed": 7256
+        },
+        "expected_steps": 9306,
+        "full": {
+          "checked": 748,
+          "dispatched": 8072,
+          "endpoint": 372,
+          "exact": 361,
+          "prefix_steps": 5811,
+          "queries": 748,
+          "sealed": 8072
+        },
+        "goal": {
+          "checked": 748,
+          "dispatched": 6690,
+          "endpoint": 417,
+          "exact": 119,
+          "prefix_steps": 3161,
+          "queries": 748,
+          "sealed": 6690
+        },
+        "n": 748,
+        "ordered": {
+          "checked": 748,
+          "dispatched": 8347,
+          "endpoint": 417,
+          "exact": 406,
+          "prefix_steps": 6265,
+          "queries": 748,
+          "sealed": 8347
+        },
+        "paths": 374,
+        "scenes": 9
+      },
+      "shared_endpoints": {
+        "blind": {
+          "checked": 130,
+          "dispatched": 878,
+          "endpoint": 72,
+          "exact": 36,
+          "prefix_steps": 394,
+          "queries": 130,
+          "sealed": 878
+        },
+        "expected_steps": 990,
+        "full": {
+          "checked": 130,
+          "dispatched": 996,
+          "endpoint": 71,
+          "exact": 39,
+          "prefix_steps": 543,
+          "queries": 130,
+          "sealed": 996
+        },
+        "goal": {
+          "checked": 130,
+          "dispatched": 739,
+          "endpoint": 74,
+          "exact": 13,
+          "prefix_steps": 210,
+          "queries": 130,
+          "sealed": 739
+        },
+        "n": 130,
+        "ordered": {
+          "checked": 130,
+          "dispatched": 972,
+          "endpoint": 74,
+          "exact": 42,
+          "prefix_steps": 534,
+          "queries": 130,
+          "sealed": 972
+        },
+        "paths": 65,
+        "scenes": 8
+      },
+      "single_step": {
+        "blind": {
+          "checked": 98,
+          "dispatched": 328,
+          "endpoint": 52,
+          "exact": 50,
+          "prefix_steps": 68,
+          "queries": 98,
+          "sealed": 328
+        },
+        "expected_steps": 98,
+        "full": {
+          "checked": 98,
+          "dispatched": 370,
+          "endpoint": 48,
+          "exact": 48,
+          "prefix_steps": 68,
+          "queries": 98,
+          "sealed": 370
+        },
+        "goal": {
+          "checked": 98,
+          "dispatched": 351,
+          "endpoint": 47,
+          "exact": 47,
+          "prefix_steps": 70,
+          "queries": 98,
+          "sealed": 351
+        },
+        "n": 98,
+        "ordered": {
+          "checked": 98,
+          "dispatched": 365,
+          "endpoint": 47,
+          "exact": 47,
+          "prefix_steps": 67,
+          "queries": 98,
+          "sealed": 365
+        },
+        "paths": 49,
+        "scenes": 10
+      }
+    }
+  }
+}

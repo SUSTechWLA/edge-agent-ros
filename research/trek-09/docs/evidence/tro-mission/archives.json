@@ -1,0 +1,17 @@
+{
+  "matrix.zip": {
+    "files": 2500,
+    "bytes": 7169790,
+    "sha256": "40db1db5c9fe9414c87a78ea03fa9070e88fe52408cd5ac147725aad0cd05fa4"
+  },
+  "repeat.zip": {
+    "files": 45,
+    "bytes": 2116575,
+    "sha256": "38702e38f39fe30b09ee1727cc8c2e6206da2fad6179231156439a8886771fc5"
+  },
+  "early.zip": {
+    "files": 294,
+    "bytes": 557694,
+    "sha256": "74f55a0f1445f98e58164fe2cf3fae1f47d202b48a43cd9df7ae5ae6258fb0df"
+  }
+}

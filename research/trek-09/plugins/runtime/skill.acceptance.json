@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "skill.acceptance",
+  "version": "1.0.1",
+  "endpoint": "http://skill-acceptance:8130/accept",
+  "provides": ["skill.acceptance"],
+  "requires": [],
+  "draining": false
+}

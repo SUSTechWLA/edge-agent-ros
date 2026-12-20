@@ -1,0 +1,186 @@
+{
+  "development_walls": 57,
+  "confirmation_walls": 55,
+  "shared_walls": 5,
+  "distinct_configurations": 128,
+  "unique_seeds": [
+    168000,
+    168001,
+    168002,
+    168003,
+    168004,
+    168005,
+    168006,
+    168007,
+    168008,
+    168009,
+    168010,
+    168011,
+    168012,
+    168013,
+    168014,
+    168015,
+    168016,
+    168017,
+    168018,
+    168019,
+    168020,
+    168022,
+    168023,
+    168024,
+    168025,
+    168026,
+    168027,
+    168028,
+    168029,
+    168030,
+    168031,
+    168033,
+    168035,
+    168037,
+    168038,
+    168039,
+    168040,
+    168041,
+    168043,
+    168046,
+    168047,
+    168049,
+    168051,
+    168052,
+    168053,
+    168054,
+    168055,
+    168059,
+    168061,
+    168062
+  ],
+  "dynamic": {
+    "trek": {
+      "all": {
+        "pairs": 64,
+        "success": [
+          41,
+          48
+        ],
+        "moves": [
+          3835,
+          4325
+        ],
+        "gained": 7,
+        "lost": 0,
+        "wall_cluster_ci95": [
+          0.031746031746031744,
+          0.20634920634920634
+        ]
+      },
+      "unshared_unique": {
+        "pairs": 50,
+        "success": [
+          30,
+          36
+        ],
+        "moves": [
+          3001,
+          3415
+        ],
+        "gained": 6,
+        "lost": 0
+      },
+      "tree_stratum": {
+        "pairs": 32,
+        "success": [
+          14,
+          21
+        ],
+        "moves": [
+          1790,
+          2280
+        ],
+        "gained": 7,
+        "lost": 0
+      },
+      "additional_doors_stratum": {
+        "pairs": 32,
+        "success": [
+          27,
+          27
+        ],
+        "moves": [
+          2045,
+          2045
+        ],
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "nearest": {
+      "all": {
+        "pairs": 64,
+        "success": [
+          46,
+          52
+        ],
+        "moves": [
+          3285,
+          3889
+        ],
+        "gained": 6,
+        "lost": 0,
+        "wall_cluster_ci95": [
+          0.030303030303030304,
+          0.1724137931034483
+        ]
+      },
+      "unshared_unique": {
+        "pairs": 50,
+        "success": [
+          33,
+          39
+        ],
+        "moves": [
+          2665,
+          3189
+        ],
+        "gained": 6,
+        "lost": 0
+      },
+      "tree_stratum": {
+        "pairs": 32,
+        "success": [
+          14,
+          20
+        ],
+        "moves": [
+          1601,
+          2205
+        ],
+        "gained": 6,
+        "lost": 0
+      },
+      "additional_doors_stratum": {
+        "pairs": 32,
+        "success": [
+          32,
+          32
+        ],
+        "moves": [
+          1684,
+          1684
+        ],
+        "gained": 0,
+        "lost": 0
+      }
+    }
+  },
+  "diagnostic_time": {
+    "history_minus_trek_us": 87614.5,
+    "history_slower": 19,
+    "median_us": {
+      "trek": 2931052.5,
+      "history_replan": 3066400.5,
+      "queue_only": 2926405.0,
+      "cursor_only": 1707195.0
+    }
+  }
+}

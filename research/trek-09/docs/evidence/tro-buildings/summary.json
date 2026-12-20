@@ -1,0 +1,215 @@
+{
+  "n": 48,
+  "identity": {
+    "schema": "trek.buildings.v1",
+    "source": "8b8e8bb03e53c40c7f5f74a68c3a7635e722da21e0d5f81d276d0d76bb9970ba",
+    "stride_px": 4,
+    "limit": 2048,
+    "graphs": "5122d01814f498e82adb585da5fc20746e6aa8375a13b7d8d4f8b64b131481d7",
+    "files": {
+      "navigation/open_floor/continuation.py": "1e1314f63058a049dc1fbba90cba700d00a5973aea6e923617eeed0cc444fada",
+      "edge_contracts/open_floor.py": "e0cd547591b59270e39854de94e2dbefa5408664a429e12106494ab99714e8a0",
+      "tests/system/tro_mission/run.py": "f6bf009952626b4e4ae6647d56252606b0ad1ce574abcd34e30804001dde7220",
+      "tests/system/tro_mission/world.py": "283043cf87e9fba711a0c116e2d1729c02e791cd48ebe4e0fda6adfcfe44dbd7",
+      "tests/system/tro_buildings/layouts.py": "24f0944d9f969c3c216488926dd4b234c340a5455fe7a5b22a6a40111b65ec4e",
+      "tests/system/tro_buildings/run.py": "ce3e062b4ef5b47be2a84fa506776289c96d91b8674fbc5df24472df83073375"
+    }
+  },
+  "reviewer": "e5b88c8f580bf5dca32d02b96b4d78bb0119649275c543d12080dadefbb87c9c",
+  "archives": {
+    "E5": "2352a9353da2e3e3212587e5d8b98b587e2292455747909fd2ddee3c50695ab1",
+    "F5": "daff477a37a4a2198dbad4c8e99086e111c95061c3e42a1d2fe551aab95fe551",
+    "HIH": "d1cfd04b025a338a215d2a5f7b0cc8e46c4206cd7534c5adc651e96988baeac4",
+    "KPT4A": "85a5601d5b2e724acaa6628e78977e742977105bcba2bb1aceec4b16018ae20a"
+  },
+  "layouts": {
+    "E5": {
+      "candidates": 42030,
+      "components": 1,
+      "edge_max": 61,
+      "free_pixels": 701066,
+      "links": 183,
+      "metres_per_pixel": null,
+      "nodes": 129,
+      "radius": 263,
+      "reachable": 42030,
+      "shape": [
+        1585,
+        1585
+      ],
+      "stride_px": 4,
+      "tile_px": 96
+    },
+    "F5": {
+      "candidates": 43413,
+      "components": 1,
+      "edge_max": 62,
+      "free_pixels": 715803,
+      "links": 214,
+      "metres_per_pixel": null,
+      "nodes": 140,
+      "radius": 256,
+      "reachable": 43413,
+      "shape": [
+        1585,
+        1585
+      ],
+      "stride_px": 4,
+      "tile_px": 96
+    },
+    "HIH": {
+      "candidates": 9763,
+      "components": 1,
+      "edge_max": 32,
+      "free_pixels": 161510,
+      "links": 40,
+      "metres_per_pixel": null,
+      "nodes": 28,
+      "radius": 112,
+      "reachable": 9763,
+      "shape": [
+        1585,
+        1585
+      ],
+      "stride_px": 4,
+      "tile_px": 96
+    },
+    "KPT4A": {
+      "candidates": 19174,
+      "components": 1,
+      "edge_max": 41,
+      "free_pixels": 316128,
+      "links": 82,
+      "metres_per_pixel": null,
+      "nodes": 53,
+      "radius": 158,
+      "reachable": 19174,
+      "shape": [
+        1585,
+        1585
+      ],
+      "stride_px": 4,
+      "tile_px": 96
+    }
+  },
+  "results": {
+    "plain": {
+      "trek": {
+        "n": 8,
+        "delivered": 8,
+        "truthful": 8,
+        "actions": 1472,
+        "movements": 1112,
+        "pixels": 97504,
+        "charges": 12,
+        "checked": 348,
+        "missing": 0,
+        "extra": 0,
+        "prefix_excluded": 0,
+        "reprocessed": 0,
+        "min_actions": 59,
+        "max_actions": 286,
+        "median_actions": 195.5,
+        "recovered": 0,
+        "same_as_trek": 8
+      },
+      "history_replan": {
+        "n": 8,
+        "delivered": 8,
+        "truthful": 8,
+        "actions": 1472,
+        "movements": 1112,
+        "pixels": 97504,
+        "charges": 12,
+        "checked": 348,
+        "missing": 0,
+        "extra": 0,
+        "prefix_excluded": 0,
+        "reprocessed": 359148,
+        "min_actions": 59,
+        "max_actions": 286,
+        "median_actions": 195.5,
+        "recovered": 0,
+        "same_as_trek": 8
+      },
+      "queue_only": {
+        "n": 8,
+        "delivered": 8,
+        "truthful": 8,
+        "actions": 1472,
+        "movements": 1112,
+        "pixels": 97504,
+        "charges": 12,
+        "checked": 348,
+        "missing": 0,
+        "extra": 0,
+        "prefix_excluded": 0,
+        "reprocessed": 0,
+        "min_actions": 59,
+        "max_actions": 286,
+        "median_actions": 195.5,
+        "recovered": 0,
+        "same_as_trek": 8
+      }
+    },
+    "revised": {
+      "trek": {
+        "n": 8,
+        "delivered": 8,
+        "truthful": 8,
+        "actions": 1364,
+        "movements": 1112,
+        "pixels": 97504,
+        "charges": 12,
+        "checked": 240,
+        "missing": 0,
+        "extra": 0,
+        "prefix_excluded": 12,
+        "reprocessed": 0,
+        "min_actions": 56,
+        "max_actions": 265,
+        "median_actions": 180.5,
+        "recovered": 8,
+        "same_as_trek": 8
+      },
+      "history_replan": {
+        "n": 8,
+        "delivered": 8,
+        "truthful": 8,
+        "actions": 1364,
+        "movements": 1112,
+        "pixels": 97504,
+        "charges": 12,
+        "checked": 240,
+        "missing": 0,
+        "extra": 0,
+        "prefix_excluded": 12,
+        "reprocessed": 308534,
+        "min_actions": 56,
+        "max_actions": 265,
+        "median_actions": 180.5,
+        "recovered": 8,
+        "same_as_trek": 8
+      },
+      "queue_only": {
+        "n": 8,
+        "delivered": 0,
+        "truthful": 8,
+        "actions": 1472,
+        "movements": 1112,
+        "pixels": 97504,
+        "charges": 12,
+        "checked": 348,
+        "missing": 0,
+        "extra": 108,
+        "prefix_excluded": 12,
+        "reprocessed": 0,
+        "min_actions": 59,
+        "max_actions": 286,
+        "median_actions": 195.5,
+        "recovered": 8,
+        "same_as_trek": 0
+      }
+    }
+  }
+}

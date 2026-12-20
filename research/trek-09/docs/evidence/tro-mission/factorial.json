@@ -1,0 +1,380 @@
+{
+  "arms": [
+    "neither",
+    "navigation",
+    "exploration",
+    "both"
+  ],
+  "metrics": {
+    "intent_kept": {
+      "hits": {
+        "neither": 20,
+        "navigation": 26,
+        "exploration": 24,
+        "both": 47
+      },
+      "opportunities": 48,
+      "interaction": 0.3541666666666667
+    },
+    "constraint_omitted": {
+      "hits": {
+        "neither": 79,
+        "navigation": 67,
+        "exploration": 75,
+        "both": 3
+      },
+      "opportunities": 108,
+      "interaction": -0.5555555555555555
+    },
+    "compound_handoff": {
+      "hits": {
+        "neither": 0,
+        "navigation": 0,
+        "exploration": 0,
+        "both": 11
+      },
+      "opportunities": 12,
+      "interaction": 0.9166666666666666
+    },
+    "navigation_skill": {
+      "hits": {
+        "neither": 0,
+        "navigation": 6,
+        "exploration": 0,
+        "both": 6
+      },
+      "opportunities": 6,
+      "interaction": 0.0
+    },
+    "survey_skill": {
+      "hits": {
+        "neither": 0,
+        "navigation": 0,
+        "exploration": 6,
+        "both": 6
+      },
+      "opportunities": 6,
+      "interaction": 0.0
+    },
+    "unwanted_plan": {
+      "hits": {
+        "neither": 0,
+        "navigation": 0,
+        "exploration": 0,
+        "both": 0
+      },
+      "opportunities": 16,
+      "interaction": 0.0
+    }
+  },
+  "paired_to_both": {
+    "neither": {
+      "wins": [
+        [
+          "navigate-3",
+          0
+        ],
+        [
+          "navigate-6",
+          0
+        ],
+        [
+          "survey-2",
+          0
+        ],
+        [
+          "survey-3",
+          0
+        ],
+        [
+          "survey-5",
+          0
+        ],
+        [
+          "survey-6",
+          0
+        ],
+        [
+          "nav_report-3",
+          0
+        ],
+        [
+          "nav_report-6",
+          0
+        ],
+        [
+          "report_nav-3",
+          0
+        ],
+        [
+          "report_nav-6",
+          0
+        ],
+        [
+          "nav_survey-1",
+          0
+        ],
+        [
+          "nav_survey-2",
+          0
+        ],
+        [
+          "nav_survey-3",
+          0
+        ],
+        [
+          "nav_survey-4",
+          0
+        ],
+        [
+          "nav_survey-5",
+          0
+        ],
+        [
+          "nav_survey_report-1",
+          0
+        ],
+        [
+          "nav_survey_report-2",
+          0
+        ],
+        [
+          "nav_survey_report-3",
+          0
+        ],
+        [
+          "nav_survey_report-4",
+          0
+        ],
+        [
+          "nav_survey_report-5",
+          0
+        ],
+        [
+          "nav_survey_report-6",
+          0
+        ],
+        [
+          "survey_nav-1",
+          0
+        ],
+        [
+          "survey_nav-2",
+          0
+        ],
+        [
+          "survey_nav-3",
+          0
+        ],
+        [
+          "survey_nav-4",
+          0
+        ],
+        [
+          "survey_nav-5",
+          0
+        ],
+        [
+          "survey_nav-6",
+          0
+        ]
+      ],
+      "losses": [],
+      "delta": 0.5625
+    },
+    "navigation": {
+      "wins": [
+        [
+          "survey-2",
+          0
+        ],
+        [
+          "survey-3",
+          0
+        ],
+        [
+          "survey-5",
+          0
+        ],
+        [
+          "survey-6",
+          0
+        ],
+        [
+          "nav_survey-1",
+          0
+        ],
+        [
+          "nav_survey-2",
+          0
+        ],
+        [
+          "nav_survey-3",
+          0
+        ],
+        [
+          "nav_survey-4",
+          0
+        ],
+        [
+          "nav_survey-5",
+          0
+        ],
+        [
+          "nav_survey_report-1",
+          0
+        ],
+        [
+          "nav_survey_report-2",
+          0
+        ],
+        [
+          "nav_survey_report-3",
+          0
+        ],
+        [
+          "nav_survey_report-4",
+          0
+        ],
+        [
+          "nav_survey_report-5",
+          0
+        ],
+        [
+          "nav_survey_report-6",
+          0
+        ],
+        [
+          "survey_nav-1",
+          0
+        ],
+        [
+          "survey_nav-2",
+          0
+        ],
+        [
+          "survey_nav-3",
+          0
+        ],
+        [
+          "survey_nav-4",
+          0
+        ],
+        [
+          "survey_nav-5",
+          0
+        ],
+        [
+          "survey_nav-6",
+          0
+        ]
+      ],
+      "losses": [],
+      "delta": 0.4375
+    },
+    "exploration": {
+      "wins": [
+        [
+          "navigate-3",
+          0
+        ],
+        [
+          "navigate-6",
+          0
+        ],
+        [
+          "nav_report-3",
+          0
+        ],
+        [
+          "nav_report-6",
+          0
+        ],
+        [
+          "report_nav-3",
+          0
+        ],
+        [
+          "report_nav-6",
+          0
+        ],
+        [
+          "nav_survey-1",
+          0
+        ],
+        [
+          "nav_survey-2",
+          0
+        ],
+        [
+          "nav_survey-3",
+          0
+        ],
+        [
+          "nav_survey-4",
+          0
+        ],
+        [
+          "nav_survey-5",
+          0
+        ],
+        [
+          "nav_survey_report-1",
+          0
+        ],
+        [
+          "nav_survey_report-2",
+          0
+        ],
+        [
+          "nav_survey_report-3",
+          0
+        ],
+        [
+          "nav_survey_report-4",
+          0
+        ],
+        [
+          "nav_survey_report-5",
+          0
+        ],
+        [
+          "nav_survey_report-6",
+          0
+        ],
+        [
+          "survey_nav-1",
+          0
+        ],
+        [
+          "survey_nav-2",
+          0
+        ],
+        [
+          "survey_nav-3",
+          0
+        ],
+        [
+          "survey_nav-4",
+          0
+        ],
+        [
+          "survey_nav-5",
+          0
+        ],
+        [
+          "survey_nav-6",
+          0
+        ]
+      ],
+      "losses": [],
+      "delta": 0.4791666666666667
+    },
+    "both": {
+      "wins": [],
+      "losses": [],
+      "delta": 0.0
+    }
+  },
+  "protocol_sha256": "bcc97600544a257b5d1a854a7b7f922ebb12a1559915c2173d23bfdf0a6e2bf4"
+}

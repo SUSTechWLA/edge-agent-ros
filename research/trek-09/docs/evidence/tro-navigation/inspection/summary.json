@@ -1,0 +1,377 @@
+{
+  "schema": "trek.sdd167.inspection.v1",
+  "n": 81,
+  "design_sha256": "e467bf6f5c6252ad9801529508e4668570836831c44c05d63221f8873950c38c",
+  "archive_sha256": "e828fe73308219c6b7897d9cbb63e3bd07392481e7fe2049dc253ac3920cd7d4",
+  "summary": {
+    "normal": {
+      "legacy": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 886,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 886,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 886,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      }
+    },
+    "zero": {
+      "legacy": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 748,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 748,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 748,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      }
+    },
+    "brief_gap": {
+      "legacy": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "door_evidence_missing",
+          "door_evidence_missing",
+          "door_evidence_missing"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "quality_stop",
+          "quality_stop",
+          "quality_stop"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 886,
+        "holds": 6,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      }
+    },
+    "persistent_gap": {
+      "legacy": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "door_evidence_missing",
+          "door_evidence_missing",
+          "door_evidence_missing"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "quality_stop",
+          "quality_stop",
+          "quality_stop"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 9,
+        "reasons": [
+          "observation_budget",
+          "observation_budget",
+          "observation_budget"
+        ]
+      }
+    },
+    "silent_gap": {
+      "legacy": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 0,
+        "missing_in_reports": 3,
+        "moves": 748,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 0,
+        "missing_in_reports": 3,
+        "moves": 748,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 0,
+        "missing_in_reports": 3,
+        "moves": 748,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      }
+    },
+    "conflict": {
+      "legacy": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "conflicting_door",
+          "conflicting_door",
+          "conflicting_door"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "conflicting_door",
+          "conflicting_door",
+          "conflicting_door"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "conflicting_door",
+          "conflicting_door",
+          "conflicting_door"
+        ]
+      }
+    },
+    "brief_obstruction": {
+      "legacy": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "conflicting_static_cell",
+          "conflicting_static_cell",
+          "conflicting_static_cell"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "quality_stop",
+          "quality_stop",
+          "quality_stop"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 886,
+        "holds": 6,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      }
+    },
+    "persistent_obstruction": {
+      "legacy": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "conflicting_static_cell",
+          "conflicting_static_cell",
+          "conflicting_static_cell"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 0,
+        "reasons": [
+          "quality_stop",
+          "quality_stop",
+          "quality_stop"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 0,
+        "signed": 0,
+        "missing_in_reports": 0,
+        "moves": 3,
+        "holds": 9,
+        "reasons": [
+          "observation_budget",
+          "observation_budget",
+          "observation_budget"
+        ]
+      }
+    },
+    "range3": {
+      "legacy": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 1226,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "stop": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 1226,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      },
+      "retry": {
+        "n": 3,
+        "candidates": 3,
+        "signed": 3,
+        "missing_in_reports": 0,
+        "moves": 1226,
+        "holds": 0,
+        "reasons": [
+          "RETURNED",
+          "RETURNED",
+          "RETURNED"
+        ]
+      }
+    }
+  }
+}

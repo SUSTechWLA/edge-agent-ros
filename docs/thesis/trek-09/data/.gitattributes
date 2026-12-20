@@ -1,0 +1,3 @@
+# Keep the exact bytes of archived inputs and receipt manifests.
+** -text whitespace=cr-at-eol
+*.gz binary

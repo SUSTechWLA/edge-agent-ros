@@ -1,0 +1,269 @@
+{
+  "schema": "trek.sdd167.discovery.v1",
+  "n": 384,
+  "design_sha256": "b4f4ade6ca96f27a2328e36c1621256b99335502cb4e6c8a41eae540ab7fad05",
+  "archive_sha256": "4c63138ed894b390b32209bbc4828275a360637443464c68a5c80dc5ac21ff95",
+  "summary": {
+    "both": {
+      "results": {
+        "nearest": {
+          "trials": 128,
+          "success": 105,
+          "detected": 342,
+          "halfway": 242,
+          "unsafe": 0,
+          "timeouts": 23,
+          "steps": 8192,
+          "waits": 1455,
+          "closed_seen": 64,
+          "reopened_seen": 28
+        },
+        "no_rays": {
+          "trials": 128,
+          "success": 87,
+          "detected": 323,
+          "halfway": 180,
+          "unsafe": 0,
+          "timeouts": 41,
+          "steps": 10006,
+          "waits": 1431,
+          "closed_seen": 64,
+          "reopened_seen": 30
+        },
+        "trek": {
+          "trials": 128,
+          "success": 94,
+          "detected": 331,
+          "halfway": 211,
+          "unsafe": 0,
+          "timeouts": 34,
+          "steps": 9498,
+          "waits": 1439,
+          "closed_seen": 64,
+          "reopened_seen": 31
+        }
+      },
+      "pairs": [
+        {
+          "arm": "no_rays",
+          "control": "nearest",
+          "pairs": 128,
+          "both_success": 83,
+          "gained": 4,
+          "lost": 22,
+          "both_fail": 19,
+          "delta": -0.140625,
+          "ci95": [
+            -0.2265625,
+            -0.0546875
+          ],
+          "steps_saved_both": -1028
+        },
+        {
+          "arm": "trek",
+          "control": "nearest",
+          "pairs": 128,
+          "both_success": 89,
+          "gained": 5,
+          "lost": 16,
+          "both_fail": 18,
+          "delta": -0.0859375,
+          "ci95": [
+            -0.171875,
+            -0.0078125
+          ],
+          "steps_saved_both": -892
+        },
+        {
+          "arm": "trek",
+          "control": "no_rays",
+          "pairs": 128,
+          "both_success": 79,
+          "gained": 15,
+          "lost": 8,
+          "both_fail": 26,
+          "delta": 0.0546875,
+          "ci95": [
+            -0.0234375,
+            0.1328125
+          ],
+          "steps_saved_both": 402
+        }
+      ]
+    },
+    "static": {
+      "results": {
+        "nearest": {
+          "trials": 64,
+          "success": 60,
+          "detected": 188,
+          "halfway": 139,
+          "unsafe": 0,
+          "timeouts": 4,
+          "steps": 3652,
+          "waits": 0,
+          "closed_seen": 0,
+          "reopened_seen": 0
+        },
+        "no_rays": {
+          "trials": 64,
+          "success": 50,
+          "detected": 177,
+          "halfway": 103,
+          "unsafe": 0,
+          "timeouts": 14,
+          "steps": 4746,
+          "waits": 0,
+          "closed_seen": 0,
+          "reopened_seen": 0
+        },
+        "trek": {
+          "trials": 64,
+          "success": 56,
+          "detected": 184,
+          "halfway": 118,
+          "unsafe": 0,
+          "timeouts": 8,
+          "steps": 4420,
+          "waits": 0,
+          "closed_seen": 0,
+          "reopened_seen": 0
+        }
+      },
+      "pairs": [
+        {
+          "arm": "no_rays",
+          "control": "nearest",
+          "pairs": 64,
+          "both_success": 48,
+          "gained": 2,
+          "lost": 12,
+          "both_fail": 2,
+          "delta": -0.15625,
+          "ci95": [
+            -0.265625,
+            -0.046875
+          ],
+          "steps_saved_both": -614
+        },
+        {
+          "arm": "trek",
+          "control": "nearest",
+          "pairs": 64,
+          "both_success": 52,
+          "gained": 4,
+          "lost": 8,
+          "both_fail": 0,
+          "delta": -0.0625,
+          "ci95": [
+            -0.171875,
+            0.046875
+          ],
+          "steps_saved_both": -530
+        },
+        {
+          "arm": "trek",
+          "control": "no_rays",
+          "pairs": 64,
+          "both_success": 48,
+          "gained": 8,
+          "lost": 2,
+          "both_fail": 6,
+          "delta": 0.09375,
+          "ci95": [
+            0.0,
+            0.1875
+          ],
+          "steps_saved_both": 264
+        }
+      ]
+    },
+    "reopen": {
+      "results": {
+        "nearest": {
+          "trials": 64,
+          "success": 45,
+          "detected": 154,
+          "halfway": 103,
+          "unsafe": 0,
+          "timeouts": 19,
+          "steps": 4540,
+          "waits": 1455,
+          "closed_seen": 64,
+          "reopened_seen": 28
+        },
+        "no_rays": {
+          "trials": 64,
+          "success": 37,
+          "detected": 146,
+          "halfway": 77,
+          "unsafe": 0,
+          "timeouts": 27,
+          "steps": 5260,
+          "waits": 1431,
+          "closed_seen": 64,
+          "reopened_seen": 30
+        },
+        "trek": {
+          "trials": 64,
+          "success": 38,
+          "detected": 147,
+          "halfway": 93,
+          "unsafe": 0,
+          "timeouts": 26,
+          "steps": 5078,
+          "waits": 1439,
+          "closed_seen": 64,
+          "reopened_seen": 31
+        }
+      },
+      "pairs": [
+        {
+          "arm": "no_rays",
+          "control": "nearest",
+          "pairs": 64,
+          "both_success": 35,
+          "gained": 2,
+          "lost": 10,
+          "both_fail": 17,
+          "delta": -0.125,
+          "ci95": [
+            -0.21875,
+            -0.03125
+          ],
+          "steps_saved_both": -414
+        },
+        {
+          "arm": "trek",
+          "control": "nearest",
+          "pairs": 64,
+          "both_success": 37,
+          "gained": 1,
+          "lost": 8,
+          "both_fail": 18,
+          "delta": -0.109375,
+          "ci95": [
+            -0.203125,
+            -0.03125
+          ],
+          "steps_saved_both": -362
+        },
+        {
+          "arm": "trek",
+          "control": "no_rays",
+          "pairs": 64,
+          "both_success": 31,
+          "gained": 7,
+          "lost": 6,
+          "both_fail": 20,
+          "delta": 0.015625,
+          "ci95": [
+            -0.09375,
+            0.125
+          ],
+          "steps_saved_both": 138
+        }
+      ]
+    }
+  }
+}

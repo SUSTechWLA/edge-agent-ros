@@ -1,0 +1,18 @@
+{
+  "id": "relocalize_outdoor_pose",
+  "version": "1",
+  "effect": "idempotent",
+  "accepts_trace": true,
+  "description": "在室内外任意初始位姿下执行 FAST-LIVO2 + GPS 全局重定位（支持双天线瞬时对齐、热启动缓存校验、GPS 初值结构扫描锁定、空旷外场短基线自动对齐及室内无 GPS 结构先验 0 位移锁定）。",
+  "parameters": {
+    "mode": "string"
+  },
+  "outcomes": {},
+  "utterances": [
+    "执行{mode}重定位",
+    "启动{mode}重定位",
+    "按{mode}模式重定位",
+    "进行{mode}全局重定位"
+  ],
+  "endpoint": "http://127.0.0.1:8139/relocalize"
+}

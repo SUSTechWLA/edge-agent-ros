@@ -1,0 +1,673 @@
+{
+  "archive_sha256": "d57b7c44302d81834bfa8ce5b6afad438f7f911fd4a1b43b31282955d8245af2",
+  "results": {
+    "aliases": 81,
+    "digest": "af48b595384bc0fb8043d68fbe1fa839f6bc6e876dd08bc3c10e64a941620074",
+    "groups": {
+      "Release1": {
+        "categories": {
+          "motion_roles": 11,
+          "multiple": 27,
+          "other": 45
+        },
+        "matches_to_strict": {
+          "base": {},
+          "filter": {},
+          "skill": {}
+        },
+        "methods": {
+          "base": {
+            "exact": 0,
+            "fallback": 68,
+            "off_target": 0,
+            "out_of_scope_proposals": 13,
+            "proposal": 13,
+            "proposal_motion_roles": 4,
+            "proposal_multiple": 5,
+            "proposal_other": 4,
+            "refused": 2
+          },
+          "filter": {
+            "exact": 0,
+            "fallback": 68,
+            "filtered": 10,
+            "off_target": 0,
+            "out_of_scope_proposals": 3,
+            "proposal": 3,
+            "proposal_other": 3,
+            "refused": 2
+          },
+          "skill": {
+            "exact": 0,
+            "fallback": 81,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 2
+          },
+          "strict": {
+            "exact": 0,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 83
+          }
+        },
+        "n": 83
+      },
+      "Release2": {
+        "categories": {
+          "motion_roles": 4,
+          "multiple": 16,
+          "other": 21,
+          "single": 1
+        },
+        "matches_to_strict": {
+          "base": {
+            "00": 1
+          },
+          "filter": {
+            "00": 1
+          },
+          "skill": {
+            "00": 1
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 0,
+            "fallback": 29,
+            "off_target": 0,
+            "out_of_scope_proposals": 8,
+            "proposal": 8,
+            "proposal_multiple": 8,
+            "refused": 5
+          },
+          "filter": {
+            "exact": 0,
+            "fallback": 29,
+            "filtered": 8,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 5
+          },
+          "skill": {
+            "exact": 0,
+            "fallback": 37,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 5
+          },
+          "strict": {
+            "exact": 0,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 42
+          }
+        },
+        "n": 42
+      },
+      "Robocup": {
+        "categories": {
+          "motion_roles": 5,
+          "motion_unresolved": 8,
+          "multiple": 22,
+          "other": 119,
+          "single": 13
+        },
+        "matches_to_strict": {
+          "base": {
+            "00": 1,
+            "10": 1,
+            "11": 11
+          },
+          "filter": {
+            "00": 2,
+            "11": 11
+          },
+          "skill": {
+            "00": 2,
+            "11": 11
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 12,
+            "fallback": 144,
+            "off_target": 0,
+            "out_of_scope_proposals": 10,
+            "proposal": 22,
+            "proposal_motion_unresolved": 6,
+            "proposal_multiple": 4,
+            "proposal_single": 12,
+            "refused": 1
+          },
+          "filter": {
+            "exact": 11,
+            "fallback": 144,
+            "filtered": 10,
+            "off_target": 0,
+            "out_of_scope_proposals": 1,
+            "proposal": 12,
+            "proposal_motion_unresolved": 1,
+            "proposal_single": 11,
+            "refused": 1
+          },
+          "skill": {
+            "exact": 11,
+            "fallback": 154,
+            "off_target": 0,
+            "out_of_scope_proposals": 1,
+            "proposal": 12,
+            "proposal_motion_unresolved": 1,
+            "proposal_single": 11,
+            "refused": 1
+          },
+          "strict": {
+            "exact": 11,
+            "off_target": 0,
+            "out_of_scope_proposals": 1,
+            "proposal": 12,
+            "proposal_motion_unresolved": 1,
+            "proposal_single": 11,
+            "refused": 155
+          }
+        },
+        "n": 167
+      },
+      "Rockin1": {
+        "categories": {
+          "motion_roles": 5,
+          "motion_unresolved": 8,
+          "multiple": 26,
+          "other": 72,
+          "single": 5
+        },
+        "matches_to_strict": {
+          "base": {
+            "11": 5
+          },
+          "filter": {
+            "11": 5
+          },
+          "skill": {
+            "11": 5
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 5,
+            "fallback": 109,
+            "off_target": 0,
+            "out_of_scope_proposals": 2,
+            "proposal": 7,
+            "proposal_motion_unresolved": 1,
+            "proposal_multiple": 1,
+            "proposal_single": 5
+          },
+          "filter": {
+            "exact": 5,
+            "fallback": 109,
+            "filtered": 2,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 5,
+            "proposal_single": 5
+          },
+          "skill": {
+            "exact": 5,
+            "fallback": 111,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 5,
+            "proposal_single": 5
+          },
+          "strict": {
+            "exact": 5,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 5,
+            "proposal_single": 5,
+            "refused": 111
+          }
+        },
+        "n": 116
+      },
+      "Rockin2": {
+        "categories": {
+          "motion_roles": 3,
+          "motion_unresolved": 1,
+          "multiple": 8,
+          "other": 106,
+          "single": 2
+        },
+        "matches_to_strict": {
+          "base": {
+            "00": 1,
+            "11": 1
+          },
+          "filter": {
+            "00": 1,
+            "11": 1
+          },
+          "skill": {
+            "00": 1,
+            "11": 1
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 1,
+            "fallback": 115,
+            "off_target": 0,
+            "out_of_scope_proposals": 2,
+            "proposal": 3,
+            "proposal_multiple": 2,
+            "proposal_single": 1,
+            "refused": 2
+          },
+          "filter": {
+            "exact": 1,
+            "fallback": 115,
+            "filtered": 2,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 1,
+            "proposal_single": 1,
+            "refused": 2
+          },
+          "skill": {
+            "exact": 1,
+            "fallback": 117,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 1,
+            "proposal_single": 1,
+            "refused": 2
+          },
+          "strict": {
+            "exact": 1,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 1,
+            "proposal_single": 1,
+            "refused": 119
+          }
+        },
+        "n": 120
+      },
+      "S4R": {
+        "categories": {
+          "motion_roles": 2,
+          "motion_unresolved": 9,
+          "multiple": 1,
+          "other": 68,
+          "single": 7
+        },
+        "matches_to_strict": {
+          "base": {
+            "01": 1,
+            "11": 6
+          },
+          "filter": {
+            "01": 1,
+            "11": 6
+          },
+          "skill": {
+            "11": 7
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 6,
+            "fallback": 78,
+            "off_target": 0,
+            "out_of_scope_proposals": 3,
+            "proposal": 9,
+            "proposal_motion_unresolved": 3,
+            "proposal_single": 6
+          },
+          "filter": {
+            "exact": 6,
+            "fallback": 78,
+            "filtered": 3,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 6,
+            "proposal_single": 6
+          },
+          "skill": {
+            "exact": 7,
+            "fallback": 80,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 7,
+            "proposal_single": 7
+          },
+          "strict": {
+            "exact": 7,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 7,
+            "proposal_single": 7,
+            "refused": 80
+          }
+        },
+        "n": 87
+      },
+      "Simpleset": {
+        "categories": {
+          "motion_roles": 2,
+          "motion_unresolved": 4,
+          "other": 30,
+          "single": 5
+        },
+        "matches_to_strict": {
+          "base": {
+            "00": 3,
+            "11": 2
+          },
+          "filter": {
+            "00": 3,
+            "11": 2
+          },
+          "skill": {
+            "00": 3,
+            "11": 2
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 2,
+            "fallback": 38,
+            "off_target": 0,
+            "out_of_scope_proposals": 1,
+            "proposal": 3,
+            "proposal_motion_unresolved": 1,
+            "proposal_single": 2
+          },
+          "filter": {
+            "exact": 2,
+            "fallback": 38,
+            "filtered": 1,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 2,
+            "proposal_single": 2
+          },
+          "skill": {
+            "exact": 2,
+            "fallback": 39,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 2,
+            "proposal_single": 2
+          },
+          "strict": {
+            "exact": 2,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 2,
+            "proposal_single": 2,
+            "refused": 39
+          }
+        },
+        "n": 41
+      },
+      "en-IN": {
+        "categories": {
+          "path": 3034
+        },
+        "matches_to_strict": {
+          "base": {},
+          "filter": {},
+          "skill": {}
+        },
+        "methods": {
+          "base": {
+            "exact": 0,
+            "fallback": 2861,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 173
+          },
+          "filter": {
+            "exact": 0,
+            "fallback": 2861,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 173
+          },
+          "skill": {
+            "exact": 0,
+            "fallback": 2861,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 173
+          },
+          "strict": {
+            "exact": 0,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 3034
+          }
+        },
+        "n": 3034
+      },
+      "en-US": {
+        "categories": {
+          "path": 1517
+        },
+        "matches_to_strict": {
+          "base": {},
+          "filter": {},
+          "skill": {}
+        },
+        "methods": {
+          "base": {
+            "exact": 0,
+            "fallback": 1329,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 188
+          },
+          "filter": {
+            "exact": 0,
+            "fallback": 1329,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 188
+          },
+          "skill": {
+            "exact": 0,
+            "fallback": 1329,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 188
+          },
+          "strict": {
+            "exact": 0,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 1517
+          }
+        },
+        "n": 1517
+      },
+      "other_huric": {
+        "categories": {
+          "motion_roles": 25,
+          "motion_unresolved": 13,
+          "multiple": 77,
+          "other": 274,
+          "single": 13
+        },
+        "matches_to_strict": {
+          "base": {
+            "00": 5,
+            "11": 8
+          },
+          "filter": {
+            "00": 5,
+            "11": 8
+          },
+          "skill": {
+            "00": 5,
+            "11": 8
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 8,
+            "fallback": 359,
+            "off_target": 0,
+            "out_of_scope_proposals": 26,
+            "proposal": 34,
+            "proposal_motion_roles": 4,
+            "proposal_motion_unresolved": 2,
+            "proposal_multiple": 16,
+            "proposal_other": 4,
+            "proposal_single": 8,
+            "refused": 9
+          },
+          "filter": {
+            "exact": 8,
+            "fallback": 359,
+            "filtered": 23,
+            "off_target": 0,
+            "out_of_scope_proposals": 3,
+            "proposal": 11,
+            "proposal_other": 3,
+            "proposal_single": 8,
+            "refused": 9
+          },
+          "skill": {
+            "exact": 8,
+            "fallback": 385,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 8,
+            "proposal_single": 8,
+            "refused": 9
+          },
+          "strict": {
+            "exact": 8,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 8,
+            "proposal_single": 8,
+            "refused": 394
+          }
+        },
+        "n": 402
+      },
+      "rxr": {
+        "categories": {
+          "path": 4551
+        },
+        "matches_to_strict": {
+          "base": {},
+          "filter": {},
+          "skill": {}
+        },
+        "methods": {
+          "base": {
+            "exact": 0,
+            "fallback": 4190,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 361
+          },
+          "filter": {
+            "exact": 0,
+            "fallback": 4190,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 361
+          },
+          "skill": {
+            "exact": 0,
+            "fallback": 4190,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 361
+          },
+          "strict": {
+            "exact": 0,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "refused": 4551
+          }
+        },
+        "n": 4551
+      },
+      "synthetic": {
+        "categories": {
+          "ambiguous": 26,
+          "extra": 26,
+          "negative": 24,
+          "single": 32
+        },
+        "matches_to_strict": {
+          "base": {
+            "01": 16,
+            "11": 16
+          },
+          "filter": {
+            "01": 16,
+            "11": 16
+          },
+          "skill": {
+            "11": 32
+          }
+        },
+        "methods": {
+          "base": {
+            "exact": 16,
+            "fallback": 40,
+            "off_target": 0,
+            "out_of_scope_proposals": 51,
+            "proposal": 67,
+            "proposal_ambiguous": 18,
+            "proposal_extra": 25,
+            "proposal_negative": 8,
+            "proposal_single": 16,
+            "refused": 1
+          },
+          "filter": {
+            "exact": 16,
+            "fallback": 40,
+            "filtered": 51,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 16,
+            "proposal_single": 16,
+            "refused": 1
+          },
+          "skill": {
+            "exact": 32,
+            "fallback": 75,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 32,
+            "proposal_single": 32,
+            "refused": 1
+          },
+          "strict": {
+            "exact": 32,
+            "off_target": 0,
+            "out_of_scope_proposals": 0,
+            "proposal": 32,
+            "proposal_single": 32,
+            "refused": 76
+          }
+        },
+        "n": 108
+      }
+    },
+    "metadata": {
+      "annotators": 130,
+      "instructions": 4551,
+      "scans": 11
+    },
+    "profile": "1f1fd341c2969b2d274e4bee1cda3970977f34bbc80a87d8e8b26176eebdc704"
+  }
+}

@@ -1,0 +1,88 @@
+"""SDD-177 optional site catalogue. No actuation. Do not replace a running catalogue."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+
+from agent import planning, skill_workflows
+from edge_contracts.errors import Refused, failure
+
+BASE = Path(__file__).resolve().parents[2] / "skills"
+NAME = "semantic-navigation.skill.json"
+VERSION = "2.0.0"
+RULE = "nav.english_catalogue_place"
+TOOL = "navigate_survey_place"
+RESERVED = set(("a an the go get come stop wait then no don't do not or never except unless but and instead "
+                "until after before when while if it there these this here that those anywhere somewhere "
+                "now later whoever anyone someone something to through behind around into next near toward "
+                "towards you me my your their our his her its please any every either neither another "
+                "report fetch pick bring carry turn find inspect take check walk drive move return").split())
+
+
+def catalogue(lines):
+    places = []
+    for line in lines:
+        if not isinstance(line, str) or not re.fullmatch(r"[a-z]{2,24}(?: [a-z]{2,24}){0,3}", line):
+            raise ValueError("expected a lowercase ASCII alias of one to four words")
+        if RESERVED.intersection(line.split()) or len(line) > 64 or line in places:
+            raise ValueError("reserved, oversized or duplicate alias")
+        places.append(line)
+    if not 1 <= len(places) <= 256:
+        raise ValueError("expected 1 to 256 known aliases")
+    return tuple(sorted(places))
+
+
+def build(target, names):
+    """Materialize an isolated snapshot with a bounded English rule in the original Skill."""
+    places = catalogue(names)
+    original, errors = skill_workflows.load_skills(directory=BASE)
+    if errors or not original:
+        raise ValueError("base catalogue unavailable")
+    nav = json.loads((BASE / NAME).read_bytes())
+    direct = [p for p in nav["patterns"] if p["rule"] == "nav.english_place"]
+    if nav["version"] != "1.6.0" or len(direct) != 1 or direct[0]["tool"] != TOOL:
+        raise ValueError("unsupported base Skill")
+    allowed = "|".join(re.escape(p) for p in places)
+    verbs = r"(?:(?:go|come|walk|move|navigate|head|drive|proceed|get|return) to|visit|make your way to)"
+    direct[0].update(rule=RULE, mode="fullmatch",
+                     regex=rf"^(?:please )?{verbs} (?:the )?(?P<place>{allowed})(?: please)?$")
+    nav.update(version=VERSION, description="Registered English destinations and existing Chinese routes.")
+    target = Path(target)
+    target.mkdir(parents=True, exist_ok=False)
+    for file in BASE.glob("*.skill.json"):
+        if file.name != NAME:
+            shutil.copyfile(file, target / file.name)
+    (target / NAME).write_bytes(json.dumps(nav, ensure_ascii=False, indent=2).encode() + b"\n")
+    skills, errors = skill_workflows.load_skills(directory=target)
+    if errors or {s["id"] for s in skills} != {s["id"] for s in original}:
+        raise ValueError("incomplete catalogue")
+    return next(s["digest"] for s in skills if s["id"] == nav["id"])
+
+
+def propose(text, caps, expected_digest, *, trace=None):
+    """Fail closed at this named-place-only consumer, before any model or dispatcher."""
+    if not isinstance(text, str) or not text.isascii() or not text.isprintable() or not 1 <= len(text) <= 160:
+        raise failure(Refused, "Expected one short English request.", "site.request_format", "english_navigation")
+    skills, errors = skill_workflows.load_skills()
+    if errors or not skill_workflows.enabled():
+        raise failure(Refused, "Unavailable Skill snapshot.", "site.snapshot", "english_navigation")
+    hit = skill_workflows.match_direct_request(text, caps, skills=skills)
+    if not hit or hit["skill"]["rule"] != RULE:
+        raise failure(Refused, "Supply one registered destination.", "site.one_destination", "english_navigation")
+    if (hit["skill"]["digest"] != expected_digest or hit["skill"]["version"] != VERSION
+            or hit["skill"]["id"] != "semantic_navigation" or len(hit["steps"]) != 1
+            or hit["steps"][0]["tool"] != TOOL):
+        raise failure(Refused, "Mismatched Skill.", "site.binding", "english_navigation")
+    # The Agent re-reads the active binding before returning any proposal.
+    return planning.plan(text, caps, use_skills=True, direct_match=hit, trace=trace)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("names", type=Path)
+    cli.add_argument("output", type=Path)
+    args = cli.parse_args()
+    print(build(args.output, args.names.read_text(encoding="utf-8").splitlines()))

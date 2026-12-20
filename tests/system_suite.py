@@ -113,6 +113,7 @@ def run(args, selected, reasons):
     try:
         if "repository" in selected:
             stage("repository",[[PY,"scripts/check_sdd.py"],test("repository_contract.py","-v"),
+                                  test("test_trek_offline.py","-v"),
                                 test("document_contract.py","-v"),test("test_package_boundaries.py","-v"),
                                 test("test_kernel.py","-v"),test("test_offline_analysis.py","-v"),
                                 test("test_conformance.py","-v"),test("system/orin_deployment_contract.py","-v"),

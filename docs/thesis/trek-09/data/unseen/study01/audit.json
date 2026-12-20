@@ -1,0 +1,62 @@
+{
+  "archive_sha256": "937e396094f64bdd4a93ab63e7507c5bef074c59d8d7870c49e891db427f4cd2",
+  "compose_vs_goal": {
+    "both_exact": 34,
+    "equal_hops_different_route": 2,
+    "no_candidate": 174,
+    "retained_nonshortest": 7,
+    "same_endpoint_both_diverge": 52,
+    "unnecessary_detour": 10,
+    "wrong_endpoint": 1951,
+    "wrong_tie": 4
+  },
+  "example_indices": {
+    "both_exact": [
+      47,
+      213
+    ],
+    "equal_hops_different_route": [
+      197,
+      2013
+    ],
+    "no_candidate": [
+      23,
+      24
+    ],
+    "retained_nonshortest": [
+      2,
+      367
+    ],
+    "same_endpoint_both_diverge": [
+      15,
+      397
+    ],
+    "unnecessary_detour": [
+      382,
+      463
+    ],
+    "wrong_endpoint": [
+      1,
+      3
+    ],
+    "wrong_tie": [
+      223,
+      483
+    ]
+  },
+  "methods_audited": 8,
+  "minimum_segments": {
+    "2": 852,
+    "3": 378,
+    "4": 102,
+    "5": 24,
+    "6": 2,
+    "9": 2,
+    "absent_edge": 874
+  },
+  "primary": 2234,
+  "unreachable": {
+    "no_departure": 174,
+    "other_unreachable": 178
+  }
+}

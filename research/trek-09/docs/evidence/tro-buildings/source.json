@@ -1,0 +1,49 @@
+{
+  "repository": "https://github.com/saeedghsh/Halmstad-Robot-Maps",
+  "commit": "f31a8e896c1cf6549c4a1551d973a475456bc5e1",
+  "author": "Saeed Gholami Shahbandi",
+  "license": "GNU GPL version 3",
+  "paper": "https://doi.org/10.1109/LRA.2018.2806439",
+  "files": {
+    "E5_layout.png": {
+      "path": "maps/E5/layout/E5_layout.png",
+      "sha256": "c162863828b5e2cca479da804505d8a69055745faff06f53d43f62c7ca8ef851"
+    },
+    "E5_layout.svg": {
+      "path": "maps/E5/layout/E5_layout.svg",
+      "sha256": "19a7a1621c97988fa9dcedcf1b451fc165c755b619c1360906f04ed969970165"
+    },
+    "F5_layout.png": {
+      "path": "maps/F5/layout/F5_layout.png",
+      "sha256": "38a67f3912a4f261aedab26dd3ce1e18f3f329d0aa1cb914c65921faa9a96c95"
+    },
+    "F5_layout.svg": {
+      "path": "maps/F5/layout/F5_layout.svg",
+      "sha256": "4c05f2ec20719fdcde974f65347f6f3e5d5654a3a935577d6359de4715edf510"
+    },
+    "HIH_layout.png": {
+      "path": "maps/HIH/layout/HIH_layout.png",
+      "sha256": "66d7cb3adf22d85bae61c9e6bed6eb979bc2da4640ac8200e4868053c644614e"
+    },
+    "HIH_layout.svg": {
+      "path": "maps/HIH/layout/HIH_layout.svg",
+      "sha256": "acc9865932314bdf68a418d9679b1eaf523ed622c7e1c7d3b08fafbc299f2884"
+    },
+    "KPT4A_layout.png": {
+      "path": "maps/KPT4A/layout/KPT4A_layout.png",
+      "sha256": "774b6599975a5ba2b85f4850b02a9a4f81e15a0080aaa4ae92ff4f648202eb02"
+    },
+    "KPT4A_layout.svg": {
+      "path": "maps/KPT4A/layout/KPT4A_layout.svg",
+      "sha256": "60caa8c8c47e88de784b6c5f4a4f2cd9577c125bf8944be2eb2cb5f52b0c33c8"
+    },
+    "LICENSE": {
+      "path": "LICENSE",
+      "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+    },
+    "README.md": {
+      "path": "README.md",
+      "sha256": "fe74ad7df287595e463d88db5d8e125fb166588cc226281e04fe6a4c7b370a4c"
+    }
+  }
+}

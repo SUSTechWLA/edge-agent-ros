@@ -2,6 +2,24 @@
 
 按编号查阅行为规格、复测方法与证据。新增规格可从[写作模板](TEMPLATE.md)开始。
 
+## Trek 开放世界长程任务
+
+| 编号 | 研究问题与实验证据 |
+|---|---|
+| [SDD-165](SDD-165-tro-rua.md) | 公开异步调度组件与原号查询的[同场对照](../testing/tro-rua.md) |
+| [SDD-166](SDD-166-tro-language.md) | 合成中文、偏序与故障后的[调度试验](../testing/tro-language.md) |
+| [SDD-167](SDD-167-tro-navigation.md) | 重开通道、门牌复观与[巡检析因](../testing/tro-navigation.md) |
+| [SDD-168](SDD-168-mission-continuation.md) | 三类工单、真实决策进程恢复及[验收重算](../testing/tro-mission.md) |
+| [SDD-169](SDD-169-route-retention.md) | 路线记忆容量、保持与[规划回退](../testing/tro-retention.md) |
+| [SDD-170](SDD-170-custody-transfer.md) | 双指抓持、改派和[放置恢复](../testing/tro-custody.md) |
+| [SDD-171](SDD-171-matched-rua-orders.md) | 同一任务策略下的[RUA 组件整单比较](../testing/tro-matched.md) |
+| [SDD-172](SDD-172-tro-stress.md) | 已查后排除与[一致性错分](../testing/tro-stress.md) |
+| [SDD-173](SDD-173-visual-observation.md) | 从相机标牌投影到[整单交付与横移距离](../testing/tro-rgb.md) |
+| [SDD-174](SDD-174-live-mission.md) | 未知楼层中的变化、复合义务和[交付前回查](../testing/tro-live.md) |
+| [SDD-175](SDD-175-native-rua-loop.md) | [原生代理循环与相同站点预算](../testing/tro-native.md) |
+| [SDD-176](SDD-176-tro-buildings.md) | [外部真实楼层几何与复杂阶段依赖](../testing/tro-buildings.md) |
+| [SDD-177](SDD-177-human-commands.md) | [独立真人语料和路线复用](../testing/tro-human.md) |
+
 ## 活跃核心规格
 
 | 编号 | 主题 |

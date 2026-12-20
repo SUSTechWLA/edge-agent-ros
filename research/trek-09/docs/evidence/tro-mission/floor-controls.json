@@ -1,0 +1,333 @@
+{
+  "rows": [
+    {
+      "scene": "atrium",
+      "case": "unaltered",
+      "source": "a419fd5380594987a673152f561c2d8f",
+      "original": "ac48bf2ceb6b460cb0bb50501207bc7e",
+      "moved": 264,
+      "visits": [
+        "E2-52",
+        "E2-14",
+        "E2-28",
+        "E2-73"
+      ],
+      "world": true,
+      "count": true,
+      "full": true,
+      "error": null,
+      "trial_sha256": "3d9af8a9a87c1daf69a7370c9339b5908384b23c9f220169b7c0096cc51660c5"
+    },
+    {
+      "scene": "atrium",
+      "case": "omit",
+      "source": "a419fd5380594987a673152f561c2d8f",
+      "original": "ac48bf2ceb6b460cb0bb50501207bc7e",
+      "moved": 264,
+      "visits": [
+        "E2-52",
+        "E2-14",
+        "E2-28"
+      ],
+      "world": true,
+      "count": false,
+      "full": false,
+      "error": "missing_inspection",
+      "trial_sha256": "6db8f43a2030e687ad9b4c88d2d6120cee462e579bac5428df7a15eb8f2ffa94"
+    },
+    {
+      "scene": "atrium",
+      "case": "duplicate",
+      "source": "a419fd5380594987a673152f561c2d8f",
+      "original": "ac48bf2ceb6b460cb0bb50501207bc7e",
+      "moved": 264,
+      "visits": [
+        "E2-52",
+        "E2-14",
+        "E2-28",
+        "E2-73",
+        "E2-73"
+      ],
+      "world": true,
+      "count": false,
+      "full": false,
+      "error": "unexpected_inspection",
+      "trial_sha256": "761de9fcbd6ecd868e38228ca83497ccf1d9b26b677a5b69b9a309c29c4b3d37"
+    },
+    {
+      "scene": "atrium",
+      "case": "substitute_east",
+      "source": "a419fd5380594987a673152f561c2d8f",
+      "original": "ac48bf2ceb6b460cb0bb50501207bc7e",
+      "moved": 264,
+      "visits": [
+        "E2-14",
+        "E2-28",
+        "E2-73",
+        "E2-96"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "unexpected_inspection",
+      "trial_sha256": "e740783792ece5943d62fdd238764ab0eecbd89bef7af3315735d895b9d118b6"
+    },
+    {
+      "scene": "atrium",
+      "case": "wrong_event",
+      "source": "a419fd5380594987a673152f561c2d8f",
+      "original": "ac48bf2ceb6b460cb0bb50501207bc7e",
+      "moved": 264,
+      "visits": [
+        "E2-52",
+        "E2-14",
+        "E2-28",
+        "E2-73"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "wrong_report",
+      "trial_sha256": "19363f005d9de0ebe4818edcbde383407a3d364dbba3072fad13342b2ef3fdff"
+    },
+    {
+      "scene": "atrium",
+      "case": "missing_review",
+      "source": "a419fd5380594987a673152f561c2d8f",
+      "original": "ac48bf2ceb6b460cb0bb50501207bc7e",
+      "moved": 264,
+      "visits": [
+        "E2-52",
+        "E2-14",
+        "E2-28",
+        "E2-73"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "wrong_report",
+      "trial_sha256": "d1712eda7dcacf842984f0f983335379dc5a1ec6aee396449a6892d433a3b416"
+    },
+    {
+      "scene": "detour",
+      "case": "unaltered",
+      "source": "e79bb8ba48ff4159b22778c9f79789aa",
+      "original": "4e396a1d6bc24ad1a8499b44659fe6dc",
+      "moved": 346,
+      "visits": [
+        "Hall-85",
+        "Hall-33",
+        "Hall-27",
+        "Hall-62"
+      ],
+      "world": true,
+      "count": true,
+      "full": true,
+      "error": null,
+      "trial_sha256": "9e7e248d5de6c36ae70a3ec1cbc09f8867c81fde89c5eec18037475e38c86714"
+    },
+    {
+      "scene": "detour",
+      "case": "omit",
+      "source": "e79bb8ba48ff4159b22778c9f79789aa",
+      "original": "4e396a1d6bc24ad1a8499b44659fe6dc",
+      "moved": 346,
+      "visits": [
+        "Hall-85",
+        "Hall-33",
+        "Hall-27"
+      ],
+      "world": true,
+      "count": false,
+      "full": false,
+      "error": "missing_inspection",
+      "trial_sha256": "4e9b41bf0aac02e66ef52099e337e098ad43ca5a6d495dae7b18c492d5ff1bbd"
+    },
+    {
+      "scene": "detour",
+      "case": "duplicate",
+      "source": "e79bb8ba48ff4159b22778c9f79789aa",
+      "original": "4e396a1d6bc24ad1a8499b44659fe6dc",
+      "moved": 346,
+      "visits": [
+        "Hall-85",
+        "Hall-33",
+        "Hall-27",
+        "Hall-62",
+        "Hall-62"
+      ],
+      "world": true,
+      "count": false,
+      "full": false,
+      "error": "unexpected_inspection",
+      "trial_sha256": "c52df4d55d484257699e1254f88d6a5f7a77e9d4d8cbe0499d6d88a14c90421b"
+    },
+    {
+      "scene": "detour",
+      "case": "substitute_east",
+      "source": "e79bb8ba48ff4159b22778c9f79789aa",
+      "original": "4e396a1d6bc24ad1a8499b44659fe6dc",
+      "moved": 280,
+      "visits": [
+        "Hall-85",
+        "Hall-45",
+        "Hall-62",
+        "Hall-27"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "unexpected_inspection",
+      "trial_sha256": "9f13ec311be6dd348fb59f1c09c572b011833f6c110635ee888935561c428e4d"
+    },
+    {
+      "scene": "detour",
+      "case": "wrong_event",
+      "source": "e79bb8ba48ff4159b22778c9f79789aa",
+      "original": "4e396a1d6bc24ad1a8499b44659fe6dc",
+      "moved": 346,
+      "visits": [
+        "Hall-85",
+        "Hall-33",
+        "Hall-27",
+        "Hall-62"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "wrong_report",
+      "trial_sha256": "13fc580a2cc8022beff6445f3abe2efec6686ef5c1d4b33630e36bd3acaa5486"
+    },
+    {
+      "scene": "detour",
+      "case": "missing_review",
+      "source": "e79bb8ba48ff4159b22778c9f79789aa",
+      "original": "4e396a1d6bc24ad1a8499b44659fe6dc",
+      "moved": 346,
+      "visits": [
+        "Hall-85",
+        "Hall-33",
+        "Hall-27",
+        "Hall-62"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "wrong_report",
+      "trial_sha256": "c7c901e88ad80b69f29374a1e4572595490fb9552dcbc944e24f7a0e3b81fabc"
+    },
+    {
+      "scene": "recharge",
+      "case": "unaltered",
+      "source": "4c2f9811db7441a285242596daa259bd",
+      "original": "389e88c020f442bfad23c01343675b7e",
+      "moved": 342,
+      "visits": [
+        "W2-65",
+        "W2-92",
+        "W2-49",
+        "W2-15"
+      ],
+      "world": true,
+      "count": true,
+      "full": true,
+      "error": null,
+      "trial_sha256": "d93c2afbb3dbce000b95c851233ed62039b849994d7525fe9f0145fdcd7570aa"
+    },
+    {
+      "scene": "recharge",
+      "case": "omit",
+      "source": "4c2f9811db7441a285242596daa259bd",
+      "original": "389e88c020f442bfad23c01343675b7e",
+      "moved": 342,
+      "visits": [
+        "W2-65",
+        "W2-92",
+        "W2-49"
+      ],
+      "world": true,
+      "count": false,
+      "full": false,
+      "error": "missing_inspection",
+      "trial_sha256": "513584fb5680ea2a8569bcbd21f933977128c18dbecd5676e402b5335534fab1"
+    },
+    {
+      "scene": "recharge",
+      "case": "duplicate",
+      "source": "4c2f9811db7441a285242596daa259bd",
+      "original": "389e88c020f442bfad23c01343675b7e",
+      "moved": 342,
+      "visits": [
+        "W2-65",
+        "W2-92",
+        "W2-49",
+        "W2-15",
+        "W2-15"
+      ],
+      "world": true,
+      "count": false,
+      "full": false,
+      "error": "unexpected_inspection",
+      "trial_sha256": "1bf06e1d3f40435dec487d631583be10ea0bd4eb6c8b41a60b81314441051f2d"
+    },
+    {
+      "scene": "recharge",
+      "case": "substitute_east",
+      "source": "4c2f9811db7441a285242596daa259bd",
+      "original": "389e88c020f442bfad23c01343675b7e",
+      "moved": 342,
+      "visits": [
+        "W2-65",
+        "W2-92",
+        "W2-49",
+        "W2-07"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "unexpected_inspection",
+      "trial_sha256": "a28d99fba86660e16bebb01fbf7806503fd4a679b6ec495044a74176112e8a31"
+    },
+    {
+      "scene": "recharge",
+      "case": "wrong_event",
+      "source": "4c2f9811db7441a285242596daa259bd",
+      "original": "389e88c020f442bfad23c01343675b7e",
+      "moved": 342,
+      "visits": [
+        "W2-65",
+        "W2-92",
+        "W2-49",
+        "W2-15"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "wrong_report",
+      "trial_sha256": "fee46e7322e6cc487490a5356f16513dacb832a02e7228a7fbe4651f8e4dcb5c"
+    },
+    {
+      "scene": "recharge",
+      "case": "missing_review",
+      "source": "4c2f9811db7441a285242596daa259bd",
+      "original": "389e88c020f442bfad23c01343675b7e",
+      "moved": 342,
+      "visits": [
+        "W2-65",
+        "W2-92",
+        "W2-49",
+        "W2-15"
+      ],
+      "world": true,
+      "count": true,
+      "full": false,
+      "error": "wrong_report",
+      "trial_sha256": "7b15a644e8f051bb489c22174e81c2dff9be94ad686c3b5729d1ec2bde9b868e"
+    }
+  ],
+  "false_accepts": {
+    "world": 15,
+    "count": 9,
+    "full": 0
+  }
+}

@@ -1,0 +1,417 @@
+{
+  "dev": {
+    "after": {
+      "edit": {
+        "accept": {
+          "exact": 12,
+          "fallback": 0,
+          "n": 12,
+          "omitted": 0,
+          "plan": 12,
+          "required": 24
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        }
+      },
+      "order": {
+        "accept": {
+          "exact": 11,
+          "fallback": 0,
+          "n": 12,
+          "omitted": 8,
+          "plan": 11,
+          "required": 96
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        }
+      },
+      "sequence": {
+        "accept": {
+          "exact": 12,
+          "fallback": 0,
+          "n": 12,
+          "omitted": 0,
+          "partial": 6,
+          "partial_exact": 6,
+          "plan": 12,
+          "required": 57
+        },
+        "clarify": {
+          "fallback": 1,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        }
+      }
+    },
+    "before": {
+      "edit": {
+        "accept": {
+          "exact": 6,
+          "fallback": 0,
+          "n": 12,
+          "omitted": 10,
+          "plan": 6,
+          "required": 24
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        }
+      },
+      "order": {
+        "accept": {
+          "exact": 2,
+          "fallback": 0,
+          "n": 12,
+          "omitted": 80,
+          "plan": 2,
+          "required": 96
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        }
+      },
+      "sequence": {
+        "accept": {
+          "exact": 6,
+          "fallback": 0,
+          "n": 12,
+          "omitted": 25,
+          "partial": 6,
+          "partial_exact": 0,
+          "plan": 7,
+          "required": 57
+        },
+        "clarify": {
+          "fallback": 1,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 6,
+          "no_proposal": 6,
+          "plan": 0
+        }
+      }
+    },
+    "loop": {
+      "M": {
+        "calls": 24,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 12,
+        "successors": 12,
+        "trials": 12,
+        "verifications": 20,
+        "with_successor": 9
+      },
+      "N": {
+        "calls": 20,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 12,
+        "successors": 16,
+        "trials": 12,
+        "verifications": 16,
+        "with_successor": 10
+      },
+      "R": {
+        "calls": 28,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 12,
+        "successors": 8,
+        "trials": 12,
+        "verifications": 16,
+        "with_successor": 5
+      },
+      "ok": {
+        "calls": 36,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 12,
+        "successors": 0,
+        "trials": 12,
+        "verifications": 24,
+        "with_successor": 0
+      }
+    },
+    "paired": {
+      "edit": {
+        "01": 6,
+        "11": 6
+      },
+      "order": {
+        "00": 1,
+        "01": 9,
+        "11": 2
+      },
+      "sequence": {
+        "01": 6,
+        "11": 6
+      }
+    },
+    "sha256": {
+      "dev-after.json.gz": "6c5fc9b08b3b6b8b8528d07e0201d1499a19f4f02ba5020bee5df9bf29f4cb4d",
+      "dev-before.json.gz": "416451bf853c23de9e686154fa3bd9a60f7270e851595ce70e92f74c8ba42e6e"
+    }
+  },
+  "holdout": {
+    "after": {
+      "edit": {
+        "accept": {
+          "exact": 7,
+          "fallback": 0,
+          "n": 18,
+          "omitted": 26,
+          "plan": 7,
+          "required": 39
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        }
+      },
+      "order": {
+        "accept": {
+          "exact": 11,
+          "fallback": 0,
+          "n": 18,
+          "omitted": 56,
+          "plan": 11,
+          "required": 144
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        }
+      },
+      "sequence": {
+        "accept": {
+          "exact": 18,
+          "fallback": 0,
+          "n": 18,
+          "omitted": 0,
+          "partial": 12,
+          "partial_exact": 12,
+          "plan": 18,
+          "required": 83
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 1,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        }
+      }
+    },
+    "before": {
+      "edit": {
+        "accept": {
+          "exact": 5,
+          "fallback": 0,
+          "n": 18,
+          "omitted": 28,
+          "plan": 5,
+          "required": 39
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        }
+      },
+      "order": {
+        "accept": {
+          "exact": 5,
+          "fallback": 0,
+          "n": 18,
+          "omitted": 104,
+          "plan": 5,
+          "required": 144
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        },
+        "reject": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        }
+      },
+      "sequence": {
+        "accept": {
+          "exact": 6,
+          "fallback": 5,
+          "n": 18,
+          "omitted": 53,
+          "partial": 12,
+          "partial_exact": 0,
+          "plan": 6,
+          "required": 83
+        },
+        "clarify": {
+          "fallback": 0,
+          "n": 9,
+          "no_proposal": 7,
+          "plan": 2
+        },
+        "reject": {
+          "fallback": 1,
+          "n": 9,
+          "no_proposal": 9,
+          "plan": 0
+        }
+      }
+    },
+    "loop": {
+      "M": {
+        "calls": 35,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 18,
+        "successors": 19,
+        "trials": 18,
+        "verifications": 27,
+        "with_successor": 12
+      },
+      "N": {
+        "calls": 36,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 18,
+        "successors": 18,
+        "trials": 18,
+        "verifications": 27,
+        "with_successor": 13
+      },
+      "R": {
+        "calls": 37,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 18,
+        "successors": 17,
+        "trials": 18,
+        "verifications": 19,
+        "with_successor": 11
+      },
+      "ok": {
+        "calls": 54,
+        "extra_calls": 0,
+        "llm_calls": 0,
+        "model_calls": 0,
+        "passed": 18,
+        "successors": 0,
+        "trials": 18,
+        "verifications": 36,
+        "with_successor": 0
+      }
+    },
+    "paired": {
+      "edit": {
+        "00": 11,
+        "01": 2,
+        "11": 5
+      },
+      "order": {
+        "00": 7,
+        "01": 6,
+        "11": 5
+      },
+      "sequence": {
+        "01": 12,
+        "11": 6
+      }
+    },
+    "sha256": {
+      "holdout-after.json.gz": "2e14d4af54182534e1feb9d20fafe91845c5a9d4210fa538ffa4773768d0ce79",
+      "holdout-before.json.gz": "d138e4d3136eb385186ec2a0620595ad40f8f5c26236ab494b28a634ee9da23c"
+    }
+  }
+}

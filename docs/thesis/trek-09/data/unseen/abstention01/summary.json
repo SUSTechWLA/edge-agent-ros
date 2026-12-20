@@ -1,0 +1,446 @@
+{
+  "archive_sha256": "a8a3f1d3916ccc7decd563db9763a6ae29c1edabc0f3bff2b50f4764682abcd2",
+  "results": {
+    "all": {
+      "always": {
+        "abstained": 202,
+        "accepted": 2832,
+        "coverage": 0.9334212261041529,
+        "discarded_correct": 0,
+        "endpoint": 220,
+        "endpoint_risk": 0.922316384180791,
+        "exact": 98,
+        "n": 3034,
+        "route_risk": 0.9653954802259888,
+        "scenes": 10,
+        "wrong_endpoint": 2612,
+        "wrong_route": 2734
+      },
+      "gap20": {
+        "abstained": 2748,
+        "accepted": 286,
+        "coverage": 0.0942649967040211,
+        "discarded_correct": 81,
+        "endpoint": 31,
+        "endpoint_risk": 0.8916083916083916,
+        "exact": 17,
+        "n": 3034,
+        "route_risk": 0.9405594405594405,
+        "scenes": 10,
+        "wrong_endpoint": 255,
+        "wrong_route": 269
+      },
+      "gap50": {
+        "abstained": 3034,
+        "accepted": 0,
+        "coverage": 0.0,
+        "discarded_correct": 98,
+        "endpoint": 0,
+        "endpoint_risk": null,
+        "exact": 0,
+        "n": 3034,
+        "route_risk": null,
+        "scenes": 0,
+        "wrong_endpoint": 0,
+        "wrong_route": 0
+      },
+      "local_end": {
+        "abstained": 2767,
+        "accepted": 267,
+        "coverage": 0.08800263678312459,
+        "discarded_correct": 78,
+        "endpoint": 38,
+        "endpoint_risk": 0.8576779026217228,
+        "exact": 20,
+        "n": 3034,
+        "route_risk": 0.9250936329588015,
+        "scenes": 10,
+        "wrong_endpoint": 229,
+        "wrong_route": 247
+      },
+      "main": {
+        "abstained": 3010,
+        "accepted": 24,
+        "coverage": 0.007910349373764008,
+        "discarded_correct": 91,
+        "endpoint": 9,
+        "endpoint_risk": 0.625,
+        "exact": 7,
+        "n": 3034,
+        "route_risk": 0.7083333333333334,
+        "scenes": 7,
+        "wrong_endpoint": 15,
+        "wrong_route": 17
+      },
+      "pair_end": {
+        "abstained": 2781,
+        "accepted": 253,
+        "coverage": 0.08338826631509558,
+        "discarded_correct": 63,
+        "endpoint": 53,
+        "endpoint_risk": 0.7905138339920948,
+        "exact": 35,
+        "n": 3034,
+        "route_risk": 0.8616600790513834,
+        "scenes": 10,
+        "wrong_endpoint": 200,
+        "wrong_route": 218
+      },
+      "pair_route": {
+        "abstained": 2887,
+        "accepted": 147,
+        "coverage": 0.048450889914304546,
+        "discarded_correct": 72,
+        "endpoint": 31,
+        "endpoint_risk": 0.7891156462585034,
+        "exact": 26,
+        "n": 3034,
+        "route_risk": 0.8231292517006803,
+        "scenes": 10,
+        "wrong_endpoint": 116,
+        "wrong_route": 121
+      },
+      "three_end": {
+        "abstained": 2967,
+        "accepted": 67,
+        "coverage": 0.022083058668424523,
+        "discarded_correct": 83,
+        "endpoint": 22,
+        "endpoint_risk": 0.6716417910447762,
+        "exact": 15,
+        "n": 3034,
+        "route_risk": 0.7761194029850746,
+        "scenes": 10,
+        "wrong_endpoint": 45,
+        "wrong_route": 52
+      },
+      "three_route": {
+        "abstained": 2992,
+        "accepted": 42,
+        "coverage": 0.013843111404087014,
+        "discarded_correct": 88,
+        "endpoint": 13,
+        "endpoint_risk": 0.6904761904761905,
+        "exact": 10,
+        "n": 3034,
+        "route_risk": 0.7619047619047619,
+        "scenes": 9,
+        "wrong_endpoint": 29,
+        "wrong_route": 32
+      }
+    },
+    "primary": {
+      "always": {
+        "abstained": 174,
+        "accepted": 2060,
+        "coverage": 0.9221128021486124,
+        "discarded_correct": 0,
+        "endpoint": 181,
+        "endpoint_risk": 0.9121359223300971,
+        "exact": 69,
+        "n": 2234,
+        "route_risk": 0.9665048543689321,
+        "scenes": 10,
+        "wrong_endpoint": 1879,
+        "wrong_route": 1991
+      },
+      "gap20": {
+        "abstained": 2041,
+        "accepted": 193,
+        "coverage": 0.0863921217547001,
+        "discarded_correct": 58,
+        "endpoint": 24,
+        "endpoint_risk": 0.8756476683937824,
+        "exact": 11,
+        "n": 2234,
+        "route_risk": 0.9430051813471503,
+        "scenes": 10,
+        "wrong_endpoint": 169,
+        "wrong_route": 182
+      },
+      "gap50": {
+        "abstained": 2234,
+        "accepted": 0,
+        "coverage": 0.0,
+        "discarded_correct": 69,
+        "endpoint": 0,
+        "endpoint_risk": null,
+        "exact": 0,
+        "n": 2234,
+        "route_risk": null,
+        "scenes": 0,
+        "wrong_endpoint": 0,
+        "wrong_route": 0
+      },
+      "local_end": {
+        "abstained": 2065,
+        "accepted": 169,
+        "coverage": 0.0756490599820949,
+        "discarded_correct": 59,
+        "endpoint": 25,
+        "endpoint_risk": 0.8520710059171598,
+        "exact": 10,
+        "n": 2234,
+        "route_risk": 0.9408284023668639,
+        "scenes": 9,
+        "wrong_endpoint": 144,
+        "wrong_route": 159
+      },
+      "main": {
+        "abstained": 2220,
+        "accepted": 14,
+        "coverage": 0.006266786034019696,
+        "discarded_correct": 65,
+        "endpoint": 6,
+        "endpoint_risk": 0.5714285714285714,
+        "exact": 4,
+        "n": 2234,
+        "route_risk": 0.7142857142857143,
+        "scenes": 6,
+        "wrong_endpoint": 8,
+        "wrong_route": 10
+      },
+      "pair_end": {
+        "abstained": 2055,
+        "accepted": 179,
+        "coverage": 0.0801253357206804,
+        "discarded_correct": 46,
+        "endpoint": 41,
+        "endpoint_risk": 0.770949720670391,
+        "exact": 23,
+        "n": 2234,
+        "route_risk": 0.8715083798882681,
+        "scenes": 10,
+        "wrong_endpoint": 138,
+        "wrong_route": 156
+      },
+      "pair_route": {
+        "abstained": 2137,
+        "accepted": 97,
+        "coverage": 0.043419874664279316,
+        "discarded_correct": 53,
+        "endpoint": 21,
+        "endpoint_risk": 0.7835051546391752,
+        "exact": 16,
+        "n": 2234,
+        "route_risk": 0.8350515463917526,
+        "scenes": 10,
+        "wrong_endpoint": 76,
+        "wrong_route": 81
+      },
+      "three_end": {
+        "abstained": 2193,
+        "accepted": 41,
+        "coverage": 0.018352730528200537,
+        "discarded_correct": 62,
+        "endpoint": 14,
+        "endpoint_risk": 0.6585365853658537,
+        "exact": 7,
+        "n": 2234,
+        "route_risk": 0.8292682926829268,
+        "scenes": 9,
+        "wrong_endpoint": 27,
+        "wrong_route": 34
+      },
+      "three_route": {
+        "abstained": 2208,
+        "accepted": 26,
+        "coverage": 0.011638316920322292,
+        "discarded_correct": 65,
+        "endpoint": 7,
+        "endpoint_risk": 0.7307692307692307,
+        "exact": 4,
+        "n": 2234,
+        "route_risk": 0.8461538461538461,
+        "scenes": 7,
+        "wrong_endpoint": 19,
+        "wrong_route": 22
+      }
+    },
+    "primary_candidate_histogram": {
+      "0": 174,
+      "1": 10,
+      "103": 68,
+      "104": 82,
+      "105": 34,
+      "114": 54,
+      "115": 28,
+      "116": 32,
+      "117": 56,
+      "118": 28,
+      "25": 30,
+      "26": 10,
+      "29": 14,
+      "30": 18,
+      "31": 2,
+      "37": 112,
+      "38": 56,
+      "39": 54,
+      "40": 4,
+      "41": 40,
+      "42": 2,
+      "46": 36,
+      "47": 46,
+      "48": 68,
+      "49": 52,
+      "50": 40,
+      "51": 46,
+      "52": 6,
+      "55": 110,
+      "56": 8,
+      "66": 36,
+      "67": 54,
+      "68": 64,
+      "69": 44,
+      "70": 8,
+      "72": 46,
+      "73": 10,
+      "76": 46,
+      "77": 86,
+      "78": 4,
+      "8": 4,
+      "80": 50,
+      "81": 8,
+      "83": 40,
+      "84": 150,
+      "85": 52,
+      "86": 18,
+      "87": 62,
+      "88": 62,
+      "89": 54,
+      "9": 2,
+      "90": 14
+    },
+    "primary_intervals": {
+      "always": {
+        "coverage": [
+          0.8955223880597015,
+          0.9474562135112594
+        ],
+        "empty_draws": 0,
+        "endpoint_risk": [
+          0.8895089285714286,
+          0.9369266055045872
+        ],
+        "route_risk": [
+          0.95068359375,
+          0.9819819819819819
+        ]
+      },
+      "gap20": {
+        "coverage": [
+          0.06370272063702721,
+          0.1156773211567732
+        ],
+        "empty_draws": 0,
+        "endpoint_risk": [
+          0.7978723404255319,
+          0.9322916666666666
+        ],
+        "route_risk": [
+          0.8905109489051095,
+          0.979381443298969
+        ]
+      },
+      "gap50": {
+        "coverage": [
+          0.0,
+          0.0
+        ],
+        "empty_draws": 10000,
+        "endpoint_risk": null,
+        "route_risk": null
+      },
+      "local_end": {
+        "coverage": [
+          0.05453929539295393,
+          0.11033950617283951
+        ],
+        "empty_draws": 0,
+        "endpoint_risk": [
+          0.7857142857142857,
+          0.9328358208955224
+        ],
+        "route_risk": [
+          0.9101123595505618,
+          0.9770114942528736
+        ]
+      },
+      "main": {
+        "coverage": [
+          0.0019157088122605363,
+          0.012996941896024464
+        ],
+        "empty_draws": 2,
+        "endpoint_risk": [
+          0.3,
+          0.8461538461538461
+        ],
+        "route_risk": [
+          0.5,
+          1.0
+        ]
+      },
+      "pair_end": {
+        "coverage": [
+          0.06361520558572537,
+          0.09987515605493133
+        ],
+        "empty_draws": 0,
+        "endpoint_risk": [
+          0.6821705426356589,
+          0.8571428571428571
+        ],
+        "route_risk": [
+          0.8181818181818182,
+          0.9329896907216495
+        ]
+      },
+      "pair_route": {
+        "coverage": [
+          0.028380634390651086,
+          0.06177606177606178
+        ],
+        "empty_draws": 0,
+        "endpoint_risk": [
+          0.7087378640776699,
+          0.8791208791208791
+        ],
+        "route_risk": [
+          0.7651515151515151,
+          0.9213483146067416
+        ]
+      },
+      "three_end": {
+        "coverage": [
+          0.011969111969111969,
+          0.028590425531914893
+        ],
+        "empty_draws": 0,
+        "endpoint_risk": [
+          0.4883720930232558,
+          0.8695652173913043
+        ],
+        "route_risk": [
+          0.7368421052631579,
+          0.9285714285714286
+        ]
+      },
+      "three_route": {
+        "coverage": [
+          0.005550811272416738,
+          0.02168021680216802
+        ],
+        "empty_draws": 1,
+        "endpoint_risk": [
+          0.5609756097560976,
+          1.0
+        ],
+        "route_risk": [
+          0.7272727272727273,
+          1.0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,377 @@
+{
+  "archive_sha256": "c1264380dc365f5a5b654f10da731961181e85b7fe108538012f1fa7ed7f22ff",
+  "challenge": {
+    "audit": {
+      "by_group": {
+        "control": {
+          "pass": 36
+        },
+        "effect": {
+          "reject": 88
+        },
+        "instruction": {
+          "pass": 36,
+          "reject": 18
+        },
+        "observation": {
+          "reject": 252
+        },
+        "provenance": {
+          "pass": 36,
+          "reject": 36
+        },
+        "receipt": {
+          "exception": 68,
+          "reject": 544
+        },
+        "recovery": {
+          "reject": 54
+        },
+        "report": {
+          "reject": 432
+        }
+      },
+      "originals": 36,
+      "outcomes": {
+        "exception": 68,
+        "pass": 72,
+        "reject": 1424
+      }
+    },
+    "negatives": 1564,
+    "scored": {
+      "by_group": {
+        "control": {
+          "pass": 36
+        },
+        "effect": {
+          "reject": 88
+        },
+        "instruction": {
+          "exception": 36,
+          "reject": 18
+        },
+        "observation": {
+          "reject": 252
+        },
+        "provenance": {
+          "exception": 36,
+          "reject": 36
+        },
+        "receipt": {
+          "exception": 68,
+          "reject": 544
+        },
+        "recovery": {
+          "reject": 54
+        },
+        "report": {
+          "reject": 432
+        }
+      },
+      "originals": 36,
+      "outcomes": {
+        "exception": 140,
+        "reject": 1424
+      }
+    },
+    "transitions": {
+      "exception/exception": 68,
+      "pass/exception": 72,
+      "reject/reject": 1424
+    }
+  },
+  "development": {
+    "audited": 144,
+    "blocks": 36,
+    "by_method": {
+      "all": {
+        "charges": 91,
+        "commands": 1326,
+        "duplicate_effects": 0,
+        "message_bytes": 1163111,
+        "missing_entities": 42,
+        "moves": 71160,
+        "n": 144,
+        "observations": 1452,
+        "pending": 18,
+        "priority_conflicts": 0,
+        "priority_opportunities": 14,
+        "queries": 54,
+        "replan_count": 1452,
+        "replayed_events": 5556,
+        "report": 126,
+        "stale_effects": 12,
+        "strict_priority": 114,
+        "success": 114,
+        "success_with_conflict": 0,
+        "unexpected_entities": 12
+      },
+      "cursor_only": {
+        "charges": 13,
+        "commands": 204,
+        "duplicate_effects": 0,
+        "message_bytes": 175331,
+        "missing_entities": 42,
+        "moves": 11148,
+        "n": 36,
+        "observations": 222,
+        "pending": 18,
+        "priority_conflicts": 0,
+        "priority_opportunities": 2,
+        "queries": 0,
+        "replan_count": 222,
+        "replayed_events": 0,
+        "report": 18,
+        "stale_effects": 0,
+        "strict_priority": 18,
+        "success": 18,
+        "success_with_conflict": 0,
+        "unexpected_entities": 0
+      },
+      "history_replan": {
+        "charges": 26,
+        "commands": 372,
+        "duplicate_effects": 0,
+        "message_bytes": 327166,
+        "missing_entities": 0,
+        "moves": 20284,
+        "n": 36,
+        "observations": 408,
+        "pending": 0,
+        "priority_conflicts": 0,
+        "priority_opportunities": 4,
+        "queries": 18,
+        "replan_count": 408,
+        "replayed_events": 5556,
+        "report": 36,
+        "stale_effects": 0,
+        "strict_priority": 36,
+        "success": 36,
+        "success_with_conflict": 0,
+        "unexpected_entities": 0
+      },
+      "queue_only": {
+        "charges": 26,
+        "commands": 378,
+        "duplicate_effects": 0,
+        "message_bytes": 333448,
+        "missing_entities": 0,
+        "moves": 19444,
+        "n": 36,
+        "observations": 414,
+        "pending": 0,
+        "priority_conflicts": 0,
+        "priority_opportunities": 4,
+        "queries": 18,
+        "replan_count": 414,
+        "replayed_events": 0,
+        "report": 36,
+        "stale_effects": 12,
+        "strict_priority": 24,
+        "success": 24,
+        "success_with_conflict": 0,
+        "unexpected_entities": 12
+      },
+      "trek": {
+        "charges": 26,
+        "commands": 372,
+        "duplicate_effects": 0,
+        "message_bytes": 327166,
+        "missing_entities": 0,
+        "moves": 20284,
+        "n": 36,
+        "observations": 408,
+        "pending": 0,
+        "priority_conflicts": 0,
+        "priority_opportunities": 4,
+        "queries": 18,
+        "replan_count": 408,
+        "replayed_events": 0,
+        "report": 36,
+        "stale_effects": 0,
+        "strict_priority": 36,
+        "success": 36,
+        "success_with_conflict": 0,
+        "unexpected_entities": 0
+      }
+    },
+    "csv_sha256": "4118e55857416cf4e1748fae11b13cbf1f231fd76804dab3fd176230b856f44d",
+    "discrepancies": 0,
+    "paired_outcomes": {
+      "cursor_only_strict_priority": {
+        "10": 18,
+        "11": 18
+      },
+      "cursor_only_success": {
+        "10": 18,
+        "11": 18
+      },
+      "history_replan_strict_priority": {
+        "11": 36
+      },
+      "history_replan_success": {
+        "11": 36
+      },
+      "queue_only_strict_priority": {
+        "10": 12,
+        "11": 24
+      },
+      "queue_only_success": {
+        "10": 12,
+        "11": 24
+      }
+    }
+  },
+  "generated": {
+    "audited": 2304,
+    "blocks": 576,
+    "by_method": {
+      "all": {
+        "charges": 1456,
+        "commands": 44444,
+        "duplicate_effects": 0,
+        "message_bytes": 40864268,
+        "missing_entities": 1636,
+        "moves": 1474112,
+        "n": 2304,
+        "observations": 46460,
+        "pending": 288,
+        "priority_conflicts": 0,
+        "priority_opportunities": 793,
+        "queries": 864,
+        "replan_count": 46460,
+        "replayed_events": 393868,
+        "report": 2016,
+        "stale_effects": 484,
+        "strict_priority": 1824,
+        "success": 1824,
+        "success_with_conflict": 0,
+        "unexpected_entities": 484
+      },
+      "cursor_only": {
+        "charges": 208,
+        "commands": 6556,
+        "duplicate_effects": 0,
+        "message_bytes": 5978504,
+        "missing_entities": 1636,
+        "moves": 222174,
+        "n": 576,
+        "observations": 6844,
+        "pending": 288,
+        "priority_conflicts": 0,
+        "priority_opportunities": 113,
+        "queries": 0,
+        "replan_count": 6844,
+        "replayed_events": 0,
+        "report": 288,
+        "stale_effects": 0,
+        "strict_priority": 288,
+        "success": 288,
+        "success_with_conflict": 0,
+        "unexpected_entities": 0
+      },
+      "history_replan": {
+        "charges": 416,
+        "commands": 12536,
+        "duplicate_effects": 0,
+        "message_bytes": 11524892,
+        "missing_entities": 0,
+        "moves": 420492,
+        "n": 576,
+        "observations": 13112,
+        "pending": 0,
+        "priority_conflicts": 0,
+        "priority_opportunities": 226,
+        "queries": 288,
+        "replan_count": 13112,
+        "replayed_events": 393868,
+        "report": 576,
+        "stale_effects": 0,
+        "strict_priority": 576,
+        "success": 576,
+        "success_with_conflict": 0,
+        "unexpected_entities": 0
+      },
+      "queue_only": {
+        "charges": 416,
+        "commands": 12816,
+        "duplicate_effects": 0,
+        "message_bytes": 11835980,
+        "missing_entities": 0,
+        "moves": 410954,
+        "n": 576,
+        "observations": 13392,
+        "pending": 0,
+        "priority_conflicts": 0,
+        "priority_opportunities": 228,
+        "queries": 288,
+        "replan_count": 13392,
+        "replayed_events": 0,
+        "report": 576,
+        "stale_effects": 484,
+        "strict_priority": 384,
+        "success": 384,
+        "success_with_conflict": 0,
+        "unexpected_entities": 484
+      },
+      "trek": {
+        "charges": 416,
+        "commands": 12536,
+        "duplicate_effects": 0,
+        "message_bytes": 11524892,
+        "missing_entities": 0,
+        "moves": 420492,
+        "n": 576,
+        "observations": 13112,
+        "pending": 0,
+        "priority_conflicts": 0,
+        "priority_opportunities": 226,
+        "queries": 288,
+        "replan_count": 13112,
+        "replayed_events": 0,
+        "report": 576,
+        "stale_effects": 0,
+        "strict_priority": 576,
+        "success": 576,
+        "success_with_conflict": 0,
+        "unexpected_entities": 0
+      }
+    },
+    "csv_sha256": "dae37ef9bb5f18c6f30d440d96e6e1ef0bfc6ee48b19854dd48f90da7c57701d",
+    "discrepancies": 0,
+    "paired_outcomes": {
+      "cursor_only_strict_priority": {
+        "10": 288,
+        "11": 288
+      },
+      "cursor_only_success": {
+        "10": 288,
+        "11": 288
+      },
+      "history_replan_strict_priority": {
+        "11": 576
+      },
+      "history_replan_success": {
+        "11": 576
+      },
+      "queue_only_strict_priority": {
+        "10": 192,
+        "11": 384
+      },
+      "queue_only_success": {
+        "10": 192,
+        "11": 384
+      }
+    }
+  },
+  "original_sources": {
+    "challenge.py": "6851c56360e5e1cfe61d8156f8de9fb3c9cb4bd37ede58056cc0bb86bca927d0",
+    "check_public.py": "d93e7de1182e5c753327cde4cbd93d6899fc13d818efac23b51866208f83f968",
+    "plan.csv": "7916fb75b6ba6ad2c95bb1c1c02bf897fbc66739a046db1c5df8bf1c2f0daf36",
+    "plan.md": "294bd7e79cb7129b2b827fbe732a3f47fd450d3185ad0d5fda43ec4c48b4c5db",
+    "recount.py": "18d4a3ce764d1564ea30df1240aaf0a07dfe00f375fd3be94b91255c02fbb78f",
+    "run.py": "f6bf009952626b4e4ae6647d56252606b0ad1ce574abcd34e30804001dde7220",
+    "world.py": "283043cf87e9fba711a0c116e2d1729c02e791cd48ebe4e0fda6adfcfe44dbd7"
+  }
+}

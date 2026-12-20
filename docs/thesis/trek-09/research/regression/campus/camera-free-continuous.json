@@ -1,0 +1,167 @@
+{
+  "operation_id": "campus-7eba7cbb07",
+  "trace_id": "campus-7eba7cbb07",
+  "robot_id": "rover-7eba7cbb07",
+  "state": "SUCCEEDED",
+  "reason": "map_saved_inspection_complete_and_home_verified",
+  "steps": [
+    {
+      "index": 1,
+      "mode": "survey",
+      "mission_id": "campus-7eba7cbb07/leg/1",
+      "goal": [
+        -0.0499999113380909,
+        0.5500000976026058
+      ],
+      "xy": [
+        -1.2477089678479612e-09,
+        -5.9437811495327434e-30
+      ],
+      "map_stamp_ns": 7500000000,
+      "pose_stamp_ns": 7582000000,
+      "known": 1419,
+      "grid_file": "grid-01.json.gz",
+      "grid_sha256": "4070bba92ff9d97c5ed33ddaee0cc4c082f98e7f245c5b2bcfc90f5e5143b109",
+      "frontier": [
+        -0.7499999217689037,
+        1.550000112503767
+      ],
+      "potential_unknown_cells": 125,
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.03980889459944782,
+        0.49753360024653476
+      ]
+    },
+    {
+      "index": 2,
+      "mode": "survey",
+      "mission_id": "campus-7eba7cbb07/leg/2",
+      "goal": [
+        -0.0499999113380909,
+        1.0500001050531864
+      ],
+      "xy": [
+        -0.04243063216549115,
+        0.4973295213080518
+      ],
+      "map_stamp_ns": 12000000000,
+      "pose_stamp_ns": 12070000000,
+      "known": 1686,
+      "grid_file": "grid-02.json.gz",
+      "grid_sha256": "b98672c63c1c6d86cf395bdae06ffb2384995fdd518440c6c31fd2d272042ef6",
+      "frontier": [
+        -1.749999936670065,
+        1.0500001050531864
+      ],
+      "potential_unknown_cells": 117,
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.052451791378619765,
+        0.9983887941212113
+      ]
+    },
+    {
+      "index": 3,
+      "mode": "inspect",
+      "mission_id": "campus-7eba7cbb07/leg/3",
+      "goal": [
+        -0.03980889459944782,
+        0.49753360024653476
+      ],
+      "xy": [
+        -0.05562440618802145,
+        0.9981213925313172
+      ],
+      "map_stamp_ns": 15376000000,
+      "pose_stamp_ns": 15538000000,
+      "known": 1845,
+      "grid_file": "grid-03.json.gz",
+      "grid_sha256": "bb19246b9b855c3ea9a94383e0d2107ff3c29f4b60fa6344421d81f551e51dea",
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.034605332610560015,
+        0.5491123260164144
+      ]
+    },
+    {
+      "index": 4,
+      "mode": "return",
+      "mission_id": "campus-7eba7cbb07/leg/4",
+      "goal": [
+        -1.2477089678479612e-09,
+        -5.9437811495327434e-30
+      ],
+      "xy": [
+        -0.040965555541599016,
+        0.5486936797919048
+      ],
+      "map_stamp_ns": 22876000000,
+      "pose_stamp_ns": 22950000000,
+      "known": 1875,
+      "grid_file": "grid-04.json.gz",
+      "grid_sha256": "25700ff95e92c37dd59f17195f1d782ca5ad6b939fa27aed08f528f14aa2a0e5",
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.006324504450750261,
+        0.05152695693015612
+      ]
+    }
+  ],
+  "survey_arrivals": 2,
+  "home_arrivals": 1,
+  "recovered_interruptions": 0,
+  "gain_required": 100,
+  "required_survey_arrivals": 2,
+  "calibration_revision": "918e4e46bb34df07fe17c9fbb893d5d8ffdc31deea6dbd4764f899c0911dfd1a",
+  "home_xy": [
+    -1.2477089678479612e-09,
+    -5.9437811495327434e-30
+  ],
+  "bounds": [
+    -3.000000001247709,
+    -3.0,
+    2.999999998752291,
+    3.0
+  ],
+  "initial_known_cells": 1419,
+  "final_known_cells": 1902,
+  "known_gain": 483,
+  "total_cells": 3600,
+  "map_file": "map/map.yaml",
+  "saved_known_gain": 426,
+  "map_sha256": {
+    "occupancy.json": "63f2129be2dd8752978af44dc2765f88293f90a0d4e83e36b45fc180e5ccbc11",
+    "map.pgm": "574eace9d7a50a74082200da85c27bda1931016ec0a7ccd4216d489a46f06e29",
+    "map.yaml": "40ea4c382ed05792e50f47b087582440eef7bf4cd1a28c985e08a92c186cbef8"
+  },
+  "inspection_site": {
+    "target": [
+      -0.03980889459944782,
+      0.49753360024653476
+    ],
+    "source_step": 1,
+    "clearance_m": 1.4741730119645513,
+    "distance_from_home_m": 0.49912366339832936,
+    "path_m": 0.5000000074505806
+  },
+  "inspection_xy": [
+    -0.040965555541599016,
+    0.5486936797919048
+  ],
+  "inspection_stamp_ns": 22876000000,
+  "inspection_file": "inspection.json",
+  "final_xy": [
+    -0.012916537750047589,
+    0.05112949271590213
+  ],
+  "home_error_m": 0.0527357747700907
+}

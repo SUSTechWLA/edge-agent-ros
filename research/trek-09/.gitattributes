@@ -1,0 +1,5 @@
+# Research inputs and version locks must survive cross-platform checkouts.
+** text eol=lf
+*.gz binary
+*.zip binary
+*.png binary

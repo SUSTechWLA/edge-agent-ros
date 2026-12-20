@@ -1,0 +1,30 @@
+#!/usr/local/bin/python
+"""Only the runtime permissions change. The pinned CLI and backend are unmodified."""
+import json, os, sys
+from pathlib import Path
+bin_path='/opt/opencode'
+args=sys.argv[1:]
+if args!=['--version']:
+    if args!=['serve','--hostname','127.0.0.1','--port','0']:
+        raise ValueError('only local serve or version')
+    path=Path(os.environ['OPENCODE_CONFIG'])
+    if not path.is_relative_to('/tmp/'):
+        raise ValueError('ephemeral config required')
+    cfg=json.loads(path.read_bytes())
+    # Robot connector must remain local. Do not use inherited credentials or online providers.
+    assert cfg['provider']['ura']['options']['baseURL'].startswith('http://127.0.0.1:')
+    assert cfg['mcp']['ura']['url'].startswith('http://127.0.0.1:')
+    assert cfg['enabled_providers']==['ura'] and set(cfg['provider'])==set(cfg['mcp'])=={'ura'}
+    ban=('bash read edit write apply_patch glob grep list websearch webfetch codesearch '
+         'task question todowrite todoread lsp skill plan_enter plan_exit external_directory').split()
+    cfg['permission']={k:'deny' for k in ban}
+    cfg['agent']['robot']['permission']={'*':'deny','ura_station':'allow'}
+    cfg['agent']['robot']['tools']={k:False for k in ban}
+
+    locked=path.with_name('restricted.json')
+    locked.write_text(json.dumps(cfg))
+    os.environ.update(OPENCODE_CONFIG=str(locked),OPENCODE_DISABLE_AUTOUPDATE='true',
+            OPENCODE_DISABLE_RIPGREP_DOWNLOAD='true',OPENCODE_DISABLE_DEFAULT_PLUGINS='true',OPENCODE_DISABLE_MCP_AUTOSTART='false',
+            OPENCODE_DISABLE_LSP_DOWNLOAD='true',OPENCODE_DISABLE_PROJECT_CONFIG='true')
+    os.environ.pop('OPENCODE_DISABLE_MCP_AUTOSTART',None)
+os.execv(bin_path,[bin_path]+args)

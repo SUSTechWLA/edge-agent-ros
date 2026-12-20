@@ -1,0 +1,330 @@
+{
+  "summary": {
+    "open-0": {
+      "oracle": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 0
+      },
+      "first": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 348
+      },
+      "repeat": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift_minus_repeat": {
+        "win": 0,
+        "loss": 0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "open-1": {
+      "oracle": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 0
+      },
+      "first": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 348
+      },
+      "repeat": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift_minus_repeat": {
+        "win": 0,
+        "loss": 0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "post-0": {
+      "oracle": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 0
+      },
+      "first": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 348
+      },
+      "repeat": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift": {
+        "total": 32,
+        "delivered": 12,
+        "wrong_report": 20,
+        "blocked": 0,
+        "missed": 20,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift_minus_repeat": {
+        "win": 12,
+        "loss": 0,
+        "interval": [
+          0.21875,
+          0.5625
+        ]
+      }
+    },
+    "post-1": {
+      "oracle": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 0
+      },
+      "first": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 348
+      },
+      "repeat": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift": {
+        "total": 32,
+        "delivered": 12,
+        "wrong_report": 20,
+        "blocked": 0,
+        "missed": 20,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift_minus_repeat": {
+        "win": 12,
+        "loss": 0,
+        "interval": [
+          0.21875,
+          0.5625
+        ]
+      }
+    },
+    "covered-0": {
+      "oracle": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 0
+      },
+      "first": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 348
+      },
+      "repeat": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift_minus_repeat": {
+        "win": 0,
+        "loss": 0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "covered-1": {
+      "oracle": {
+        "total": 32,
+        "delivered": 32,
+        "wrong_report": 0,
+        "blocked": 0,
+        "missed": 0,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 0
+      },
+      "first": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 348
+      },
+      "repeat": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift": {
+        "total": 32,
+        "delivered": 0,
+        "wrong_report": 32,
+        "blocked": 0,
+        "missed": 32,
+        "extra": 0,
+        "duplicates": 0,
+        "moves": 633,
+        "frames": 696
+      },
+      "shift_minus_repeat": {
+        "win": 0,
+        "loss": 0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "sha256": "87c805f4802b57425c16a6e26ea4d4b4a193c1670662034397046dfef8f86103",
+  "seconds": 9.802748899994185
+}

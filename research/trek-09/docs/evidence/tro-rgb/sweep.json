@@ -1,0 +1,123 @@
+{
+  "sources": {
+    "tests/system/tro_rgb/study.py": "c5b4ad6d060f8e159bd1768248b3e814809ec55dea243480216700236482f3a3",
+    "tests/system/tro_rgb/camera.py": "b1a55f4b1c8c7731fe9b6bc5661595c448dbfd7795a6ad5369159b3d724226a9",
+    "navigation/open_floor/sign_reader.py": "daf97e8107a18fe3ce0fe8b2d069abaee60dcaaed4ee1b66ff4d1fc592492deb",
+    "navigation/open_floor/continuation.py": "1e1314f63058a049dc1fbba90cba700d00a5973aea6e923617eeed0cc444fada",
+    "tests/system/tro_mission/world.py": "283043cf87e9fba711a0c116e2d1729c02e791cd48ebe4e0fda6adfcfe44dbd7",
+    "tests/system/tro_mission/run.py": "f6bf009952626b4e4ae6647d56252606b0ad1ce574abcd34e30804001dde7220",
+    "edge_contracts/open_floor.py": "e0cd547591b59270e39854de94e2dbefa5408664a429e12106494ab99714e8a0",
+    "sweep.py": "d8e207b47d07bcf688fd6424b08b9a8916acef49509a98373f6e4e42cef2c0a3"
+  },
+  "sha256": "2adc8df23dda1f12ac6ed5d7206ec3104d0bdb54a1480ce6db9ced655478e435",
+  "counts": {
+    "0": {
+      "total": 64,
+      "delivered": 0,
+      "wrong_report": 64,
+      "blocked": 0,
+      "missed": 64,
+      "extra": 0,
+      "duplicates": 0,
+      "moves": 1209,
+      "frames": 1378,
+      "outside": 0,
+      "clipped": 0,
+      "overlap": 64,
+      "failed_outside": 0,
+      "failed_clipped": 0,
+      "failed_overlap": 64,
+      "unexplained": 0
+    },
+    "69": {
+      "total": 64,
+      "delivered": 36,
+      "wrong_report": 28,
+      "blocked": 0,
+      "missed": 28,
+      "extra": 0,
+      "duplicates": 0,
+      "moves": 1209,
+      "frames": 1378,
+      "outside": 0,
+      "clipped": 0,
+      "overlap": 30,
+      "failed_outside": 0,
+      "failed_clipped": 0,
+      "failed_overlap": 26,
+      "unexplained": 2
+    },
+    "138": {
+      "total": 64,
+      "delivered": 61,
+      "wrong_report": 3,
+      "blocked": 0,
+      "missed": 3,
+      "extra": 0,
+      "duplicates": 0,
+      "moves": 1209,
+      "frames": 1378,
+      "outside": 0,
+      "clipped": 2,
+      "overlap": 2,
+      "failed_outside": 0,
+      "failed_clipped": 0,
+      "failed_overlap": 1,
+      "unexplained": 2
+    },
+    "207": {
+      "total": 64,
+      "delivered": 52,
+      "wrong_report": 12,
+      "blocked": 0,
+      "missed": 12,
+      "extra": 0,
+      "duplicates": 0,
+      "moves": 1209,
+      "frames": 1378,
+      "outside": 0,
+      "clipped": 16,
+      "overlap": 0,
+      "failed_outside": 0,
+      "failed_clipped": 10,
+      "failed_overlap": 0,
+      "unexplained": 2
+    },
+    "276": {
+      "total": 64,
+      "delivered": 28,
+      "wrong_report": 36,
+      "blocked": 0,
+      "missed": 36,
+      "extra": 0,
+      "duplicates": 0,
+      "moves": 1209,
+      "frames": 1378,
+      "outside": 3,
+      "clipped": 35,
+      "overlap": 0,
+      "failed_outside": 3,
+      "failed_clipped": 33,
+      "failed_overlap": 0,
+      "unexplained": 3
+    }
+  },
+  "paired": {
+    "138-69": {
+      "win": 25,
+      "loss": 0,
+      "interval": [
+        0.265625,
+        0.515625
+      ]
+    },
+    "276-138": {
+      "win": 2,
+      "loss": 35,
+      "interval": [
+        -0.65625,
+        -0.375
+      ]
+    }
+  }
+}

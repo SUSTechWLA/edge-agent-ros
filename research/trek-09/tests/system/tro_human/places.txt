@@ -1,0 +1,81 @@
+apartment
+armchair
+balcony
+bar
+basement
+bathroom
+bed
+bedroom
+bench
+bin
+bookcase
+bookshelf
+cabinet
+cafeteria
+chair
+charging station
+classroom
+closet
+coffee machine
+coffee table
+conference room
+corridor
+couch
+counter
+countertop
+cupboard
+desk
+dining room
+dining table
+dishwasher
+dock
+door
+elevator
+entrance
+exit
+freezer
+fridge
+front door
+garage
+garden
+hall
+hallway
+kitchen
+kitchen counter
+kitchen table
+laboratory
+lamp
+laundry room
+library
+living room
+lobby
+lounge
+meeting room
+microwave
+office
+oven
+pantry
+parking lot
+printer
+reception
+refrigerator
+restroom
+room
+shelf
+sink
+sofa
+staircase
+stairs
+storage room
+stove
+studio
+study
+switch
+table
+television
+toilet
+trash can
+tv
+washing machine
+window
+workbench

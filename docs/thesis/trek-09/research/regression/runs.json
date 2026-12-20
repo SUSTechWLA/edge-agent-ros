@@ -1,0 +1,1962 @@
+[
+  {
+    "run_id": "20261220T050212Z-2f2d11e6",
+    "started_at": "2026-12-20T05:02:12.685972+00:00",
+    "finished_at": "2026-12-20T05:27:05.201294+00:00",
+    "revision": "f33645a74bbb9f4571492ec29105b7a8ff8928f7",
+    "dirty": false,
+    "selected": [
+      "repository",
+      "planner",
+      "agent-contracts",
+      "observations",
+      "scene-contracts",
+      "core",
+      "motion-sensors",
+      "motion-world",
+      "agent-faults",
+      "resilience",
+      "console-missions",
+      "places",
+      "scene-binding",
+      "scene-outage",
+      "clock-reset",
+      "ui",
+      "model",
+      "board",
+      "plugin-isolation",
+      "campus-world",
+      "rover-commissioning"
+    ],
+    "status": "failed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:10365f08ecf6f6b6b1a36ac57147b8b66f5ef884cda5b0645fa7bb261fb3d926",
+    "image_revision": "f33645a74bbb9f4571492ec29105b7a8ff8928f7",
+    "tree": "verified173",
+    "summary_sha256": "03761e2868d53361f60d7be12f198becad97c8e967310da55b93d852454fa5ef",
+    "stages": [
+      {
+        "name": "repository",
+        "started_at": "2026-12-20T05:02:12.686658+00:00",
+        "status": "passed",
+        "duration_s": 200.8,
+        "log": "repository.log",
+        "log_sha256": "5bda80cdd44418a1967de7b10fcfead6a9031254bfdd1bfdc831a2e19292733f"
+      },
+      {
+        "name": "planner",
+        "started_at": "2026-12-20T05:05:33.495092+00:00",
+        "status": "passed",
+        "duration_s": 429.12,
+        "log": "planner.log",
+        "log_sha256": "30214cbdef9da02d0b564083ae0f5dc0330dab442e3392f00f445182116faaaa"
+      },
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T05:12:42.617507+00:00",
+        "status": "passed",
+        "duration_s": 109.35,
+        "log": "board-build.log",
+        "log_sha256": "5c26d9885b3e5fe49b8718b581c379f58b63a1a672ef838b3bb249164982b43f"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T05:14:31.968210+00:00",
+        "status": "failed",
+        "duration_s": 73.55,
+        "log": "board.log",
+        "log_sha256": "6e1691c82cddb4d2e7f15e3ec87522783b9a74b0623e8f9d24acb6bec3ab2a1b"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-12-20T05:15:45.515576+00:00",
+        "status": "passed",
+        "duration_s": 9.49,
+        "log": "build.log",
+        "log_sha256": "b53a7888c0913b142b9ab324d014d97bf902a5720706450cde6225287528a31e"
+      },
+      {
+        "name": "calibration-method-build",
+        "started_at": "2026-12-20T05:15:55.659227+00:00",
+        "status": "passed",
+        "duration_s": 8.72,
+        "log": "calibration-method-build.log",
+        "log_sha256": "df46d0957b28be4ebc4f8f5d286b4f2227dc279fe4724cd66276dd207d5ec996"
+      },
+      {
+        "name": "rover-commissioning",
+        "started_at": "2026-12-20T05:16:04.382829+00:00",
+        "status": "passed",
+        "duration_s": 88.75,
+        "log": "rover-commissioning.log",
+        "log_sha256": "e80364c530612b103523d7169d7f54bc0dc2f102da1467f6f728b019d8fdea30"
+      },
+      {
+        "name": "plugin-isolation",
+        "started_at": "2026-12-20T05:17:33.131683+00:00",
+        "status": "failed",
+        "duration_s": 14.68,
+        "log": "plugin-isolation.log",
+        "log_sha256": "1a03659f49d44239895c06d6273e67aca922f8d06c622c06dc3f7a391e82c589"
+      },
+      {
+        "name": "agent-contracts",
+        "started_at": "2026-12-20T05:17:47.817057+00:00",
+        "status": "passed",
+        "duration_s": 13.64,
+        "log": "agent-contracts.log",
+        "log_sha256": "bb249fd0cdd804fa003a56646b4d7a62f00f5332d7eca8be4eeacc77f6846842"
+      },
+      {
+        "name": "observations",
+        "started_at": "2026-12-20T05:18:01.458575+00:00",
+        "status": "failed",
+        "duration_s": 106.35,
+        "log": "observations.log",
+        "log_sha256": "48f27489741ac6c19b03161057eb562590e04c9477e0d7f6177d1337cdb7b728"
+      },
+      {
+        "name": "scene-contracts",
+        "started_at": "2026-12-20T05:19:47.813885+00:00",
+        "status": "passed",
+        "duration_s": 1.42,
+        "log": "scene-contracts.log",
+        "log_sha256": "7ac1fedd5b557b14eec95517dbf124a179a3cffefe6ad76f4111f411bba53d95"
+      },
+      {
+        "name": "core",
+        "started_at": "2026-12-20T05:19:49.239742+00:00",
+        "status": "passed",
+        "duration_s": 86.76,
+        "log": "core.log",
+        "log_sha256": "35415c52ee1da9b70686005166b35a96278c9b122889bb4bc6e6473951a7582d"
+      },
+      {
+        "name": "motion-sensors",
+        "started_at": "2026-12-20T05:21:15.997514+00:00",
+        "status": "passed",
+        "duration_s": 19.79,
+        "log": "motion-sensors.log",
+        "log_sha256": "d392f7b0f9a9333ceece562d5e5096c7f6711b16d9cce3dfd7268c9651eaff6d"
+      },
+      {
+        "name": "agent-faults",
+        "started_at": "2026-12-20T05:21:35.785384+00:00",
+        "status": "failed",
+        "duration_s": 49.3,
+        "log": "agent-faults.log",
+        "log_sha256": "365ef4c2ec4e5e0abcb5283d3f76f69f3e69e321dde0528358ac91ed722c63d3"
+      },
+      {
+        "name": "resilience",
+        "started_at": "2026-12-20T05:22:25.084744+00:00",
+        "status": "passed",
+        "duration_s": 46.05,
+        "log": "resilience.log",
+        "log_sha256": "69325acf7450d4c671c9c19b7961e6cccccacd8743cf4b9383182b3653cabfe6"
+      },
+      {
+        "name": "campus-world",
+        "started_at": "2026-12-20T05:23:11.135049+00:00",
+        "status": "failed",
+        "duration_s": 28.89,
+        "log": "campus-world.log",
+        "log_sha256": "8b2dc6efa962ec6c78217fb0d083d6e066c3d8fb2ff797f43bc69de81faa63eb"
+      },
+      {
+        "name": "body-runtime",
+        "started_at": "2026-12-20T05:23:40.025218+00:00",
+        "status": "passed",
+        "duration_s": 34.6,
+        "log": "body-runtime.log",
+        "log_sha256": "812f5eddc3f2d2f27ebb79223879f7666706c87a0e148fdb793b0d021f3423d0"
+      },
+      {
+        "name": "motion-world",
+        "started_at": "2026-12-20T05:24:14.629636+00:00",
+        "status": "passed",
+        "duration_s": 6.94,
+        "log": "motion-world.log",
+        "log_sha256": "d4371a6ea5bf9c52a425c6c468de6812105494a80ce2dcab90cc54f3caf8bf51"
+      },
+      {
+        "name": "motion-cleanup",
+        "started_at": "2026-12-20T05:24:21.567200+00:00",
+        "status": "passed",
+        "duration_s": 1.23,
+        "log": "motion-cleanup.log",
+        "log_sha256": "22a840465b94b97987f98bb0599a7eb74cbd115cb83d7c382ce227e6548f0e6f"
+      },
+      {
+        "name": "session-register",
+        "started_at": "2026-12-20T05:24:22.797163+00:00",
+        "status": "passed",
+        "duration_s": 1.08,
+        "log": "session-register.log",
+        "log_sha256": "eac4d059da894b33c48da62b50d5480a89c1feef97e5c9b4e65a1895eba75c1c"
+      },
+      {
+        "name": "model-cache",
+        "started_at": "2026-12-20T05:24:23.883897+00:00",
+        "status": "passed",
+        "duration_s": 2.46,
+        "log": "model-cache.log",
+        "log_sha256": "5e55da831dc5e94abf50af68951a30a052ceae14f4cb2f2c7409c73abfb1b7ac"
+      },
+      {
+        "name": "simulation-start",
+        "started_at": "2026-12-20T05:24:26.340813+00:00",
+        "status": "passed",
+        "duration_s": 4.44,
+        "log": "simulation-start.log",
+        "log_sha256": "e0d80b09fda3c63c26b6cf5acb972c7d075bced80bc854bb80d0dd5a41eca628"
+      },
+      {
+        "name": "model-ready",
+        "started_at": "2026-12-20T05:24:30.787567+00:00",
+        "status": "passed",
+        "duration_s": 0.4,
+        "log": "model-ready.log",
+        "log_sha256": "59142687aed1af332255c744da222f133947eee95d9875bbe741c0ad973f1f2f"
+      },
+      {
+        "name": "console-missions",
+        "started_at": "2026-12-20T05:24:31.602281+00:00",
+        "status": "passed",
+        "duration_s": 23.74,
+        "log": "console-missions.log",
+        "log_sha256": "11c1527f4df146a01194836a252910825c8fe2ff4baf947b805f88e5f16da113"
+      },
+      {
+        "name": "places",
+        "started_at": "2026-12-20T05:24:55.562314+00:00",
+        "status": "passed",
+        "duration_s": 61.0,
+        "log": "places.log",
+        "log_sha256": "496ab1b568c4c130a819c68bc8faccd444a5125c5c927443f9102fb528f517c0"
+      },
+      {
+        "name": "scene-binding",
+        "started_at": "2026-12-20T05:25:56.563054+00:00",
+        "status": "passed",
+        "duration_s": 2.28,
+        "log": "scene-binding.log",
+        "log_sha256": "0c0299c8c5f2af1cca4fe5a550cf299bcd3b54ce72860358f4308503f58bea92"
+      },
+      {
+        "name": "scene-outage",
+        "started_at": "2026-12-20T05:25:58.840970+00:00",
+        "status": "passed",
+        "duration_s": 14.34,
+        "log": "scene-outage.log",
+        "log_sha256": "f2cf63bcf85c43287e81b71665bcee13b59df96835461fe44d05f78569532359"
+      },
+      {
+        "name": "clock-reset",
+        "started_at": "2026-12-20T05:26:13.179309+00:00",
+        "status": "passed",
+        "duration_s": 2.22,
+        "log": "clock-reset.log",
+        "log_sha256": "cbc09649ba5c4c89ceff151efe7d7481398d28d10cf1cd39f6326249e9944482"
+      },
+      {
+        "name": "ui",
+        "started_at": "2026-12-20T05:26:15.599129+00:00",
+        "status": "passed",
+        "duration_s": 15.43,
+        "log": "ui.log",
+        "log_sha256": "d0b1d37ec3e789054ccd7275c5ebc724f83073476cca24dad70027e4988c8405"
+      },
+      {
+        "name": "monitor",
+        "started_at": "2026-12-20T05:26:31.033050+00:00",
+        "status": "passed",
+        "duration_s": 14.79,
+        "log": "monitor.log",
+        "log_sha256": "bad114cff10f8bbfe4306f206c8d08a2c878352f39ad6015a8a23e3593ad121d"
+      },
+      {
+        "name": "session-evidence",
+        "started_at": "2026-12-20T05:26:45.826594+00:00",
+        "status": "passed",
+        "duration_s": 1.21,
+        "log": "session-evidence.log",
+        "log_sha256": "da94b3f9416b286e12fad278c7bf8b35b7e201122e3928f8d8b64c09ec8460ce"
+      },
+      {
+        "name": "session-plugin",
+        "started_at": "2026-12-20T05:26:47.034916+00:00",
+        "status": "passed",
+        "duration_s": 8.0,
+        "log": "session-plugin.log",
+        "log_sha256": "0824c70f9b571f0a702f132ef6d0d3999a7863f039e41684992cacd5e515b593"
+      },
+      {
+        "name": "model",
+        "started_at": "2026-12-20T05:26:55.271692+00:00",
+        "status": "passed",
+        "duration_s": 4.63,
+        "log": "model.log",
+        "log_sha256": "1dd78250cb53335f7d5d6acd2d75c3689732048a96602637fe5b35d21c3f7d11"
+      },
+      {
+        "name": "simulation-logs",
+        "started_at": "2026-12-20T05:26:59.904073+00:00",
+        "status": "passed",
+        "duration_s": 0.39,
+        "log": "simulation-logs.log",
+        "log_sha256": "960a14756efbcf2bd4a82c0da92f4b3e19e4a82d24ba21ad57e868dfcfb38b19"
+      },
+      {
+        "name": "simulation-cleanup",
+        "started_at": "2026-12-20T05:27:00.295018+00:00",
+        "status": "passed",
+        "duration_s": 4.11,
+        "log": "simulation-cleanup.log",
+        "log_sha256": "0368886ad0a26fe6275069d78d6837f0871c02bb35185e51e91c2a6c983b28b2"
+      },
+      {
+        "name": "calibration-method-cleanup",
+        "started_at": "2026-12-20T05:27:04.404553+00:00",
+        "status": "passed",
+        "duration_s": 0.18,
+        "log": "calibration-method-cleanup.log",
+        "log_sha256": "854a8202b1b9a62bf4ac7d609aea3154161e70a21d9aa0b61a94ccb56cbe112d"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T05:27:04.589735+00:00",
+        "status": "passed",
+        "duration_s": 0.23,
+        "log": "image-cleanup.log",
+        "log_sha256": "7428c3c4338bd9ea462aacf4442aca736c8ac576124ab76e18d51ea4f9b4ced5"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T05:27:04.823187+00:00",
+        "status": "passed",
+        "duration_s": 0.38,
+        "log": "board-cleanup.log",
+        "log_sha256": "3e6a19a8cf2ccdf4de66c9a0b446e9f134ee9c2dc2d5d3c25ccbafd901d95e04"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T051653Z-b92f24d5",
+    "started_at": "2026-12-20T05:16:53.536013+00:00",
+    "finished_at": "2026-12-20T05:20:28.817729+00:00",
+    "revision": "f33645a74bbb9f4571492ec29105b7a8ff8928f7",
+    "dirty": true,
+    "selected": [
+      "board"
+    ],
+    "status": "failed",
+    "tree": "edge-agent-ros",
+    "summary_sha256": "b537b94dae001f5e1e2e5732a9e7024c7411fbbc097f67b812812ad6257e4176",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T05:16:53.536484+00:00",
+        "status": "passed",
+        "duration_s": 103.67,
+        "log": "board-build.log",
+        "log_sha256": "b340e4205d0e172413c8d839c4bc018d59b3e949d45e4adfe3a631d3170790b2"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T05:18:37.204582+00:00",
+        "status": "failed",
+        "duration_s": 111.21,
+        "log": "board.log",
+        "log_sha256": "9877fbe0b4406739b04e88efd0e67aa002cc4eaf4bccf474aea0cbcc83f475ec"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T05:20:28.414757+00:00",
+        "status": "passed",
+        "duration_s": 0.4,
+        "log": "board-cleanup.log",
+        "log_sha256": "9557f5b68d6ad4a0e39d586b034b8aaee007a7a47503181a9182c752892b71e6"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T052437Z-66eed9b8",
+    "started_at": "2026-12-20T05:24:37.869633+00:00",
+    "finished_at": "2026-12-20T05:30:21.537724+00:00",
+    "revision": "f33645a74bbb9f4571492ec29105b7a8ff8928f7",
+    "dirty": false,
+    "selected": [
+      "plugin-isolation"
+    ],
+    "status": "passed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:7230405228b1c56bd5ac799b5a75cbc963a9ee8dcc140bf5bafb5564287a6880",
+    "image_revision": "f33645a74bbb9f4571492ec29105b7a8ff8928f7",
+    "tree": "verified173",
+    "summary_sha256": "a672d30291aba811aeb8ab95ac713f3573830b1d60882fd2466e469359e85f50",
+    "stages": [
+      {
+        "name": "build",
+        "started_at": "2026-12-20T05:24:37.870102+00:00",
+        "status": "passed",
+        "duration_s": 2.77,
+        "log": "build.log",
+        "log_sha256": "c8ccebce61a537e9ec1eea4f13ef2def5d0b27671dec9f899a6a256ecf737256"
+      },
+      {
+        "name": "calibration-method-build",
+        "started_at": "2026-12-20T05:24:41.747633+00:00",
+        "status": "passed",
+        "duration_s": 1.24,
+        "log": "calibration-method-build.log",
+        "log_sha256": "0c9acf5a5fe7408a1a9ea95755ff00f05dfade06fd5a1c8677f26f0950a8b9a9"
+      },
+      {
+        "name": "plugin-isolation",
+        "started_at": "2026-12-20T05:24:42.994420+00:00",
+        "status": "passed",
+        "duration_s": 337.83,
+        "log": "plugin-isolation.log",
+        "log_sha256": "b04621c48e6af27e69d1bdf551a70ca617ceca839c9bba3f706cd1e9df6ddfea"
+      },
+      {
+        "name": "calibration-method-cleanup",
+        "started_at": "2026-12-20T05:30:20.824452+00:00",
+        "status": "passed",
+        "duration_s": 0.29,
+        "log": "calibration-method-cleanup.log",
+        "log_sha256": "3e13e51566179cd1bb27bd4a7d83516732a0eea0876e53c52d8cbcec561c145c"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T05:30:21.113893+00:00",
+        "status": "passed",
+        "duration_s": 0.42,
+        "log": "image-cleanup.log",
+        "log_sha256": "af5857de41ad1bf4eb83e90b872b8b20d932b8d788061d19cb3e62db9c0bbd9e"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T052906Z-62cad734",
+    "started_at": "2026-12-20T05:29:07.186547+00:00",
+    "finished_at": "2026-12-20T05:32:29.689568+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "repository",
+      "planner"
+    ],
+    "status": "failed",
+    "tree": "edge-agent-ros",
+    "summary_sha256": "28f296ba8301452e7fc19bec936f4cbdd50b3b902e05c999c06785f4dcac316d",
+    "stages": [
+      {
+        "name": "repository",
+        "started_at": "2026-12-20T05:29:07.187084+00:00",
+        "status": "passed",
+        "duration_s": 186.63,
+        "log": "repository.log",
+        "log_sha256": "dddfd6101f7a253911e7923e478e7078b46290ae8d487f4d9e9d9aeb39f5b458"
+      },
+      {
+        "name": "planner",
+        "started_at": "2026-12-20T05:32:13.818060+00:00",
+        "status": "failed",
+        "duration_s": 15.87,
+        "log": "planner.log",
+        "log_sha256": "84a8ca78a6e51f2c7617f358c0a77aa8bc98b7539569d76905bb84db09587d3d"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T052914Z-6e670e42",
+    "started_at": "2026-12-20T05:29:14.525551+00:00",
+    "finished_at": "2026-12-20T05:59:38.357541+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "agent-contracts",
+      "observations",
+      "scene-contracts",
+      "core",
+      "motion-sensors",
+      "motion-world",
+      "agent-faults",
+      "resilience",
+      "console-missions",
+      "places",
+      "scene-binding",
+      "scene-outage",
+      "clock-reset",
+      "ui",
+      "model",
+      "board",
+      "plugin-isolation",
+      "campus-world",
+      "rover-commissioning"
+    ],
+    "status": "failed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:64f41bd8949936576275ac3284464516f06e1debdcc1274a869a994d7d6b1ecc",
+    "image_revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "tree": "verified177",
+    "summary_sha256": "d7210b292abefe958c17b80409e55f4bb2517da094a1cbf3b404accf23cc15ef",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T05:29:14.526290+00:00",
+        "status": "passed",
+        "duration_s": 7.33,
+        "log": "board-build.log",
+        "log_sha256": "76bec5be23fd553c28fe477f934bd3af787b83c857b1df7df20fbf2849676d05"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T05:29:21.855848+00:00",
+        "status": "failed",
+        "duration_s": 99.67,
+        "log": "board.log",
+        "log_sha256": "8d38dd3e43951036180435e237a29eb91baf9ef380d891c71d5ef5e65b6336fb"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-12-20T05:31:01.529832+00:00",
+        "status": "passed",
+        "duration_s": 5.99,
+        "log": "build.log",
+        "log_sha256": "5a166850b7052572f9a526b2efb399a2a708c1df3643323f54a5f5a9d1feb230"
+      },
+      {
+        "name": "calibration-method-build",
+        "started_at": "2026-12-20T05:31:08.591768+00:00",
+        "status": "passed",
+        "duration_s": 8.67,
+        "log": "calibration-method-build.log",
+        "log_sha256": "4226d3de2265207cba956e2ed806ef8863829f0bf8a09114ec499473ae5edc1e"
+      },
+      {
+        "name": "rover-commissioning",
+        "started_at": "2026-12-20T05:31:17.262875+00:00",
+        "status": "passed",
+        "duration_s": 89.0,
+        "log": "rover-commissioning.log",
+        "log_sha256": "65f5322ac7af3684ca0d1ca542193e7088bf3faccc814ce3a28a188d02648fc4"
+      },
+      {
+        "name": "plugin-isolation",
+        "started_at": "2026-12-20T05:32:46.262748+00:00",
+        "status": "passed",
+        "duration_s": 383.95,
+        "log": "plugin-isolation.log",
+        "log_sha256": "6f2a6482a46bace647f47ba357d53b86e4128a612bfc4a85e254e11530cd2c09"
+      },
+      {
+        "name": "agent-contracts",
+        "started_at": "2026-12-20T05:39:10.219653+00:00",
+        "status": "passed",
+        "duration_s": 22.51,
+        "log": "agent-contracts.log",
+        "log_sha256": "87f3144923a6d9f6eb9d1d6da69dab2726e697a993c63b4a7358b981867200e6"
+      },
+      {
+        "name": "observations",
+        "started_at": "2026-12-20T05:39:32.734821+00:00",
+        "status": "failed",
+        "duration_s": 218.44,
+        "log": "observations.log",
+        "log_sha256": "b29e8287a90fc483c7e73fc64aea7acf4ddfb5ab69e09a981e497102532d811d"
+      },
+      {
+        "name": "scene-contracts",
+        "started_at": "2026-12-20T05:43:11.179779+00:00",
+        "status": "passed",
+        "duration_s": 3.67,
+        "log": "scene-contracts.log",
+        "log_sha256": "d27bc2bfd527239485bb5577366606108122f223fdfe3b4342a6b04573d9da77"
+      },
+      {
+        "name": "core",
+        "started_at": "2026-12-20T05:43:14.849920+00:00",
+        "status": "passed",
+        "duration_s": 119.56,
+        "log": "core.log",
+        "log_sha256": "0242a6efc6bbf6b5043ddc6d536f063c149b794ae58e36a61f175a32bae87178"
+      },
+      {
+        "name": "motion-sensors",
+        "started_at": "2026-12-20T05:45:14.414452+00:00",
+        "status": "passed",
+        "duration_s": 21.14,
+        "log": "motion-sensors.log",
+        "log_sha256": "574ab2ad929d478194f11593e197ec1cfcdec79f1b291351e75fd9c0251cc696"
+      },
+      {
+        "name": "agent-faults",
+        "started_at": "2026-12-20T05:45:35.555541+00:00",
+        "status": "failed",
+        "duration_s": 231.01,
+        "log": "agent-faults.log",
+        "log_sha256": "7a86e629179331e259acf77e2818fef39c96d0f9beef267a9b5b9dc5f6c51635"
+      },
+      {
+        "name": "resilience",
+        "started_at": "2026-12-20T05:49:26.564489+00:00",
+        "status": "passed",
+        "duration_s": 49.97,
+        "log": "resilience.log",
+        "log_sha256": "b8c489a516c01ad8304527c9f9ed7aefb5dc5e9dca30c0621cd69cd6c07088d5"
+      },
+      {
+        "name": "campus-world",
+        "started_at": "2026-12-20T05:50:16.538174+00:00",
+        "status": "failed",
+        "duration_s": 232.86,
+        "log": "campus-world.log",
+        "log_sha256": "0d41d017d6ce2d8118a6abbdaedcfb042c32be4c329b47469e946f4d260499b2"
+      },
+      {
+        "name": "body-runtime",
+        "started_at": "2026-12-20T05:54:09.400613+00:00",
+        "status": "passed",
+        "duration_s": 47.28,
+        "log": "body-runtime.log",
+        "log_sha256": "923f34a0704080439580605ef1972ade8d48a13fbfe14442c1e4801eda7b5b8b"
+      },
+      {
+        "name": "motion-world",
+        "started_at": "2026-12-20T05:54:56.683654+00:00",
+        "status": "passed",
+        "duration_s": 9.57,
+        "log": "motion-world.log",
+        "log_sha256": "ba595def71879d130b66a30768efa4209cb97257a632f3968de81434b801c87b"
+      },
+      {
+        "name": "motion-cleanup",
+        "started_at": "2026-12-20T05:55:06.257106+00:00",
+        "status": "passed",
+        "duration_s": 5.08,
+        "log": "motion-cleanup.log",
+        "log_sha256": "b8607a908aa506ec587c991dd4a5b70ec4b4ada99868c437e1fd716e7e960aab"
+      },
+      {
+        "name": "session-register",
+        "started_at": "2026-12-20T05:55:11.341273+00:00",
+        "status": "passed",
+        "duration_s": 3.02,
+        "log": "session-register.log",
+        "log_sha256": "3a7ad8e7b722e39cb35d1ac3754d9ca5289f42dd0828da314bbff387ab29d65c"
+      },
+      {
+        "name": "model-cache",
+        "started_at": "2026-12-20T05:55:14.366734+00:00",
+        "status": "passed",
+        "duration_s": 9.1,
+        "log": "model-cache.log",
+        "log_sha256": "d000ef99d5f2dbdad4288c6c81c58842a27b9d20e9d946d7f5a6d3fc2b6f26b3"
+      },
+      {
+        "name": "simulation-start",
+        "started_at": "2026-12-20T05:55:23.473754+00:00",
+        "status": "passed",
+        "duration_s": 13.83,
+        "log": "simulation-start.log",
+        "log_sha256": "02dbb433a620b7f36b4676ebabb5d7474eccdb7f765dd20aca386f45743c8057"
+      },
+      {
+        "name": "model-ready",
+        "started_at": "2026-12-20T05:55:37.309540+00:00",
+        "status": "passed",
+        "duration_s": 1.46,
+        "log": "model-ready.log",
+        "log_sha256": "c25a5c88cb61a5bbc05feea567d875f020fe4aa4e5aba3830275ea80232f3aef"
+      },
+      {
+        "name": "console-missions",
+        "started_at": "2026-12-20T05:55:40.272968+00:00",
+        "status": "passed",
+        "duration_s": 26.46,
+        "log": "console-missions.log",
+        "log_sha256": "f7773f2bfe52b518afba37f2d918c101c9b2f7c51e5d328dd9e9da8ed97dcf91"
+      },
+      {
+        "name": "places",
+        "started_at": "2026-12-20T05:56:07.482008+00:00",
+        "status": "passed",
+        "duration_s": 64.13,
+        "log": "places.log",
+        "log_sha256": "74b7f9b1cef632758e3cac08f127a1288ed1d532c42d2d6f7daf741ac77d7ec6"
+      },
+      {
+        "name": "scene-binding",
+        "started_at": "2026-12-20T05:57:11.621445+00:00",
+        "status": "passed",
+        "duration_s": 5.95,
+        "log": "scene-binding.log",
+        "log_sha256": "99eac9b8cbf60530e70f8b92737213246016688b08ce938b950472da52ef0a81"
+      },
+      {
+        "name": "scene-outage",
+        "started_at": "2026-12-20T05:57:17.571454+00:00",
+        "status": "passed",
+        "duration_s": 19.51,
+        "log": "scene-outage.log",
+        "log_sha256": "ec907ef65dd9f3b2cc43fa6b61cbf09b176bdcf9a469ca8cb4b12174e7466167"
+      },
+      {
+        "name": "clock-reset",
+        "started_at": "2026-12-20T05:57:37.087540+00:00",
+        "status": "passed",
+        "duration_s": 4.34,
+        "log": "clock-reset.log",
+        "log_sha256": "b35269849f42661a72ff8caaa8ec8d10e30d6dd6e53514bc2c07fd6f36f2305e"
+      },
+      {
+        "name": "ui",
+        "started_at": "2026-12-20T05:57:41.804862+00:00",
+        "status": "passed",
+        "duration_s": 23.62,
+        "log": "ui.log",
+        "log_sha256": "e1633b6aab244cdd66e00b9d400c42dc740ae97b1a6692f41d9ca33eb350fba0"
+      },
+      {
+        "name": "monitor",
+        "started_at": "2026-12-20T05:58:05.428798+00:00",
+        "status": "passed",
+        "duration_s": 26.75,
+        "log": "monitor.log",
+        "log_sha256": "939e9e78c14b8c22b9961b4851d6a8b87ed9307070d4d1df812003d0c25445ff"
+      },
+      {
+        "name": "session-evidence",
+        "started_at": "2026-12-20T05:58:32.186029+00:00",
+        "status": "passed",
+        "duration_s": 5.06,
+        "log": "session-evidence.log",
+        "log_sha256": "bea991ec83aee4384e0baecb8b8ff51ac241d5de784d2976a67bfe2e687dad9b"
+      },
+      {
+        "name": "session-plugin",
+        "started_at": "2026-12-20T05:58:37.255047+00:00",
+        "status": "passed",
+        "duration_s": 15.77,
+        "log": "session-plugin.log",
+        "log_sha256": "3255406fe5dd797a409c357a358cd8d8beee6e0803e0c23275c1c5af2daa85c7"
+      },
+      {
+        "name": "model",
+        "started_at": "2026-12-20T05:58:53.497694+00:00",
+        "status": "passed",
+        "duration_s": 33.76,
+        "log": "model.log",
+        "log_sha256": "a3d1a28c451807885ce207c7d29c633ccaa7ca0f16e0df3a98faba58a1bf0c33"
+      },
+      {
+        "name": "simulation-logs",
+        "started_at": "2026-12-20T05:59:27.267128+00:00",
+        "status": "passed",
+        "duration_s": 1.33,
+        "log": "simulation-logs.log",
+        "log_sha256": "e7c4568fc73b88abfb50026fe318637cecff6190fe17b0fdb48e331eb5eea1d9"
+      },
+      {
+        "name": "simulation-cleanup",
+        "started_at": "2026-12-20T05:59:28.602569+00:00",
+        "status": "passed",
+        "duration_s": 6.04,
+        "log": "simulation-cleanup.log",
+        "log_sha256": "1cb5010255ac0bb375c2a2385a15fea16530d5fdef53aabe475cafdb0c485e6d"
+      },
+      {
+        "name": "calibration-method-cleanup",
+        "started_at": "2026-12-20T05:59:34.649439+00:00",
+        "status": "passed",
+        "duration_s": 1.05,
+        "log": "calibration-method-cleanup.log",
+        "log_sha256": "c3d6b668e820cf8613ad7b6e63189bb6692ad27f3ab725035c0594c37c8d2e43"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T05:59:35.702501+00:00",
+        "status": "passed",
+        "duration_s": 1.35,
+        "log": "image-cleanup.log",
+        "log_sha256": "60946a747bb19d1217da836a867f3a62f7b96d5176a9ab88f10db164755f40c2"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T05:59:37.060077+00:00",
+        "status": "passed",
+        "duration_s": 1.29,
+        "log": "board-cleanup.log",
+        "log_sha256": "9ec014e9b87589485fe8d7874051465a3697d368380ba8119e2805a01bf1960e"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T053334Z-0b0e1151",
+    "started_at": "2026-12-20T05:33:35.133407+00:00",
+    "finished_at": "2026-12-20T05:36:48.377853+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "board"
+    ],
+    "status": "failed",
+    "tree": "verified177",
+    "summary_sha256": "49f11b771e5d26b7671a76d94bdeb35301aeebcab65ec1ca331455d7d89f1b87",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T05:33:35.133821+00:00",
+        "status": "passed",
+        "duration_s": 1.66,
+        "log": "board-build.log",
+        "log_sha256": "a48da54a76c50dfd90168ed306a87258e2423286638ef33bfcb94fc53ea5d7e6"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T05:33:36.796877+00:00",
+        "status": "failed",
+        "duration_s": 191.25,
+        "log": "board.log",
+        "log_sha256": "47f33d76e8bf10329ec2d90374ceac3f184378b8f86285571cab06be3be54832"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T05:36:48.048341+00:00",
+        "status": "passed",
+        "duration_s": 0.33,
+        "log": "board-cleanup.log",
+        "log_sha256": "bc98952c16054cb55e6d937b248d3ad2be95ed04b32a6e97e6368aa3d68bf06d"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T053335Z-29d970cd",
+    "started_at": "2026-12-20T05:33:35.666080+00:00",
+    "finished_at": "2026-12-20T05:44:23.153579+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "planner"
+    ],
+    "status": "passed",
+    "tree": "edge-agent-ros",
+    "summary_sha256": "2266793c60fcf7b040eaf9887a4ee1594d6bc4a1006ed7943777ab4f54954d07",
+    "stages": [
+      {
+        "name": "planner",
+        "started_at": "2026-12-20T05:33:35.666829+00:00",
+        "status": "passed",
+        "duration_s": 647.48,
+        "log": "planner.log",
+        "log_sha256": "d9a2f976461f425089136247cdba0765eaaf0ad3bdaff2b15430c75c8d4f6aad"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T053802Z-f7c16899",
+    "started_at": "2026-12-20T05:38:02.562479+00:00",
+    "finished_at": "2026-12-20T05:43:20.336115+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "board"
+    ],
+    "status": "passed",
+    "tree": "verified177",
+    "summary_sha256": "83f403119c00b79a474fa10a842a782990dc6d8f725d688c6a1392b4a1c5185e",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T05:38:02.563311+00:00",
+        "status": "passed",
+        "duration_s": 3.18,
+        "log": "board-build.log",
+        "log_sha256": "dd420135442750960ddbc9593e0c977d6eca412aa0936d50d957430916e86cd6"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T05:38:05.741702+00:00",
+        "status": "passed",
+        "duration_s": 314.02,
+        "log": "board.log",
+        "log_sha256": "c3506838c8688b53041a7350e5b98c925950b69decfe23d211c71abb377427ca"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T05:43:19.762088+00:00",
+        "status": "passed",
+        "duration_s": 0.57,
+        "log": "board-cleanup.log",
+        "log_sha256": "ce22debefe44c1eee3bdd67df3c871e645d6b106940659a99197da7708cad53e"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T054743Z-e3b9106f",
+    "started_at": "2026-12-20T05:47:44.464821+00:00",
+    "finished_at": "2026-12-20T06:01:03.926105+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "observations",
+      "board"
+    ],
+    "status": "passed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:a7ef894b04e264d6fcd3ebccc83b12022522348980561398bcf19bf870ed1b31",
+    "image_revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "tree": "verified177",
+    "summary_sha256": "b94b1ce707af47c80d7db8cf80bddec5d4e8d44c274208bf991fc5aa5183c314",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T05:47:44.465680+00:00",
+        "status": "passed",
+        "duration_s": 5.61,
+        "log": "board-build.log",
+        "log_sha256": "b6e21b911b2ffc4c6c6c0e20d215bf0e0285cf07980421e228215a7574df6b22"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T05:47:50.079833+00:00",
+        "status": "passed",
+        "duration_s": 306.5,
+        "log": "board.log",
+        "log_sha256": "b43e2e2d782c733b263fcc3197930d186474c7ce8009164e6d6e372de62b49f3"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-12-20T05:52:56.586758+00:00",
+        "status": "passed",
+        "duration_s": 4.05,
+        "log": "build.log",
+        "log_sha256": "e02716a5153778c4dca2432befd93657fec4ef26c5c4783f9ee3d01a33492264"
+      },
+      {
+        "name": "observations",
+        "started_at": "2026-12-20T05:53:02.805799+00:00",
+        "status": "passed",
+        "duration_s": 478.75,
+        "log": "observations.log",
+        "log_sha256": "528ef37f0c72636c6bef4f1d18842d25cefabe6a82c0c98de6aa42761339f87f"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:01:01.563958+00:00",
+        "status": "passed",
+        "duration_s": 0.84,
+        "log": "image-cleanup.log",
+        "log_sha256": "c279816eafa45d9d8fcb89b2841caa27b26c3ad9b3e43f56e0b66183d7964276"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T06:01:02.408628+00:00",
+        "status": "passed",
+        "duration_s": 1.51,
+        "log": "board-cleanup.log",
+        "log_sha256": "9a46103b8e4c522a1c2a9ff23e3c164d965df99f2bddc4a22f15d36f3e87e869"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T055041Z-95e827d3",
+    "started_at": "2026-12-20T05:50:42.465080+00:00",
+    "finished_at": "2026-12-20T06:00:43.365304+00:00",
+    "revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "dirty": false,
+    "selected": [
+      "agent-faults"
+    ],
+    "status": "passed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:e6101e79d2a50686d56396fc119b09969abda79de7a9d44776c15dfaa5f3c46e",
+    "image_revision": "c03ac8b44e68d2ac187bf934317b32a65d94a451",
+    "tree": "verified177",
+    "summary_sha256": "f88103fe529d6b4c0b70908fb49439c62d6e7f92a52cbff4a092986ce5805ea8",
+    "stages": [
+      {
+        "name": "build",
+        "started_at": "2026-12-20T05:50:42.466013+00:00",
+        "status": "passed",
+        "duration_s": 7.06,
+        "log": "build.log",
+        "log_sha256": "aa423e50927efc314aa3a253f35bf9be941ea3003392b639cd535a5580267191"
+      },
+      {
+        "name": "agent-faults",
+        "started_at": "2026-12-20T05:50:50.853725+00:00",
+        "status": "passed",
+        "duration_s": 591.86,
+        "log": "agent-faults.log",
+        "log_sha256": "708a3b7830c294e2be03b331a89e6381c793e5f20300b4ae9cb6e9d96d80ce4a"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:00:42.713614+00:00",
+        "status": "passed",
+        "duration_s": 0.65,
+        "log": "image-cleanup.log",
+        "log_sha256": "72706e4679b2be79391c39398bee7e22a4becdcf9a2afa7839f9a3dc07e0ec0f"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T055757Z-3b1f235c",
+    "started_at": "2026-12-20T05:57:58.760174+00:00",
+    "finished_at": "2026-12-20T06:08:57.421535+00:00",
+    "revision": "2d6646abbf6427b6082d74afa89597ecb35d5827",
+    "dirty": true,
+    "selected": [
+      "campus-world"
+    ],
+    "status": "failed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:9f328f0f5b4c32ce27b2570f796e018e5f73aabd04f7728cfee3b3bdaeaad93f",
+    "image_revision": "2d6646abbf6427b6082d74afa89597ecb35d5827-dirty",
+    "tree": "edge-agent-ros",
+    "summary_sha256": "e62372ba02a780492d896faf89603b6748652a14d2aefd43de03d2f6a6732a98",
+    "stages": [
+      {
+        "name": "build",
+        "started_at": "2026-12-20T05:57:58.762029+00:00",
+        "status": "passed",
+        "duration_s": 221.98,
+        "log": "build.log",
+        "log_sha256": "dc8444ed0398a44cf2ca3b7e15fcd77f898ae623ec3ea2077a1788ea5003280a"
+      },
+      {
+        "name": "campus-world",
+        "started_at": "2026-12-20T06:01:42.953807+00:00",
+        "status": "failed",
+        "duration_s": 433.95,
+        "log": "campus-world.log",
+        "log_sha256": "12c4e27907326a233e518c52af5604343a477219a3989f074f26b37f397d5b8a"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:08:56.909018+00:00",
+        "status": "passed",
+        "duration_s": 0.51,
+        "log": "image-cleanup.log",
+        "log_sha256": "fb36954c20945eac0d5ef2a06caa43d35bab98eb2d85ceae645567439db8e76b"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T060049Z-9bc3b5e3",
+    "started_at": "2026-12-20T06:00:49.874281+00:00",
+    "finished_at": "2026-12-20T06:05:49.022846+00:00",
+    "revision": "2d6646abbf6427b6082d74afa89597ecb35d5827",
+    "dirty": true,
+    "selected": [
+      "repository"
+    ],
+    "status": "failed",
+    "tree": "edge-agent-ros",
+    "summary_sha256": "4c956a8f375649b273dd1e6108ec92a604494be041fe0609c9c4014a84ffc611",
+    "stages": [
+      {
+        "name": "repository",
+        "started_at": "2026-12-20T06:00:49.874933+00:00",
+        "status": "failed",
+        "duration_s": 299.14,
+        "log": "repository.log",
+        "log_sha256": "d2214cc34a82b7673f17ac4fffb56e2cc3f652f2791a25781002651ea5f45076"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T060607Z-bccab31d",
+    "started_at": "2026-12-20T06:06:08.504020+00:00",
+    "finished_at": "2026-12-20T06:11:30.676121+00:00",
+    "revision": "2d6646abbf6427b6082d74afa89597ecb35d5827",
+    "dirty": true,
+    "selected": [
+      "repository"
+    ],
+    "status": "passed",
+    "tree": "edge-agent-ros",
+    "summary_sha256": "f34f2ceadd2c02b30f8fbb3f50217f86b35da38cb133271db41aa62cd95d7790",
+    "stages": [
+      {
+        "name": "repository",
+        "started_at": "2026-12-20T06:06:08.505956+00:00",
+        "status": "passed",
+        "duration_s": 322.17,
+        "log": "repository.log",
+        "log_sha256": "c4c72f6c43807cb522b4c8fc66a2ea646212e33f3bdfdae8d510ac49277475d5"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T060934Z-3081de3c",
+    "started_at": "2026-12-20T06:09:34.817761+00:00",
+    "finished_at": "2026-12-20T06:34:18.328170+00:00",
+    "revision": "6895d116e7337807fe69a787eb04a330d3f7cc37",
+    "dirty": false,
+    "selected": [
+      "agent-contracts",
+      "observations",
+      "scene-contracts",
+      "board",
+      "plugin-isolation",
+      "rover-commissioning"
+    ],
+    "status": "failed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:eb7ebb64c1e6b33323a5ced31b73e24c612aefa78ad16e4d251988e60a2fd909",
+    "image_revision": "6895d116e7337807fe69a787eb04a330d3f7cc37",
+    "tree": "finalB",
+    "summary_sha256": "7c0bbde98f8c9108f1989baaa6d94eb74ceaced7394638e6523f1dd7a7e99c6d",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T06:09:34.818323+00:00",
+        "status": "passed",
+        "duration_s": 13.28,
+        "log": "board-build.log",
+        "log_sha256": "94fd212c325006485a557a269162c1beed5c45546fe993036effb9fdba1d9123"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T06:09:48.098219+00:00",
+        "status": "passed",
+        "duration_s": 304.91,
+        "log": "board.log",
+        "log_sha256": "f5489e03a6fdf51b29a5f11bed2331d8a514449ab5dfc6b70a40ba2a71a1f0cc"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-12-20T06:14:53.012664+00:00",
+        "status": "passed",
+        "duration_s": 10.19,
+        "log": "build.log",
+        "log_sha256": "5fd1bf8d000f1579a6ba16840e4d8f4ac239fbf63e329289c335bc79f7810a42"
+      },
+      {
+        "name": "calibration-method-build",
+        "started_at": "2026-12-20T06:15:04.455081+00:00",
+        "status": "passed",
+        "duration_s": 17.0,
+        "log": "calibration-method-build.log",
+        "log_sha256": "72924d9b41b93ac0e78caa5a6a34604db2809dd65e30b87ac27fcb1a7bb0a69b"
+      },
+      {
+        "name": "rover-commissioning",
+        "started_at": "2026-12-20T06:15:21.461036+00:00",
+        "status": "failed",
+        "duration_s": 91.93,
+        "log": "rover-commissioning.log",
+        "log_sha256": "e7eee840571ce6036c532e7d580808dd5a3d3d06619abe2709588e038ef3717a"
+      },
+      {
+        "name": "plugin-isolation",
+        "started_at": "2026-12-20T06:16:53.395965+00:00",
+        "status": "passed",
+        "duration_s": 524.04,
+        "log": "plugin-isolation.log",
+        "log_sha256": "f2d449a0b14e717dcf24e4a34587fd403d9f52a723008525a1386785c46c2b8a"
+      },
+      {
+        "name": "agent-contracts",
+        "started_at": "2026-12-20T06:25:37.441742+00:00",
+        "status": "passed",
+        "duration_s": 25.31,
+        "log": "agent-contracts.log",
+        "log_sha256": "94395b80135f3b74b6699e10a03a17a75960b46b4e1f157f486d9f208ff34880"
+      },
+      {
+        "name": "observations",
+        "started_at": "2026-12-20T06:26:02.756026+00:00",
+        "status": "passed",
+        "duration_s": 489.48,
+        "log": "observations.log",
+        "log_sha256": "3a2435a3c4f1ef89d4add2e605f6ff3bd45efc88d7300381e62e12e589add764"
+      },
+      {
+        "name": "scene-contracts",
+        "started_at": "2026-12-20T06:34:12.235937+00:00",
+        "status": "passed",
+        "duration_s": 2.67,
+        "log": "scene-contracts.log",
+        "log_sha256": "b5df51e6ca067f9dc1a87ffafd7588dc28c5b57734d9051d3fbda59492aeaedc"
+      },
+      {
+        "name": "calibration-method-cleanup",
+        "started_at": "2026-12-20T06:34:14.905880+00:00",
+        "status": "passed",
+        "duration_s": 0.74,
+        "log": "calibration-method-cleanup.log",
+        "log_sha256": "d98e6cbb96234c9f140c3cf4e6cab984a2ddbdc3952d1bc50f9ad20336e6cbae"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:34:15.648259+00:00",
+        "status": "passed",
+        "duration_s": 0.82,
+        "log": "image-cleanup.log",
+        "log_sha256": "e4711fbc7bac03b61d15159c8930e7cc86c508f066abe42d4bb334409554f030"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T06:34:16.471850+00:00",
+        "status": "passed",
+        "duration_s": 1.85,
+        "log": "board-cleanup.log",
+        "log_sha256": "4f680b360e207582a553863f51b1239abfc18e07bbad176a22011b4f103fda6c"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T060934Z-f1c70d95",
+    "started_at": "2026-12-20T06:09:34.817897+00:00",
+    "finished_at": "2026-12-20T06:41:37.555065+00:00",
+    "revision": "6895d116e7337807fe69a787eb04a330d3f7cc37",
+    "dirty": false,
+    "selected": [
+      "core",
+      "motion-sensors",
+      "motion-world",
+      "agent-faults",
+      "resilience",
+      "console-missions",
+      "places",
+      "scene-binding",
+      "scene-outage",
+      "clock-reset",
+      "ui",
+      "model",
+      "campus-world"
+    ],
+    "status": "failed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:164c50b4000b9d6bbcbf5eb423505071fc777570899964a29c825003b36c2633",
+    "image_revision": "6895d116e7337807fe69a787eb04a330d3f7cc37",
+    "tree": "finalC",
+    "summary_sha256": "883cd9f0e4af20f538545bfdf56514143a2a8fd008515b8df007a458af66b976",
+    "stages": [
+      {
+        "name": "build",
+        "started_at": "2026-12-20T06:09:34.818445+00:00",
+        "status": "passed",
+        "duration_s": 16.85,
+        "log": "build.log",
+        "log_sha256": "8098e5a855a81e8fe556674c0945fe1e89aa3813fc439732cc02aac4dcbc6002"
+      },
+      {
+        "name": "core",
+        "started_at": "2026-12-20T06:09:53.072112+00:00",
+        "status": "passed",
+        "duration_s": 120.36,
+        "log": "core.log",
+        "log_sha256": "e272de4e5594a9efeb83219e4784d991e561b87fd4db891d9e824694c7775549"
+      },
+      {
+        "name": "motion-sensors",
+        "started_at": "2026-12-20T06:11:53.433868+00:00",
+        "status": "passed",
+        "duration_s": 20.99,
+        "log": "motion-sensors.log",
+        "log_sha256": "4e17feb6f72f2a2cffa31ba067fd8e7930fcb4707ddf3ab17d4f3ee374a5eedb"
+      },
+      {
+        "name": "agent-faults",
+        "started_at": "2026-12-20T06:12:14.423303+00:00",
+        "status": "passed",
+        "duration_s": 889.7,
+        "log": "agent-faults.log",
+        "log_sha256": "3b73a19d5a0979753807ecd2018a9783b6fe81c4106189e3843c38ba6662e593"
+      },
+      {
+        "name": "resilience",
+        "started_at": "2026-12-20T06:27:04.124351+00:00",
+        "status": "passed",
+        "duration_s": 63.02,
+        "log": "resilience.log",
+        "log_sha256": "e3dec482d38c7bc6fbf6b8e28f4d34d081cbfc574a02cd769a90f91fb08f7bdf"
+      },
+      {
+        "name": "campus-world",
+        "started_at": "2026-12-20T06:28:07.143710+00:00",
+        "status": "failed",
+        "duration_s": 521.24,
+        "log": "campus-world.log",
+        "log_sha256": "8ea03865b3de9f7eee2d455a996b928f86169b9573a2808c115ffeabcb481b93"
+      },
+      {
+        "name": "body-runtime",
+        "started_at": "2026-12-20T06:36:48.382798+00:00",
+        "status": "passed",
+        "duration_s": 47.73,
+        "log": "body-runtime.log",
+        "log_sha256": "e0a65cba1ef12f5b28ce83859cea1275d865dc9f2b1adeaea0140b0cfdbb8bfd"
+      },
+      {
+        "name": "motion-world",
+        "started_at": "2026-12-20T06:37:36.118668+00:00",
+        "status": "passed",
+        "duration_s": 12.83,
+        "log": "motion-world.log",
+        "log_sha256": "f3d83ceb3e1c63f7b46b454367e5aae5a0b9113c284fff71814e7172bf396a58"
+      },
+      {
+        "name": "motion-cleanup",
+        "started_at": "2026-12-20T06:37:48.957169+00:00",
+        "status": "passed",
+        "duration_s": 2.89,
+        "log": "motion-cleanup.log",
+        "log_sha256": "55c7a7ddb5de9838863baf1cf7dd1d5aebb11d94b57020204ecd363474f4a6b5"
+      },
+      {
+        "name": "session-register",
+        "started_at": "2026-12-20T06:37:51.854951+00:00",
+        "status": "passed",
+        "duration_s": 2.49,
+        "log": "session-register.log",
+        "log_sha256": "cb84c60d4d2fa2b473120b500cce6dbf24f9e871780e99197c4f3901e792b285"
+      },
+      {
+        "name": "model-cache",
+        "started_at": "2026-12-20T06:37:54.353349+00:00",
+        "status": "passed",
+        "duration_s": 3.74,
+        "log": "model-cache.log",
+        "log_sha256": "b1f8119fc02f46453bffc13cf026efb740df35a80189f9b3c017c74086331d97"
+      },
+      {
+        "name": "simulation-start",
+        "started_at": "2026-12-20T06:37:58.100679+00:00",
+        "status": "passed",
+        "duration_s": 8.92,
+        "log": "simulation-start.log",
+        "log_sha256": "f0bebea33b54d48531f7fc2c93c5729652972c035090c12c16a0600b2ee78630"
+      },
+      {
+        "name": "model-ready",
+        "started_at": "2026-12-20T06:38:07.029532+00:00",
+        "status": "passed",
+        "duration_s": 1.89,
+        "log": "model-ready.log",
+        "log_sha256": "d84a1aacfc0efda3f7df654569e293ddd3b03c858dab5c2ad262c43f96ec426c"
+      },
+      {
+        "name": "console-missions",
+        "started_at": "2026-12-20T06:38:10.557424+00:00",
+        "status": "passed",
+        "duration_s": 26.89,
+        "log": "console-missions.log",
+        "log_sha256": "619e96e7d17c2d00b0ba3bf5b0469a1660e78b445ca39baedd21361da81ec6a8"
+      },
+      {
+        "name": "places",
+        "started_at": "2026-12-20T06:38:38.193562+00:00",
+        "status": "passed",
+        "duration_s": 64.31,
+        "log": "places.log",
+        "log_sha256": "50746342c78b271e4c7e9043b8846d318e705e7ec46419bdb5e4eb358b0a168a"
+      },
+      {
+        "name": "scene-binding",
+        "started_at": "2026-12-20T06:39:42.507452+00:00",
+        "status": "passed",
+        "duration_s": 3.73,
+        "log": "scene-binding.log",
+        "log_sha256": "49c6902a726a1c294330ea316c9bb1702fe6a2f5c3e7e333ea6d0e4ca31290bb"
+      },
+      {
+        "name": "scene-outage",
+        "started_at": "2026-12-20T06:39:46.238025+00:00",
+        "status": "passed",
+        "duration_s": 19.51,
+        "log": "scene-outage.log",
+        "log_sha256": "1ecd93332439978ffbccc3b875f07d51232ae30e036583682ade77e3985ffe88"
+      },
+      {
+        "name": "clock-reset",
+        "started_at": "2026-12-20T06:40:05.747043+00:00",
+        "status": "passed",
+        "duration_s": 2.9,
+        "log": "clock-reset.log",
+        "log_sha256": "5524b1043b2bdf0dde2c62365e00e718d5944fa6c9ed4b4ef53e26810b290dfa"
+      },
+      {
+        "name": "ui",
+        "started_at": "2026-12-20T06:40:09.038546+00:00",
+        "status": "passed",
+        "duration_s": 22.68,
+        "log": "ui.log",
+        "log_sha256": "1c8170264c5952e611bc177dac97f8b980bdbf3be172843668a4cce03e3262bd"
+      },
+      {
+        "name": "monitor",
+        "started_at": "2026-12-20T06:40:31.719281+00:00",
+        "status": "passed",
+        "duration_s": 23.39,
+        "log": "monitor.log",
+        "log_sha256": "fa910963bbc0849cda3389b7c82333f8e25c5f8f52c43b333794d754f714f259"
+      },
+      {
+        "name": "session-evidence",
+        "started_at": "2026-12-20T06:40:55.114948+00:00",
+        "status": "passed",
+        "duration_s": 4.12,
+        "log": "session-evidence.log",
+        "log_sha256": "4b9d4854c71da1817a237f33c81652eb524ea00cc6db59eb962b124da19e3ace"
+      },
+      {
+        "name": "session-plugin",
+        "started_at": "2026-12-20T06:40:59.236762+00:00",
+        "status": "passed",
+        "duration_s": 15.16,
+        "log": "session-plugin.log",
+        "log_sha256": "0c43a15549c4efbba240ccaa91ba6848ee9ae1b34a895d5a420cc96701113b4d"
+      },
+      {
+        "name": "model",
+        "started_at": "2026-12-20T06:41:15.318402+00:00",
+        "status": "passed",
+        "duration_s": 15.83,
+        "log": "model.log",
+        "log_sha256": "4c0882879ad40f1a747eb10a68976649984d8091d3c635b7f6f93eacede410a2"
+      },
+      {
+        "name": "plugin-frozen-missions",
+        "started_at": "2026-12-20T06:41:31.156111+00:00",
+        "status": "passed",
+        "duration_s": 0.21,
+        "log": "plugin-frozen-missions.log",
+        "log_sha256": "de01276cd11095579b77b48cecbc62397dd8d7b3e5cee5820aa2dac2ac5d215e"
+      },
+      {
+        "name": "simulation-logs",
+        "started_at": "2026-12-20T06:41:31.372278+00:00",
+        "status": "passed",
+        "duration_s": 0.6,
+        "log": "simulation-logs.log",
+        "log_sha256": "398e6e441dc2d31e05c46e8ed4ec8a867f15c6201762df1bfc051fb74ec35b08"
+      },
+      {
+        "name": "simulation-cleanup",
+        "started_at": "2026-12-20T06:41:31.974969+00:00",
+        "status": "passed",
+        "duration_s": 4.91,
+        "log": "simulation-cleanup.log",
+        "log_sha256": "5dc1eac26049f87257d1b97c07b9a752a3a31b308fb97362943b25a50cf0fb1b"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:41:36.886141+00:00",
+        "status": "passed",
+        "duration_s": 0.66,
+        "log": "image-cleanup.log",
+        "log_sha256": "8d3be789d388aa40cc623f988534635111e9885a459e7c26c57d602b39882144"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T060935Z-a4e0d33f",
+    "started_at": "2026-12-20T06:09:35.902227+00:00",
+    "finished_at": "2026-12-20T06:29:05.760379+00:00",
+    "revision": "6895d116e7337807fe69a787eb04a330d3f7cc37",
+    "dirty": false,
+    "selected": [
+      "repository",
+      "planner"
+    ],
+    "status": "passed",
+    "tree": "finalA",
+    "summary_sha256": "bad77b8bcae2d668dd61c61518cb97fcde9b91b87aa9301479930470742938bd",
+    "stages": [
+      {
+        "name": "repository",
+        "started_at": "2026-12-20T06:09:35.903047+00:00",
+        "status": "passed",
+        "duration_s": 336.82,
+        "log": "repository.log",
+        "log_sha256": "8694caee1df8465f6f6b9a5570c5fd1ab915e6c7927058a34e82aa3f5644c40e"
+      },
+      {
+        "name": "planner",
+        "started_at": "2026-12-20T06:15:12.728893+00:00",
+        "status": "passed",
+        "duration_s": 833.03,
+        "log": "planner.log",
+        "log_sha256": "1d4f8cc2bf65a3f81e2952c6aca542617851377b9956ce5835cbb43c36a295f9"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T063441Z-1c9d23a2",
+    "started_at": "2026-12-20T06:34:41.597472+00:00",
+    "finished_at": "2026-12-20T07:05:41.244275+00:00",
+    "revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "dirty": false,
+    "selected": [
+      "repository",
+      "planner",
+      "campus-world"
+    ],
+    "status": "passed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:8953f21001c568eda1a27b87e84431e9b1e6e2f5e8ad68bac3724a6da42ccd01",
+    "image_revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "tree": "releaseA",
+    "summary_sha256": "712e97bcd4716e736286d802519e17e1602f7e59e68eef96f671647b659f32f8",
+    "stages": [
+      {
+        "name": "repository",
+        "started_at": "2026-12-20T06:34:41.598223+00:00",
+        "status": "passed",
+        "duration_s": 378.81,
+        "log": "repository.log",
+        "log_sha256": "8b8276a008b81a9d2f7437d235559b4906bb913b12861cf8835abb4e3be9075f"
+      },
+      {
+        "name": "planner",
+        "started_at": "2026-12-20T06:41:00.408903+00:00",
+        "status": "passed",
+        "duration_s": 679.54,
+        "log": "planner.log",
+        "log_sha256": "6151e23d589d078f8422289041c0870287c2aad74d6d0ba9ed2c1c09ad81b915"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-12-20T06:52:19.950321+00:00",
+        "status": "passed",
+        "duration_s": 8.4,
+        "log": "build.log",
+        "log_sha256": "e2ba74768eacc31949390fe9afdb8032245996cc0e2f3fd8b6c0abacfc450f7c"
+      },
+      {
+        "name": "campus-world",
+        "started_at": "2026-12-20T06:52:31.525084+00:00",
+        "status": "passed",
+        "duration_s": 789.21,
+        "log": "campus-world.log",
+        "log_sha256": "3cc378cc2d7138d4101f9c41fe4c871f4355eac8e7890cbdbe56e3eaf1f3cc90"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T07:05:40.735163+00:00",
+        "status": "passed",
+        "duration_s": 0.51,
+        "log": "image-cleanup.log",
+        "log_sha256": "975dc11a772dc66d4c8578899da7e408e77bee81822e941f8cc946172161a444"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T063455Z-8ffd8797",
+    "started_at": "2026-12-20T06:34:56.092509+00:00",
+    "finished_at": "2026-12-20T06:57:12.362539+00:00",
+    "revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "dirty": false,
+    "selected": [
+      "agent-contracts",
+      "observations",
+      "scene-contracts",
+      "board",
+      "plugin-isolation"
+    ],
+    "status": "passed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:8f60ddb6f0f3a0ad9b8125c0f5617bd7cebb06efef2406321734f3558b5288ea",
+    "image_revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "tree": "releaseB",
+    "summary_sha256": "f76890c606f766b487e599fe4cf69bf215fd7c32e0687762b9775942cda210a4",
+    "stages": [
+      {
+        "name": "board-build",
+        "started_at": "2026-12-20T06:34:56.093207+00:00",
+        "status": "passed",
+        "duration_s": 19.85,
+        "log": "board-build.log",
+        "log_sha256": "8efd6f7088184fd40b5233bbfa4d0de7434d2b28e11f9262df69e621c48133ac"
+      },
+      {
+        "name": "board",
+        "started_at": "2026-12-20T06:35:15.949703+00:00",
+        "status": "passed",
+        "duration_s": 321.93,
+        "log": "board.log",
+        "log_sha256": "b30f5b8fd6b2ac7bfca92c1218e3edf929a6f57498785123e95fad7512cd8695"
+      },
+      {
+        "name": "build",
+        "started_at": "2026-12-20T06:40:37.887406+00:00",
+        "status": "passed",
+        "duration_s": 8.83,
+        "log": "build.log",
+        "log_sha256": "c548fcd41105c1927da305c9b0c213264f0b4183fbe032e4eeeda22aa2bbc233"
+      },
+      {
+        "name": "calibration-method-build",
+        "started_at": "2026-12-20T06:40:48.224251+00:00",
+        "status": "passed",
+        "duration_s": 17.37,
+        "log": "calibration-method-build.log",
+        "log_sha256": "84931bd30d0d492f07a37dd70ea656445583b2b71c6252a96967810caaac3e99"
+      },
+      {
+        "name": "plugin-isolation",
+        "started_at": "2026-12-20T06:41:05.598934+00:00",
+        "status": "passed",
+        "duration_s": 500.39,
+        "log": "plugin-isolation.log",
+        "log_sha256": "fb6172917c51eb31d7aeb23710f0249dc2b93d7fca1bdf7c14459286e442ce2d"
+      },
+      {
+        "name": "agent-contracts",
+        "started_at": "2026-12-20T06:49:25.994445+00:00",
+        "status": "passed",
+        "duration_s": 16.67,
+        "log": "agent-contracts.log",
+        "log_sha256": "d097abc79fa3c34f7e46a7aebd08bd391587f0650cbeba58e8febce96bbd6d18"
+      },
+      {
+        "name": "observations",
+        "started_at": "2026-12-20T06:49:42.663568+00:00",
+        "status": "passed",
+        "duration_s": 442.4,
+        "log": "observations.log",
+        "log_sha256": "b323d6eefbb0cddf41730c0cddc34ebf7f611e53c47be01515dd4ddcac07bc84"
+      },
+      {
+        "name": "scene-contracts",
+        "started_at": "2026-12-20T06:57:05.069713+00:00",
+        "status": "passed",
+        "duration_s": 5.18,
+        "log": "scene-contracts.log",
+        "log_sha256": "81166d976e31c0e98fd1e6b1582a27a1c757566dd638a7d5032008c53f0ed197"
+      },
+      {
+        "name": "calibration-method-cleanup",
+        "started_at": "2026-12-20T06:57:10.251940+00:00",
+        "status": "passed",
+        "duration_s": 0.9,
+        "log": "calibration-method-cleanup.log",
+        "log_sha256": "e13afb82f8ebaf599660864e5597c8fdb39e881602b59a43dd52f2cc173be84a"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:57:11.157891+00:00",
+        "status": "passed",
+        "duration_s": 0.49,
+        "log": "image-cleanup.log",
+        "log_sha256": "c048b7b1483b84f9e8ed4695e2acc7de105967e5877f84ba45ce061c45de190c"
+      },
+      {
+        "name": "board-cleanup",
+        "started_at": "2026-12-20T06:57:11.656839+00:00",
+        "status": "passed",
+        "duration_s": 0.7,
+        "log": "board-cleanup.log",
+        "log_sha256": "1c787cc73d69892e1d38a4af1dab6b3476f7675c97e89c8debea576e992febf9"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T063717Z-0cb6c064",
+    "started_at": "2026-12-20T06:37:18.255386+00:00",
+    "finished_at": "2026-12-20T06:59:11.689450+00:00",
+    "revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "dirty": false,
+    "selected": [
+      "core",
+      "motion-sensors",
+      "motion-world",
+      "agent-faults",
+      "resilience",
+      "console-missions",
+      "places",
+      "scene-binding",
+      "scene-outage",
+      "clock-reset",
+      "ui",
+      "model",
+      "rover-commissioning"
+    ],
+    "status": "failed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:3ca80c9f56df7f7bc3b295fd073cf8a9e56bcd7281a202ab1ea01ef7035e8ec3",
+    "image_revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "tree": "releaseC",
+    "summary_sha256": "a85a6419e074156e25038e2788e76d97dd1c264efc1a803b4ccf7cae7a432cd0",
+    "stages": [
+      {
+        "name": "build",
+        "started_at": "2026-12-20T06:37:18.256232+00:00",
+        "status": "passed",
+        "duration_s": 10.47,
+        "log": "build.log",
+        "log_sha256": "557d14962818371cb9f893f1bc1754b3348d707a62cb67f81d12967dc98605b7"
+      },
+      {
+        "name": "rover-commissioning",
+        "started_at": "2026-12-20T06:37:30.375082+00:00",
+        "status": "failed",
+        "duration_s": 72.89,
+        "log": "rover-commissioning.log",
+        "log_sha256": "51378ce5101daead323f274f094eabd32f7240ce138ebddbf5022ba9121df254"
+      },
+      {
+        "name": "core",
+        "started_at": "2026-12-20T06:38:43.270267+00:00",
+        "status": "passed",
+        "duration_s": 134.33,
+        "log": "core.log",
+        "log_sha256": "bc2c4bc823fa8faa9dda2785c20329e5cef5ad932f8178479a71587524bf4f77"
+      },
+      {
+        "name": "motion-sensors",
+        "started_at": "2026-12-20T06:40:57.607081+00:00",
+        "status": "passed",
+        "duration_s": 21.97,
+        "log": "motion-sensors.log",
+        "log_sha256": "e2fba6f4c9a1ccd7909499292bfd03c2dd041913ba323e9b4db951715ab8ccb8"
+      },
+      {
+        "name": "agent-faults",
+        "started_at": "2026-12-20T06:41:19.580583+00:00",
+        "status": "passed",
+        "duration_s": 703.79,
+        "log": "agent-faults.log",
+        "log_sha256": "1fe3041f3f84a5d47633d9230ff7e21d28ee02b77d80a36e270bed0b0eb7f865"
+      },
+      {
+        "name": "resilience",
+        "started_at": "2026-12-20T06:53:03.374814+00:00",
+        "status": "passed",
+        "duration_s": 54.21,
+        "log": "resilience.log",
+        "log_sha256": "118e2d029e7e13e8227b68458d31487e1ccbc799fa5a0cf598d882becf6d405e"
+      },
+      {
+        "name": "body-runtime",
+        "started_at": "2026-12-20T06:53:57.590109+00:00",
+        "status": "passed",
+        "duration_s": 53.45,
+        "log": "body-runtime.log",
+        "log_sha256": "cde5b66d75442a10a4df49293d1a76500564eeff39fd6e84bfb6ea46b1ef9536"
+      },
+      {
+        "name": "motion-world",
+        "started_at": "2026-12-20T06:54:51.046200+00:00",
+        "status": "passed",
+        "duration_s": 9.79,
+        "log": "motion-world.log",
+        "log_sha256": "2179a73fabde0c4bb9a590b4ee763b1323a46f6274e55cd8a8515a2c5a8bc783"
+      },
+      {
+        "name": "motion-cleanup",
+        "started_at": "2026-12-20T06:55:00.837366+00:00",
+        "status": "passed",
+        "duration_s": 2.48,
+        "log": "motion-cleanup.log",
+        "log_sha256": "fc00610b07334ea79f5bcf5e5e3b942128a1f11538f861cb62958d2b5616406f"
+      },
+      {
+        "name": "session-register",
+        "started_at": "2026-12-20T06:55:03.320614+00:00",
+        "status": "passed",
+        "duration_s": 3.78,
+        "log": "session-register.log",
+        "log_sha256": "4d4cce1cd2986c7232c47e4e29d8888873f4099bd4986d610bc750f5953e20cd"
+      },
+      {
+        "name": "model-cache",
+        "started_at": "2026-12-20T06:55:07.109120+00:00",
+        "status": "passed",
+        "duration_s": 6.69,
+        "log": "model-cache.log",
+        "log_sha256": "3e88efac3e291956a9851e669c274d1c098a9c5fce6665ab3d294dc9dba6fe4c"
+      },
+      {
+        "name": "simulation-start",
+        "started_at": "2026-12-20T06:55:13.799293+00:00",
+        "status": "passed",
+        "duration_s": 8.35,
+        "log": "simulation-start.log",
+        "log_sha256": "749d09569bf71fbf89194950ab9671da9658f4693875f281f3db401f6e28fb16"
+      },
+      {
+        "name": "model-ready",
+        "started_at": "2026-12-20T06:55:22.154389+00:00",
+        "status": "passed",
+        "duration_s": 0.63,
+        "log": "model-ready.log",
+        "log_sha256": "07415953779226d6fcf2b810fa13551e7ed7bcd3cf58656a86ca1619654f7ae2"
+      },
+      {
+        "name": "console-missions",
+        "started_at": "2026-12-20T06:55:23.609552+00:00",
+        "status": "passed",
+        "duration_s": 27.59,
+        "log": "console-missions.log",
+        "log_sha256": "1004bba73b53633be9b371fe89ee04b4e5a26105e8b04ba4858f072cacff8b35"
+      },
+      {
+        "name": "places",
+        "started_at": "2026-12-20T06:55:52.108295+00:00",
+        "status": "passed",
+        "duration_s": 69.29,
+        "log": "places.log",
+        "log_sha256": "a8b662a7fb790213d56915840d019d35a764216d1ab73070543f2b828953b8d3"
+      },
+      {
+        "name": "scene-binding",
+        "started_at": "2026-12-20T06:57:01.400489+00:00",
+        "status": "passed",
+        "duration_s": 5.55,
+        "log": "scene-binding.log",
+        "log_sha256": "a03198859138817f41f7b42915ec9f3fbc17cfdae94107c64f84c9f48051d2df"
+      },
+      {
+        "name": "scene-outage",
+        "started_at": "2026-12-20T06:57:06.950643+00:00",
+        "status": "passed",
+        "duration_s": 21.9,
+        "log": "scene-outage.log",
+        "log_sha256": "eac6cba064ede9fcd3cc93e0eb3189942ae010921dc2cbb64366a950186f2808"
+      },
+      {
+        "name": "clock-reset",
+        "started_at": "2026-12-20T06:57:28.852516+00:00",
+        "status": "passed",
+        "duration_s": 5.13,
+        "log": "clock-reset.log",
+        "log_sha256": "650f7492b4c748aafe45af58a0b25d1468ffbef87ea038ea6ad1f1bc157c3940"
+      },
+      {
+        "name": "ui",
+        "started_at": "2026-12-20T06:57:34.646674+00:00",
+        "status": "passed",
+        "duration_s": 22.13,
+        "log": "ui.log",
+        "log_sha256": "70ca7e79c3a3905f814845e1736a8c167b359d505facb993d6f7fa6aa3f87ccd"
+      },
+      {
+        "name": "monitor",
+        "started_at": "2026-12-20T06:57:56.783057+00:00",
+        "status": "passed",
+        "duration_s": 21.2,
+        "log": "monitor.log",
+        "log_sha256": "b829516a80bbf78a1373bf94fc360882051b2c28b02cca7d6611e6e888cc8f32"
+      },
+      {
+        "name": "session-evidence",
+        "started_at": "2026-12-20T06:58:17.985076+00:00",
+        "status": "passed",
+        "duration_s": 2.94,
+        "log": "session-evidence.log",
+        "log_sha256": "436d24b1cec4158c011e5bd5608cd904cc09662cf3e27b3df02f87a7c6d23451"
+      },
+      {
+        "name": "session-plugin",
+        "started_at": "2026-12-20T06:58:20.933409+00:00",
+        "status": "passed",
+        "duration_s": 15.4,
+        "log": "session-plugin.log",
+        "log_sha256": "601aa8bcfecfd7650e667b86156acc603789a364ba564fc26f737dcff2b41b9e"
+      },
+      {
+        "name": "model",
+        "started_at": "2026-12-20T06:58:36.734892+00:00",
+        "status": "passed",
+        "duration_s": 27.93,
+        "log": "model.log",
+        "log_sha256": "892890d8acdef9fbd31f5d1169f93d6389bdff99761fdfdb73f3bd4fa66e3a2a"
+      },
+      {
+        "name": "plugin-frozen-missions",
+        "started_at": "2026-12-20T06:59:04.666606+00:00",
+        "status": "passed",
+        "duration_s": 0.25,
+        "log": "plugin-frozen-missions.log",
+        "log_sha256": "9da41bed890a573d2ec89442eba4d303c381bc66b802fe4f474dacf7f342492a"
+      },
+      {
+        "name": "simulation-logs",
+        "started_at": "2026-12-20T06:59:04.913789+00:00",
+        "status": "passed",
+        "duration_s": 0.79,
+        "log": "simulation-logs.log",
+        "log_sha256": "5f36b4484e9c3ce375810fef6310fa62ecca8ca4e4082de2265ba0b5a3202f40"
+      },
+      {
+        "name": "simulation-cleanup",
+        "started_at": "2026-12-20T06:59:05.709323+00:00",
+        "status": "passed",
+        "duration_s": 4.91,
+        "log": "simulation-cleanup.log",
+        "log_sha256": "a2d234651a7d74b62dbce3ab9368fc3ae93e4f2e0530a9e00b79cc9ef0c23957"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:59:10.620844+00:00",
+        "status": "passed",
+        "duration_s": 1.06,
+        "log": "image-cleanup.log",
+        "log_sha256": "85d8233887ca7a88ff7c03c4f8c3008d68f81331ad81d3b34df7d9c16716146b"
+      }
+    ]
+  },
+  {
+    "run_id": "20261220T064156Z-3ca0e1ad",
+    "started_at": "2026-12-20T06:41:56.631117+00:00",
+    "finished_at": "2026-12-20T06:44:03.874358+00:00",
+    "revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "dirty": false,
+    "selected": [
+      "rover-commissioning"
+    ],
+    "status": "passed",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "image_id": "sha256:ffdc59ce50275c74288fff2dd8aff26c696813397df03f2ebe4fe1bb1af7207f",
+    "image_revision": "6d9cfa9b72c7dad07477679090c7486073a3e9f2",
+    "tree": "releaseD",
+    "summary_sha256": "95c7f37466c5e36f8e85ec33daf51942c035629d9ab7ed6cdbb176aae4ab7195",
+    "stages": [
+      {
+        "name": "build",
+        "started_at": "2026-12-20T06:41:56.631901+00:00",
+        "status": "passed",
+        "duration_s": 13.77,
+        "log": "build.log",
+        "log_sha256": "40451663bdec7ded1cdd340a7c9527a097b753abf200f9aa353af64e0c2ba1ed"
+      },
+      {
+        "name": "rover-commissioning",
+        "started_at": "2026-12-20T06:42:13.632563+00:00",
+        "status": "passed",
+        "duration_s": 109.85,
+        "log": "rover-commissioning.log",
+        "log_sha256": "0e77dae410e0dc0a43e7aec59959c4f0a4196fd622ed331694a2b680663d529f"
+      },
+      {
+        "name": "image-cleanup",
+        "started_at": "2026-12-20T06:44:03.482397+00:00",
+        "status": "passed",
+        "duration_s": 0.39,
+        "log": "image-cleanup.log",
+        "log_sha256": "071b92c50dadac41ecc8c2300f0aea6c8968f1668e27aaa816546d394485d316"
+      }
+    ]
+  }
+]

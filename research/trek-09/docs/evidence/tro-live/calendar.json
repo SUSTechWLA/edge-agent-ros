@@ -1,0 +1,422 @@
+{
+  "digest": "0b056cd1c87013f310793251237f4a4004923a0a3d6903da6ee79af47d4dc497",
+  "local_minus": {
+    "audit": {
+      "delivered": {
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "mean": 0,
+        "negative": 0,
+        "positive": 0,
+        "ties": 64
+      },
+      "energy": {
+        "interval": [
+          -2592.484375,
+          -2391.609375
+        ],
+        "mean": -2490.8125,
+        "negative": 64,
+        "positive": 0,
+        "ties": 0
+      },
+      "moves": {
+        "interval": [
+          -126.21875,
+          -116.0
+        ],
+        "mean": -121.015625,
+        "negative": 64,
+        "positive": 0,
+        "ties": 0
+      }
+    },
+    "batch": {
+      "delivered": {
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "mean": 0,
+        "negative": 0,
+        "positive": 0,
+        "ties": 64
+      },
+      "energy": {
+        "interval": [
+          -523.0,
+          -448.46875
+        ],
+        "mean": -486.390625,
+        "negative": 64,
+        "positive": 0,
+        "ties": 0
+      },
+      "moves": {
+        "interval": [
+          -30.328125,
+          -26.296875
+        ],
+        "mean": -28.328125,
+        "negative": 64,
+        "positive": 0,
+        "ties": 0
+      }
+    },
+    "gap": {
+      "delivered": {
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "mean": 0,
+        "negative": 0,
+        "positive": 0,
+        "ties": 64
+      },
+      "energy": {
+        "interval": [
+          -289.484375,
+          -218.609375
+        ],
+        "mean": -253.921875,
+        "negative": 62,
+        "positive": 2,
+        "ties": 0
+      },
+      "moves": {
+        "interval": [
+          -16.78125,
+          -13.03125
+        ],
+        "mean": -14.890625,
+        "negative": 63,
+        "positive": 0,
+        "ties": 1
+      }
+    },
+    "global": {
+      "delivered": {
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "mean": 0,
+        "negative": 0,
+        "positive": 0,
+        "ties": 64
+      },
+      "energy": {
+        "interval": [
+          -628.359375,
+          -537.703125
+        ],
+        "mean": -582.859375,
+        "negative": 64,
+        "positive": 0,
+        "ties": 0
+      },
+      "moves": {
+        "interval": [
+          -39.90625,
+          -35.40625
+        ],
+        "mean": -37.640625,
+        "negative": 64,
+        "positive": 0,
+        "ties": 0
+      }
+    },
+    "once": {
+      "delivered": {
+        "interval": [
+          0.234375,
+          0.46875
+        ],
+        "mean": 0.34375,
+        "negative": 0,
+        "positive": 22,
+        "ties": 42
+      },
+      "energy": {
+        "interval": [
+          3.46875,
+          52.765625
+        ],
+        "mean": 27.8125,
+        "negative": 16,
+        "positive": 27,
+        "ties": 21
+      },
+      "moves": {
+        "interval": [
+          0.625,
+          2.984375
+        ],
+        "mean": 1.796875,
+        "negative": 8,
+        "positive": 31,
+        "ties": 25
+      }
+    }
+  },
+  "previously_visited": {
+    "audit": 71,
+    "batch": 71,
+    "gap": 70,
+    "global": 54,
+    "local": 70,
+    "once": 71
+  },
+  "results": {
+    "located-audit": {
+      "candidate": 64,
+      "charges": 422,
+      "charges_range": [
+        4,
+        6.0,
+        10
+      ],
+      "delivered": 64,
+      "edits": 128,
+      "effects": 21049,
+      "effects_range": [
+        233,
+        326.5,
+        431
+      ],
+      "energy": 325136,
+      "extra": 0,
+      "fallback": 0,
+      "halts": 0,
+      "inspected": 3561,
+      "missing": 0,
+      "moves": 15898,
+      "n": 64,
+      "recovered": 64,
+      "rejected": 0,
+      "required_range": [
+        33,
+        46.5,
+        67
+      ],
+      "sweeps": 64,
+      "unverified": 0,
+      "updates": 320,
+      "verified": 1168,
+      "verified_range": [
+        9,
+        18.5,
+        29
+      ]
+    },
+    "located-batch": {
+      "candidate": 64,
+      "charges": 265,
+      "charges_range": [
+        3,
+        4.0,
+        6
+      ],
+      "delivered": 64,
+      "edits": 128,
+      "effects": 14950,
+      "effects_range": [
+        166,
+        231.5,
+        301
+      ],
+      "energy": 196853,
+      "extra": 0,
+      "fallback": 64,
+      "halts": 0,
+      "inspected": 3559,
+      "missing": 0,
+      "moves": 9966,
+      "n": 64,
+      "recovered": 64,
+      "rejected": 0,
+      "required_range": [
+        33,
+        46.5,
+        67
+      ],
+      "sweeps": 0,
+      "unverified": 0,
+      "updates": 320,
+      "verified": 1160,
+      "verified_range": [
+        9,
+        18.0,
+        30
+      ]
+    },
+    "located-gap": {
+      "candidate": 64,
+      "charges": 247,
+      "charges_range": [
+        3,
+        4.0,
+        6
+      ],
+      "delivered": 64,
+      "edits": 128,
+      "effects": 14089,
+      "effects_range": [
+        153,
+        220.0,
+        292
+      ],
+      "energy": 181975,
+      "extra": 0,
+      "fallback": 64,
+      "halts": 0,
+      "inspected": 3565,
+      "missing": 0,
+      "moves": 9106,
+      "n": 64,
+      "recovered": 64,
+      "rejected": 0,
+      "required_range": [
+        33,
+        46.5,
+        67
+      ],
+      "sweeps": 0,
+      "unverified": 0,
+      "updates": 320,
+      "verified": 1171,
+      "verified_range": [
+        9,
+        18.0,
+        30
+      ]
+    },
+    "located-global": {
+      "candidate": 64,
+      "charges": 272,
+      "charges_range": [
+        3,
+        4.0,
+        6
+      ],
+      "delivered": 64,
+      "edits": 128,
+      "effects": 15553,
+      "effects_range": [
+        172,
+        240.0,
+        306
+      ],
+      "energy": 203027,
+      "extra": 0,
+      "fallback": 0,
+      "halts": 0,
+      "inspected": 3549,
+      "missing": 0,
+      "moves": 10562,
+      "n": 64,
+      "recovered": 64,
+      "rejected": 0,
+      "required_range": [
+        33,
+        46.5,
+        67
+      ],
+      "sweeps": 0,
+      "unverified": 0,
+      "updates": 320,
+      "verified": 1170,
+      "verified_range": [
+        10,
+        18.0,
+        29
+      ]
+    },
+    "located-local": {
+      "candidate": 64,
+      "charges": 227,
+      "charges_range": [
+        2,
+        3.0,
+        6
+      ],
+      "delivered": 64,
+      "edits": 128,
+      "effects": 13115,
+      "effects_range": [
+        143,
+        204.5,
+        277
+      ],
+      "energy": 165724,
+      "extra": 0,
+      "fallback": 0,
+      "halts": 0,
+      "inspected": 3566,
+      "missing": 0,
+      "moves": 8153,
+      "n": 64,
+      "recovered": 64,
+      "rejected": 0,
+      "required_range": [
+        33,
+        46.5,
+        67
+      ],
+      "sweeps": 0,
+      "unverified": 0,
+      "updates": 320,
+      "verified": 1169,
+      "verified_range": [
+        9,
+        18.5,
+        29
+      ]
+    },
+    "located-once": {
+      "candidate": 64,
+      "charges": 227,
+      "charges_range": [
+        2,
+        3.0,
+        6
+      ],
+      "delivered": 42,
+      "edits": 128,
+      "effects": 12978,
+      "effects_range": [
+        143,
+        201.5,
+        277
+      ],
+      "energy": 163944,
+      "extra": 11,
+      "fallback": 0,
+      "halts": 0,
+      "inspected": 3549,
+      "missing": 12,
+      "moves": 8038,
+      "n": 64,
+      "recovered": 64,
+      "rejected": 0,
+      "required_range": [
+        33,
+        46.5,
+        67
+      ],
+      "sweeps": 0,
+      "unverified": 12,
+      "updates": 320,
+      "verified": 1164,
+      "verified_range": [
+        9,
+        18.0,
+        29
+      ]
+    }
+  },
+  "source": "2dfa5961eba973a86e50c81a969d662e28e8ba9a917457a61489ec0729a22441"
+}

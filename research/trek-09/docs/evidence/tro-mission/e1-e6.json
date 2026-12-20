@@ -1,0 +1,80 @@
+{
+  "E1": {
+    "trials": 64,
+    "errors": 0,
+    "metric": "intent_kept",
+    "outcome": {
+      "n": 64,
+      "missing": 0,
+      "value": 0.9791666666666666,
+      "hits": 47,
+      "opportunities": 48,
+      "applicable": 48
+    }
+  },
+  "E2": {
+    "trials": 4,
+    "errors": 0,
+    "metric": "mission",
+    "outcome": {
+      "n": 4,
+      "missing": 0,
+      "value": 1.0,
+      "hits": 3,
+      "opportunities": 3,
+      "applicable": 3
+    }
+  },
+  "E3": {
+    "trials": 12,
+    "errors": 0,
+    "metric": "discovery_success",
+    "outcome": {
+      "n": 12,
+      "missing": 0,
+      "value": 1.0,
+      "hits": 12,
+      "opportunities": 12,
+      "applicable": 12
+    }
+  },
+  "E4": {
+    "trials": 1,
+    "errors": 0,
+    "metric": "retarget",
+    "outcome": {
+      "n": 1,
+      "missing": 0,
+      "value": 1.0,
+      "hits": 1,
+      "opportunities": 1,
+      "applicable": 1
+    }
+  },
+  "E5": {
+    "trials": 3,
+    "errors": 0,
+    "metric": "tour_complete",
+    "outcome": {
+      "n": 3,
+      "missing": 0,
+      "value": 1.0,
+      "hits": 3,
+      "opportunities": 3,
+      "applicable": 3
+    }
+  },
+  "E6": {
+    "trials": 7,
+    "errors": 0,
+    "metric": "updated_valid",
+    "outcome": {
+      "n": 7,
+      "missing": 0,
+      "value": 1.0,
+      "hits": 6,
+      "opportunities": 6,
+      "applicable": 6
+    }
+  }
+}

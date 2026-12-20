@@ -1,0 +1,113 @@
+[
+  {
+    "attempt": 1,
+    "category": "event_stream_timeout",
+    "elapsed": 24.0578,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 0,
+    "stop": "agent_error",
+    "errors": []
+  },
+  {
+    "attempt": 2,
+    "category": "event_stream_timeout",
+    "elapsed": 24.0631,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 0,
+    "stop": "agent_error",
+    "errors": []
+  },
+  {
+    "attempt": 3,
+    "category": "event_stream_timeout",
+    "elapsed": 26.6419,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 0,
+    "stop": "agent_error",
+    "errors": []
+  },
+  {
+    "attempt": 4,
+    "category": "empty_tools_rejected",
+    "elapsed": 15.8804,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 1,
+    "stop": "provider_error",
+    "errors": [
+      "proxy:ValueError:tools:"
+    ]
+  },
+  {
+    "attempt": 5,
+    "category": "empty_tools_rejected",
+    "elapsed": 6.646,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 1,
+    "stop": "provider_error",
+    "errors": [
+      "proxy:ValueError:tools:"
+    ]
+  },
+  {
+    "attempt": 6,
+    "category": "empty_tools_rejected",
+    "elapsed": 14.3559,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 1,
+    "stop": "provider_error",
+    "errors": [
+      "proxy:ValueError:tools:"
+    ]
+  },
+  {
+    "attempt": 7,
+    "category": "empty_tools_rejected",
+    "elapsed": 12.9427,
+    "decoded_replies": 0,
+    "model_requests": 0,
+    "station_attempts": 0,
+    "exchanges": 1,
+    "stop": "provider_error",
+    "errors": [
+      "proxy:ValueError:tools:"
+    ]
+  },
+  {
+    "attempt": 8,
+    "category": "cold_local_model_timeout",
+    "elapsed": 70.8119,
+    "decoded_replies": 0,
+    "model_requests": 1,
+    "station_attempts": 0,
+    "exchanges": 1,
+    "stop": "provider_error",
+    "errors": [
+      "proxy:TimeoutError"
+    ]
+  },
+  {
+    "attempt": 9,
+    "category": "cold_local_model_timeout",
+    "elapsed": 77.2895,
+    "decoded_replies": 0,
+    "model_requests": 1,
+    "station_attempts": 0,
+    "exchanges": 1,
+    "stop": "provider_error",
+    "errors": [
+      "proxy:TimeoutError"
+    ]
+  }
+]

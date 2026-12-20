@@ -15,6 +15,7 @@ OBS = ("observations", "console-missions", "places", "scene-binding", "scene-out
 MOTION = ("core", "motion-sensors", "motion-world", "resilience", "agent-faults", "console-missions",
           "places", "scene-binding", "scene-outage")
 RULES = [
+    (("research/trek-09/*",), (R,)),
     (("console/web/scan-map.js", "console/server/test_scan_session.py", "tests/scan_map.test.mjs",
       "tests/system/scan_monitor_browser.cjs"), ("ui", "observations", "console-missions", "rover-commissioning", "plugin-isolation")),
     (("edge_contracts/occupancy_windows.py", "exploration/checkpoint.py",
@@ -357,6 +358,12 @@ def selection(files=None):
 
 
 class TestSelection(unittest.TestCase):
+    def test_trek_offline_research(self):
+        for path in ("research/trek-09/navigation/open_floor/live_policy.py",
+                     "research/trek-09/tests/system/tro_live/demo.py"):
+            self.assertEqual(selection([path])[0], [R])
+        self.assertGreater(len(selection(["agent/service.py"])[0]), 1)
+
     def test_known_map_acceptance_consumers(self):
         for path in ("tests/system/orin_deployment_contract.py", "compose/orin-nx-embedded.yaml"):
             self.assertTrue({"repository","board"} <= set(selection([path])[0]))

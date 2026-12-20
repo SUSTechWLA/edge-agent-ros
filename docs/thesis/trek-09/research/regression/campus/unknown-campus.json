@@ -1,0 +1,193 @@
+{
+  "operation_id": "campus-b15febacb2",
+  "trace_id": "campus-b15febacb2",
+  "robot_id": "rover-b15febacb2",
+  "state": "SUCCEEDED",
+  "reason": "map_saved_inspection_complete_and_home_verified",
+  "steps": [
+    {
+      "index": 1,
+      "mode": "survey",
+      "mission_id": "campus-b15febacb2/leg/1",
+      "goal": [
+        -0.0499999113380909,
+        0.5500000976026058
+      ],
+      "xy": [
+        -1.2477089680943444e-09,
+        -5.9437808919575175e-30
+      ],
+      "map_stamp_ns": 6750000000,
+      "pose_stamp_ns": 6902000000,
+      "known": 1419,
+      "grid_file": "grid-01.json.gz",
+      "grid_sha256": "4070bba92ff9d97c5ed33ddaee0cc4c082f98e7f245c5b2bcfc90f5e5143b109",
+      "frontier": [
+        -0.7499999217689037,
+        1.550000112503767
+      ],
+      "potential_unknown_cells": 125,
+      "accepted": true,
+      "core_state": "CANCELED",
+      "detail": "campus-b15febacb2/leg/1/waypoint/1 stop confirmed: cancel requested; stationary odometry confirmed [code:navigation.cancel_requested]"
+    },
+    {
+      "index": 2,
+      "mode": "survey",
+      "mission_id": "campus-b15febacb2/leg/2",
+      "goal": [
+        -0.5499999187886715,
+        -0.0499999113380909
+      ],
+      "xy": [
+        -1.2489550535173282e-09,
+        -8.025831106822549e-13
+      ],
+      "map_stamp_ns": 12376000000,
+      "pose_stamp_ns": 12444000000,
+      "known": 1416,
+      "grid_file": "grid-02.json.gz",
+      "grid_sha256": "b7eae9f95c0a1b6d97b4c95edaa8d47242a5b3082102e22747342b91ca457e92",
+      "frontier": [
+        -1.749999936670065,
+        -0.0499999113380909
+      ],
+      "potential_unknown_cells": 128,
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.49937167775501157,
+        -0.04103664360853596
+      ]
+    },
+    {
+      "index": 3,
+      "mode": "survey",
+      "mission_id": "campus-b15febacb2/leg/3",
+      "goal": [
+        -1.049999926239252,
+        -0.0499999113380909
+      ],
+      "xy": [
+        -0.4991460017789932,
+        -0.04411290930694161
+      ],
+      "map_stamp_ns": 17376000000,
+      "pose_stamp_ns": 17476000000,
+      "known": 1722,
+      "grid_file": "grid-03.json.gz",
+      "grid_sha256": "fef10b9d096924b9d6e5bf286731a5ba2d3428be20a728c698149ad57adbefa6",
+      "frontier": [
+        -1.049999926239252,
+        -1.749999936670065
+      ],
+      "potential_unknown_cells": 117,
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.9995391737507527,
+        -0.05222963366882751
+      ]
+    },
+    {
+      "index": 4,
+      "mode": "inspect",
+      "mission_id": "campus-b15febacb2/leg/4",
+      "goal": [
+        -0.49937167775501157,
+        -0.04103664360853596
+      ],
+      "xy": [
+        -0.9992620405270181,
+        -0.05578150971707158
+      ],
+      "map_stamp_ns": 20876000000,
+      "pose_stamp_ns": 20978000000,
+      "known": 1909,
+      "grid_file": "grid-04.json.gz",
+      "grid_sha256": "5ae34b2103fe9d8532463d0243be6481c3e8b69517a904b9fd9a675ff663b9d6",
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.5518188091182121,
+        -0.035835106549989185
+      ]
+    },
+    {
+      "index": 5,
+      "mode": "return",
+      "mission_id": "campus-b15febacb2/leg/5",
+      "goal": [
+        -1.2477089680943444e-09,
+        -5.9437808919575175e-30
+      ],
+      "xy": [
+        -0.5513959316366118,
+        -0.042589208546325315
+      ],
+      "map_stamp_ns": 27876000000,
+      "pose_stamp_ns": 28016000000,
+      "known": 1926,
+      "grid_file": "grid-05.json.gz",
+      "grid_sha256": "3caa9b55411caabd672d74b69b806aaeadb2edafb3cce7812c8a8544c93c0949",
+      "accepted": true,
+      "core_state": "SUCCEEDED",
+      "detail": "verified waypoint 1",
+      "measured_xy": [
+        -0.05320190996810526,
+        -0.006643575321393556
+      ]
+    }
+  ],
+  "survey_arrivals": 2,
+  "home_arrivals": 1,
+  "recovered_interruptions": 1,
+  "gain_required": 100,
+  "required_survey_arrivals": 2,
+  "calibration_revision": "6aeb0e5568d75fc884001dccb6efbb0f46fbc1c485c136cbff9314fe5dc7dd14",
+  "home_xy": [
+    -1.2477089680943444e-09,
+    -5.9437808919575175e-30
+  ],
+  "bounds": [
+    -3.000000001247709,
+    -3.0,
+    2.999999998752291,
+    3.0
+  ],
+  "initial_known_cells": 1419,
+  "final_known_cells": 1940,
+  "known_gain": 521,
+  "total_cells": 3600,
+  "map_file": "map/map.yaml",
+  "saved_known_gain": 490,
+  "map_sha256": {
+    "occupancy.json": "625f6d4877416dbf8b012ace3d439e8e6620d459fc5e201e5f7d89c5f95bfb24",
+    "map.pgm": "3f93c7fb6dc4a535fc35cb6007df50e79d79e0025a0be9ad78545c94d67edbfe",
+    "map.yaml": "40ea4c382ed05792e50f47b087582440eef7bf4cd1a28c985e08a92c186cbef8"
+  },
+  "inspection_site": {
+    "target": [
+      -0.49937167775501157,
+      -0.04103664360853596
+    ],
+    "source_step": 2,
+    "clearance_m": 2.118655711881926,
+    "distance_from_home_m": 0.5010549644663428,
+    "path_m": 0.5000000074505806
+  },
+  "inspection_xy": [
+    -0.5513959316366118,
+    -0.042589208546325315
+  ],
+  "inspection_stamp_ns": 27876000000,
+  "inspection_file": "inspection.json",
+  "final_xy": [
+    -0.052797494707801304,
+    -0.013715297564401758
+  ],
+  "home_error_m": 0.05454983687371189
+}

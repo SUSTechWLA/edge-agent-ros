@@ -35,6 +35,12 @@
 
 外场来自实采 LAS，室内为仿真补建。机器人从原始观测估计位姿并在线选路。一次 5 Wh 试验连续六次有效续扫，[同种子延长试验](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-extended)只有两次。全园连续建图尚未通过。另见 [简化条件下的 207.65 公里回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) 和 [跨楼导航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
+## 在途中改令和现场变化后继续同一份委托
+
+[Wiki 09 中文稿](docs/thesis/trek-09/Paper.md) · [英文 PDF](docs/thesis/trek-09/manuscript/Manuscript.pdf) · [实验与反例](docs/testing/tro-overview.md) · [复跑 118 项检查](research/trek-09/README.md) · [离线复盘](docs/thesis/trek-09/product/README.md)
+
+用户在途中追加药箱、排除东区。机器人离开后，三个站点的设备发生变化。一次本地演示经过 258 个模拟动作、5 次补能和一次决策进程重启，站点最终核验了 58 项。独立比较中，同一回查策略在通知准确时交付 32/32 单，变化完全静默时只交付 6/32 单。仿真中的验收依赖观测和回执，实机研究尚未执行。
+
 ## 快速运行
 
 用 Node.js 22+ 核对视频、轨迹、地图与实验摘要，无需安装 ROS 或接入机器人。
