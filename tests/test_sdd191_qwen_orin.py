@@ -43,7 +43,7 @@ class LocalInference(unittest.TestCase):
         self.assertIn("local-code", settings["software-author"]["command"])
         custom = render(EMULATION, EDGE_OLLAMA_MODEL="qwen3:8b")["services"]
         self.assertEqual(custom["control-plane"]["environment"]["EDGE_OLLAMA_MODEL"], "qwen3:8b")
-        self.assertEqual(custom["model"]["healthcheck"]["test"][-1], "qwen3:8b")
+        self.assertEqual(custom["model"]["environment"]["EDGE_OLLAMA_MODEL"], "qwen3:8b")
 
     def test_isolated_budget_and_routing(self):
         stack = render(EMULATION, EDGE_HARDWARE_AUTONOMY_ACK="1", EDGE_OLLAMA_URL="https://invalid.invalid",
@@ -71,7 +71,7 @@ class LocalInference(unittest.TestCase):
         self.assertEqual(control["EDGE_OLLAMA_URL"], "http://127.0.0.1:8134")
         self.assertEqual(control["EDGE_MODEL_LOCAL_URL"], "http://model:11434")
         self.assertEqual(rows["model"]["environment"]["OLLAMA_NO_CLOUD"], "true")
-        weights, = rows["model"]["volumes"]
+        weights, = [v for v in rows["model"]["volumes"] if v["type"] == "volume"]
         self.assertTrue(weights["read_only"])
         self.assertEqual(weights["volume"]["subpath"], "models")
 

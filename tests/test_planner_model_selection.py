@@ -1,4 +1,5 @@
 """Verify online model selection using the same reader as the production Agent."""
+import io
 import os
 import json
 from pathlib import Path
@@ -6,15 +7,38 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "model_provider"))
 sys.path.insert(0, str(ROOT / "agent"))
-from planning import Refused, feedback_plan, ollama_hybrid_thinking_model, plan, planner_profile
+from planning import Refused, Unavailable, feedback_plan, http_json, ollama_hybrid_thinking_model, plan, planner_profile
 from select_planner import change
 
 
 class ModelSelectionTest(unittest.TestCase):
+    def test_identified_llamacpp_receipt_failures_are_terminal_only_for_exact_502_codes(self):
+        base = ROOT / "calibration/station"
+        caps = {c["id"]: c for path in (base/"tools").glob("*.json") if (c := json.loads(path.read_bytes()))}
+        task = {"id": "cal-llama", "text": "请帮我标定当前传感器", "steps": []}
+        profile = {"version":"test", "protocol":"ollama", "url":"http://adapter", "model":"qwen3:1.7b",
+                   "options":{"temperature":0}, "think":False}
+        def failure(status, code):
+            data = io.BytesIO(json.dumps({"error": "model." + code}).encode())
+            return HTTPError("http://adapter/api/chat", status, "fixture", {}, data)
+        for kind in ("model_mismatch", "incomplete", "reply_invalid", "empty_reply", "reply_too_large", "schema_mismatch"):
+            code = "llamacpp_" + kind
+            with self.subTest(code=code), patch("planning.urlopen", side_effect=failure(502, code)) as send:
+                with self.assertRaises(Refused) as denied:
+                    feedback_plan(task, caps, base / "feedback.json", None, model_profile=profile, model_request=http_json)
+                self.assertEqual(denied.exception.code, "planner." + code)
+                send.assert_called_once()
+        for status, code in ((502, "llamacpp_model_mismatch_extra"), (503, "llamacpp_incomplete"),
+                             (502, "schema_mismatch"), (504, "timeout")):
+            with self.subTest(status=status, code=code), patch("planning.urlopen", side_effect=failure(status, code)):
+                with self.assertRaises(Unavailable):
+                    http_json("http://adapter/api/chat", {})
+
     def test_local_default_and_explicit_overrides(self):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {
                 "EDGE_CONTRACT_DIR": temp, "EDGE_OLLAMA_URL": "http://model:11434"}, clear=True):

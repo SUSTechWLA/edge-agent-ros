@@ -150,6 +150,9 @@ class FrontierBrainAndDirectControlTest(unittest.TestCase):
         self.assertTrue(route_matches_provider("claude-opus-4-6", "anthropic"))
         self.assertTrue(route_matches_provider("astra-v1", "openai"))
         self.assertFalse(route_matches_provider("claude-opus-4-6", "ollama"))
+        self.assertTrue(route_matches_provider("qwen3:1.7b", "llamacpp"))
+        for alias in ("claude-opus-4-6", "gpt-4o", "astra-v1", "gemini-2.5-pro", "deepseek-flash"):
+            self.assertFalse(route_matches_provider(alias, "llamacpp"))
         self.assertFalse(route_matches_provider("qwen3:8b", "openai"))
 
         # Zero secret or prompt leak in ModuleJournal

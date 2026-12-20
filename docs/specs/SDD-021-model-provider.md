@@ -6,6 +6,8 @@
 
 ## 设计与契约
 
+2026-12-20 本地直连扩展见 [SDD-192](SDD-192-local-llama.md)。Adapter 1.3.0 复用已有安装方式与非流式文本协议。成功回执 `adapter` 增加 `provider` 和 `adapter_version`。`upstream_model` 来自路由，`reported_model` 仅记录本地服务实际返回的有效型号。直连要求型号与目标一致。请求头 `X-Edge-Request-Id` 用于关联回执与事件，不作为执行授权或重试依据。原 Ollama 与云路由保持兼容。切回旧版本前先恢复 Ollama 及路由并排空在途调用，旧服务无法识别 `llamacpp`。
+
 2026-12-03 运行 `python model_provider/test_provider.py -v`，9 项通过。真实 JPEG 经隔离传输替身验证固定请求、route 身份与私有日志字段。禁用角色、摘要错误、增加自定义提示、非 DeepSeek Flash 路由均无上游调用。真实账号、网络和现场图片由站点验收。
 
 `POST /api/vision/indoor-scope` v1 是独立的本机观察角色。只有配置 `EDGE_MODEL_SURVEY_VISION=deepseek-flash`、路由别名确指 DeepSeek 的 `deepseek-flash`、图像摘要一致且编码尺寸合格才可发送。固定提示和返回结构仅描述可见公共地面、房门和地标像素。普通 chat/generate 保留原文本协议。沿用上游固定 HTTPS 地址、凭据文件及 ModuleJournal，只记录身份、摘要、模型回执及失败码。回退时撤销角色配置并排空旧服务，服务商故障时视觉消费者保持未知。协议依据 [DeepSeek Vision](https://api-docs.deepseek.com/guides/vision/)。
@@ -29,6 +31,14 @@ DeepSeek 的 JSON object 模式附带来自调用方的 schema 提示。服务�
 使用独立 Compose overlay 安装，默认绑定本机回环。启用云路由还需单独挂载 secret。现有规划器可原子替换既有契约目录的 planner-profile.json 来换来源，无需重启 Agent。现有作者如果此前直连 Ollama，首次换 URL 需重建相应作者，后续改变已配置别名可更新路由目录。停用前先切回原有调用配置并排空在途模型请求。
 
 ## 变更记录
+
+2026-12-20 复核发现 Agent 把所有 HTTP 502 当作暂时不可用。为避免因直连结果明确无效而重发，仅将下列六种 HTTP 502 错误识别为终止拒绝，分别是 `model.llamacpp_model_mismatch`、`model.llamacpp_incomplete`、`model.llamacpp_reply_invalid`、`model.llamacpp_empty_reply`、`model.llamacpp_reply_too_large` 和 `model.llamacpp_schema_mismatch`。原有错误码与网络超时沿用既有处理。
+
+2026-12-20 同一 GGUF 对照中，直连的模板差异会改变工具选择。补充 AC-2，只有 `llamacpp` 路由最终选中的 `qwen3:1.7b` 对传输副本作模板对齐。首条消息为 system 时在内容前补一个换行符，最后一条 user 内容后附加 ` /no_think`，同时保留 `enable_thinking=false`。原始消息及其请求摘要保持不变，其他模型和路由不改写。
+
+2026-12-20 在基线 `5f801f2` 上增加 SDD-192 AC-2。直连的 `server_policy` 声明 8,192 上下文、2 线程、常驻、关闭思考。较短上下文或正数驻留时间仅作请求提示，不会重配进程。拒绝立即卸载、超长上下文、不同线程数、开启思考与输出上限不小于上下文的请求。
+
+2026-12-20 使用 `scripts/project-python.ps1 -B` 运行 `model_provider/test_provider.py -v` 通过 17 项，覆盖环回服务器、模板、重复字段、精确模型身份、结构化回复、超时、地址约束、请求关联与在途换路由。`tests/test_frontier_brain_and_direct_control.py -v` 通过 7 项，`tests/test_planner_model_selection.py -v` 通过 7 项，`tests/planning_contract.py -v` 通过 15 项，`tests/test_package_boundaries.py -v` 通过 2 项，`tests/test_skill_workflows.py -v` 通过 4 项，`tests/test_autonomous_read.py -v` 通过 15 项，`-m unittest discover -s tests -p test_feedback_planner.py -v` 通过 24 项。该组测试使用本地夹具，未测真实推理、云账号或板卡性能。
 
 2026-11-30 补齐板端内置 Ollama 部署清单（`compose/ollama-hardware.yaml`，已纳入 `scripts/release_robot.py` 机器人发行投影）与实车云端 `deepseek-flash` 模型适配器验证：新增 `compose/ollama-hardware.yaml` 在真机（Jetson Orin NX / Linux）上以 `network_mode: host` 与持久化卷 `edge-ollama-models` 托管本地 Ollama（`http://127.0.0.1:11434`），并与既有 `compose/model-provider.yaml` + `compose/model-provider-hardware.yaml` + `compose/model-provider-cloud.yaml` 配合提供本地 Qwen 与云端 DeepSeek（`deepseek-flash`）热切换路由；API 凭据仅存于仓库外私有只读密钥文件，严禁进入源码或公共事件。回退上述清单可恢复原部署结构。
 

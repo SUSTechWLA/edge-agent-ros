@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "routes": {
+    "qwen3:1.7b": {"provider": "llamacpp", "model": "qwen3:1.7b"}
+  }
+}

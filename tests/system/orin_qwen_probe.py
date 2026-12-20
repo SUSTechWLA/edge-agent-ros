@@ -1,4 +1,5 @@
-"""SDD-191. Exercise a local Agent and real Ollama in the isolated Orin NX emulator."""
+"""SDD-191/192. Exercise a local Agent and real inference in the isolated Orin NX emulator."""
+import argparse
 import http.client
 import json
 import os
@@ -35,7 +36,7 @@ def isolated_model():
             and env.get("EDGE_OLLAMA_URL") == "http://" + ADAPTER
             and env.get("EDGE_OLLAMA_MODEL") == MODEL, "isolated simulation required")
     url = env.get("EDGE_MODEL_LOCAL_URL", "")
-    require(url in ("http://model:11434", "http://ollama:11434"), "local Ollama required")
+    require(url in ("http://model:11434", "http://ollama:11434"), "local inference required")
     return url.removeprefix("http://")
 
 
@@ -95,9 +96,8 @@ def task(text, route=None):
             and response["eval_count"] > 0 and response["prompt_eval_count"] > 0
             and receipt["route_sha256"] == route and receipt["task_id"] == key and receipt["event_id"]
             and sent["call_id"] == received["call_id"] == receipt["call_id"], "invalid adapter receipt")
-    # Older adapters only exposed upstream_model. Do not invent a reported model for them.
-    if "adapter_version" in receipt or "reported_model" in receipt:
-        require(receipt.get("reported_model") == MODEL, "Ollama identity mismatch")
+    require(receipt.get("reported_model") == MODEL, "model identity mismatch")
+    result["backend"] = receipt["provider"]
     result.update(model_calls=1, request_sha256=sent["artifact"]["sha256"], think=body["think"],
                   eval_count=response["eval_count"], prompt_eval_count=response["prompt_eval_count"],
                   duration_ms=received["duration_ms"], call_id=receipt["call_id"],
@@ -106,7 +106,7 @@ def task(text, route=None):
     return result
 
 
-def exercise():
+def exercise(outage=False):
     # Import ROS only after verifying the isolation flags and the running site.
     import rclpy
     from nav_msgs.msg import Odometry
@@ -134,6 +134,9 @@ def exercise():
             time.sleep(0.2)
         route = request(ADAPTER, "/health")["route_sha256"]
         direct = task("现在在哪里")
+        if outage:
+            require(check_idle() and feeder.is_alive(), "stationary fixture interrupted")
+            return direct
         inferred = task("请帮我读一下当前里程计，告诉我此刻底盘的速度和朝向好吗？", route)
         require(check_idle() and feeder.is_alive(), "stationary fixture interrupted")
         return dict(local=direct, inferred=inferred, route_sha256=route)
@@ -144,27 +147,62 @@ def exercise():
         rclpy.try_shutdown()
 
 
+def direct_identity(model):
+    served, = request(model, "/v1/models")["data"]
+    props = request(model, "/props")
+    digest = "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6"
+    require(served["id"] == props["model_alias"] == MODEL
+            and served["meta"]["n_ctx"] == 8192 and props["total_slots"] == 1
+            and props["model_path"] == "/cache/models/blobs/sha256-" + digest, "unexpected loaded model")
+    # The launcher verifies this file before exec. /v1/models alone reports a configured alias.
+    return dict(gguf_sha256=digest, build=props["build_info"], quantization=served["meta"]["ftype"])
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--outage", action="store_true", help="model must already be stopped")
+    args = parser.parse_args()
     model = isolated_model()
     require(not check_idle(), "another odometry publisher is active")
     require(request(AGENT, "/agent/health")["transport"] == "http_bridge", "wrong Core transport")
-    weights = [m for m in request(model, "/api/tags")["models"] if m["name"] == MODEL]
-    require(len(weights) == 1 and re.fullmatch("[0-9a-f]{64}", weights[0]["digest"]), "weights missing")
+    if args.outage:
+        error = request(ADAPTER, "/api/chat", {
+            "model": MODEL, "messages": [{"role": "user", "content": "Test availability"}],
+            "think": False, "stream": False,
+        }, expected=502)
+        require(error.get("error") == "model.upstream_unavailable" and error.get("event_id"),
+                "missing failure receipt")
+        print(json.dumps(dict(disconnected=error, local=exercise(outage=True)), sort_keys=True))
+        return
+    backend = os.environ.get("EDGE_ORIN_BACKEND", "auto")
+    if backend == "auto":
+        backend = ("llamacpp" if os.environ.get("EDGE_OLLAMA_NUM_CTX") == "8192"
+                   and os.environ.get("EDGE_OLLAMA_NUM_THREAD") == "2"
+                   and os.environ.get("EDGE_OLLAMA_KEEP_ALIVE") != "0" else "ollama")
+    if backend == "llamacpp":
+        identity = direct_identity(model)
+    else:
+        weights, = [m for m in request(model, "/api/tags")["models"] if m["name"] == MODEL]
+        require(re.fullmatch("[0-9a-f]{64}", weights["digest"]), "weights missing")
+        identity = dict(model_digest=weights["digest"], quantization=weights["details"]["quantization_level"])
     missing = request(ADAPTER, "/api/chat", {
         "model": "sdd191-absent-" + uuid.uuid4().hex,
         "messages": [{"role": "user", "content": "probe"}],
     }, expected=404)
     require(missing["error"] == "model.route_missing" and missing["event_id"], "missing route not rejected")
     result = exercise()
-    loaded = [m for m in request(model, "/api/ps")["models"] if m["name"] == MODEL]
-    require(len(loaded) == 1 and loaded[0]["digest"] == weights[0]["digest"], "loaded model changed")
+    require(result["inferred"]["backend"] == backend, "different route")
+    if backend == "llamacpp":
+        require(identity == direct_identity(model), "model changed")
+    else:
+        loaded, = [m for m in request(model, "/api/ps")["models"] if m["name"] == MODEL]
+        require(loaded["digest"] == identity["model_digest"], "loaded model changed")
     time.sleep(3)
     stale = request(CORE, "/v1/odometry", expected=503)
     require(not check_idle() and stale["code"] == "tool.odom_stale", "stale odometry not rejected")
-    result.update(sdd=191, environment="simulation", core_owner=None, odometry_source=TOPIC,
+    result.update(sdd=192, environment="simulation", core_owner=None, odometry_source=TOPIC,
                   missing_route=missing["error"], missing_route_event_id=missing["event_id"],
-                  stopped_fixture=stale["code"], model_digest=weights[0]["digest"],
-                  quantization=weights[0]["details"]["quantization_level"])
+                  stopped_fixture=stale["code"], **identity)
     print(json.dumps(result, sort_keys=True))
 
 

@@ -1,4 +1,4 @@
-# SDD-085 / SDD-191. Standalone desktop simulation, use -f compose/emulate-orin-nx.yaml.
+# SDD-085 / SDD-191 / SDD-192. Standalone desktop simulation, use -f compose/emulate-orin-nx.yaml.
 # No host DDS, hardware acknowledgement, cloud secrets or device passthrough.
 name: edge-emulate-orin-nx
 
@@ -69,6 +69,7 @@ services:
       EDGE_SURVEY_MODE: isolated_gazebo
       GZ_PARTITION: sdd058_orin_local
       EDGE_OLLAMA_URL: http://127.0.0.1:8134
+      EDGE_ORIN_BACKEND: ${EDGE_ORIN_BACKEND:-auto}
       EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3:1.7b}
       EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-8192}
       EDGE_OLLAMA_NUM_THREAD: ${EDGE_OLLAMA_NUM_THREAD:-2}
@@ -111,6 +112,9 @@ services:
       start_period: 30s
       start_interval: 3s
     command:
+      - /bin/bash
+      - /opt/edge/model_provider/llamacpp/orin.sh
+      - control
       - python3
       - -B
       - /opt/edge/scripts/embedded_control_plane.py
@@ -130,6 +134,11 @@ services:
       - /tmp:size=128m,nosuid,nodev
       - /root/.ollama:size=8m,noexec,nosuid,nodev
     environment:
+      EDGE_ORIN_BACKEND: ${EDGE_ORIN_BACKEND:-auto}
+      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3:1.7b}
+      EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-8192}
+      EDGE_OLLAMA_NUM_THREAD: ${EDGE_OLLAMA_NUM_THREAD:-2}
+      EDGE_OLLAMA_KEEP_ALIVE: ${EDGE_OLLAMA_KEEP_ALIVE:-10m}
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_MODELS: /cache/models
       OLLAMA_NO_CLOUD: "true"
@@ -137,19 +146,21 @@ services:
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_MAX_LOADED_MODELS: "1"
       LLAMA_ARG_CACHE_RAM: "0"
+    entrypoint: ["/bin/bash", "/orin.sh", "serve"]
     volumes:
+      - ../model_provider/llamacpp/orin.sh:/orin.sh:ro
       - type: volume
         source: orin-weights
         target: /cache/models
         read_only: true
         volume: {subpath: models}
     healthcheck:
-      test: ["CMD", "ollama", "show", "${EDGE_OLLAMA_MODEL:-qwen3:1.7b}"]
+      test: ["CMD", "/bin/bash", "/orin.sh", "check"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_interval: 2s
-      start_period: 10s
+      start_period: 60s
 
 networks:
   default:

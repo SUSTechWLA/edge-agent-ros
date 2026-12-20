@@ -1,4 +1,4 @@
-"""Ollama-compatible Model Adapter for Edge Agent ROS (Local Ollama + Frontier Cloud Providers)."""
+"""Ollama-compatible Model Adapter for local Ollama, llama.cpp and authorized cloud providers."""
 import argparse
 import hashlib
 import ipaddress
@@ -20,7 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "agent"))
 from edge_contracts.events import IDENTIFIER
-from edge_contracts.frontier_brain import route_matches_provider
+from edge_contracts.frontier_brain import LOCAL_PROVIDERS, route_matches_provider
 from module_journal import ModuleJournal
 from author_tool import writer_lock
 from structured import current_schema, matches
@@ -28,8 +28,11 @@ import indoor_vision
 
 MODEL_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9./:_-]{0,127}")
 KEEP_ALIVE = re.compile(r"-1|0|[1-9][0-9]{0,3}[smh]")
-PROVIDERS = ("ollama", "deepseek", "anthropic", "openai", "gemini")
+ADAPTER_VERSION = "1.3.0"
 CLOUD_PROVIDERS = ("deepseek", "anthropic", "openai", "gemini")
+PROVIDERS = LOCAL_PROVIDERS + CLOUD_PROVIDERS
+# Fixed by the local server at startup. This describes policy, not live telemetry.
+LLAMACPP_POLICY = {"num_ctx": 8192, "num_thread": 2, "think": False, "keep_alive": -1}
 FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n\s*```\s*$", re.S | re.I)
 MAX_BODY = 131072
 TIMEOUT = 75
@@ -40,6 +43,7 @@ CORRELATION_HEADERS = (
     ("call_id", "X-Edge-Call-Id"),
     ("parent_event_id", "X-Edge-Parent-Event-Id"),
     ("attempt_id", "X-Edge-Attempt-Id"),
+    ("request_id", "X-Edge-Request-Id"),
 )
 
 
@@ -49,6 +53,9 @@ def parse_correlation_headers(headers):
     corr = {}
     for key, header_name in CORRELATION_HEADERS:
         raw_values = headers.get_all(header_name, []) if hasattr(headers, "get_all") else [headers.get(header_name)]
+        if key == "request_id" and (len(raw_values) > 1 or any(
+                v is not None and (not isinstance(v, str) or not v.strip() or not v.isascii()) for v in raw_values)):
+            raise Fault("request_invalid")
         values = [v.strip() for v in raw_values if v is not None and str(v).strip() != ""]
         if not values:
             continue
@@ -108,7 +115,8 @@ def read_routes(directory):
             if (not MODEL_NAME.fullmatch(name) or not isinstance(spec, dict) or set(spec) != {"provider", "model"}
                     or not isinstance(spec["model"], str) or not MODEL_NAME.fullmatch(spec["model"])
                     or spec["provider"] not in PROVIDERS
-                    or not route_matches_provider(name, spec["provider"])):
+                    or not route_matches_provider(name, spec["provider"])
+                    or (spec["provider"] == "llamacpp" and not route_matches_provider(spec["model"], "llamacpp"))):
                 raise ValueError("route")
         return routes, digest(data)
     except (OSError, ValueError, TypeError, RecursionError) as ex:
@@ -168,6 +176,41 @@ def _schema_instruction(fmt):
     return instruction
 
 
+def _chat_completions(model, messages, temperature, max_tokens):
+    return {"model": model, "messages": messages, "stream": False,
+            "temperature": temperature, "max_tokens": max_tokens}
+
+
+def _llamacpp_payload(body, model, messages):
+    """Translate both non-streaming Ollama endpoints to one local chat completion."""
+    fmt, opts = body.get("format"), body.get("options", {})
+    context = opts.get("num_ctx", LLAMACPP_POLICY["num_ctx"])
+    limit = opts.get("num_predict", min(2048, context - 1))
+    if (body.get("think") or body.get("keep_alive") in (0, "0")
+            or context > LLAMACPP_POLICY["num_ctx"] or limit >= context
+            or opts.get("num_thread", LLAMACPP_POLICY["num_thread"]) != LLAMACPP_POLICY["num_thread"]):
+        raise Fault("options_unsupported")
+    if model == "qwen3:1.7b":
+        # Match the tested Ollama template without changing caller data or the request digest.
+        messages = [dict(item) for item in messages]
+        if messages[0]["role"] == "system":
+            messages[0]["content"] = "\n" + messages[0]["content"]
+        for item in reversed(messages):
+            if item["role"] == "user":
+                item["content"] += " /no_think"
+                break
+    payload = _chat_completions(model, messages, opts.get("temperature", 0), limit)
+    payload["chat_template_kwargs"] = {"enable_thinking": False}
+    if isinstance(fmt, dict):
+        if fmt.get("type", "object") != "object" or not current_schema(fmt):
+            raise Fault("format_unsupported")
+        payload["response_format"] = {
+            "type": "json_schema", "json_schema": {"name": "trek", "strict": True, "schema": fmt}}
+    elif fmt == "json":
+        payload["response_format"] = {"type": "json_object"}
+    return payload
+
+
 def cloud_payload(provider, body, model, messages):
     fmt, opts = body.get("format"), body.get("options", {})
     max_tokens = opts.get("num_predict", 2048)
@@ -196,13 +239,7 @@ def cloud_payload(provider, body, model, messages):
         return payload
 
     # OpenAI-compatible chat completions (DeepSeek, OpenAI GPT/Astra, Google Gemini)
-    payload = {
-        "model": model,
-        "messages": messages,
-        "stream": False,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
+    payload = _chat_completions(model, messages, temperature, max_tokens)
     if provider == "deepseek":
         thinking = "enabled" if body.get("think") is True else "disabled"
         payload["thinking"] = {"type": thinking}
@@ -236,7 +273,7 @@ def contact(provider, path, body):
     return exchange["reply"]
 
 
-def normalized_reply(provider, path, body, reply):
+def normalized_reply(provider, path, body, reply, *, upstream_model=None):
     try:
         if provider == "anthropic":
             stop_reason = reply.get("stop_reason", "end_turn")
@@ -248,7 +285,29 @@ def normalized_reply(provider, path, body, reply):
             content = "".join(text_parts) if text_parts else ("" if reason == "length" else None)
             usage = reply.get("usage", {})
             metrics = {"prompt_eval_count": usage.get("input_tokens"), "eval_count": usage.get("output_tokens")}
-        elif provider in CLOUD_PROVIDERS:
+        elif provider in CLOUD_PROVIDERS or provider == "llamacpp":
+            if provider == "llamacpp":
+                if not upstream_model or reply.get("model") != upstream_model:
+                    raise Fault("llamacpp_model_mismatch", 502)
+                if ("error" in reply or not isinstance(reply.get("choices"), list)
+                        or len(reply["choices"]) != 1):
+                    raise Fault("reply_invalid", 502)
+                choice = reply["choices"][0]
+                opts = body.get("options", {})
+                context = opts.get("num_ctx", LLAMACPP_POLICY["num_ctx"])
+                limit = opts.get("num_predict", min(2048, context - 1))
+                usage = reply.get("usage", {})
+                prompt, generated = usage.get("prompt_tokens"), usage.get("completion_tokens")
+                if (choice.get("finish_reason") != "stop" or reply.get("truncated") or choice.get("truncated")
+                        or type(prompt) is not int or type(generated) is not int or prompt <= 0
+                        or not 0 < generated <= limit or prompt + generated > context
+                        or usage.get("total_tokens", prompt + generated) != prompt + generated):
+                    raise Fault("llamacpp_incomplete", 502)
+                message = choice["message"]
+                if (message.get("role") != "assistant" or any(message.get(k) for k in
+                        ("tool_calls", "function_call", "reasoning", "reasoning_content", "thinking", "refusal"))
+                        or re.search(r"</?think(?:ing)?>", message["content"], re.I)):
+                    raise Fault("reply_invalid", 502)
             first = reply["choices"][0]
             raw_finish = first["finish_reason"]
             reason = "stop" if raw_finish == "stop" else ("length" if raw_finish == "length" else raw_finish)
@@ -271,10 +330,11 @@ def normalized_reply(provider, path, body, reply):
         elif body.get("format") is not None:
             cleaned = _strip_json_fence(content) if provider in CLOUD_PROVIDERS else content
             value = loads(cleaned)
-            if provider in CLOUD_PROVIDERS and not isinstance(value, dict):
-                raise ValueError("object")
-            if provider in CLOUD_PROVIDERS and isinstance(body["format"], dict) and not matches(value, body["format"], [65536]):
-                raise Fault("schema_mismatch", 502)
+            if provider in CLOUD_PROVIDERS or provider == "llamacpp":
+                if not isinstance(value, dict):
+                    raise ValueError("object")
+                if isinstance(body["format"], dict) and not matches(value, body["format"], [65536]):
+                    raise Fault("schema_mismatch", 502)
             content = cleaned
         output = {"model": body["model"], "done": True, "done_reason": reason,
                   **{k: v for k, v in metrics.items() if type(v) is int and v >= 0}}
@@ -349,14 +409,17 @@ class Adapter:
         corr = dict(correlation) if isinstance(correlation, dict) else {}
         call = self._allocate_call_id(corr.get("call_id"))
         parent = None
-        meta = {"request_sha256": digest(body), "protocol": path.removeprefix("/api/")}
+        meta = {"request_sha256": digest(body), "protocol": path.removeprefix("/api/"),
+                "adapter_version": ADAPTER_VERSION}
         if corr:
             meta["correlation"] = {
-                k: corr[k] for k in ("task_id", "trace_id", "operation_id", "call_id", "parent_event_id", "attempt_id")
+                k: corr[k] for k, _ in CORRELATION_HEADERS
                 if k in corr
             }
             if "attempt_id" in corr:
                 meta["attempt_id"] = corr["attempt_id"]
+            if "request_id" in corr:
+                meta["request_id"] = corr["request_id"]
             if "call_id" in corr:
                 meta["caller_call_id"] = corr["call_id"]
         started = time.monotonic()
@@ -378,11 +441,20 @@ class Adapter:
             if path == indoor_vision.PATH and (provider, model) != ("deepseek", indoor_vision.MODEL):
                 raise Fault("vision_route_invalid", 503)
             meta.update(route_sha256=version, alias=alias, provider=provider, model=model)
-            payload = (cloud_payload(provider, request_body, model, messages) if provider in CLOUD_PROVIDERS
-                       else {**request_body, "model": model, "stream": False})
+            if provider == "llamacpp":
+                payload = _llamacpp_payload(request_body, model, messages)
+                meta["server_policy"] = dict(LLAMACPP_POLICY)
+            elif provider in CLOUD_PROVIDERS:
+                payload = cloud_payload(provider, request_body, model, messages)
+            else:
+                payload = {**request_body, "model": model, "stream": False}
             parent = self.emit(call, "requested", meta, correlation=corr)
             protocol = "/api/chat" if path == indoor_vision.PATH else path
-            result = normalized_reply(provider, protocol, request_body, transport(provider, protocol, payload))
+            reply = transport(provider, protocol, payload)
+            result = normalized_reply(provider, protocol, request_body, reply, upstream_model=model)
+            # Older Ollama endpoints can omit the model. Never invent a reported identity.
+            if provider in LOCAL_PROVIDERS and isinstance(reply.get("model"), str) and MODEL_NAME.fullmatch(reply["model"]):
+                meta["reported_model"] = reply["model"]
             if path == indoor_vision.PATH:
                 if result["done_reason"] != "stop":
                     raise Fault("vision_output_incomplete", 502)
@@ -390,13 +462,22 @@ class Adapter:
             completed = self.emit(call, "completed", {**meta, "done_reason": result["done_reason"],
                                                       "elapsed_ms": round((time.monotonic() - started) * 1000),
                                                       **{k: result[k] for k in ("eval_count", "prompt_eval_count") if k in result}}, parent, correlation=corr)
-            result["adapter"] = {"call_id": call, "event_id": completed, "route_sha256": version, "upstream_model": model}
-            if "task_id" in corr:
-                result["adapter"]["task_id"] = corr["task_id"]
+            result["adapter"] = {"call_id": call, "event_id": completed, "route_sha256": version,
+                                 "upstream_model": model, "provider": provider, "adapter_version": ADAPTER_VERSION}
+            if provider == "llamacpp":
+                result["adapter"]["server_policy"] = dict(LLAMACPP_POLICY)
+            if "reported_model" in meta:
+                result["adapter"]["reported_model"] = meta["reported_model"]
+            for key in ("task_id", "request_id"):
+                if key in corr:
+                    result["adapter"][key] = corr[key]
             if path == indoor_vision.PATH:
                 result["adapter"].update(role_version="1.0.0",source_sha256=indoor_vision.SOURCE_SHA256)
             return result
         except Fault as ex:
+            if meta.get("provider") == "llamacpp" and ex.reason in {
+                    "reply_invalid", "empty_reply", "reply_too_large", "schema_mismatch"}:
+                ex.reason = "llamacpp_" + ex.reason
             info = {**meta, "reason": ex.reason, "elapsed_ms": round((time.monotonic() - started) * 1000)}
             if ex.upstream_status is not None:
                 info["upstream_status"] = ex.upstream_status
