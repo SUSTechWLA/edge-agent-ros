@@ -259,7 +259,7 @@ test('every page loads the runtime first, its dictionary, a header toggle and th
     const runtimeAt = html.indexOf('<script src="' + runtimeSrc + '?v=i18n-1"></script>');
     // The tag is relative to the page, while dict names the file from the site root.
     const dictSrc = posix.relative(posix.dirname(page), dict);
-    const version = page === 'index.html' ? 'trek-2' : 'trek-1';
+    const version = page === 'index.html' ? 'wiki09-1' : 'trek-1';
     const dictAt = html.indexOf('<script defer src="' + dictSrc + '?v=' + version + '"></script>');
     assert.ok(runtimeAt > 0 && runtimeAt < headEnd, page + ' must load the runtime synchronously in the head');
     assert.ok(dictAt > runtimeAt && dictAt < headEnd, page + ' must load its dictionary after the runtime');
@@ -348,4 +348,15 @@ test('page scripts carry no Chinese and only use keys that exist', () => {
       }
     }
   }
+});
+
+test('SDD-179 research headings, paper language and citation agree with Wiki 09', () => {
+  const dict = loadDictionary('index.i18n.js');
+  const title = 'Language-Driven Embodied Autonomy for Long-Horizon Complex Tasks in Open-World Environments';
+  const wiki = 'https://github.com/SUSTechWLA/edge-agent-ros/wiki/';
+  assert.equal(dict['home.research.title'][1] + ' ' + dict['home.research.subtitle'][1], title);
+  assert.deepEqual([...dict['home.research.formal']], ['面向开放世界环境中长程复杂任务的语言驱动具身自主性', title]);
+  assert.deepEqual([...dict['home.research.paperUrl']], [wiki + 'Paper', wiki + 'Paper-English']);
+  assert.ok(text('index.html').replace(/<\/?span>/g, '').includes('<p class="paper-title" lang="en">' + title + '</p>'));
+  assert.ok(text('index.html').includes('data-i18n-attr="href:home.research.paperUrl;title:home.research.formal"'));
 });

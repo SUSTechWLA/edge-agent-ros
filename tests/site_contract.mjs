@@ -558,3 +558,17 @@ test('SDD-157: the homepage loads the replay manifests and replaces the floor di
     assert.ok(index >= 0 && index < home.indexOf('src="study.js'), path);
   }
 });
+
+test('SDD-179 research links point to the same Wiki 09 release and its evidence', () => {
+  const section = text('index.html').split('<section id="research"')[1].split('</section>')[0];
+  const links = Array.from(section.matchAll(/<a\b[^>]*href="([^"]+)"/g), m => m[1]);
+  const wiki = 'https://github.com/SUSTechWLA/edge-agent-ros/wiki/';
+  const download = 'https://raw.githubusercontent.com/wiki/SUSTechWLA/edge-agent-ros/downloads/Trek-Paper-Wiki09.';
+  for (const page of ['Paper', 'Paper-Versions', 'Paper-Changes', 'Replay-Guide', 'Paper-Evaluation',
+                      'Paper-Language', 'Paper-RUA', 'Experiments', 'Product', 'Field-Study']) {
+    assert.ok(links.includes(wiki + page), page);
+  }
+  for (const ext of ['pdf', 'zip']) assert.ok(links.includes(download + ext), ext);
+  assert.match(section, /\/blob\/[a-f0-9]{40}\/research\/trek-09\/README\.md/);
+  assert.doesNotMatch(section, /Edge-Agent-ROS-Paper\.zip|Deterministic-First Embodied Autonomy/);
+});
