@@ -32,6 +32,14 @@
 
 The site combines outdoor LAS scans with simulated interiors. Compare a [stalled return](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-f) with a [run that reached the dock](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-i). In two further 5 Wh runs with the same seed, [six productive rejoins](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-j) dropped to [two with an extended budget](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-extended). Full-site mapping from raw observations remains unverified. The [207.65 km replay](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) uses simplified inputs.
 
+## How Trek chooses what to deliver
+
+Two simulated missions began with the same request to check every first-aid station and deliver missing registration supplies. The planner proposed an inspection, a delivery and a return. Only after receiving the inspection records could it choose labels in one run and a marker in the other. The executor checks permission and handles exploration, charging and receipts.
+
+DeepSeek Flash and a hybrid configuration with local Qwen3-1.7B proposals each completed **49/50 original positives and 5/10 additional positives**. The previous cloud policy completed 8/10 additional positives. On all 54 original requests, including four negatives, hybrid review reduced cloud calls from 73 to 23. Median latency rose from 1.53 to 9.56 seconds. A separate long mission used two model consultations across 380 simulated actions, including 28 recharges. This study used synthetic instructions and static graphs. Hardware validation remains open.
+
+[Explore the results](https://sustechwla.github.io/edge-agent-ros/?lang=en#adaptive) · [Run the isolated study offline](../research/trek-194/README.md) · [Per-task data](../research/trek-194/docs/evidence/sdd194/tasks.csv) · [Report in Chinese](testing/sdd194-missions.md)
+
 ## Verify a replay
 
 Node.js 22 or newer can check the recorded trajectory, video hashes, and coverage against the public maps.

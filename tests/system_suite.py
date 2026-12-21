@@ -118,6 +118,7 @@ def run(args, selected, reasons):
                                 test("test_conformance.py","-v"),test("system/orin_deployment_contract.py","-v"),
                                 test("test_selection.py","-v"),test("test_sdd191_qwen_orin.py","-v"),
                                 test("test_sdd192_llama.py","-v"),test("test_robot_release.py","-v"),
+                                test("test_trek194_offline.py","-v"),
                                 [PY,"-m","unittest","discover","-s","tests","-p","test_sdd122*.py","-v"],
                                 test("test_console_theme.py","-v"),
                                 test("test_calibration_station_cli.py","-v"),

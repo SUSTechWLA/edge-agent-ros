@@ -1,5 +1,7 @@
 # 三阶段全自然语言自主闭环：自标定 → 空白探索建图 → 口语化长程导航
 
+本页保留早期三阶段演示。当前标准流程优先使用[确定性技能](../specs/SDD-074-deterministic-skill-workflows.md)。另见[自由指令分解、现场选品与端云对照](Adaptive-Missions.md)，后者在离散模拟站点单独验证。
+
 [返回 Wiki 首页](Home.md) · [端到端闭环验收报告](../testing/end-to-end-autocal-explore-nav.md) · [全流程实录视频](../../artifacts/verification/sdd067-autocal-explore-nav-20261128/autonomy-closed-loop-promo.mp4)
 
 ---

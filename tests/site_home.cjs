@@ -155,6 +155,12 @@ async function verify(browser,width,height,fallback) {
     const label = (await research.innerText()).replace(/\s+/g,' ');
     assert.equal(label.split('Language-Driven Embodied Autonomy for Long-Horizon Complex Tasks in Open-World Environments').length,2);
     assert.ok(await research.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    const missions = page.locator('#adaptive');
+    assert.ok(await missions.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.ok(await missions.locator('table').evaluate(el=>el.scrollWidth<=el.parentElement.clientWidth));
+    assert.deepEqual(await missions.locator('dd').allTextContents(), english
+      ? ['Labels delivered', 'Marker delivered'] : ['送达标签纸', '送达记号笔']);
+    assert.match(await missions.locator('.adaptive-limit').innerText(),/8\/10.*5\/10/);
     await noOverflow();
     if (step < 2) await page.click('[data-lang-toggle]');
   }

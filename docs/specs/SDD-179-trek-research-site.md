@@ -17,6 +17,7 @@
 | AC-1 中英文与无脚本 | 英文题名完整，手稿切换正确，无旧版下载或重复英文题名 | tests/site_i18n_contract.mjs 和 tests/site_home.cjs |
 | AC-2 论文与证据 | Wiki 09 PDF、ZIP、五组实验、复核与产品入口可用，历史演示可达 | tests/site_contract.mjs 及公开地址回读 |
 | AC-3 发布与缓存 | 新版词典与样式有独立版本，手机和桌面无横向溢出 | Pages 验证及浏览器复测 |
+| AC-4 自主委托 | 官网为 SDD-194 提供独立双语入口，展示同一指令按反馈选品、端云对照、额外输入的退步及长程仿真边界。分开标注原题、补充题和长程图，保留 Wiki 09 的手稿与下载。不得加载外部内容或发起模型调用 | tests/site_contract.mjs、tests/site_i18n_contract.mjs 和 tests/site_home.cjs |
 
 ## 迁移与回退
 
@@ -26,3 +27,4 @@
 
 - 2026-12-20　同步首页研究区及双语词典，增加论文下载与研究入口回归。
 - AC-1 至 AC-3。本地运行 Pages 的八个 Node 测试文件共 66 项通过，tests/site_home.cjs 在 1440、390、320、1024 像素通过。另测 375 像素无脚本中文、791 像素中文和 1280 像素英文，手稿与下载入口可见。仓库和文档契约共 11 项通过，选测为 repository。回退入口为本次官网提交。未改变现场设备与运行实现。
+- 2026-12-21　AC-4。在 [首页](../site/index.html#adaptive)与双语词典增加「自主委托」，用 u74 与 u96 说明现场反馈如何影响选品，列出本地精简 H、全云 D 和混合 E 的签收数。保留补充题退步、缺少调查的停办和长程图的限制。[测试报告](https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd194-missions.md)独立于论文 Wiki 09。重新执行 Project Pages 工作流的八个 `node --test` 文件，68 项通过，五份浏览器脚本通过 `node --check`。本机 Edge 运行 `node tests/site_home.cjs`，1440、390、320、1024 像素均通过，中英切换和论文链接保持正常。另查 375 像素无脚本、791 至 1440 像素平板及桌面，页面无横向溢出。仅验证静态展示，未运行模型或连接机器人。回退时一并恢复首页、词典、样式和站点契约，重新部署 Pages。

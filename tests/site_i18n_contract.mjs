@@ -259,7 +259,7 @@ test('every page loads the runtime first, its dictionary, a header toggle and th
     const runtimeAt = html.indexOf('<script src="' + runtimeSrc + '?v=i18n-1"></script>');
     // The tag is relative to the page, while dict names the file from the site root.
     const dictSrc = posix.relative(posix.dirname(page), dict);
-    const version = page === 'index.html' ? 'wiki09-1' : 'trek-1';
+    const version = page === 'index.html' ? 'adaptive-1' : 'trek-1';
     const dictAt = html.indexOf('<script defer src="' + dictSrc + '?v=' + version + '"></script>');
     assert.ok(runtimeAt > 0 && runtimeAt < headEnd, page + ' must load the runtime synchronously in the head');
     assert.ok(dictAt > runtimeAt && dictAt < headEnd, page + ' must load its dictionary after the runtime');
@@ -347,6 +347,18 @@ test('page scripts carry no Chinese and only use keys that exist', () => {
         assert.ok(dictionary[key.trim()], file + ' markup uses missing key ' + key);
       }
     }
+  }
+});
+
+test('SDD-179 AC-4: both languages state model tradeoffs, regressions and limits', () => {
+  const dict = loadDictionary('index.i18n.js');
+  for (const locale of [0, 1]) {
+    const copy = key => dict['home.adaptive.' + key][locale];
+    assert.match(copy('models'), /Qwen3-1\.7B.*DeepSeek Flash/);
+    assert.match(copy('cost'), /54.*73.*23.*1\.53.*9\.56/);
+    assert.match(copy('limit'), /8\/10.*5\/10/);
+    assert.match(copy('long'), /380.*28/);
+    assert.match(copy('long'), locale ? /remain unverified/ : /仍待验证/);
   }
 });
 

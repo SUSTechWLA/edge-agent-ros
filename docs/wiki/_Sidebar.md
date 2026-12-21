@@ -1,5 +1,7 @@
 ### Edge Agent ROS
 
+* [自主规划与端云对照](Adaptive-Missions.md)
+
 * [项目概览 (Home)](Home.md)
 * [边缘端首次部署与自检 QA](Edge-First-Deployment-and-Self-Test-Guide.md)
 * [自主建图与跨楼导航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)
