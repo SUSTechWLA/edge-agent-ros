@@ -1,0 +1,1 @@
+"""Isolated synthetic mission study."""

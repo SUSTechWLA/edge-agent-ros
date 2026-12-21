@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#071219">
 <link rel="canonical" href="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:title" content="远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统">
-<meta property="og:description" content="跟随远行 Trek 进入三栋楼，回看它在巡检仿真中如何响应改令、绕过封路、返桩续行。">
+<meta property="og:description" content="跟随 Trek 回放三栋楼巡检，比较同一委托如何根据现场反馈改变交付，查看本地、全云和混合配置的仿真结果。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sustechwla.github.io/edge-agent-ros/">
 <meta property="og:image" content="https://sustechwla.github.io/edge-agent-ros/cover.png?v=trek-1">
@@ -16,11 +16,11 @@
 <meta property="og:image:alt" content="远行 Trek · XLeRobot 固定共架设计，MID-360 与固定 RGB 相机负责定位，云台 RGB-D 辅助抓取">
 <meta name="twitter:card" content="summary_large_image">
 <title data-i18n="home.meta.title">远行 Trek · 面向开放世界长程复杂任务的自然语言驱动具身自主系统</title>
-<meta name="description" content="跟随远行 Trek 进入三栋楼，回看它在巡检仿真中如何响应改令、绕过封路、返桩续行。" data-i18n-attr="content:home.meta.description">
+<meta name="description" content="跟随 Trek 回放三栋楼巡检，比较同一委托如何根据现场反馈改变交付，查看本地、全云和混合配置的仿真结果。" data-i18n-attr="content:home.meta.description">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=xiaochi-1">
-<link rel="stylesheet" href="site.css?v=wiki09-1">
+<link rel="stylesheet" href="site.css?v=adaptive-1">
 <script src="i18n.js?v=i18n-1"></script>
-<script defer src="index.i18n.js?v=wiki09-1"></script>
+<script defer src="index.i18n.js?v=adaptive-1"></script>
 <script defer src="site.js?v=rig-1"></script>
 <script defer src="buildings/runs.js?v=trek-2"></script>
 <script defer src="buildings/media.js?v=trek-2"></script>
@@ -36,7 +36,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="33" height="33" src="xiaochi.svg" alt=""><span data-i18n-html="home.brand">远行 <b>Trek</b></span></a>
 <nav aria-label="主要内容" id="links" data-i18n-attr="aria-label:home.nav.label">
-<a href="survey/raw.html" data-i18n="home.nav.raw">原始观测</a><a href="explore/index.html" data-i18n="home.nav.map">三维地图</a><a href="#showcase" data-i18n="home.nav.cases">楼栋实验</a><a href="#mission" data-i18n="home.nav.mission">任务速览</a><a href="#system" data-i18n="home.nav.system">架构</a><a href="#learning" data-i18n="home.nav.learning">持续学习</a><a href="#research" data-i18n="home.nav.research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs" data-i18n="home.nav.docs">文档 ↗</a>
+<a href="survey/raw.html" data-i18n="home.nav.raw">原始观测</a><a href="explore/index.html" data-i18n="home.nav.map">三维地图</a><a href="#showcase" data-i18n="home.nav.cases">楼栋实验</a><a href="#adaptive" data-i18n="home.nav.adaptive">自主委托</a><a href="#mission" data-i18n="home.nav.mission">任务速览</a><a href="#system" data-i18n="home.nav.system">架构</a><a href="#learning" data-i18n="home.nav.learning">持续学习</a><a href="#research" data-i18n="home.nav.research">研究</a><a href="https://github.com/SUSTechWLA/edge-agent-ros/tree/main/docs" data-i18n="home.nav.docs">文档 ↗</a>
 </nav>
 <button class="lang" type="button" data-lang-toggle data-i18n="chrome.lang.switch" data-i18n-attr="aria-label:chrome.lang.aria">EN</button>
 <a class="github" href="https://github.com/SUSTechWLA/edge-agent-ros">GitHub <svg><use href="#external"/></svg></a>
@@ -137,6 +137,46 @@
 <p data-i18n="home.cases.explain">三次任务都在已知地图上仿真，机器人每走 10 厘米记一格。画面按记录在同源三维场景里离线重放，朝向按行进方向推算，转弯和停留时间为方便观看而调整。室内部分布局由外场数据推定。封路、门口状态和充电由仿真设定，画面不代表当时的相机输入或实机录像。</p>
 </details>
 </div>
+</div>
+</section>
+
+<section id="adaptive" class="block" aria-labelledby="adaptive-title">
+<div class="wrap">
+<div class="eyebrow" data-i18n="home.adaptive.label">SDD-194  /  合成任务仿真</div>
+<div class="lead"><h2 id="adaptive-title" data-i18n="home.adaptive.title">同一句委托，为何送去不同物品？</h2>
+<p data-i18n="home.adaptive.intro">语言模型在仿真站点提供的能力中选择并排列目标，检查后再按反馈和库存选品。执行器负责探索、补能和权限核验。</p></div>
+<div class="adaptive-grid">
+<div class="adaptive-case">
+<h3 data-i18n="home.adaptive.case">急救站补给 · 全云复测 D3</h3>
+<blockquote data-i18n="home.adaptive.order">“先问问各个急救站。哪一站今天要登记却缺用品，就给它补一件，然后回桩。”</blockquote>
+<small data-i18n="home.adaptive.source">委托与反馈均为原意转述</small>
+<dl>
+<dt><code>u74</code><span data-i18n="home.adaptive.first">笔够了，缺能写批次号并粘在箱子上的纸片。</span></dt>
+<dd data-i18n="home.adaptive.labels">送达标签纸</dd>
+<dt><code>u96</code><span data-i18n="home.adaptive.second">空白贴签还很多，写批次号的笔用完了。</span></dt>
+<dd data-i18n="home.adaptive.marker">送达记号笔</dd>
+</dl>
+</div>
+<div class="adaptive-results">
+<table>
+<caption data-i18n="home.adaptive.table">通过独立验收的可执行任务</caption>
+<thead><tr><th scope="col" data-i18n="home.adaptive.route">配置</th><th scope="col" data-i18n="home.adaptive.main">原题</th><th scope="col" data-i18n="home.adaptive.extra">补充题</th></tr></thead>
+<tbody>
+<tr><th scope="row" data-i18n="home.adaptive.local">本地精简 H</th><td>39/50</td><td>1/10</td></tr>
+<tr><th scope="row" data-i18n="home.adaptive.cloud">全云 D</th><td>49/50</td><td>5/10</td></tr>
+<tr><th scope="row" data-i18n="home.adaptive.hybrid">混合 E</th><td>49/50</td><td>5/10</td></tr>
+</tbody>
+</table>
+<p data-i18n="home.adaptive.models">默认使用本地 Qwen3-1.7B。云端使用 DeepSeek Flash，需要单独授权。混合组只在建议冲突时请云端复核。</p>
+<p data-i18n="home.adaptive.cost">原题另有 4 单应停办。按全部 54 单计算，从全云改为混合，云端调用从 73 次降到 23 次，任务中位耗时从 1.53 秒增至 9.56 秒。</p>
+<p class="adaptive-limit" data-i18n="home.adaptive.limit">补充题上，旧策略全云完成 8/10，升级后的全云和混合组均为 5/10。另有 3 单需要先调查再停办，两组都安全停办了，但都没完成调查。</p>
+</div></div>
+<div class="adaptive-end">
+<p data-i18n="home.adaptive.long">另测 3 张局部可见的静态图，沿用两条已知指令。最长一单共 380 次模拟动作，其中补能 28 次，合计调用模型 2 次。实机续航和陌生环境泛化仍待验证。</p>
+<div class="adaptive-links">
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/wiki/Adaptive-Missions"><span data-i18n="home.adaptive.wiki">查看任务与决策</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+<a href="https://github.com/SUSTechWLA/edge-agent-ros/blob/main/docs/testing/sdd194-missions.md"><span data-i18n="home.adaptive.report">阅读完整测试报告</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+</div></div>
 </div>
 </section>
 

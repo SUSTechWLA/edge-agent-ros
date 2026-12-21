@@ -397,7 +397,7 @@ nav{gap:clamp(12px,1.85vw,36px)}
   :lang(en) .bar nav { gap:clamp(10px,1.25vw,25px); }
   :lang(en) .bar .brand b { margin-left:0; }
 }
-@media (min-width:791px) and (max-width:1160px) {
+@media (min-width:791px) and (max-width:1280px) {
   :lang(en) .bar nav { font-size:12px; gap:10px; }
   :lang(en) .bar .github { font-size:12px; padding-inline:9px; }
   :lang(en) .bar .lang { padding-inline:9px; }
@@ -425,6 +425,43 @@ nav{gap:clamp(12px,1.85vw,36px)}
   :lang(en) .toolbar { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); width:min(93%,360px); border-radius:16px; }
   :lang(en) .toolbar button, :lang(en) .model.detail~.toolbar button { font-size:11px; padding:6px 0; }
   :lang(en) .lidar-tag { max-width:35%; }
+}
+
+/* SDD-179 AC-4. Keep the current mission trials separate from the Wiki 09 paper. */
+#adaptive { background:linear-gradient(145deg,#0a1d26,#08141e 70%); }
+#adaptive .lead { align-items:center; gap:5%; }
+#adaptive h2 { font-size:clamp(27px,2.65vw,44px); text-wrap:balance; }
+#adaptive .lead p { font-size:15px; max-width:40em; }
+.adaptive-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6%; }
+.adaptive-case h3,.adaptive-results caption { margin:0 0 14px; text-align:left; font-size:18px; line-height:1.5; font-weight:650; }
+.adaptive-case blockquote { color:var(--fg); margin:0; font-size:clamp(19px,1.65vw,26px); font-weight:500; line-height:1.6; text-wrap:pretty; }
+.adaptive-case small { color:var(--dim); display:block; margin:8px 0 20px; }
+.adaptive-case dl { margin:0; }
+.adaptive-case dt { display:flex; align-items:baseline; gap:16px; padding-top:16px; border-top:1px solid var(--line); }
+.adaptive-case code { min-width:2.4em; color:var(--dim); font:14px var(--mono); }
+.adaptive-case dd { color:var(--teal); font-weight:650; margin:4px 0 18px; padding-left:50px; }
+.adaptive-case dd::before { content:'→ '; }
+.adaptive-results table { width:100%; border-collapse:collapse; }
+.adaptive-results th,.adaptive-results td { border-bottom:1px solid #304958; text-align:right; padding:7px 0 7px 12px; }
+.adaptive-results th { font-weight:500; }
+.adaptive-results tr th:first-child { text-align:left; padding-left:0; }
+.adaptive-results thead { color:var(--dim); font-size:14px; }
+.adaptive-results td { font:600 17px var(--mono); }
+.adaptive-results p,.adaptive-end p { font-size:15px; line-height:1.65; }
+.adaptive-results p { margin-top:13px; }
+.adaptive-results .adaptive-limit { color:#f6bf91; }
+.adaptive-end { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-top:30px; padding-top:24px; border-top:1px solid var(--line); }
+.adaptive-end p { max-width:52em; }
+.adaptive-links { flex-shrink:0; display:flex; flex-wrap:wrap; gap:8px 24px; font-size:15px; color:var(--teal); }
+.adaptive-links a:hover { text-decoration:underline; }
+@media(max-width:1050px) { .adaptive-end { display:block; } .adaptive-links { margin-top:12px; } }
+@media(max-width:790px) {
+  #adaptive .lead { display:block; margin:16px 0 26px; }
+  #adaptive .lead p { margin-top:10px; width:auto; }
+  .adaptive-grid { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .adaptive-results td { font-size:15px; }
+  .adaptive-results th { font-size:14px; }
+  .adaptive-end { margin-top:20px; padding-top:18px; }
 }
 
 /* Wiki 09. In English the heading and subtitle already form the full title. */

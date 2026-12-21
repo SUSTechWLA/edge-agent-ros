@@ -15,6 +15,7 @@ OBS = ("observations", "console-missions", "places", "scene-binding", "scene-out
 MOTION = ("core", "motion-sensors", "motion-world", "resilience", "agent-faults", "console-missions",
           "places", "scene-binding", "scene-outage")
 RULES = [
+    (("research/trek-194/*", "tests/test_trek194_offline.py"), (R,)),
     (("tests/test_sdd192_llama.py", "tests/system/orin_llama_compare.py", "model_provider/llamacpp/*",
       "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py", "compose/emulate-orin-nx.yaml",
       "scripts/import-qwen.ps1"), ("planner", "agent-contracts", "agent-faults", "model", "board", "plugin-isolation",
@@ -362,6 +363,14 @@ def selection(files=None):
 
 
 class TestSelection(unittest.TestCase):
+    def test_isolated_mission_study(self):
+        for path in ("research/trek-194/tests/system/sdd194_evidence.py",
+                     "research/trek-194/agent/kernel/worker.py",
+                     "research/trek-194/docs/evidence/sdd194/D3.json.gz",
+                     "tests/test_trek194_offline.py"):
+            self.assertEqual(selection([path])[0], [R], path)
+        self.assertIn("planner", selection(["agent/kernel/worker.py"])[0])
+
     def test_orin_qwen_consumers(self):
         for path in ("compose/emulate-orin-nx.yaml", "scripts/import-qwen.ps1",
                      "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py",

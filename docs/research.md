@@ -1,5 +1,7 @@
 # XLeRobot 如何在巡检途中修正抓取动作
 
+[最新自主委托与端云对照](testing/sdd194-missions.md) · [独立复跑](../research/trek-194/README.md) · [Wiki 09 研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)。下文保留 SDD-122 的历史实验和判据。
+
 [项目首页](../README.md)　/　[文档](README.md)　/　[历史工单](evidence/sdd122/mission.json)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)
 
 本文复核 SDD-122 历史实验。当前[自采外场建图与导航](testing/sdd141-missions.md)另行验收。

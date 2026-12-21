@@ -35,6 +35,14 @@
 
 外场来自实采 LAS，室内为仿真补建。机器人从原始观测估计位姿并在线选路。一次 5 Wh 试验连续六次有效续扫，[同种子延长试验](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-extended)只有两次。全园连续建图尚未通过。另见 [简化条件下的 207.65 公里回放](https://sustechwla.github.io/edge-agent-ros/survey/index.html) 和 [跨楼导航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。
 
+## Trek 如何根据现场反馈规划
+
+同样一句“检查所有急救站，给缺登记用品的站点补一件合用的东西”，两次任务在现场分别发现缺标签纸和缺记号笔。模型先提出子目标，收到检查回执后再选品。执行器负责局部探索、补能、权限检查和按原操作核验。
+
+在合成仿真中，全云 DeepSeek Flash 与本地 Qwen3-1.7B 首答、云端复核的混合方案各完成原题 **49/50**、补充题 **5/10**。旧策略全云在补充题完成 8/10。长程组最长一单有 380 次模拟动作，包含 28 次补能，只咨询模型两次。该组沿用两条已见指令。独立研究目录可离线复核，日常部署保持本地默认，实车长程仍待验证。
+
+[双语演示](https://sustechwla.github.io/edge-agent-ros/?lang=zh#adaptive) · [自主委托 Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Adaptive-Missions) · [运行代码与复核](research/trek-194/README.md) · [分组结果与失败分析](docs/testing/sdd194-missions.md) · [逐单记录](research/trek-194/docs/evidence/sdd194/tasks.csv)
+
 ## 快速运行
 
 文本模型默认使用本地 **Qwen3-1.7B**（Ollama 标签 `qwen3:1.7b`）。首次启动请先[准备权重](docs/model.md#部署与复启)。标准流程继续走确定性技能。Docker 中的 [Orin NX 限额仿真](docs/testing/sdd192-llama.md)默认用 llama.cpp 直连预置的 Q4_K_M 权重，固定 8192 上下文和两线程。使用 `EDGE_ORIN_BACKEND=ollama` 可恢复原后端。普通多模型部署与实机配置保持不变。

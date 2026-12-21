@@ -1,5 +1,7 @@
 # 系统核心架构与 DSH 双轨具身运行时
 
+[自主委托的规划和签收](Adaptive-Missions.md)使用独立模拟站点的 Agent。规划和现场选品共享模型服务，动作权限、原号核对及补能由执行器与站点把关。
+
 [返回 Wiki 首页](Home.md) · [源码级全系统精读手册](../architecture/system-study-and-troubleshooting.md) · [插件开发规范](../plugin-development.md)
 
 ---

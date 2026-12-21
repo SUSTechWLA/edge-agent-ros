@@ -1,5 +1,7 @@
 # Edge Agent ROS 文档
 
+**自主委托**　[浏览案例](https://sustechwla.github.io/edge-agent-ros/?lang=zh#adaptive) · [查阅模型分工](wiki/Adaptive-Missions.md) · [离线复核](../research/trek-194/README.md) · [核对成功与失败](testing/sdd194-missions.md)。比较同一句指令在不同现场触发的行动。
+
 [项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[软件许可](licensing.md)
 
 [三维地图](https://sustechwla.github.io/edge-agent-ros/explore/index.html)可以逐栋进入 34 栋建筑，在 112 层查看室内布局和路线。[仿真测试范围](testing/sdd133-explore.md)说明了可行区域、通行余量以及尚未验证的条件。

@@ -2,6 +2,8 @@
 
 # Edge Agent ROS · 工程索引
 
+[**自主规划与现场选品**](Adaptive-Missions.md) · [端云对照与局限](../testing/sdd194-missions.md) · [运行独立代码](../../research/trek-194/README.md)
+
 [项目介绍](https://sustechwla.github.io/edge-agent-ros/)　·　[在线 Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki)　·　[文档](../README.md)　·　[研究记录](../research.md)
 
 下列工程资料保留原实验的版本和环境。部署到新的机器人时请重新核验。

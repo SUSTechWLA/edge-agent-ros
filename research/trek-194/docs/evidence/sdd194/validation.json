@@ -1,0 +1,166 @@
+{
+  "baseline": "2ae466a",
+  "date": "2026-12-21",
+  "description": "Synthetic station only. Counts from unittest logs include repeated tests. No hardware. Proposal replay does not call any model.",
+  "stages": [
+    {
+      "run_id": "20261221T022938Z-c99e3974",
+      "status": "failed",
+      "stages": [
+        {
+          "name": "agent-contracts",
+          "status": "failed",
+          "duration_s": 11.9,
+          "unittest_total": 25,
+          "skipped": 0,
+          "failed": 0,
+          "errors": 1
+        },
+        {
+          "name": "scene-contracts",
+          "status": "passed",
+          "duration_s": 2.13,
+          "unittest_total": 11,
+          "skipped": 0,
+          "failed": 0,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "run_id": "20261221T023347Z-bea37fc2",
+      "status": "failed",
+      "stages": [
+        {
+          "name": "repository",
+          "status": "failed",
+          "duration_s": 166.71,
+          "unittest_total": 414,
+          "skipped": 0,
+          "failed": 1,
+          "errors": 0
+        },
+        {
+          "name": "planner",
+          "status": "passed",
+          "duration_s": 587.44,
+          "unittest_total": 2868,
+          "skipped": 207,
+          "failed": 0,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "run_id": "20261221T023841Z-f467390d",
+      "status": "passed",
+      "stages": [
+        {
+          "name": "repository",
+          "status": "passed",
+          "duration_s": 404.02,
+          "unittest_total": 814,
+          "skipped": 1,
+          "failed": 0,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "run_id": "20261221T024306Z-f51eb3c8",
+      "status": "passed",
+      "stages": [
+        {
+          "name": "agent-contracts",
+          "status": "passed",
+          "duration_s": 16.43,
+          "unittest_total": 50,
+          "skipped": 0,
+          "failed": 0,
+          "errors": 0
+        },
+        {
+          "name": "scene-contracts",
+          "status": "passed",
+          "duration_s": 3.13,
+          "unittest_total": 11,
+          "skipped": 0,
+          "failed": 0,
+          "errors": 0
+        }
+      ]
+    }
+  ],
+  "local_checks": {
+    "unit": {
+      "unittest_total": 57,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0
+    },
+    "sel": {
+      "unittest_total": 80,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0
+    }
+  },
+  "host": [
+    {
+      "accepted": 54,
+      "advice": 114,
+      "archive": "48df587725fe15e441f084d4fd434c4e1a7f40ae330009f53c865463ee2ccaa9",
+      "cases": 70,
+      "held": 3,
+      "model": false,
+      "run": "E",
+      "suppressed_advice": 2,
+      "unchanged_effects": 1797
+    },
+    {
+      "accepted": 9,
+      "advice": 24,
+      "archive": "d47b3a5e90a3c55a16e20d95976efc123743fb9667c12b9441f5e482a9687c55",
+      "cases": 12,
+      "held": 0,
+      "model": false,
+      "run": "G",
+      "suppressed_advice": 0,
+      "unchanged_effects": 3110
+    },
+    {
+      "accepted": 40,
+      "advice": 96,
+      "archive": "44d10b6e87bb32442d02a0a0c5f8987272125b7c860389599ab371534ccfe826",
+      "cases": 70,
+      "held": 3,
+      "model": false,
+      "run": "H",
+      "suppressed_advice": 0,
+      "unchanged_effects": 1315
+    }
+  ],
+  "deepseek": {
+    "experiments": {
+      "calls": 392,
+      "completion_tokens": 8536,
+      "prompt_cache_hit_tokens": 155084,
+      "prompt_cache_miss_tokens": 76491,
+      "prompt_tokens": 231575
+    },
+    "practice": {
+      "calls": 2,
+      "completion_tokens": 43,
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 1159,
+      "prompt_tokens": 1159
+    },
+    "combined": {
+      "calls": 394,
+      "completion_tokens": 8579,
+      "prompt_cache_hit_tokens": 155084,
+      "prompt_cache_miss_tokens": 77650,
+      "prompt_tokens": 232734
+    }
+  }
+}

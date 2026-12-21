@@ -1,5 +1,10 @@
 # Edge Agent ROS 变更记录
 
+## 2026-12-21　自主委托与端云复核（SDD-194、SDD-179）
+
+- 新增[可独立运行的研究目录](research/trek-194/README.md)、[端云实测](docs/testing/sdd194-missions.md)和[逐单记录](research/trek-194/docs/evidence/sdd194/tasks.csv)。保留授权修复前的失败和新版本回放。
+- 更新中英文官网、Wiki 和模型手册。保留 Wiki 09 固定手稿。主程序部署与机器人配置不变。
+
 ## main 演进记录 (SDD-074 – SDD-094) · 确定性 Skill Workflow、Orin NX 不可变 OCI 零源码交付、C++20 微核加速与声明式任务工作台
 
 - **C++20 数据面收敛、20 Hz SafetyShield 微核、零轮询唤醒与 Orin NX 终态不可变 OCI 零源码交付（`SDD-094`）。** ① 下沉 C++20 `SafetyShieldCpp`（`libedge_safety_shield.so`）、ROAM 四通道准入 / 前沿探索 / 四孔外参微核（`libedge_fast_grid.so`），并通过 `Journal.wait_due()` 消除 `0-LLM` 任务 `200 ms` 双重轮询税；② 修复 Orin NX 实机暴露的 `/api/state` AB-BA 锁序反转、`SafetyShield` 电子围栏前瞻窗口及 `History.prune()` 在大库上全表扫描诱发的 `1.3 s` 卡顿与假性 `source.stale` 抖动死循环（Edge 4 容器稳态 CPU 降至 **`98.9–100.5%`** `-72%`、内存 **`196.6 MiB`** `-75.8%`、整板功耗 **`6.66 W`**、结温 **`57.7 °C`**、`/scan = 9.99 Hz`）；③ 落地两阶段多架构生产镜像 [`docker/Dockerfile.orin-runtime`](docker/Dockerfile.orin-runtime)（Orin NX ARM64 实测 **`779 MB`**，较 `1.90 GB` 缩减 `59.0%`，零编译器/测试/仿真）及 [`scripts/orin_oci_release.py`](scripts/orin_oci_release.py) + [`scripts/orin_site_deploy.sh`](scripts/orin_site_deploy.sh)，完成实机零源码克隆交付并退役 `deploy/robot` 远端源码分支。[规格与验收](docs/specs/SDD-094-cpp20-data-plane-safety-shield-and-orchestration-optimization.md)

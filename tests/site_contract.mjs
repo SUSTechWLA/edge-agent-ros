@@ -559,6 +559,23 @@ test('SDD-157: the homepage loads the replay manifests and replaces the floor di
   }
 });
 
+test('SDD-179 AC-4: adaptive mission results stay separate from the Wiki 09 archive', () => {
+  const home = text('index.html');
+  assert.match(home, /<nav\b[^>]*>[\s\S]*?href="#adaptive"/);
+  assert.match(home, /href="site\.css\?v=adaptive-1"/);
+  const section = home.split('<section id="adaptive"')[1].split('</section>')[0];
+  const repo = 'https://github.com/SUSTechWLA/edge-agent-ros/';
+  for (const path of ['wiki/Adaptive-Missions', 'blob/main/docs/testing/sdd194-missions.md']) {
+    assert.ok(section.includes('href="' + repo + path + '"'), path);
+  }
+  const counts = [...section.matchAll(/home\.adaptive\.(\w+)">[^<]+<\/th><td>(\d+\/\d+)<\/td><td>(\d+\/\d+)<\/td>/g)];
+  assert.deepEqual(counts.map(match => match.slice(1)), [
+    ['local', '39/50', '1/10'], ['cloud', '49/50', '5/10'], ['hybrid', '49/50', '5/10']
+  ]);
+  assert.match(section, /<code>u74<\/code>[\s\S]*?送达标签纸[\s\S]*?<code>u96<\/code>[\s\S]*?送达记号笔/);
+  assert.doesNotMatch(section, /Wiki 09|Trek-Paper-Wiki09|<script|<iframe/);
+});
+
 test('SDD-179 research links point to the same Wiki 09 release and its evidence', () => {
   const section = text('index.html').split('<section id="research"')[1].split('</section>')[0];
   const links = Array.from(section.matchAll(/<a\b[^>]*href="([^"]+)"/g), m => m[1]);
