@@ -53,7 +53,7 @@ def read_definition(path):
         return parse_definition(stream.read(MAX_BYTES+1))
 
 
-DEFAULT_MODEL = "qwen3:1.7b"
+DEFAULT_MODEL = "qwen3.5:2b"
 
 
 def author_chat_settings(model):

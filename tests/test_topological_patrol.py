@@ -84,9 +84,9 @@ class TopologicalPatrolTest(unittest.TestCase):
             reply = plan_topological_patrol({**body, "llm_url": "http://adapter"})
             send.assert_called_once()
             request = json.loads(send.call_args.args[0].data)
-            self.assertEqual(request["model"], "qwen3:1.7b")
+            self.assertEqual(request["model"], "qwen3.5:2b")
             self.assertIs(request["think"], False)
-            self.assertEqual(reply["engine"], "fallback_from_llm(qwen3:1.7b)")
+            self.assertEqual(reply["engine"], "fallback_from_llm(qwen3.5:2b)")
             self.assertFalse(reply["llm_verified"])
 
     def test_ac1_schema_matches_model_provider_structured_vocabulary(self):

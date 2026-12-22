@@ -95,3 +95,10 @@ docker @dc down
 ```
 
 运行站点换版前先停接并按原任务和调用号对账，排空后用 `EDGE_ORIN_BACKEND=ollama` 重建本项目，核验服务健康、路由和回执，再开放新请求。回退到旧版时同时恢复原镜像、Compose 与路由文件，保留权重、任务卷和事件。无自动重发或容器热迁移。
+
+## 2026-12-21 Qwen3.5-2B Q8_0 直连 llama.cpp 扩展与实测
+
+按 [SDD-192 变更记录](../specs/SDD-192-local-llama.md)，[启动器](../../model_provider/llamacpp/orin.sh)与专用路由（[单模型](../../model_provider/llamacpp/qwen3.5/routes.json)、[双路](../../model_provider/llamacpp/qwen3.5/mission/routes.json)）已扩展支持新默认模型 **`qwen3.5:2b`**（`Q8_0`，`sha256:e8bf47d40c5ba68baf8f3e503ee36710da6e8641cb0a670a508cff5b3f0cfbf7`），同时完整保留 `qwen3:1.7b` 权重校验与历史 [routes.json](../../model_provider/llamacpp/routes.json) 归档不变。
+
+- **跳过视觉投影器节省 923 MiB 内存**：`qwen3.5:2b` 的 Ollama 清单附带 `640 MiB` 的 `mmproj.gguf` 视觉投影层，Ollama 加载整套清单时在 `3,800 MiB` 限额容器内触及峰值 `3,800.0 MiB`；直连 `llama-server`（`--load-mode none --jinja --reasoning off`）仅加载纯文本 GGUF 权重，在相同 `1.5 CPU / 3,800 MiB / no-swap`、`8192` 上下文、2 线程预算下内存峰值为 **`2,877.1 MiB`**（留出 `923 MiB` 余量），4 道标准工具选择对照题 **4/4 全对**（原生 `enable_thinking: false`，无需 `/no_think` 换行补丁），首次响应 `2.45 s`，热请求 `1.02–1.40 s`。
+- **回归与回退**：[test_sdd192_llama.py](../../tests/test_sdd192_llama.py) 同时覆盖历史 `qwen3:1.7b` 归档证据与新默认 `qwen3.5:2b` 配置检查；显式设置 `EDGE_OLLAMA_MODEL=qwen3:1.7b` 或 `EDGE_ORIN_BACKEND=ollama` 即可排空切回旧模型或 Ollama 后端。

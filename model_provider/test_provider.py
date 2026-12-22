@@ -134,6 +134,8 @@ class ModelAdapters(unittest.TestCase):
                          ["\nrules", "first", "ack", "second /no_think", "prefix"])
         self.assertEqual(p.encoded(body), before)
         self.assertEqual(p._llamacpp_payload(body, "other", messages)["messages"], messages)
+        self.assertEqual(p._llamacpp_payload(body, "qwen3.5:2b", messages)["messages"], messages)
+        self.assertFalse(p._llamacpp_payload(body, "qwen3.5:2b", messages)["chat_template_kwargs"]["enable_thinking"])
         self.assertFalse(result["chat_template_kwargs"]["enable_thinking"])
 
     def test_llamacpp_station_scope_and_unsupported_options(self):
@@ -233,9 +235,9 @@ class ModelAdapters(unittest.TestCase):
             sent.append((provider, path, body))
             return {"model": body["model"], "done": True, "done_reason": "stop",
                     "message": {"content": '{"ok":true}'}}
-        for alias in ("qwen3:1.7b", "qwen2.5:1.5b", "qwen3:4b-instruct", "qwen3:8b"):
+        for alias in ("qwen3.5:2b", "qwen3:1.7b", "qwen2.5:1.5b", "qwen3:4b-instruct", "qwen3:8b"):
             request = dict(self.body, model=alias)
-            if alias == "qwen3:1.7b":
+            if alias in ("qwen3.5:2b", "qwen3:1.7b"):
                 request["think"] = False
             reply = adapter.invoke("/api/chat", request, local)
             self.assertEqual(sent[-1], ("ollama", "/api/chat", request))
@@ -243,7 +245,7 @@ class ModelAdapters(unittest.TestCase):
             self.assertEqual(reply["adapter"]["upstream_model"], alias)
             self.assertEqual(reply["adapter"]["reported_model"], alias)
             self.assertEqual(reply["adapter"]["provider"], "ollama")
-        self.assertEqual(len(sent), 4)
+        self.assertEqual(len(sent), 5)
 
     def test_fixed_stationary_vision_role_and_private_receipt(self):
         # An actual 32x32 JPEG fixture from the usual isolated OpenCV encoder.

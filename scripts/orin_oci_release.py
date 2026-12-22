@@ -310,7 +310,7 @@ services:
       EDGE_EXTRA_PLUGIN_DIR: /etc/edge/hardware-autonomy/tools
       EDGE_SKILLS_DIR: /opt/edge/plugins/skills
       EDGE_OLLAMA_URL: http://127.0.0.1:8134
-      EDGE_OLLAMA_MODEL: qwen3:1.7b
+      EDGE_OLLAMA_MODEL: qwen3.5:2b
       EDGE_OLLAMA_THINK: "false"
       EDGE_ENABLE_FACTS: "1"
       EDGE_FACTS_BIND: 127.0.0.1

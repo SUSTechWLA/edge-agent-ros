@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "routes": {
+    "qwen3.5:2b": {"provider": "ollama", "model": "qwen3.5:2b"},
     "qwen3:1.7b": {"provider": "ollama", "model": "qwen3:1.7b"},
     "qwen2.5:1.5b": {"provider": "ollama", "model": "qwen2.5:1.5b"},
     "qwen3:4b-instruct": {"provider": "ollama", "model": "qwen3:4b-instruct"},

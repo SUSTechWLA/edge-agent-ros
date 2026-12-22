@@ -419,7 +419,7 @@ def run(args, selected, reasons):
                             "-ec","test -d /cache/models/blobs && mkdir -p /root/.ollama/models && cp -a /cache/models/. /root/.ollama/models/"]])
                         if seeded:
                             env["EDGE_OLLAMA_URL"]="http://model:11434"
-                            env["EDGE_OLLAMA_MODEL"]="qwen3:1.7b"
+                            env["EDGE_OLLAMA_MODEL"]="qwen3.5:2b"
                             services.append("model")
                         else:
                             skip("model","could not initialize isolated model data; see model-cache.log","blocked")

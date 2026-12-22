@@ -1,5 +1,10 @@
 # Edge Agent ROS 变更记录
 
+## 2026-12-22　默认本地文本模型升级至 Qwen3.5-2B（SDD-191、SDD-192）
+
+- [默认本地文本模型](docs/testing/sdd191-qwen-orin.md)由 `qwen3:1.7b` 升级至 **Qwen3.5-2B**（`qwen3.5:2b`，保留 `qwen3:1.7b` / `qwen2.5:1.5b` 显式兼容别名）；Orin NX 桌面限额仿真默认由 [llama.cpp 直连 Q8_0 纯文本权重](docs/testing/sdd192-llama.md)（跳过视觉投影器，峰值内存 `2,877 MiB`，支持 `EDGE_ORIN_BACKEND=ollama` 或 `EDGE_OLLAMA_MODEL=qwen3:1.7b` 回退）。
+- 完整保留[自主委托独立研究目录](research/trek-194/README.md)的冻结源码与 642 条归档回放字节不变。
+
 ## 2026-12-21　自主委托与端云复核（SDD-194、SDD-179）
 
 - 新增[可独立运行的研究目录](research/trek-194/README.md)、[端云实测](docs/testing/sdd194-missions.md)和[逐单记录](research/trek-194/docs/evidence/sdd194/tasks.csv)。保留授权修复前的失败和新版本回放。

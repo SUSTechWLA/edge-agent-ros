@@ -49,3 +49,10 @@ docker compose -f compose/emulate-orin-nx.yaml down
 普通仿真用 `./scripts/start.ps1` 或 `sh scripts/deploy.sh sim up`。外部规划器、现有 profile 及显式模型覆盖继续生效。已有板端站点先核对批准的路由文件包含本地别名，并备好 Ollama 权重。硬件基础配置仍需显式接入端点。视觉角色及云端访问权限单独管理。回退时恢复原镜像、profile、URL 和原模型，例如 `EDGE_OLLAMA_MODEL=qwen2.5:1.5b`。核对未决任务和模型事件后再接新单。
 
 桌面容器的预算无法重现 Jetson 统一内存、ARM 指令、GPU 性能和热功耗。单条问句的时延不用于评估吞吐或长程任务成功率。未在实机运行，未调用云端或执行完整发行套件。
+
+## 2026-12-21 默认文本模型升级至 Qwen3.5-2B
+
+按 [SDD-191 变更记录](../specs/SDD-191-qwen-orin.md)，默认本地文本模型由 `qwen3:1.7b` 升级至 **`qwen3.5:2b`**（`Q8_0`，文本 GGUF SHA-256 `e8bf47d40c5ba68baf8f3e503ee36710da6e8641cb0a670a508cff5b3f0cfbf7`，清单 SHA-256 `0689d44085e06d165161a8a9a1731344278cfb5aade63a3c3dbdb48ab54b130a`），保留 `qwen3:1.7b` 与 `qwen2.5:1.5b` 显式路由兼容别名及本页上文全部 `qwen3:1.7b` 历史归档记录不变。
+
+- **隔离 Orin NX 限额探针**：在相同 `1.5 CPU / 3,800 MiB / memory.swap.max=0` 隔离栈执行 [orin_qwen_probe.py](../../tests/system/orin_qwen_probe.py)，`llamacpp / qwen3.5:2b` 自由状态问句单次交互 `10.75 s`（仅执行一次 `status`），确定性问句 `0` 次模型调用，缺失路由返回 `model.route_missing`，停止里程计返回 `tool.odom_stale`。参见 [SDD-192 直连内存对照](sdd192-llama.md)。
+- **70 单混合自主委托复测**：在 [SDD-194](sdd194-missions.md) 混合配置（本地 `qwen3.5:2b` 首答 + `deepseek-flash` 冲突复核）下，原 54 单达成 **50/50 正例 + 4/4 负例**（本地 85 次、云端 27 次，`0` 错误，`0` 审计违例）。回退仅需显式设置 `EDGE_OLLAMA_MODEL=qwen3:1.7b`。

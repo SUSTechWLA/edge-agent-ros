@@ -43,8 +43,11 @@ class ModelSelectionTest(unittest.TestCase):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {
                 "EDGE_CONTRACT_DIR": temp, "EDGE_OLLAMA_URL": "http://model:11434"}, clear=True):
             default = planner_profile()
-            self.assertEqual(default["model"], "qwen3:1.7b")
+            self.assertEqual(default["model"], "qwen3.5:2b")
             self.assertIs(default["think"], False)
+            os.environ["EDGE_OLLAMA_MODEL"] = "qwen3:1.7b"
+            self.assertEqual(planner_profile()["model"], "qwen3:1.7b")
+            self.assertIs(planner_profile()["think"], False)
             os.environ["EDGE_OLLAMA_MODEL"] = "qwen2.5:1.5b"
             self.assertEqual(planner_profile()["model"], "qwen2.5:1.5b")
             self.assertNotIn("think", planner_profile())
