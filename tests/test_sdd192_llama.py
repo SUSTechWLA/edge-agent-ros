@@ -15,6 +15,8 @@ else:
     from system import orin_llama_compare as bench
     from test_sdd191_qwen_orin import EMULATION, MODEL, ROOT, render
 
+LEGACY_MODEL = "qwen3:1.7b"
+
 
 def evidence(name):
     return json.loads((ROOT / "docs/evidence/sdd192" / (name + ".json")).read_bytes())
@@ -28,7 +30,7 @@ class BackendComparison(unittest.TestCase):
         for name in ("native", "suffix", "matched"):
             report = evidence(name)
             self.assertEqual((report["image"], report["gguf"], report["server"], report["model"]),
-                             (bench.IMAGE, bench.BLOB, final["server"], MODEL))
+                             (bench.IMAGE, bench.BLOB, final["server"], LEGACY_MODEL))
             self.assertEqual(report["passed"], name == "matched")
             self.assertEqual([r["mode"] for r in report["trials"]],
                              ["ollama", "none", "mmap", "mmap", "none", "ollama"])
@@ -69,7 +71,7 @@ class BackendComparison(unittest.TestCase):
             self.assertEqual(body["messages"][-1]["content"], prompt + " /no_think")
             self.assertFalse(body["chat_template_kwargs"]["enable_thinking"])
             message = dict(role="assistant", content=json.dumps({"tool": expected}))
-            rows.append(dict(model=MODEL, choices=[dict(message=message, finish_reason="stop")],
+            rows.append(dict(model=LEGACY_MODEL, choices=[dict(message=message, finish_reason="stop")],
                              usage=dict(prompt_tokens=1, completion_tokens=1)))
 
         def score():
@@ -112,6 +114,9 @@ class OrinDeployment(unittest.TestCase):
             self.assertIn("/opt/edge/model_provider/llamacpp/orin.sh", control["command"])
             self.assertEqual(model["healthcheck"]["test"], ["CMD", "/bin/bash", "/orin.sh", "check"])
             self.assertEqual(self.launch(env), "unset 10m" if backend == "ollama"
+                             else "/opt/edge/model_provider/llamacpp/qwen3.5 -1")
+            legacy = dict(env, EDGE_OLLAMA_MODEL=LEGACY_MODEL)
+            self.assertEqual(self.launch(legacy), "unset 10m" if backend == "ollama"
                              else "/opt/edge/model_provider/llamacpp -1")
 
     def test_auto_respects_other_profiles_and_incompatible_explicit_backend_fails(self):
@@ -131,7 +136,9 @@ class OrinDeployment(unittest.TestCase):
 
     def test_recorded_agent_receipts_outage_and_recovery(self):
         config = json.loads((ROOT / "model_provider/llamacpp/routes.json").read_bytes())
-        self.assertEqual(config["routes"], {MODEL: {"model": MODEL, "provider": "llamacpp"}})
+        self.assertEqual(config["routes"], {LEGACY_MODEL: {"model": LEGACY_MODEL, "provider": "llamacpp"}})
+        qwen35_config = json.loads((ROOT / "model_provider/llamacpp/qwen3.5/routes.json").read_bytes())
+        self.assertEqual(qwen35_config["routes"], {MODEL: {"model": MODEL, "provider": "llamacpp"}})
         route = hashlib.sha256(json.dumps(config, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         tasks = set()
         calls = set()
@@ -150,7 +157,7 @@ class OrinDeployment(unittest.TestCase):
                 event = row["inferred"]
                 results.append(event)
                 self.assertEqual((event["adapter_version"], event["think"], event["model_calls"]), ("1.3.0", False, 1))
-                self.assertEqual((event["reported_model"], event["upstream_model"]), (MODEL, MODEL))
+                self.assertEqual((event["reported_model"], event["upstream_model"]), (LEGACY_MODEL, LEGACY_MODEL))
                 self.assertEqual((event["prompt_eval_count"], event["eval_count"]), (202, 40))
                 if name == "ollama":
                     self.assertEqual(event["backend"], "ollama")

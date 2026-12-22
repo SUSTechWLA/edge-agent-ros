@@ -4,6 +4,7 @@ import base64
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
@@ -33,7 +34,8 @@ def experiment(url, endpoint, model_project, report, save):
               "options":{"temperature":0,"num_ctx":4096},
               "messages":[{"role":"system","content":"你是证据诊断助手，严格依据已提供事实和字段。输出符合格式的 JSON。"},
                           {"role":"user","content":prompt}]}
-        if body["model"] == DEFAULT_MODEL:
+        if re.match(r"^(?:[a-z0-9_.-]+/)?qwen3(?:[:.-]|$)", body["model"].strip().lower()) and not any(
+                m in body["model"].lower() for m in ("instruct", "coder", "thinking")):
             body["think"] = False
         encoded=base64.b64encode(json.dumps(body,ensure_ascii=False).encode()).decode()
         script=("import base64,json,urllib.request\n"

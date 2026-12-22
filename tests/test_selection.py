@@ -375,7 +375,9 @@ class TestSelection(unittest.TestCase):
         for path in ("compose/emulate-orin-nx.yaml", "scripts/import-qwen.ps1",
                      "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py",
                      "tests/test_sdd192_llama.py", "tests/system/orin_llama_compare.py",
-                     "model_provider/llamacpp/orin.sh", "model_provider/llamacpp/routes.json"):
+                     "model_provider/llamacpp/orin.sh", "model_provider/llamacpp/routes.json",
+                     "model_provider/llamacpp/qwen3.5/routes.json",
+                     "model_provider/llamacpp/qwen3.5/mission/routes.json"):
             stages, _ = selection([path])
             self.assertTrue({R, "planner", "agent-contracts", "model", "board", "plugin-isolation"} <= set(stages), path)
 

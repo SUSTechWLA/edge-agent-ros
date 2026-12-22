@@ -19,7 +19,7 @@ from calibration.hardware_profile import (
     validate_hardware_profile,
 )
 
-DEFAULT_MODEL = "qwen3:1.7b"
+DEFAULT_MODEL = "qwen3.5:2b"
 
 MODES = {
     "sim-stationary": {

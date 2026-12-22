@@ -150,6 +150,7 @@ class FrontierBrainAndDirectControlTest(unittest.TestCase):
         self.assertTrue(route_matches_provider("claude-opus-4-6", "anthropic"))
         self.assertTrue(route_matches_provider("astra-v1", "openai"))
         self.assertFalse(route_matches_provider("claude-opus-4-6", "ollama"))
+        self.assertTrue(route_matches_provider("qwen3.5:2b", "llamacpp"))
         self.assertTrue(route_matches_provider("qwen3:1.7b", "llamacpp"))
         for alias in ("claude-opus-4-6", "gpt-4o", "astra-v1", "gemini-2.5-pro", "deepseek-flash"):
             self.assertFalse(route_matches_provider(alias, "llamacpp"))
@@ -519,7 +520,7 @@ class FrontierBrainAndDirectControlTest(unittest.TestCase):
         )
 
         router = DualPathTaskRouter(takeover_enabled=True)
-        self.assertEqual(router.framework_planner_model, "qwen3:1.7b")
+        self.assertEqual(router.framework_planner_model, "qwen3.5:2b")
 
         # 1. Normal task solved by Edge Native Path -> Path 2 never touched!
         takeover_invocations = 0

@@ -914,7 +914,7 @@ def plan_topological_patrol(body):
     )
 
     llm_url = str(body.get("llm_url") if "llm_url" in body else os.environ.get("EDGE_TOPOLOGY_LLM_URL", "")).strip()
-    llm_model = str(body.get("llm_model") if "llm_model" in body else os.environ.get("EDGE_TOPOLOGY_LLM_MODEL", "qwen3:1.7b")).strip()
+    llm_model = str(body.get("llm_model") if "llm_model" in body else os.environ.get("EDGE_TOPOLOGY_LLM_MODEL", "qwen3.5:2b")).strip()
     allow_fallback = bool(body.get("allow_deterministic_fallback", True))
 
     parsed = parse_patrol_request(query)

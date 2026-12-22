@@ -33,7 +33,7 @@ class DualPathTaskRouter:
         *,
         takeover_enabled: bool = True,
         policy: TakeoverPolicy | dict[str, Any] | None = None,
-        framework_planner_model: str = "qwen3:1.7b",
+        framework_planner_model: str = "qwen3.5:2b",
         environment: str = "simulation",
         hardware_operator_ack: bool = False,
         force_takeover_keywords: tuple[str, ...] = ("深度接管:", "云端接管:", "frontier:", "astra:"),

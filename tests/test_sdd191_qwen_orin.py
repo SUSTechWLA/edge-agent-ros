@@ -7,7 +7,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = "qwen3:1.7b"
+MODEL = "qwen3.5:2b"
 EMULATION = "compose/emulate-orin-nx.yaml"
 
 
@@ -23,6 +23,7 @@ class LocalInference(unittest.TestCase):
     def test_text_roles_and_installed_route(self):
         routes = json.loads((ROOT / "model_provider/config/routes.json").read_text(encoding="utf8"))["routes"]
         self.assertEqual(routes[MODEL], {"provider": "ollama", "model": MODEL})
+        self.assertIn("qwen3:1.7b", routes)
         self.assertIn("deepseek-flash", routes)
         self.assertIn("qwen2.5:1.5b", routes)
         for file in ("compose.yaml", "compose.hardware.yaml"):

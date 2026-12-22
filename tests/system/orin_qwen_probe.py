@@ -10,7 +10,11 @@ import time
 import uuid
 
 
-MODEL = "qwen3:1.7b"
+MODEL = os.environ.get("EDGE_OLLAMA_MODEL", "qwen3.5:2b")
+LLAMACPP_DIGESTS = {
+    "qwen3.5:2b": "e8bf47d40c5ba68baf8f3e503ee36710da6e8641cb0a670a508cff5b3f0cfbf7",
+    "qwen3:1.7b": "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6",
+}
 TOPIC = "/edge/perception/pose"
 CORE = "127.0.0.1:8129"
 AGENT = "127.0.0.1:8090"
@@ -147,11 +151,13 @@ def exercise(outage=False):
         rclpy.try_shutdown()
 
 
-def direct_identity(model):
+def direct_identity(model, alias=None):
+    target = alias or MODEL
     served, = request(model, "/v1/models")["data"]
     props = request(model, "/props")
-    digest = "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6"
-    require(served["id"] == props["model_alias"] == MODEL
+    digest = LLAMACPP_DIGESTS.get(target)
+    require(digest is not None, "unverified llamacpp model")
+    require(served["id"] == props["model_alias"] == target
             and served["meta"]["n_ctx"] == 8192 and props["total_slots"] == 1
             and props["model_path"] == "/cache/models/blobs/sha256-" + digest, "unexpected loaded model")
     # The launcher verifies this file before exec. /v1/models alone reports a configured alias.

@@ -82,7 +82,7 @@ class TestAuthorTool(unittest.TestCase):
               patch.object(sys, "argv", argv), patch.object(sys, "stdout", SimpleNamespace(buffer=io.BytesIO()))):
             author_tool.main()
         request = json.loads(endpoint.call_args.args[0].data)
-        self.assertEqual(request["model"], "qwen3:1.7b")
+        self.assertEqual(request["model"], "qwen3.5:2b")
         self.assertIs(request["think"], False)
         self.assertEqual(author_tool.author_chat_settings("qwen3:4b-instruct"), {})
 

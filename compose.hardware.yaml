@@ -144,7 +144,7 @@ services:
       EDGE_TRACE_CONTENT: ${EDGE_TRACE_CONTENT:-redacted}
       EDGE_RETRY_LIMIT: ${EDGE_RETRY_LIMIT:-7}
       EDGE_STEP_TIMEOUT: ${EDGE_STEP_TIMEOUT:-1800}
-      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3:1.7b}
+      EDGE_OLLAMA_MODEL: ${EDGE_OLLAMA_MODEL:-qwen3.5:2b}
       EDGE_OLLAMA_THINK: ${EDGE_OLLAMA_THINK:-}
       EDGE_OLLAMA_KEEP_ALIVE: ${EDGE_OLLAMA_KEEP_ALIVE:-}
       EDGE_OLLAMA_NUM_CTX: ${EDGE_OLLAMA_NUM_CTX:-}
@@ -315,7 +315,7 @@ services:
     entrypoint: ["python3", "-B", "/opt/edge/client/plugin_design_watch.py"]
     command: ["--url", "http://127.0.0.1:${EDGE_CONSOLE_PORT:-8765}", "--decisions", "/decisions", "--state", "/private",
               "--journal", "/journal/module-events.sqlite", "--contracts-dir", "/contracts",
-              "--ollama-url", "${EDGE_DESIGN_MODEL_URL:-http://127.0.0.1:11434}", "--model", "${EDGE_DESIGN_MODEL:-qwen3:1.7b}"]
+              "--ollama-url", "${EDGE_DESIGN_MODEL_URL:-http://127.0.0.1:11434}", "--model", "${EDGE_DESIGN_MODEL:-qwen3.5:2b}"]
     volumes:
       - type: volume
         source: author-proposals
@@ -356,7 +356,7 @@ services:
     entrypoint: ["python3", "-B", "/opt/edge/client/software_author_watch.py"]
     command: ["--url", "http://127.0.0.1:${EDGE_CONSOLE_PORT:-8765}", "--drafts", "/drafts", "--state", "/private",
               "--journal", "/journal/module-events.sqlite", "--contract", "/contract.json",
-              "--ollama-url", "${EDGE_CODE_MODEL_URL:-http://127.0.0.1:11434}", "--model", "${EDGE_CODE_MODEL:-qwen3:1.7b}"]
+              "--ollama-url", "${EDGE_CODE_MODEL_URL:-http://127.0.0.1:11434}", "--model", "${EDGE_CODE_MODEL:-qwen3.5:2b}"]
     volumes:
       - type: volume
         source: design-private
@@ -383,7 +383,7 @@ services:
     entrypoint: ["python3","/opt/edge/client/plugin_author_watch.py"]
     environment:
       EDGE_AUTHOR_EVENT_DB: /var/lib/edge-author-events/module-events.sqlite
-    command: ["--url","http://127.0.0.1:${EDGE_CONSOLE_PORT:-8765}","--out-dir","/proposals","--ollama-url","${EDGE_OLLAMA_URL:-http://127.0.0.1:11434}","--model","${EDGE_OLLAMA_MODEL:-qwen3:1.7b}"]
+    command: ["--url","http://127.0.0.1:${EDGE_CONSOLE_PORT:-8765}","--out-dir","/proposals","--ollama-url","${EDGE_OLLAMA_URL:-http://127.0.0.1:11434}","--model","${EDGE_OLLAMA_MODEL:-qwen3.5:2b}"]
     volumes:
       - author-proposals:/proposals
       - author-events:/var/lib/edge-author-events
