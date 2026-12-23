@@ -1,6 +1,6 @@
 # 代码仓工程规范：代码分层、分支治理、版本 Tag 与多 AI 协作准则
 
-本规范适用于 Edge Agent ROS 的工程开发。无论由人类工程师直接编写，还是通过各类 Coding Agent（Antigravity、Claude Code、Cursor、Codex、GitHub Copilot、Windsurf、Cline 等）辅助生成代码，**所有改动均须严格遵循本规范并通过自动化契约门禁**。
+本规范适用于 Trek 的工程开发。无论由人类工程师直接编写，还是通过各类 Coding Agent（Antigravity、Claude Code、Cursor、Codex、GitHub Copilot、Windsurf、Cline 等）辅助生成代码，**所有改动均须严格遵循本规范并通过自动化契约门禁**。
 
 关联入口：[Coding Agent 顶层入口](../AGENTS.md) · [贡献与发版流程](../CONTRIBUTING.md) · [插件开发规范](plugin-development.md) · [SDD 规格模板](specs/TEMPLATE.md) · [全系统精读手册](architecture/system-study-and-troubleshooting.md)
 
@@ -180,7 +180,7 @@ git diff --check
 # 2. PR 合并入 main 后，拉取远端最新 main 并在精确提交上创建附注 Tag
 git fetch origin --tags
 git switch --detach origin/main
-git tag -a v1.2.3 -m "Edge Agent ROS v1.2.3: Safety parity, atomic OCI deploy & Console concurrency"
+git tag -a v1.2.3 -m "Trek v1.2.3: Safety parity, atomic OCI deploy & Console concurrency"
 
 # 3. 执行官方发布溯源核验（校验 SemVer 格式、附注类型、origin/main 归属及全部 package.xml 版本一致性）
 python3 scripts/check_release.py v1.2.3

@@ -1,14 +1,14 @@
-# Edge Agent ROS 文档
-
-**自主委托**　[浏览案例](https://sustechwla.github.io/edge-agent-ros/?lang=zh#adaptive) · [查阅模型分工](wiki/Adaptive-Missions.md) · [离线复核](../research/trek-194/README.md) · [核对成功与失败](testing/sdd194-missions.md)。比较同一句指令在不同现场触发的行动。
+# 远行 Trek 文档
 
 [项目首页](../README.md)　/　[English](README.en.md)　/　[交互官网](https://sustechwla.github.io/edge-agent-ros/)　/　[研究手稿](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Paper)　/　[更新记录](../CHANGELOG.md)　/　[软件许可](licensing.md)
 
-[三维地图](https://sustechwla.github.io/edge-agent-ros/explore/index.html)可以逐栋进入 34 栋建筑，在 112 层查看室内布局和路线。[仿真测试范围](testing/sdd133-explore.md)说明了可行区域、通行余量以及尚未验证的条件。
+| 想做什么 | 入口 | 验证范围 |
+|---|---|---|
+| 运行公开代码 | [Docker 仿真](handbook.md#快速运行) · [庭院往返](semantic-scene.md) | 默认 Gazebo 场景预先标注地名，适合核对试算、执行、拒绝和停稳 |
+| 核对跨楼导航 | [从空图到返航](https://sustechwla.github.io/edge-agent-ros/missions/index.html) · [三维地图](https://sustechwla.github.io/edge-agent-ros/explore/index.html) | [34 栋建筑、112 层](testing/sdd133-explore.md)是环境规模，见[任务覆盖范围](testing/sdd141-missions.md) |
+| 复核自主委托 | [浏览案例](https://sustechwla.github.io/edge-agent-ros/?lang=zh#adaptive) · [模型分工](wiki/Adaptive-Missions.md) · [离线复核](../research/trek-194/README.md) | [独立研究实验](testing/sdd194-missions.md)使用合成输入，需单独运行 |
+| 了解定位恢复 | [公开版室外定位](testing/outdoor-gnss-relocalization-and-hd-map.md) · [开发版进展](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery) | 开发版使用独立构建，公开检出的功能以本仓源码和配套测试为准 |
 
-第一次来？先看 [XLeRobot 从空图出发，跨楼返航](https://sustechwla.github.io/edge-agent-ros/missions/index.html)。沿同一条时间线核对局部扫描、机器人位置、受阻重算和重启续办。再看[实验条件与能力边界](testing/sdd141-missions.md)。
-
-- 想运行系统？从[快速运行](../README.md#快速运行)进入，按[工程手册](handbook.md#快速运行)在 Docker 中启动 ROS 2 和 Gazebo。
 - 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)
 - 想接入自己的系统？[开发插件](#开发插件) · [导航与感知](#导航与感知) · [接入设备](#接入设备)
 - 准备提交改动？[贡献流程](../CONTRIBUTING.md) · [工程规范](engineering-governance.md) · [规格索引](specs/README.md) · [编码助手指引](../AGENTS.md)
@@ -89,7 +89,7 @@ node --test tests/site_contract.mjs
 - 检查定位与传感器　[感知与双帧融合](../perception/README.md) · [FAST-LIVO2 与 RTK](testing/fastlivo2-rtk-semantic-fusion.md) · [室外重定位](testing/outdoor-gnss-relocalization-and-hd-map.md) · [地图、相机、雷达与模型接入](perception-model-quickstart.md)
 - 核对标定方式　[移动四孔板工位](testing/fixed-rover-calibration.md) · [四孔板采集](testing/four-hole-calibration.md) · [静止棋盘工位](testing/guided-calibration.md) · [时间偏移](testing/sensor-time-calibration.md)
 
-自采外场的室内外探索与导航见[任务回放](https://sustechwla.github.io/edge-agent-ros/missions/index.html)与[三维环境](https://sustechwla.github.io/edge-agent-ros/explore/index.html)。查阅[场景范围与历史证据](testing/sdd141-cleanup.md)，了解旧版回归夹具的适用范围。
+[场景范围与历史证据](testing/sdd141-cleanup.md)列出旧版回归夹具的适用范围。
 
 ## 接入设备
 

@@ -1,9 +1,9 @@
 <h1 align="center">Trek</h1>
 
-<p align="center">Language-driven embodied autonomy for complex, long-horizon tasks in open worlds.</p>
+<p align="center">Language-Driven Embodied Autonomy for Long-Horizon Complex Tasks in Open-World Environments</p>
 
 <p align="center">
-  <a href="#inspect-a-failed-grasp">Quick start</a> ·
+  <a href="#verify-a-replay">Quick start</a> ·
   <a href="README.md">Docs</a> ·
   <a href="community.md"><strong>Contribute</strong></a> ·
   <a href="licensing.md#english"><strong>Licensing</strong></a> ·
@@ -30,13 +30,17 @@
   <a href="https://sustechwla.github.io/edge-agent-ros/explore/index.html">3D map</a>
 </p>
 
+## Can the robot resume mapping after charging?
+
 The site combines outdoor LAS scans with simulated interiors. Compare a [stalled return](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-f) with a [run that reached the dock](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-i). In two further 5 Wh runs with the same seed, [six productive rejoins](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-j) dropped to [two with an extended budget](https://sustechwla.github.io/edge-agent-ros/survey/raw.html?run=dock-extended). Full-site mapping from raw observations remains unverified. The [207.65 km replay](https://sustechwla.github.io/edge-agent-ros/survey/index.html#results) uses simplified inputs.
+
+The [localization and recovery Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery) describes separate development builds. Check the [public setup guide](handbook.md) for the features available in this checkout.
 
 ## How Trek chooses what to deliver
 
 Two simulated missions began with the same request to check every first-aid station and deliver missing registration supplies. The planner proposed an inspection, a delivery and a return. Only after receiving the inspection records could it choose labels in one run and a marker in the other. The executor checks permission and handles exploration, charging and receipts.
 
-DeepSeek Flash and a hybrid configuration with local Qwen3-1.7B proposals each completed **49/50 original positives and 5/10 additional positives**. The previous cloud policy completed 8/10 additional positives. On all 54 original requests, including four negatives, hybrid review reduced cloud calls from 73 to 23. Median latency rose from 1.53 to 9.56 seconds. A separate long mission used two model consultations across 380 simulated actions, including 28 recharges. This study used synthetic instructions and static graphs. Hardware validation remains open.
+DeepSeek Flash and a hybrid configuration with local Qwen3-1.7B proposals each completed **49/50 original positives and 5/10 additional positives**. The previous cloud policy completed 8/10 additional positives. Neither updated configuration completed the required investigation on any of the three additional negative cases. On all 54 original requests, including four negatives, hybrid review reduced cloud calls from 73 to 23. Median latency rose from 1.53 to 9.56 seconds. A separate long mission used two model consultations across 380 simulated actions, including 28 recharges. This study used synthetic instructions and static graphs. Hardware validation remains open.
 
 [Explore the results](https://sustechwla.github.io/edge-agent-ros/?lang=en#adaptive) · [Run the isolated study offline](../research/trek-194/README.md) · [Per-task data](../research/trek-194/docs/evidence/sdd194/tasks.csv) · [Report in Chinese](testing/sdd194-missions.md)
 
@@ -50,7 +54,11 @@ cd edge-agent-ros
 node --test tests/site_survey_contract.mjs tests/site_missions_contract.mjs tests/site_atlas_contract.mjs
 ```
 
-[Simulation report](testing/sdd141-missions.md) · [Developer guide](handbook.md)
+## Run the simulator
+
+Follow the [Docker Compose guide](handbook.md#快速运行) to start ROS 2 and Gazebo. In the [default scene](semantic-scene.md), try `只规划到庭院的路线` to preview a route, then `去庭院巡检` to drive to the courtyard. This scene uses a labeled map.
+
+The standard configuration uses local **Qwen3-1.7B** through Ollama (`qwen3:1.7b`). [Prepare the model](model.md#部署与复启) before first use. The [Orin NX desktop simulation](testing/sdd192-llama.md) uses a separate llama.cpp configuration with Q4_K_M weights. The delivery study runs independently of both setups.
 
 ## Contribute
 

@@ -31,7 +31,7 @@ AI 也可作为插件作者。只读衍生工具的发布路径能从未派发�
 
 ## 插件如何参与运行
 
-DeepSeek Harness 使用 Cordis 将服务、事件和可撤销的注册组合成运行时。其模型适配器、工具目录、会话和循环都可由插件提供。这里借鉴的是写扩展时先定义“模块提供什么、谁消费它、卸载后如何处理依赖”。Edge Agent ROS 的运行接口是 HTTP 能力清单、ROS 2、版本化 JSON 和 Docker 服务；DeepSeek 的 Cordis 插件需要编写适配器才能接入。本项目没有实现其 SDK 兼容层。[DeepSeek 官方架构说明](https://github.com/deepseek-ai/deepseek-harness/blob/39163dd30f703a79079e2d2446545cff3c453738/docs/architecture.md)
+DeepSeek Harness 使用 Cordis 将服务、事件和可撤销的注册组合成运行时。其模型适配器、工具目录、会话和循环都可由插件提供。这里借鉴的是写扩展时先定义“模块提供什么、谁消费它、卸载后如何处理依赖”。Trek 的运行接口是 HTTP 能力清单、ROS 2、版本化 JSON 和 Docker 服务；DeepSeek 的 Cordis 插件需要编写适配器才能接入。本项目没有实现其 SDK 兼容层。[DeepSeek 官方架构说明](https://github.com/deepseek-ai/deepseek-harness/blob/39163dd30f703a79079e2d2446545cff3c453738/docs/architecture.md)
 
 DeepSeek Harness 将须跨会话重载保留的事实追加到 `SessionEvent` 日志，运行中的拦截与通知使用另一组事件。机器人端也需要区分持久事实、即时观测和执行授权。本项目由 Agent 和运动内核分别提交各自的事务日志，控制台从账本和 ROS 汇集观测。外部事件记录可以回放；只有受理任务并通过执行契约，才能启动对应动作。周期遥测按保留策略滚动，源端关键事件应先持久化再投递。[DeepSeek 会话与事件设计](https://github.com/deepseek-ai/deepseek-harness/blob/39163dd30f703a79079e2d2446545cff3c453738/docs/architecture.md#events) · [本项目事件契约](module-events.md)
 
