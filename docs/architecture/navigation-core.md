@@ -1,8 +1,8 @@
 # 具身智能导航核心架构与模块实现全景（L4 → L0）
 
-本文档系统梳理 `Edge Agent ROS` 最新落地的五层具身导航体系（覆盖 [`SDD-051`](../specs/SDD-051-unified-navigation.md)、[`SDD-058`](../specs/SDD-058-rover-indoor-mapping-navigation.md)、[`SDD-061`](../specs/SDD-061-semantic-costmap-corridor.md)、[`SDD-064`](../specs/SDD-064-campus-long-horizon-agentic-navigation.md)、[`SDD-065`](../specs/SDD-065-fastlivo2-rtk-semantic-map-fusion.md)、[`SDD-066`](../specs/SDD-066-llm-topological-loop-and-roam-patrol.md)、[`SDD-067`](../specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) 与 [`SDD-068`](../specs/SDD-068-six-layer-interactive-map-workbench.md)），说明系统如何将任意自然语言指令（自动标定、空白建图、单点前往、多站巡访、WGS84 经纬度下发、绕建筑顺/逆时针转一圈、园区全站点遍历）转化为经过物理安全见证的自主移动闭环。逐模块阅读路线与故障定位手册见 **[全系统细节精读与故障定位手册](system-study-and-troubleshooting.md)**。
+本页按五层结构介绍 Trek 的导航模块（覆盖 [`SDD-051`](../specs/SDD-051-unified-navigation.md)、[`SDD-058`](../specs/SDD-058-rover-indoor-mapping-navigation.md)、[`SDD-061`](../specs/SDD-061-semantic-costmap-corridor.md)、[`SDD-064`](../specs/SDD-064-campus-long-horizon-agentic-navigation.md)、[`SDD-065`](../specs/SDD-065-fastlivo2-rtk-semantic-map-fusion.md)、[`SDD-066`](../specs/SDD-066-llm-topological-loop-and-roam-patrol.md)、[`SDD-067`](../specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) 与 [`SDD-068`](../specs/SDD-068-six-layer-interactive-map-workbench.md)），说明系统如何将已支持的自然语言指令（自动标定、空白建图、单点前往、多站巡访、WGS84 经纬度下发、绕建筑顺/逆时针转一圈、园区全站点遍历）转化为经过物理安全见证的自主移动闭环。排查具体进程和阈值时，参阅[系统排障手册](system-study-and-troubleshooting.md)。
 
-![Edge Agent ROS 五层具身智能导航架构](navigation-architecture.svg)
+![Trek 五层具身智能导航架构](navigation-architecture.svg)
 
 ---
 

@@ -1,4 +1,4 @@
-# Edge Agent ROS 工程手册
+# Trek 工程手册
 
 [独立模拟站点](../research/trek-194/README.md)可以离线核对目标分解、按库存选品、授权、充电和原号签收。研究目录自带配套 Agent，独立运行。下文的常规 ROS 部署不自动加载研究模块。
 
@@ -60,7 +60,7 @@ docker compose start
 
 任务状态由 Agent 记录，运动命令走控制链路，回放按任务和操作号关联原始证据。
 
-![Edge Agent ROS 基于 DSH 范式的具身智能核心架构](architecture/core-architecture.svg)
+![Trek 基于 DSH 范式的具身智能核心架构](architecture/core-architecture.svg)
 
 ### 任务、控制与插件边界
 

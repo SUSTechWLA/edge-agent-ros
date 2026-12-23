@@ -1,8 +1,10 @@
-# 从室内工坊穿过门廊到室外庭院
+# 已知地图导航示例 · 从工坊到庭院
 
-点击工作台「下发任务」，输入 **去庭院巡检**。机器人从工位起步，按门内、门外和庭院之间的连接前进。右侧激光显示实际回波，左侧地图可分别开关场景标注、占用格、轨迹和独立仿真真值。完成后可输入 **回到工位**。另一个只读任务 **查询场景地图** 会返回地点、连接、来源与地图版本。
+按[工程手册](handbook.md#快速运行)启动默认 Gazebo 仿真。机器人从工位出发，场景服务提供工坊、门廊和庭院的标注。这个示例验证在已知地图上按地名导航。空图探索的实验条件见[跨楼任务报告](testing/sdd141-missions.md)。
 
-![室内工坊、门廊和室外庭院的实测工作台](assets/semantic-console.png)
+先在[工作台](console.md)输入 **查询场景地图** 查看版本，再输入 **只规划到庭院的路线** 核对[路线预览](../scene/plugins/preview-route.json)。这两条指令均为只读。确认仿真空闲后输入 **去庭院巡检**，到达后再输入 **回到工位**。
+
+[历史任务记录](evidence/semantic-sample.json)中，每次穿门各有 9 个 Gazebo 世界位姿样本，去程和返程的到达误差分别约为 7.0 cm 和 4.8 cm。用这份记录可以复查实际路线与拒绝原因。
 
 ## 机器人凭什么知道这里是庭院
 
@@ -24,6 +26,6 @@
 
 ## 验证与替换
 
-在空闲的默认仿真运行 `python tests/semantic_acceptance.py`。脚本通过公开 HTTP 入口往返巡检，检查门中真值样本和最终误差，再对未知地点、维修区和墙面做负向测试。最后返回工位。报告包含逐次真值样本、任务 ID 与稳定错误码。[黑盒测试](../tests/semantic_acceptance.py) · [几何与 SDF 一致性测试](../tests/test_scene_layout.py)
+在空闲的默认仿真运行 `python3 tests/semantic_acceptance.py`。Windows PowerShell 7 使用 `./scripts/project-python.ps1 -B tests/semantic_acceptance.py`。脚本通过公开 HTTP 入口往返巡检，检查门中真值样本和最终误差，再对未知地点、维修区和墙面做负向测试。最后返回工位。报告包含逐次真值样本、任务 ID 与稳定错误码。[黑盒测试](../tests/semantic_acceptance.py) · [几何与 SDF 一致性测试](../tests/test_scene_layout.py)
 
 区域、地标、障碍物和门的连接都在 [campus.json](../scene/campus.json)。仿真在启动时用它生成场地，语义服务用同一份布局做查询。换场地应把新文件挂载到 `sim` 与 `scene` 容器中的相同位置，设置 `EDGE_SCENE_FILE`，并在空闲时重新启动。若单独使用旧空场，可启动原 `sim/world.sdf` 并移除语义能力。硬件部署按自己的定位和地图接入 `/edge/semantic_map` 和语义技能，默认不载入本仿真场地。

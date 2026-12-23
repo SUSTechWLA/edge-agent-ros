@@ -1,4 +1,6 @@
-### Edge Agent ROS
+### 远行 Trek
+
+* [开发版定位恢复](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery)
 
 * [自主规划与端云对照](Adaptive-Missions.md)
 

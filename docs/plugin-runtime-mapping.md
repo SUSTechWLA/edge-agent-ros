@@ -1,4 +1,4 @@
-# 从 Cordis 到 Edge Agent ROS 的插件运行时
+# 从 Cordis 到 Trek 的插件运行时
 
 **P1 实现**将 Python Context 和 Fiber 放在独立的 soft-host 中。Agent 持有原任务，soft-admin 管理发布和持久预约，soft-host 执行受信软件。未启用 overlay 的部署继续使用 v1。下表用 `8520e434b66102b593eb8714f02b425f47187a79` 对照迁移前的入口；P2 的相机部署控制器与 P3 的板端 pack 各有独立的现场入口。[Context 与 Fiber](../agent/soft_runtime.py) · [宿主与调用边界](../agent/soft_host.py) · [SQLite 发布目录](../agent/v2_registry.py) · [隔离部署](../compose/soft-runtime.yaml)
 
