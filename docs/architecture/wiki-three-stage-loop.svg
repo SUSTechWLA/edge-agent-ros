@@ -28,8 +28,8 @@
 <text x="588" y="148" font-size="17" fill="#8A621C" font-weight="700">阶段二 · 空白地图自主探索</text>
 <rect x="588" y="164" width="344" height="36" rx="8" fill="#FFFFFF" stroke="#E4D9C3"/>
 <text x="760" y="187" font-size="13.5" fill="#13313F" font-weight="700" text-anchor="middle">「自主探索当前区域并发布地图」</text>
-<text x="588" y="226" font-size="12.8" fill="#324B52">• 零先验清空旧图 + Frontier 未知前沿簇自主搜索</text>
-<text x="588" y="250" font-size="12.8" fill="#324B52">• 跨视点基线核验多视角地标晋升（剔除单帧幻觉）</text>
+<text x="588" y="226" font-size="12.8" fill="#324B52">• 空图起步，按可达性与车体净空选择前沿</text>
+<text x="588" y="250" font-size="12.8" fill="#324B52">• 补扫与跨视点复核，区分候选和已确认地标</text>
 <text x="588" y="276" font-size="12.4" fill="#8A621C" font-weight="600">SDD-058 / SDD-067 · 原子导出标准地图资产</text>
 
 <!-- Arrow 2 -> 3 -->

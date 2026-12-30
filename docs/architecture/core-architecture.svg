@@ -23,7 +23,7 @@
 <text x="786" y="135" font-size="12" fill="#D8E9EB">同事务账本 / 游标续读</text>
 <path d="M944 131 h34" stroke="#D98A9C" stroke-width="2.6" stroke-dasharray="4 4" stroke-linecap="round" marker-end="url(#a-rose)"/>
 <text x="986" y="135" font-size="12" fill="#D8E9EB">受管演进发布 / 因果链续办</text>
-<text x="1772" y="135" font-size="11.3" fill="#9FBAC0" text-anchor="end">本图仅绘已交付源码契约；不含未实现的跨机调度 SDK</text>
+<text x="1772" y="135" font-size="11.3" fill="#9FBAC0" text-anchor="end">公开运行时 · 独立仿真选版见 experiment-release.svg</text>
 <rect x="40" y="170" width="1740" height="138" rx="16" fill="#FBF7EC" stroke="#DECBA4" stroke-width="1.4"/>
 <path d="M56,171 H1764 A15,15 0 0 1 1779,186 V208 H41 V186 A15,15 0 0 1 56,171Z" fill="#7E5614" opacity="0.11"/>
 <text x="60" y="195" font-size="15.2" fill="#7E5614" font-weight="700">DSH 具身架构五大核心优势（解决传统 Agentic Robot「Prompt 直连 ROS」的失控与脆弱性）</text>
@@ -108,7 +108,7 @@
 <text x="1170.0" y="580" font-size="10.2" fill="#0E7165" font-weight="700" text-anchor="middle">Pin</text>
 <text x="848" y="604.0" font-size="12.0" fill="#486168">ServiceSnapshot.pin 锁定版本与传递依赖摘要</text>
 <text x="848" y="621.8" font-size="12.0" fill="#486168">物理动作须匹配显式目标授权与 verbatim 原文</text>
-<text x="848" y="639.6" font-size="12.0" fill="#486168">识别 draining 与换版冲突，禁止静默改绑</text>
+<text x="848" y="639.6" font-size="12.0" fill="#486168">停接新请求，版本冲突时拒绝静默改绑</text>
 <rect x="56" y="674" width="370" height="108" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
 <rect x="57" y="675" width="368" height="5" rx="2.5" fill="#0E7165"/>
 <text x="70" y="703" font-size="15.6" fill="#132E37" font-weight="700">原操作幂等恢复 (worker.py)</text>
@@ -151,7 +151,7 @@
 <text x="459" y="914.0" font-size="11.6" fill="#486168">physical_controller + PhysicalLedger 持久租约</text>
 <text x="459" y="930.8" font-size="11.6" fill="#486168">设备独占句柄 + 时钟域 / epoch / boot_id 围栏</text>
 <text x="459" y="947.6" font-size="11.6" fill="#486168">生命周期：ACTIVE → DRAINING → QUIESCENT → RELEASED</text>
-<text x="459" y="964.4" font-size="11.6" fill="#486168">严禁运行期热替换代码；交接前强制核实停采/停稳</text>
+<text x="459" y="964.4" font-size="11.6" fill="#486168">原生控制器交接先核实停采、停稳，再换版</text>
 <text x="459" y="981.2" font-size="11.6" fill="#486168">失联或结果未证实一律保持 RECOVERY_REQUIRED</text>
 <rect x="834" y="864" width="370" height="138" rx="11" fill="#FFFFFF" stroke="#D5DFDF" stroke-width="1.2"/>
 <rect x="835" y="865" width="368" height="5" rx="2.5" fill="#8A621C"/>
@@ -326,7 +326,7 @@
 <text x="1564" y="1408" font-size="11.3" fill="#2B53A1" font-weight="600">游标订阅受阻事实</text>
 <path d="M52 1495 H20 V932 H54" fill="none" stroke="#8F4B5C" stroke-width="2.4" stroke-dasharray="4 4" marker-end="url(#a-rose)"/>
 <path d="M48 1564 H1772" stroke="#D8E0E0" stroke-width="1"/>
-<text x="48" y="1586" font-size="11.5" fill="#486168">关键里程碑：SDD-006 后置验收 · SDD-008/014 受管演进 · SDD-045 Cordis 双轨宿主 · SDD-050 机体控制权 · SDD-058/059 连续导航与移动自标定 · SDD-061/064 四通道 ROAM 长程接力 · SDD-065 FAST-LIVO2+RTK 双帧融合 · SDD-066 LLM 拓扑巡圈闭环</text>
+<text x="48" y="1586" font-size="11.5" fill="#486168">关键里程碑：SDD-006 后置验收 · SDD-008/014 受管演进 · SDD-045 Cordis 双轨宿主 · SDD-050 机体控制权 · SDD-058/059 连续导航与移动自标定 · SDD-061/064 四通道 ROAM 长程接力 · SDD-065 FAST-LIVO2+RTK 双帧融合 · SDD-066 拓扑巡圈 · SDD-199 诊断仿真按实验选版</text>
 <text x="48" y="1608" font-size="11.5" fill="#486168">分层部署（compose/*.yaml）：默认 compose.yaml / compose.hardware.yaml 双主栈 + 46 个按需叠加层（campus-long-horizon · campus-fastlivo2-rtk · campus-llm-patrol · calibration-* · soft-runtime · model-provider · task-recorder-promo）</text>
 <text x="48" y="1630" font-size="11.6" fill="#687C82">诚实能力边界：当前实现为 Python / C++20 对 DSH 架构原语的具身工程落地（非上游 TS SDK 兼容层）；跨机器人 Brain/Edge 派工、6Hz 开放词汇分割 sidecar 与通用有状态插件热迁移属后续规格</text>
 </svg>

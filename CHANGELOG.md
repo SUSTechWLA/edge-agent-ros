@@ -1,5 +1,10 @@
 # Edge Agent ROS 变更记录
 
+## 2026-12-30　诊断仿真选版与探索说明（SDD-199）
+
+- [ExperimentPlans 1.0.0](scripts/sdd199_experiment_release.py) 按实验登记构建并校验重试。停接新版后，新请求可回到仍然合格的旧版。默认仿真与在途控制器保持原行为。
+- 新增[四项合成测试](tests/test_sdd199_experiment_release.py)，纳入仓库阶段。[架构指南](docs/architecture/exploration-and-release.md)区分可复测组件和开发版探索示意。同步修正导航图的层号、定位模式与历史实验指标。
+
 ## 2026-12-21　自主委托与端云复核（SDD-194、SDD-179）
 
 - 新增[可独立运行的研究目录](research/trek-194/README.md)、[端云实测](docs/testing/sdd194-missions.md)和[逐单记录](research/trek-194/docs/evidence/sdd194/tasks.csv)。保留授权修复前的失败和新版本回放。

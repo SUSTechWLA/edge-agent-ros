@@ -2,6 +2,8 @@
 
 本页按五层结构介绍 Trek 的导航模块（覆盖 [`SDD-051`](../specs/SDD-051-unified-navigation.md)、[`SDD-058`](../specs/SDD-058-rover-indoor-mapping-navigation.md)、[`SDD-061`](../specs/SDD-061-semantic-costmap-corridor.md)、[`SDD-064`](../specs/SDD-064-campus-long-horizon-agentic-navigation.md)、[`SDD-065`](../specs/SDD-065-fastlivo2-rtk-semantic-map-fusion.md)、[`SDD-066`](../specs/SDD-066-llm-topological-loop-and-roam-patrol.md)、[`SDD-067`](../specs/SDD-067-ros-control-adapter-and-autonomous-closed-loop.md) 与 [`SDD-068`](../specs/SDD-068-six-layer-interactive-map-workbench.md)），说明系统如何将已支持的自然语言指令（自动标定、空白建图、单点前往、多站巡访、WGS84 经纬度下发、绕建筑顺/逆时针转一圈、园区全站点遍历）转化为经过物理安全见证的自主移动闭环。排查具体进程和阈值时，参阅[系统排障手册](system-study-and-troubleshooting.md)。
 
+[空图探索与仿真选版](exploration-and-release.md)说明机器人如何选择未扫区域，以及如何给新实验选择已核验的构建。下图中的路网吸附和多站接力用于已有目标的导航。L2 向会话和规划层提供定位信息，L1 负责计算走廊。
+
 ![Trek 五层具身智能导航架构](navigation-architecture.svg)
 
 ---
@@ -16,7 +18,7 @@
 |---|---|---|---|
 | **L4 意图与拓扑空间推理层** | 解析单点、多站、经纬度、环绕巡圈与区域遍历；调用 LLM 在统一拓扑场景图（`walk_graph + structures`）上输出节点 ID 序列，经 **DSH 有向环绕核验器**硬校验 | `agent` + `survey-readonly` (`sdd058.topology`) | [`agent/planning.py`](../../agent/planning.py) · [`navigation/topological_patrol.py`](../../navigation/topological_patrol.py) |
 | **L3 长程会话与走廊接力层** | 将 `≤ 24` 个目标锚点沿可通行拓扑边切分为 `≤ 17 m` 子走廊段，结合实时 `T_map_odom` 动态投影子图，编排多站打卡、动态障碍驻车复查与零误动作边界上报 | `survey-session` + `corridor_review` | [`exploration/survey_session.py`](../../exploration/survey_session.py) · [`exploration/corridor_review.py`](../../exploration/corridor_review.py) |
-| **L2 室内外双帧地图与定位层** | 离线由 `FAST-LIVO2` 彩色点云 + `/rtk/gngga` 构建 `map (ENU)` 栅格与语义层；在线实时解算 `T_map_odom` 消除长程漂移，室内无 GPS 时切换 `INDOOR_LIVO_HOLD` 零跳变保持；隔离非对称双 MID-360 职责 | `rtk-livo-bridge` + `perception` + `survey-maps` | [`perception/livo_map_builder.py`](../../perception/livo_map_builder.py) · [`perception/rtk_livo_bridge.py`](../../perception/rtk_livo_bridge.py) · [`perception/node.py`](../../perception/node.py) · [`edge_contracts/gnss_enu.py`](../../edge_contracts/gnss_enu.py) |
+| **L2 室内外双帧地图与定位层** | 离线由 `FAST-LIVO2` 彩色点云 + `/rtk/gngga` 构建 `map (ENU)` 栅格与语义层；在线实时解算 `T_map_odom` 消除长程漂移，卫星修正中断时保留已对齐变换；隔离非对称双 MID-360 职责 | `rtk-livo-bridge` + `perception` + `survey-maps` | [`perception/livo_map_builder.py`](../../perception/livo_map_builder.py) · [`perception/slam_gnss_bridge.py`](../../perception/slam_gnss_bridge.py) · [`perception/node.py`](../../perception/node.py) · [`edge_contracts/gnss_enu.py`](../../edge_contracts/gnss_enu.py) |
 | **L1 ROAM 四通道语义走廊层** | 在 `0.10–0.15 m` 局部走廊子图上融合 `risk / traversable / preferred / steppable` 四通道代价，严格执行几何障碍一票否决、底盘形态 `min_steppable` 门禁与滚动激光 `observed_prefix` 截断 | `survey-route` (`sdd058.route`) | [`edge_contracts/semantic_costmap.py`](../../edge_contracts/semantic_costmap.py) · [`navigation/grid_corridor.py`](../../navigation/grid_corridor.py) · [`exploration/survey_route.py`](../../exploration/survey_route.py) |
 | **L0 C++20 运动权威与异构 ROS 适配层** | `edge_core` + `edge_gateway` 独占运动委托账本、包络扫掠净距核验、TTC 制动与 `≤ 0.12 m + 3 帧` 静止证明；底层经 `ros_adapter`（首个示范实例 `edge_adapter_wheeled`）按 `EmbodimentManifest` 执行速度/加速度钳位、`250 ms` 断联 `SafeHold` 锁存与五类异构机体交接 | `edge_core` + `edge_gateway` (C++20) + `ros_adapter` | [`src/edge_core/`](../../src/edge_core/) · [`src/edge_gateway/`](../../src/edge_gateway/) · [`ros_adapter/`](../../ros_adapter/README.md) |
 
@@ -29,17 +31,18 @@
 ```mermaid
 flowchart LR
     WGS["WGS84 经纬度<br/>/rtk/gngga (单天线 JSON)"] -->|"lla_to_enu(origin_lla)"| MAP["map 全局地图系 (ENU)<br/>正东 +X · 正北 +Y · 天顶 +Z"]
-    MAP <-->|"T_map_odom (SE2 低通平滑对齐)<br/>RTK_FIXED 更新 / 室内 INDOOR_LIVO_HOLD"| ODOM["odom 局部连续里程计系<br/>FAST-LIVO2 高频无跳变位姿"]
+    MAP <-->|"T_map_odom (SE2 低通平滑对齐)<br/>RTK_FIXED 更新 / 保持 INDOOR_ODOM_HOLD"| ODOM["odom 局部连续里程计系<br/>后端经适配器输出局部位姿"]
     ODOM -->|"TF / 刚体运动"| BASE["base_foot 车体坐标系<br/>4WD 差速包络 + 杆臂补偿 (-0.08m)"]
 ```
 
-### 2.1 非对称双 Livox MID-360 与 D435 分工（[`perception/rtk_livo_bridge.py`](../../perception/rtk_livo_bridge.py)）
+### 2.1 非对称双 Livox MID-360 与 D435 分工（[`perception/slam_gnss_bridge.py`](../../perception/slam_gnss_bridge.py)）
 - **前向传感器组（`slam_eligible: true`）**：`front_mid360`（`192.168.123.210`，安装于 `(+0.215, 0.0, +0.200) m`，向下俯仰 `+40°`）与前向 `RealSense D435` 具有充分视场交叠，共同输入 `FAST-LIVO2` 生成紧耦合彩色点云与高频里程计，同时精细扫描车前近场路缘、台阶与坑洼（生成 `steppable` 通道）。
 - **后向雷达（`obstacle_only: true`）**：`rear_mid360`（`192.168.123.211`，安装于 `(-0.170, +0.110, +0.250) m`，朝后 `yaw = 180°`）与前向相机/雷达**零视场重合**。系统在架构上严禁其进入全局点云建图，仅经外参变换并内缩 `5 cm` 安全裕度（`extrinsic_margin_m = 0.05`）合并入局部 `360°` 避障激光，彻底消除未精标后向雷达造成的全局地图重影。
 
-### 2.2 单天线 RTK 航向解算与室内外无缝切换（[`edge_contracts/gnss_enu.py`](../../edge_contracts/gnss_enu.py)）
+### 2.2 单天线 RTK 航向解算与定位保持（[`edge_contracts/gnss_enu.py`](../../edge_contracts/gnss_enu.py)）
 - 单天线 `/rtk/gngga` 在静止时仅提供位置、不提供航向角。`SingleAntennaRtkAligner` 仅采纳 `fix_quality == 4`（`RTK Fixed`）且 `HDOP ≤ 2.0` 的样本，扣除天线杆臂偏移后，在行驶轨迹跨度 `≥ 1.20 m` 时通过 2D SVD Procrustes 配准锁定初始偏航角与平移 `T_map_odom`。
-- 户外巡航期间按指数平滑增益（平移 `α=0.18`、航向 `α=0.12`）缓慢吸收里程计漂移，保证底层 `edge_gateway` 跟踪的 `odom` 帧速度与位置连续无阶跃；当小车驶入室内门厅（`fix_quality` 降为 `0` 或 `5`）时，自动冻结最后一次高置信 `T_map_odom` 转入 **`INDOOR_LIVO_HOLD`**，依靠 `FAST-LIVO2` 局部里程计精准停靠室内目标。
+- 已对齐后，局部控制持续读取 `odom`。有合格观测时更新 `T_map_odom`，丢失修正时保留已有对齐。浮动解（`fix_quality=5`）对应 `RTK_FLOAT_HOLD`，无有效解（例如 `0`）可进入 `INDOOR_ODOM_HOLD`。尚未初始化时不能据此假定全局位置已知。旧记录里的 `INDOOR_LIVO_HOLD` 是兼容名称。
+- **定位状态无法单独证明机器人位于室内。** 树荫或高楼遮挡也会削弱卫星信号。核查 [GNSS 融合状态](../../edge_contracts/gnss_relocalization.py)、局部地图和运动观测后，再判断是否可继续。
 
 ---
 

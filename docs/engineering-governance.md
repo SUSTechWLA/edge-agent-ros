@@ -13,7 +13,7 @@
 为避免不同协作者使用的 AI 工具破坏具身安全边界、造成目录膨胀、滥用高延迟 LLM 或“无证据口头宣称通过”，任何 AI 在本仓执行任务时必须遵守以下 **11 条不可逾越的红线**：
 
 1. **开工必读上下文**：修改任何代码前，AI 必须先阅读 [`AGENTS.md`](../AGENTS.md)、本规范、[`docs/plugin-development.md`](plugin-development.md) 以及覆盖目标模块的最新 `docs/specs/SDD-*.md`。禁止把远期概念图（如未落地的跨机调度器）当作已存在 SDK 调用。
-2. **先落 SDD，再改实现**：任何非纯文档改动（含 Python、C++20、JS、Compose、工具清单、Prompt、测试夹具、`package.xml`）必须新增或更新对应 `docs/specs/SDD-NNN-slug.md` 的 `## 变更记录`，并写明 `AC-1..N` 可复测判据。`python3 scripts/check_sdd.py --base main` 会在本地和 CI 强拦截无规格覆盖的代码变更。
+2. **先落 SDD，再改实现**：任何非纯文档改动（含 Python、C++20、JS、Compose、工具清单、Prompt、测试夹具、`package.xml`）必须新增或更新对应 `docs/specs/SDD-NNN-slug.md` 或[同编号的公开验收摘要](../CONTRIBUTING.md#从问题到-pr)的 `## 变更记录`，并写明 `AC-1..N` 可复测判据。`python3 scripts/check_sdd.py --base main` 会在本地和 CI 强拦截无规格覆盖的代码变更。
 3. **根目录九文件零膨胀纪律（`SDD-062`）**：仓库根目录**仅允许保留 9 个受管文件**（`.dockerignore`、`.gitattributes`、`.gitignore`、`AGENTS.md`、`CHANGELOG.md`、`CONTRIBUTING.md`、`README.md`、`compose.yaml`、`compose.hardware.yaml`）。禁止在根目录新建临时脚本、`compose.*.yaml`、`CLAUDE.md`、`.cursorrules` 或测试日志；所有 Compose 覆盖层统一放入 [`compose/`](../compose/README.md)，临时实验脚本放入仓库外或忽略目录。
 4. **严格包导入单向依赖（`SDD-049`）**：严禁反向导入或跨插件读写私有账本，`python3 tests/test_package_boundaries.py -v` 必须零违规通过。
 5. **物理控制权与事实流绝对正交**：发布 `EventBus` 事件、返回 HTTP `200` 或输出模型 JSON **绝不等于物理运动授权或执行成功**。底盘速度只能经 `edge_core -> edge_gateway -> ros_adapter -> 底盘仲裁器` 链路输出，且终态 `SUCCEEDED` 必须具备独立后置见证（`Post-Execute Witness`）。

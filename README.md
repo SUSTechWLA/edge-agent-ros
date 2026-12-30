@@ -39,6 +39,12 @@
 
 [定位与恢复 Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery)另列开发版进展。公开仓库的可运行范围见[工程手册](docs/handbook.md)，开发版实验需按各自的构建和运行条件复核。
 
+## 前方有路，为什么还会回撤？
+
+横坡可能让车身侧倾。开发版会先尝试绕到原目标，再检查同一区域有没有漏扫点。每次移动前都要复核当前净空和定位。查看[探索决策图](docs/architecture/exploration-core.svg)和[公开 Survey 的实现边界](docs/architecture/exploration-and-release.md)。
+
+在公开仓可独立复核[诊断仿真选版](docs/architecture/experiment-release.svg)。新实验可选择已核验的新版，旧实验重试仍按原计划复核。[四项合成测试](tests/test_sdd199_experiment_release.py)无需启动机器人。
+
 ## Trek 如何根据现场反馈规划
 
 同样一句“检查所有急救站，给缺登记用品的站点补一件合用的东西”，两次任务在现场分别发现缺标签纸和缺记号笔。模型先提出子目标，收到检查回执后再选品。执行器负责局部探索、补能、权限检查和按原操作核验。

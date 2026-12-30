@@ -8,7 +8,8 @@ import subprocess
 import sys
 
 
-SPEC = re.compile(r"^docs/specs/(SDD-[0-9]{3,})-[a-z0-9][a-z0-9-]*\.md$")
+RECORD_DIRS = ("docs/specs/", "docs/acceptance/")
+SPEC = re.compile(r"^(SDD-[0-9]{3,})-[a-z0-9][a-z0-9-]*\.md$")
 SECTIONS = ("背景与价值", "设计与契约", "验收与证据", "迁移与回退", "变更记录")
 PR_TITLE = re.compile(r"^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\([\w./-]+\))?!?: \S")
 
@@ -52,9 +53,13 @@ def check(base=None, head=None, pr=None):
 
     errors, ids, updated = [], set(), set()
     for name in sorted(files):
-        match = SPEC.fullmatch(name)
+        folder = next((prefix for prefix in RECORD_DIRS if name.startswith(prefix)), None)
+        if folder is None:
+            continue
+        relative = name[len(folder):]
+        match = SPEC.fullmatch(relative)
         if not match:
-            if name.startswith("docs/specs/SDD-"):
+            if relative.startswith("SDD-"):
                 errors.append(f"{name}: use SDD-NNN-slug.md")
             continue
         doc = read_at(head, name)
@@ -76,7 +81,7 @@ def check(base=None, head=None, pr=None):
             updated.add(spec_id)
 
     if any(implementation(name) for name in changed) and not updated:
-        errors.append("Implementation changed: add or update the 变更记录 of a matching docs/specs/SDD-NNN-slug.md.")
+        errors.append("Implementation changed: update the matching SDD 变更记录 in docs/specs/ or docs/acceptance/.")
     if pr:
         if not PR_TITLE.match(pr["title"]):
             errors.append("Use a Conventional Commit PR title, e.g. feat(trace): record tool outcomes.")

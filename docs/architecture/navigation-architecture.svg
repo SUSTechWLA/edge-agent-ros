@@ -50,14 +50,14 @@
 <text x="68" y="442" font-size="11.6" fill="#486168">• lla_to_enu 站心投影 + snap_enu_to_walk_graph (≤12m)</text>
 <text x="68" y="461" font-size="11.6" fill="#486168">• 偏离可通行步道 &gt;12m → gnss_off_network 零速度阻断</text>
 <text x="68" y="480" font-size="11.6" fill="#486168">• 最短路拓扑切分：每段弦长 ≤ 17 m 注入 relay_queue</text>
-<text x="68" y="499" font-size="11.6" fill="#8A621C" font-weight="600">单次任务支持数百米跨园区连续巡航与闭环往返</text>
+<text x="68" y="499" font-size="11.6" fill="#8A621C" font-weight="600">空图探索另走前沿选点与补扫流程</text>
 
 <rect x="448" y="394" width="382" height="120" rx="10" fill="#FFFFFF" stroke="#E0D6C1"/>
 <text x="462" y="420" font-size="14.2" fill="#132E37" font-weight="700">双坐标系动态子走廊加载（map ↔ odom）</text>
 <text x="462" y="442" font-size="11.6" fill="#486168">• 按当前段起止点请求 0.10~0.15 m 高清局部走廊子图</text>
 <text x="462" y="461" font-size="11.6" fill="#486168">• 实时读取 T_map_odom，将 map 目标与子图逆变换至 odom</text>
 <text x="462" y="480" font-size="11.6" fill="#486168">• 消除数百米轮速/里程计累积漂移导致的走廊错位</text>
-<text x="462" y="499" font-size="11.6" fill="#8A621C" font-weight="600">内存开销恒定 O(1)，不受总地图面积影响</text>
+<text x="462" y="499" font-size="11.6" fill="#8A621C" font-weight="600">仅加载当前走廊，按段复核地图与位姿</text>
 
 <rect x="848" y="394" width="380" height="120" rx="10" fill="#FFFFFF" stroke="#E0D6C1"/>
 <text x="862" y="420" font-size="14.2" fill="#132E37" font-weight="700">动态行人让行与驻车净空复查（SDD-058）</text>
@@ -68,7 +68,7 @@
 
 <!-- L2 -->
 <rect x="36" y="552" width="1210" height="186" rx="15" fill="#EBF0F8" stroke="#C0CFE6" stroke-width="1.4"/>
-<text x="56" y="580" font-size="15.5" fill="#2B53A1" font-weight="700">L2 · 室内外双帧定位融合与多模态感知层（perception/rtk_livo_bridge.py + livo_map_builder.py + node.py）</text>
+<text x="56" y="580" font-size="15.5" fill="#2B53A1" font-weight="700">L2 · 室内外双帧定位融合与多模态感知层（perception/slam_gnss_bridge.py + livo_map_builder.py + node.py）</text>
 <rect x="54" y="594" width="376" height="128" rx="10" fill="#FFFFFF" stroke="#CED9EB"/>
 <text x="68" y="620" font-size="14.2" fill="#132E37" font-weight="700">FAST-LIVO2 离线地图构建（livo_map_builder）</text>
 <text x="68" y="642" font-size="11.6" fill="#486168">• 输入：彩色稠密点云 (.pcd/.ply) + LIVO 轨迹 + /rtk/gngga</text>
@@ -77,11 +77,11 @@
 <text x="68" y="699" font-size="11.6" fill="#2B53A1" font-weight="600">HSV 色彩先验区分铺装路面 / 砾石 / 草地，原子落盘</text>
 
 <rect x="448" y="594" width="382" height="128" rx="10" fill="#FFFFFF" stroke="#CED9EB"/>
-<text x="462" y="620" font-size="14.2" fill="#132E37" font-weight="700">单天线 RTK + LIVO2 在线消漂（rtk_livo_bridge）</text>
+<text x="462" y="620" font-size="14.2" fill="#132E37" font-weight="700">单天线 RTK 与连续里程计（slam_gnss_bridge）</text>
 <text x="462" y="642" font-size="11.6" fill="#486168">• 消费 /rtk/gngga（仅 quality=4 RTK Fixed 参与紧更新）</text>
 <text x="462" y="661" font-size="11.6" fill="#486168">• 行驶基线 ≥1.2 m 自动解算单天线航向角 + 杆臂补偿</text>
 <text x="462" y="680" font-size="11.6" fill="#486168">• 低通滤波平滑维护 T_map_odom，保持 odom 局部连续</text>
-<text x="462" y="699" font-size="11.6" fill="#2B53A1" font-weight="600">进出无 GPS 室内自动切换 INDOOR_LIVO_HOLD 零跳变</text>
+<text x="462" y="699" font-size="11.6" fill="#2B53A1" font-weight="600">已对齐后保持变换，区分浮动解与无定位修正</text>
 
 <rect x="848" y="594" width="380" height="128" rx="10" fill="#FFFFFF" stroke="#CED9EB"/>
 <text x="862" y="620" font-size="14.2" fill="#132E37" font-weight="700">实车非对称双雷达与滚动栅格（LingAo Vehicle-1）</text>
@@ -159,7 +159,7 @@
 <text x="1300" y="487" font-size="11.5" fill="#486168">• 视图切换：全局正射 / 跟随车体 / 局部3D / 校园3D孪生</text>
 <text x="1300" y="508" font-size="11.5" fill="#486168">• 四通道图层：占据 / 风险 / 偏好 / 越障 / 单调准入</text>
 <text x="1300" y="529" font-size="11.5" fill="#486168">• 实时指标：实走里程 · 剩余路程 · 走廊段数 · 耗时</text>
-<text x="1300" y="550" font-size="11.5" fill="#486168">• 定位面板：RTK_FIXED / INDOOR_LIVO_HOLD + 纠偏量</text>
+<text x="1300" y="550" font-size="11.5" fill="#486168">• 定位面板：RTK_FIXED / INDOOR_ODOM_HOLD + 纠偏量</text>
 <text x="1300" y="571" font-size="11.5" fill="#486168">• 拓扑面板：LLM 引擎 · 顺/逆时针环绕角 · 包围面积</text>
 <text x="1300" y="592" font-size="11.5" fill="#486168">• 有界轨迹降采样（≤2400 点），长跑数小时零卡顿</text>
 <text x="1300" y="613" font-size="11.5" fill="#486168">• 零重叠地标自动避让排布（createLabelPlacer）</text>
@@ -177,7 +177,7 @@
 <rect x="1286" y="908" width="340" height="210" rx="10" fill="#FFFFFF" stroke="#E2D0D6"/>
 <text x="1300" y="934" font-size="14.2" fill="#132E37" font-weight="700">Gazebo 大场景闭环实测基线</text>
 <text x="1300" y="957" font-size="11.4" fill="#486168">• 全校跨区多站巡航：单次连续 414.61 m / 53.5 min 零碰撞</text>
-<text x="1300" y="978" font-size="11.4" fill="#486168">• 室内外 RTK+LIVO2 导航：消除漂移至 2.3 mm 定位精度</text>
+<text x="1300" y="978" font-size="11.4" fill="#486168">• 单场定位误差 2.3 mm，距目标 0.115 m</text>
 <text x="1300" y="999" font-size="11.4" fill="#486168">• LLM 顺时针绕教学楼回室内：185.82 m / 终点误差 0.111 m</text>
 <text x="1300" y="1020" font-size="11.4" fill="#486168">• LLM 逆时针绕八道运动场：435.83 m / 消除 8.89 m 漂移</text>
 <text x="1300" y="1041" font-size="11.4" fill="#486168">• 断环塔楼 / 偏离路网 GPS / 轮式台阶：均 0.00 m 拦截</text>
@@ -193,5 +193,5 @@
 <path d="M1246 645 H1264" stroke="#E0A158" stroke-width="2.4" stroke-dasharray="8 4" marker-end="url(#nav-obs)"/>
 
 <text x="44" y="1174" font-size="11.8" fill="#486168">坐标系链路：WGS84 (lat, lon, alt) ──[lla_to_enu]──▶ map (站心东-北-天 ENU 全局地图系) ──[T_map_odom 在线低通对齐]──▶ odom (FAST-LIVO2 局部平滑连续系) ──▶ base_foot (车体中心)</text>
-<text x="44" y="1198" font-size="11.6" fill="#687C82">源码目录映射：agent/planning.py · navigation/topological_patrol.py · navigation/grid_corridor.py · exploration/survey_session.py · perception/rtk_livo_bridge.py · perception/livo_map_builder.py · src/edge_core · src/edge_gateway</text>
+<text x="44" y="1198" font-size="11.6" fill="#687C82">源码目录映射：agent/planning.py · navigation/topological_patrol.py · navigation/grid_corridor.py · exploration/survey_session.py · perception/slam_gnss_bridge.py · perception/livo_map_builder.py · src/edge_core · src/edge_gateway</text>
 </svg>

@@ -15,6 +15,8 @@
 
 1. **复现并定位。** 记录版本、平台、输入、预期与实际结果。现场任务优先带上任务 ID、操作 ID、脱敏错误事件。检查已有 issue 和 [规格目录](docs/specs/)。
 2. **先写验收，再改实现。** 从 [SDD 模板](docs/specs/TEMPLATE.md) 建立 `docs/specs/SDD-NNN-short-name.md`。沿用同一契约的修复也可更新已有规格。按[插件开发规范](docs/plugin-development.md)选择接入口，写出 Definition / Provider / Consumer、能复测的 `AC-1` 等条件、装卸边界、失败时机、旧任务和旧数据如何处理。每次功能变更都更新「变更记录」，写明改动原因、路径、验证和残余范围。
+   若详细规格含非公开信息，请保留在本地，在 `docs/acceptance/SDD-NNN-short-name.md` 提交同编号的[公开验收摘要](docs/acceptance/SDD-199-experiment-plans.md)。沿用模板五节，写明可复测的输入、判据、结果和回退。公开仓的每个编号只保留一份记录。已有公开规格继续维护原文件。
+
 3. **在短期分支提交。** 从目标分支新建 `feat/sdd-NNN-slug`、`fix/sdd-NNN-slug` 或 `docs/slug`。提交名和 PR 标题用 Conventional Commit，如 `fix(gateway): preserve stop timeout evidence`。提交正文写 `Spec: SDD-NNN`，涉及多个规格则逐一列出。配置自己的仓库 Git 身份。保留既有提交作者及 issue/PR 关联。
 4. **复测。** 本地先执行下方快速检查。涉及 ROS 或机器人行为时再执行容器验收。为每个 AC 在规格中关联命令、输入、观测结果及证据路径。仿真、指令集模拟和物理板测试分开记录。确保签入的证据可随代码检出。大体积的新运行日志可留作 CI 产物，并在报告中引用对应运行号。
 5. **发起 PR。** 在 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 写明对应 SDD 编号、验收结果和兼容性。PR 审查核对每个功能改动是否由相应规格覆盖。CI 会检查实现差异、规格变更记录和 PR 引用。行为是否满足规格由测试和评审确认。

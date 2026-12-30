@@ -7,6 +7,8 @@
 | 运行公开代码 | [Docker 仿真](handbook.md#快速运行) · [庭院往返](semantic-scene.md) | 默认 Gazebo 场景预先标注地名，适合核对试算、执行、拒绝和停稳 |
 | 核对跨楼导航 | [从空图到返航](https://sustechwla.github.io/edge-agent-ros/missions/index.html) · [三维地图](https://sustechwla.github.io/edge-agent-ros/explore/index.html) | [34 栋建筑、112 层](testing/sdd133-explore.md)是环境规模，见[任务覆盖范围](testing/sdd141-missions.md) |
 | 复核自主委托 | [浏览案例](https://sustechwla.github.io/edge-agent-ros/?lang=zh#adaptive) · [模型分工](wiki/Adaptive-Missions.md) · [离线复核](../research/trek-194/README.md) | [独立研究实验](testing/sdd194-missions.md)使用合成输入，需单独运行 |
+| 了解空图探索 | [探索决策图](architecture/exploration-core.svg) · [公开 Survey](../exploration/README.md) | 区分开发版绕行示意、公开前沿选点和实际覆盖 |
+| 验证新实验选版 | [调用和复测](architecture/exploration-and-release.md) · [版本绑定图](architecture/experiment-release.svg) · [公开验收摘要](acceptance/SDD-199-experiment-plans.md) | 合成输入验证选版、重试和撤回，不派发实验 |
 | 了解定位恢复 | [公开版室外定位](testing/outdoor-gnss-relocalization-and-hd-map.md) · [开发版进展](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery) | 开发版使用独立构建，公开检出的功能以本仓源码和配套测试为准 |
 
 - 想读懂一次任务？[核对实验](#核对实验) · [排查任务](#排查任务) · [查找原始记录](#文档与证据放在哪里)

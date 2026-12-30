@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" xml:lang="zh-CN" width="1440" height="820" viewBox="0 0 1440 820" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<title id="title">新实验选版本，旧实验保留原计划</title>
+<desc id="desc">调用者给出已批准的候选构建。按优先级逐一复核，只有首次绑定写登记。旧请求核对原计划，失败即拒绝。下方举例说明引入和撤回新版时三个实验各选哪个版本。</desc>
+<defs>
+<marker id="go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 Z" fill="#00776c"/></marker>
+<marker id="next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 Z" fill="#445f70"/></marker>
+<marker id="risk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 Z" fill="#99500d"/></marker>
+<marker id="stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 Z" fill="#ad3647"/></marker>
+<marker id="pin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 Z" fill="#2659a8"/></marker>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#d4e3ea" stroke-width="1"/></pattern></defs>
+<rect x="0" y="0" width="1440" height="820" rx="0" fill="#f4f8fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1440" height="132" rx="0" fill="#103044" stroke="none" stroke-width="1.5"/>
+<text x="52" y="44" font-size="17" fill="#8ee2d2" font-weight="700" text-anchor="start">TREK    /    AUTONOMY                                  02    ADMISSION</text>
+<text x="50" y="99" font-size="37" fill="#ffffff" font-weight="700" text-anchor="start">新实验选版本，旧实验保留原计划</text>
+<text x="1382" y="96" font-size="22" fill="#cce4ed" font-weight="500" text-anchor="end">ExperimentPlans   /   1.0.0</text>
+<rect x="48" y="166" width="300" height="152" rx="16" fill="#ffffff" stroke="#cfdee4" stroke-width="1.5"/>
+<circle cx="86" cy="205" r="19" fill="#2659a8"/>
+<text x="86" y="212" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="119" y="214" font-size="25" fill="#103044" font-weight="700" text-anchor="start">候选清单</text>
+<text x="71" y="257" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">创建者指定优先顺序</text>
+<text x="71" y="289" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">已有登记先查原记录</text>
+<rect x="396" y="166" width="300" height="152" rx="16" fill="#ffffff" stroke="#cfdee4" stroke-width="1.5"/>
+<circle cx="434" cy="205" r="19" fill="#00776c"/>
+<text x="434" y="212" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="467" y="214" font-size="25" fill="#103044" font-weight="700" text-anchor="start">逐项核验</text>
+<text x="419" y="257" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">回执、镜像与源码清单</text>
+<text x="419" y="289" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">控制库、证据与校验器</text>
+<rect x="744" y="166" width="300" height="152" rx="16" fill="#ffffff" stroke="#cfdee4" stroke-width="1.5"/>
+<circle cx="782" cy="205" r="19" fill="#00776c"/>
+<text x="782" y="212" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="815" y="214" font-size="25" fill="#103044" font-weight="700" text-anchor="start">计划登记</text>
+<text x="767" y="257" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">预览只返回候选计划</text>
+<text x="767" y="289" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">绑定时原子创建记录</text>
+<rect x="1092" y="166" width="300" height="152" rx="16" fill="#ffffff" stroke="#cfdee4" stroke-width="1.5"/>
+<circle cx="1130" cy="205" r="19" fill="#2659a8"/>
+<text x="1130" y="212" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+<text x="1163" y="214" font-size="25" fill="#103044" font-weight="700" text-anchor="start">创建者复核</text>
+<text x="1115" y="257" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">复查输入与原计划</text>
+<text x="1115" y="289" font-size="20" fill="#445f70" font-weight="400" text-anchor="start">执行权限归调用方</text>
+<path d="M354 242h34" fill="none" stroke="#445f70" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#next)"/>
+<path d="M702 242h34" fill="none" stroke="#445f70" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#next)"/>
+<path d="M1050 242h34" fill="none" stroke="#445f70" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#next)"/>
+<rect x="48" y="341" width="1344" height="68" rx="12" fill="#fff0dc" stroke="none" stroke-width="1.5"/>
+<text x="73" y="384" font-size="21" fill="#99500d" font-weight="700" text-anchor="start">首次登记</text>
+<text x="195" y="384" font-size="19" fill="#103044" font-weight="400" text-anchor="start">候选停接或核验失败 → 检查下一项。全部失效则拒绝。</text>
+<path d="M718 355v40" fill="none" stroke="#dabd94" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="748" y="384" font-size="21" fill="#ad3647" font-weight="700" text-anchor="start">已登记</text>
+<text x="850" y="384" font-size="19" fill="#103044" font-weight="400" text-anchor="start">输入、构建或证据变化 → 拒绝复用，保留原记录。</text>
+<rect x="48" y="434" width="1344" height="354" rx="16" fill="#ffffff" stroke="#cfdee4" stroke-width="1.5"/>
+<text x="77" y="482" font-size="25" fill="#103044" font-weight="700" text-anchor="start">三个实验如何选版</text>
+<text x="1356" y="480" font-size="18" fill="#445f70" font-weight="400" text-anchor="end">示例   /   A、B、C 为不同的实验标识</text>
+<path d="M74 506H1362" fill="none" stroke="#cfdee4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M592 517V768" fill="none" stroke="#cfdee4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 7"/>
+<path d="M994 517V768" fill="none" stroke="#cfdee4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 7"/>
+<text x="395" y="546" font-size="21" fill="#445f70" font-weight="700" text-anchor="middle">只有旧版</text>
+<text x="793" y="546" font-size="21" fill="#445f70" font-weight="700" text-anchor="middle">新版排到首位</text>
+<text x="1179" y="546" font-size="21" fill="#445f70" font-weight="700" text-anchor="middle">新版停止接收新任务</text>
+<text x="82" y="600" font-size="21" fill="#103044" font-weight="700" text-anchor="start">实验 A</text>
+<path d="M395 593H1072" fill="none" stroke="#2659a8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#pin)"/>
+<rect x="291" y="570" width="208" height="46" rx="9" fill="#e5eeff" stroke="none" stroke-width="1.5"/>
+<text x="395" y="600" font-size="20" fill="#2659a8" font-weight="700" text-anchor="middle">首次绑定 · 旧版</text>
+<rect x="689" y="570" width="208" height="46" rx="9" fill="#e5eeff" stroke="none" stroke-width="1.5"/>
+<text x="793" y="600" font-size="20" fill="#2659a8" font-weight="700" text-anchor="middle">重试核验 · 旧版</text>
+<rect x="1075" y="570" width="208" height="46" rx="9" fill="#e5eeff" stroke="none" stroke-width="1.5"/>
+<text x="1179" y="600" font-size="20" fill="#2659a8" font-weight="700" text-anchor="middle">重试核验 · 旧版</text>
+<text x="82" y="670" font-size="21" fill="#103044" font-weight="700" text-anchor="start">实验 B</text>
+<path d="M793 663H1072" fill="none" stroke="#00776c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#go)"/>
+<rect x="689" y="640" width="208" height="46" rx="9" fill="#dcf5ef" stroke="none" stroke-width="1.5"/>
+<text x="793" y="670" font-size="20" fill="#00776c" font-weight="700" text-anchor="middle">首次绑定 · 新版</text>
+<rect x="1075" y="640" width="208" height="46" rx="9" fill="#dcf5ef" stroke="none" stroke-width="1.5"/>
+<text x="1179" y="670" font-size="20" fill="#00776c" font-weight="700" text-anchor="middle">重试核验 · 新版</text>
+<text x="82" y="740" font-size="21" fill="#103044" font-weight="700" text-anchor="start">实验 C</text>
+<rect x="1075" y="710" width="208" height="46" rx="9" fill="#e5eeff" stroke="none" stroke-width="1.5"/>
+<text x="1179" y="740" font-size="20" fill="#2659a8" font-weight="700" text-anchor="middle">首次绑定 · 旧版</text>
+</svg>

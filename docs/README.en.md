@@ -36,6 +36,12 @@ The site combines outdoor LAS scans with simulated interiors. Compare a [stalled
 
 The [localization and recovery Wiki](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery) describes separate development builds. Check the [public setup guide](handbook.md) for the features available in this checkout.
 
+## Which build does a new experiment use?
+
+A diagnostic launcher can use [ExperimentPlans](../scripts/sdd199_experiment_release.py) to check approved builds in priority order. New runs can pick up an accepted build. Retries keep their original plan and fail if its evidence changes. The selector cannot start a mission or replace a running controller.
+
+Run `python3 -B -m unittest discover -s tests -p test_sdd199_experiment_release.py -v` from the repository root to reproduce four synthetic tests. The [architecture guide](architecture/exploration-and-release.md) also illustrates indoor exploration and detours in a separate development build. The public tests cover build selection only.
+
 ## How Trek chooses what to deliver
 
 Two simulated missions began with the same request to check every first-aid station and deliver missing registration supplies. The planner proposed an inspection, a delivery and a return. Only after receiving the inspection records could it choose labels in one run and a marker in the other. The executor checks permission and handles exploration, charging and receipts.

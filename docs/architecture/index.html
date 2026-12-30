@@ -15,6 +15,7 @@
 <article>
 <section id="boundary"><small>01 / 系统边界</small><h2>谁决定下一步，谁能让机器动起来？</h2>
 <p>要操作已经实现的单机器人版本，可从<a href="../../README.md">启动指南</a>、<a href="../v1/PRD.md">v0.1 PRD</a>和<a href="../v1/validation.md">Gazebo 验收记录</a>进入。本页覆盖后续可替换模型、云边与群体协作的目标设计。</p>
+<p>另见<a href="exploration-core.svg">开发版探索决策示意</a>、<a href="experiment-release.svg">诊断仿真选版流程</a>及<a href="exploration-and-release.md">公开组件的复测方法</a>。选版只影响新实验，运行中的控制器继续使用原构建。</p>
 <details id="terms" open><summary>沿用 dsh 与 SuperAgent 的名称读这张图</summary>
 <p><strong>Router 与 Worker。</strong> 图中的 Brain 是面向团队的 Router 角色，接收需求、判断是否需要派工；Edge Agent 在本机承担 Worker 职责。robot 是持续在线的设备，Worker 属于一项工作的执行上下文。一台 robot 可先后承接不同的工作。v0.1 运行单 Edge，本图中的云端派工和上下文隔离是设计目标。</p>
 <p><strong>Thread、Session 与 trace。</strong> 以“去庭院巡检”和后续“为什么停下”两句话为例。SuperAgent 的 Thread 可将同一话题中的消息关联起来，dsh Session 保存某个 Agent 的工作历史。当前系统的 <code>trace_id</code> 用来把两项相关工作的证据串起来。模型收到哪些历史，还取决于规划器本次组装的输入。</p>

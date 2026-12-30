@@ -15,6 +15,9 @@ OBS = ("observations", "console-missions", "places", "scene-binding", "scene-out
 MOTION = ("core", "motion-sensors", "motion-world", "resilience", "agent-faults", "console-missions",
           "places", "scene-binding", "scene-outage")
 RULES = [
+    # SDD-199. A version pin affects every consumer of the registered experiment.
+    (("scripts/sdd199_experiment_release.py",
+      "tests/test_sdd199_experiment_release.py"), STAGES),
     (("research/trek-194/*", "tests/test_trek194_offline.py"), (R,)),
     (("tests/test_sdd192_llama.py", "tests/system/orin_llama_compare.py", "model_provider/llamacpp/*",
       "tests/test_sdd191_qwen_orin.py", "tests/system/orin_qwen_probe.py", "compose/emulate-orin-nx.yaml",
@@ -363,6 +366,11 @@ def selection(files=None):
 
 
 class TestSelection(unittest.TestCase):
+    def test_experiment_release_consumers(self):
+        for name in ("scripts/sdd199_experiment_release.py",
+                     "tests/test_sdd199_experiment_release.py"):
+            self.assertEqual(selection([name])[0], list(STAGES), name)
+
     def test_isolated_mission_study(self):
         for path in ("research/trek-194/tests/system/sdd194_evidence.py",
                      "research/trek-194/agent/kernel/worker.py",

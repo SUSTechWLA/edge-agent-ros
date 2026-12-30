@@ -20,7 +20,7 @@
 | `sensor-health` | `:8136` | [`perception/sensor_health/provider.py`](../../perception/sensor_health/provider.py) | 独立监控 RGB/Depth/Scan/PointCloud2/IMU 断流、延迟、坐标系错配与时钟重置，提供 `diagnose` 工具回执 | 是（只读订阅） |
 | `core` + `gateway` | ROS Service/Action | [`src/edge_core/`](../../src/edge_core/) · [`src/edge_gateway/`](../../src/edge_gateway/) | **C++20 物理运动权威**：维护运动操作幂等账本，执行曲线纯追踪、矩形车身包络扫掠防撞、TTC 动态制动，并在 `≤ 0.12 m` 且连续 `≥ 3` 帧零速后签发停稳证明 | 是 |
 | `edge-adapter-wheeled` | ROS 话题桥 | [`ros_adapter/edge_adapter_wheeled/`](../../ros_adapter/edge_adapter_wheeled/) | **异构 ROS 控制适配层（LingAo 轮式实例）**：核验底盘控制画像 SHA-256，执行速度/加速度钳位、前向激光近障硬刹、`250 ms` 断联 `SAFE_HOLD` 零速锁存与 `BodyAuthority` v1 租约管理 | 是 |
-| `rtk-livo-bridge` / `perception` | ROS 话题桥 | [`perception/rtk_livo_bridge.py`](../../perception/rtk_livo_bridge.py) · [`perception/node.py`](../../perception/node.py) | 在线解算单天线 RTK + 高频里程计双帧对齐 `T_map_odom`（室内无信号自动转 `INDOOR_LIVO_HOLD`），维护 `24 m × 24 m` 随车滚动局部栅格，隔离前后非对称双 MID-360 点云 | 是 |
+| `rtk-livo-bridge` / `perception` | ROS 话题桥 | [`perception/slam_gnss_bridge.py`](../../perception/slam_gnss_bridge.py) · [`perception/node.py`](../../perception/node.py) | 在线解算单天线 RTK + 高频里程计双帧对齐 `T_map_odom`（已对齐且无有效解时可转 `INDOOR_ODOM_HOLD`），维护 `24 m × 24 m` 随车滚动局部栅格，隔离前后非对称双 MID-360 点云 | 是 |
 | `promo-studio` | `:8189`（按需） | [`task_recorder/promo_studio.py`](../../task_recorder/promo_studio.py) | 零控制权多视角自动切镜导播与倍速宣传片录制插件 | 否（通过 CDP 驱动前端只读画面） |
 
 ### 1.2 核心 ROS 2 话题契约一览
@@ -35,7 +35,7 @@
 | `/odom` | `nav_msgs/Odometry` | 底盘 / SLAM 前端 → `perception` / `gateway` | `odom → base_link` 连续平滑局部里程计（严禁在此话题直接注入 GPS 阶跃跳变） |
 | `/edge/perception/pose` | `nav_msgs/Odometry` | `perception/node.py` → `survey-session` / `console` | 融合 IMU 角速度后的高频位姿 |
 | `/edge/perception/map` | `nav_msgs/OccupancyGrid` | `perception/node.py` → `survey-session` / `console` | 实时局部占据栅格（长程模式下为 `240 × 240`、`0.10 m` 随车平滑重锚滚动窗） |
-| `/edge/localization/status` | `std_msgs/String` (JSON) | `rtk_livo_bridge.py` → `survey-session` / `console` | 输出 `mode`（`RTK_FIXED` / `INDOOR_LIVO_HOLD` / `UNALIGNED`）、`t_map_odom [tx, ty, yaw]` 与累积消漂米数 |
+| `/edge/localization/status` | `std_msgs/String` (JSON) | `slam_gnss_bridge.py` → `survey-session` / `console` | 输出 `mode`（`RTK_FIXED` / `INDOOR_ODOM_HOLD` / `UNALIGNED`）、`t_map_odom [tx, ty, yaw]` 与累积消漂米数 |
 | `/scan` | `sensor_msgs/LaserScan` | 激光桥 / 双雷达切片器 → `perception` / `gateway` / `adapter` | 局部 `360°` 二维近场避障截面（实车后向 `rear_mid360` 仅收缩 `5 cm` 后合并至此，绝不进全局 SLAM） |
 | `/sdd058/semantic/observation` | `std_msgs/String` (JSON) | 视觉信标 / YOLO+OCR 节点 → `survey-session` | 单帧语义观测输入（含 `label`、拍照位姿 `pose`、墙面反投影点 `point`、置信度与帧摘要 `evidence_ref`） |
 
@@ -122,10 +122,10 @@
 | **3. 刚扫完新地图，紧接着发导航报「未找到唯一的已发布导航地图」** | `L3` 动态地图晋升标志或坐标系不一致 | 查 `GET /api/exploration-mission` 中 `map_ref` 是否存在，以及 `/odom` 与地图 `frame` 是否同为 `odom` | `exploration/survey_session.py` (`publish`, `nav_step`) |
 | **4. 探索时明明路过了门牌，地标却一直是虚线 `proposed` 不变实心 `confirmed`** | 语义核验 5 条件未满足（外参漂移导致落点偏差 `>0.30m` 或基线 `<0.18m`） | 在前端切到 **「② 多视角语义图」** 看采样视线扇区；或 `ros2 topic echo /sdd058/semantic/observation --once` 看 `point` 是否跳变 | `exploration/survey_semantic.py` (`_multiple_views`, `_entrance`) |
 | **5. 探索或导航中途小车停住不动，前端显示 `等待核验停稳` (`RECOVERY_REQUIRED`)** | `L0` 网关重启（`boot_id` 变化）或里程计未满足 `≤0.025 m/s` 静止证明 | 查 `/edge/adapter/status` 的 `stationary_verified` 与 `docker logs gateway core` | `src/edge_core/` · `exploration/survey_session.py` (`reconcile`) |
-| **6. 车在门口/走廊前停下显示 `通道复查中`，但前面明明没障碍** | 探索遗留近墙驻车净距 `< 0.55 m`，或实车前后雷达自滤除框太小扫到了自己车壳 | 在前端切到 **「① 占据栅格图」** 悬停看 `最近障碍 X.XXm`，或切 **「③ 安全包络图」** 看双环探针哪一侧变红！ | `exploration/survey_route.py` · `perception/rtk_livo_bridge.py` (`fuse_asymmetric_lidars_to_scan`) |
+| **6. 车在门口/走廊前停下显示 `通道复查中`，但前面明明没障碍** | 探索遗留近墙驻车净距 `< 0.55 m`，或实车前后雷达自滤除框太小扫到了自己车壳 | 在前端切到 **「① 占据栅格图」** 悬停看 `最近障碍 X.XXm`，或切 **「③ 安全包络图」** 看双环探针哪一侧变红！ | `exploration/survey_route.py` · `perception/slam_gnss_bridge.py` (`fuse_asymmetric_lidars_to_scan`) |
 | **7. 轮式车在平地某处报 `locomotion_terrain_boundary` 拒走** | 点云地面高程噪声导致局部 $\Delta z > 5.5\text{ cm}$，触发 `steppable < 0.70` | 在前端切到 **「④ ROAM 四通道图 → 越障台阶层」**，切换 `LingAo / Go1` 按钮即可一眼看到哪几格被判成了台阶 | `perception/livo_map_builder.py` · `edge_contracts/semantic_costmap.py` |
 | **8. 网关发了速度，但实车轮子不转或一顿一顿** | `ros_adapter` 看门狗触发（上游帧间隔 `>250ms`）、前向激光近障硬刹或急停未释放 | `ros2 topic echo /edge/adapter/status --once` 核查 `watchdog_trips`、`perimeter_blocks`、`state`（是否为 `SAFE_HOLD` / `ESTOP_LATCHED`） | `ros_adapter/edge_adapter_wheeled/adapter.py` · `ros_node.py` |
-| **9. 室外进室内瞬间地图路线歪斜或跳变** | RTK 浮动解（`quality=5/2`）被误采纳，未干净切入 `INDOOR_LIVO_HOLD` | 查 `GET /api/exploration-mission` 中 `long_horizon.localization` 的 `mode` 与 `rtk.fix_quality`（仅 `quality==4` 才允许更新 `T_map_odom`） | `edge_contracts/gnss_enu.py` · `perception/rtk_livo_bridge.py` |
+| **9. 室外进室内瞬间地图路线歪斜或跳变** | 检查浮动解（`quality=5`）进入 `RTK_FLOAT_HOLD` 后的变换、里程计连续性及时间同步 | 查 `GET /api/exploration-mission` 中 `long_horizon.localization` 的 `mode` 与 `rtk.fix_quality`（仅 `quality==4` 才允许更新 `T_map_odom`） | `edge_contracts/gnss_enu.py` · `perception/slam_gnss_bridge.py` |
 | **10. 不确定车上哪个 ROS 驱动断了、QoS 不兼容或底层哪个 SLAM 在跑** | 传感器驱动掉线、`BEST_EFFORT/RELIABLE` QoS 不匹配或主机未授时 | 运行 `python3 -m ros_adapter.graph_inspector` 巡检计算图与 QoS，或在工作台输入 `检查导航传感器` | `ros_adapter/graph_inspector.py` · `perception/sensor_health/provider.py` |
 | **11. 实车启动后 `/api/exploration-mission` 报 404 或 `survey-session` 退出** | 未显式开启实车自主门禁（默认只读保护） | 确认叠加 `-f compose/hardware-autonomy.yaml` 且传入 `EDGE_HARDWARE_AUTONOMY_ACK=1`、`EDGE_ROS_DOMAIN_ID=61` | `exploration/survey_service.py` · `console/server/exploration_mission.py` |
 

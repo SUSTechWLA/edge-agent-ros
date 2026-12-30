@@ -2,6 +2,8 @@
 
 # 远行 Trek · 工程索引
 
+[空图探索与仿真选版](../architecture/exploration-and-release.md) · 室内补扫、横坡绕行及新旧实验的版本选择
+
 [开发版重定位与原任务续行](https://github.com/SUSTechWLA/edge-agent-ros/wiki/Localization-and-Recovery) · 含仿真范围和实机边界
 
 [**自主规划与现场选品**](Adaptive-Missions.md) · [端云对照与局限](../testing/sdd194-missions.md) · [运行独立代码](../../research/trek-194/README.md)

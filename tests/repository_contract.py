@@ -47,6 +47,23 @@ class SpecCheck(unittest.TestCase):
         self.assertTrue(check("HEAD^", "HEAD", {"title":"broken", "body":"missing reference"}))
         self.assertFalse(check("HEAD^", "HEAD", {"title":"fix(trace): keep cause", "body":"Spec: SDD-007"}))
 
+    def test_public_acceptance_enforces_spec_and_pr_checks(self):
+        record = Path("docs/acceptance/SDD-199-diagnostic.md")
+        record.parent.mkdir()
+        Path("src/module.py").write_text("new = True")
+        doc = self.spec.read_text(encoding="utf-8").replace("SDD-007", "SDD-199")
+        record.write_text(doc.split("## 变更记录")[0], encoding="utf-8")
+        self.assertTrue(check("HEAD"))
+        record.write_text(doc, encoding="utf-8")
+        self.assertFalse(check("HEAD"))
+        self.commit("public acceptance")
+        pr = {"title": "feat(sim): register a plan", "body": "Spec: SDD-007"}
+        self.assertTrue(check("HEAD^", "HEAD", pr))
+        pr["body"] = "Spec: SDD-199"
+        self.assertFalse(check("HEAD^", "HEAD", pr))
+        Path("docs/specs/SDD-199-repeat.md").write_text(doc, encoding="utf-8")
+        self.assertIn("SDD-199: duplicate identifier", check("HEAD"))
+
     def test_unchanged_log_cannot_cover_code(self):
         Path("src/module.py").write_text("old = False")
         self.spec.write_text(self.spec.read_text(encoding="utf-8").replace("Example","Updated title"), encoding="utf-8")
